@@ -1,7 +1,7 @@
 import { useChatModeration } from "@/components/ChatModeration";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, type AuthUser } from "@/context/AuthContext";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import UsernameAutocomplete from "@/components/UsernameAutocomplete";
 
@@ -20,17 +20,23 @@ const base = "/api/hub/roster-chats";
 const roomName = (room: string) =>
   room === "team" ? "Team only" : "Team + promoters";
 
+async function readRoster<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { credentials: "include", cache: "no-store", signal });
+  if (!response.ok) throw new Error(`Roster request failed (${response.status})`);
+  return response.json();
+}
+
 export function RosterInvitations() {
   const { user } = useAuth();
   const query = useQuery({
     queryKey: [base, "mine", user?.id],
     enabled: !!user,
-    queryFn: () =>
-      apiRequest("GET", base + "/mine").then(
-        (r) => r.json() as Promise<Invite[]>,
-      ),
+    queryFn: ({ signal }) => readRoster<Invite[]>(base + "/mine", signal),
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 15000,
   });
-  if (!query.data?.length) return null;
+  if (!user || query.isError || !query.data?.length) return null;
   return (
     <section className="zl-section">
       <h2>Your team chats</h2>
@@ -55,6 +61,7 @@ export default function RosterChat({
   id: number;
   title?: string;
 }) {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   return (
     <details
@@ -62,15 +69,16 @@ export default function RosterChat({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary>{title}</summary>
-      {open && <RosterPanel key={kind + id} kind={kind} id={id} />}
+      {open && user && <RosterPanel key={`${kind}:${id}:${user.id}`} kind={kind} id={id} user={user} />}
     </details>
   );
 }
 
-function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
-  const { user } = useAuth(),
-    qc = useQueryClient(),
-    path = base + "/" + kind + "/" + id;
+function RosterPanel({ kind, id, user }: { kind: Kind; id: number; user: AuthUser }) {
+  const qc = useQueryClient();
+  const path = base + "/" + kind + "/" + id;
+  // Another open panel or late response must never authorize this disclosure.
+  const panelId = useId();
   const [selected, setSelected] = useState("combined"),
     [username, setUsername] = useState(""),
     [role, setRole] = useState("staff");
@@ -78,23 +86,23 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
     [busy, setBusy] = useState(false),
     [note, setNote] = useState("");
   const request = useRef({ body: "", key: "" });
-  const scope = [base, kind, id, user?.id];
+  const scope = [base, kind, id, user.id, panelId];
   const state = useQuery({
     queryKey: [...scope, "settings"],
-    queryFn: () =>
-      apiRequest("GET", path).then((r) => r.json() as Promise<State>),
+    queryFn: ({ signal }) => readRoster<State>(path, signal),
+    staleTime: 0,
+    gcTime: 0,
     refetchInterval: 15000,
     retry: false,
   });
-  const data = state.data;
+  const data = state.isError ? undefined : state.data;
   const room = data?.rooms.includes(selected) ? selected : data?.rooms[0];
   const messages = useQuery({
     queryKey: [...scope, "messages", room],
     enabled: !!room,
-    queryFn: () =>
-      apiRequest("GET", path + "/rooms/" + room).then(
-        (r) => r.json() as Promise<{ items: Message[] }>,
-      ),
+    queryFn: ({ signal }) => readRoster<{ items: Message[] }>(path + "/rooms/" + room, signal),
+    staleTime: 0,
+    gcTime: 0,
     refetchInterval: 5000,
     retry: false,
   });
@@ -281,7 +289,7 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
         </>
       )}
       {data.role && !room && <p>There are no active rooms for your role.</p>}
-      {data.role && !data.automatic && user && (
+      {data.role && !data.automatic && (
         <button
           className="zl-btn"
           disabled={busy}
