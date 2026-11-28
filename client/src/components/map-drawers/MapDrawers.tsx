@@ -1,0 +1,28 @@
+/**
+ * Five Map Drawers — entry point. Mounted by UnifiedMap behind the
+ * MAP_DRAWERS_V2_ENABLED launch flag; maps each map mode to its room and
+ * lays the COMING SOON veil over the map strip for rooms in launch state
+ * (the drawer below stays fully visible and interactive — the veil is a
+ * flag in config.ts, not a hard-coded cover).
+ */
+import { MAP_STRIP_VEIL, ROOM_BY_MODE, type MapDrawerRoomId } from "./config";
+import { MapStripVeil } from "./MapDrawerShell";
+import PlacezRoom from "./PlacezRoom";
+import OutzideRoom from "./OutzideRoom";
+import AfterzRoom from "./AfterzRoom";
+import ZayDarkRoom from "./ZayDarkRoom";
+import "./map-drawers.css";
+
+export default function MapDrawers({ mode }: { mode: string }) {
+  const roomId: MapDrawerRoomId | undefined = ROOM_BY_MODE[mode];
+  if (!roomId) return null;
+  return (
+    <>
+      {MAP_STRIP_VEIL[roomId] && <MapStripVeil room={roomId} />}
+      {roomId === "placez" && <PlacezRoom />}
+      {roomId === "outzide" && <OutzideRoom />}
+      {roomId === "afterz" && <AfterzRoom />}
+      {roomId === "zaydark" && <ZayDarkRoom />}
+    </>
+  );
+}

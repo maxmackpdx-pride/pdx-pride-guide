@@ -9,6 +9,8 @@ import type {Event} from '@shared/schema';
 import type {Business} from '@/pages/Directory';
 import {canonicalBoardBookmark,mapBookmark,outzDestinationSelection,outzDestinationClosedUrl} from '@/lib/mapBookmarks';
 const AfterzMapDrawer = lazy(() => import("@/components/afterz/NightDrawer").then(module => ({default: module.AfterzMapDrawer})));
+const MapDrawers = lazy(() => import("@/components/map-drawers/MapDrawers"));
+import { MAP_DRAWERS_V2_ENABLED } from "@/components/map-drawers/config";
 const OutzideDrawer = lazy(() => import("@/components/outz/OutzideDrawer"));
 const PlacezMapDrawer = lazy(() => import("@/components/places/PlacezMapDrawer"));
 const EventCard=lazy(()=>import('@/components/events/EventzExpanded'));
@@ -107,16 +109,20 @@ export default function UnifiedMap(){
  },[attempt,user?.id,placezRenderer]);
  return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-host-discovery={!nativeDetail && ['mapz','outzide','afterz'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-map-release={release.tag} data-map-commit={release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)'}}>
   <div ref={node} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>
-  {mode==='zaydark'&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
+  {mode==='zaydark'&&!MAP_DRAWERS_V2_ENABLED&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
   {placezPortals}
   {destinationId && DestinationCard && <Suspense fallback={<p className="unified-outz-card-loading" role="status">Opening destination…</p>}>
     <DestinationCard key={destinationId} placeId={destinationId} onClose={closeDestination}
       initial={params.get('wall')==='1'?'Wall':params.get('tab')==='community'?(isValidBeachId(destinationId)?'Beach community':'Wall'):'Conditions'}/>
   </Suspense>}
   {!error && !legacyDetail && !nativeDetail && <Suspense fallback={null}>
-    {mode === "afterz" && <AfterzMapDrawer/>}
-    {mode === "outzide" && <OutzideDrawer mapRoot={node} onOpenDestination={openDestination}/>}
-    {mode === "mapz" && <PlacezMapDrawer/>}
+    {MAP_DRAWERS_V2_ENABLED
+      ? <MapDrawers mode={mode}/>
+      : <>
+        {mode === "afterz" && <AfterzMapDrawer/>}
+        {mode === "outzide" && <OutzideDrawer mapRoot={node} onOpenDestination={openDestination}/>}
+        {mode === "mapz" && <PlacezMapDrawer/>}
+      </>}
   </Suspense>}
   {error&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map unavailable</h1><p>{error}</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/events">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
   {legacyError&&<div role="alert" style={{position:'absolute',top:80,left:16,right:16,padding:16,background:'var(--z-black)',color:'white',zIndex:300}}>{legacyError} <button onClick={closeLegacy}>Dismiss</button></div>}
