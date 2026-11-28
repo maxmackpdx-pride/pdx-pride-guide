@@ -14,7 +14,7 @@ export type MapDrawerRoomId = "placez" | "outzide" | "afterz" | "zaydark";
  * the ZayDark CUMING SOON overlay) and none of this system mounts.
  * Astra: set to true to install the Five Map Drawers.
  */
-export const MAP_DRAWERS_V2_ENABLED = false;
+export const MAP_DRAWERS_V2_ENABLED = true;
 
 /**
  * COMING SOON veil on the map strip, per room. Launch state per Tucker's
