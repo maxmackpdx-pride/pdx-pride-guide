@@ -4,11 +4,36 @@
  * as --md-accent, set inline from the room registry in config.ts.
  */
 
+/*
+ * The sheet is anchored to the TOP OF THE BOTTOM DOCK: fixed, its bottom
+ * edge flush with the dock's top edge (dock = --site-mobile-nav-offset
+ * from the screen bottom + --site-mobile-nav-height tall, per nav.css),
+ * same max width and centering as the dock. It must never sit in flow
+ * under the full-height map canvas — that pushed it a full screen below
+ * the viewport (invisible live, Nov 28, 2026). Height is capped so the
+ * map strip stays visible above the sheet.
+ */
 .md-sheet {
-  position: relative;
+  position: fixed;
+  left: max(8px, env(safe-area-inset-left, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(
+    var(--site-mobile-nav-offset, 8px) + var(--site-mobile-nav-height, 56px)
+    + env(safe-area-inset-bottom, 0px)
+  );
+  max-width: 576px;
+  margin-inline: auto;
+  z-index: 60;
   display: flex;
   flex-direction: column;
-  max-height: 78dvh;
+  max-height: min(
+    78dvh,
+    calc(
+      100dvh - var(--site-mobile-nav-offset, 8px)
+      - var(--site-mobile-nav-height, 56px) - env(safe-area-inset-bottom, 0px)
+      - 104px
+    )
+  );
   background: var(--background);
   color: var(--card-foreground);
   border-top: 2px solid var(--md-accent);
