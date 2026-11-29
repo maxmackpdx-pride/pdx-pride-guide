@@ -30,6 +30,7 @@ export function MapDrawerShell({
 }) {
   const [page, setPage] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const shell=useRef<HTMLElement>(null);
   const last = pages.length - 1;
 
   const go = useCallback(
@@ -40,7 +41,7 @@ export function MapDrawerShell({
   useEffect(() => {
     if (!sub) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseSub();
+      if (e.key === "Escape" && !shell.current?.closest("[hidden]")) onCloseSub();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -48,7 +49,7 @@ export function MapDrawerShell({
 
   return (
     <section
-      className="md-sheet"
+      ref={shell} className="md-sheet"
       data-room={room.id}
       style={{ ["--md-accent" as string]: room.accentVar }}
       aria-label={`${room.name} drawer`}
@@ -102,7 +103,7 @@ export function MapDrawerShell({
           style={{ transform: `translateX(-${page * 100}%)` }}
         >
           {pages.map(p => (
-            <div className="md-page" key={p.id} aria-hidden={pages[page]?.id !== p.id}>
+            <div className="md-page" key={p.id} inert={!!sub || pages[page]?.id !== p.id} aria-hidden={!!sub || pages[page]?.id !== p.id}>
               <div className="md-scroll">{p.node}</div>
             </div>
           ))}

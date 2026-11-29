@@ -834,3 +834,8 @@
   flex-direction: column;
   gap: 4px;
 }
+.md-sheet .outz-drawer-search { width: 100%; min-height: 44px; margin-block: 6px; padding-inline: 12px; color: var(--text-hi); background: var(--z-black); border: 1px solid var(--md-accent); border-radius: 8px; }
+.md-sheet .outz-drawer-destinations { display: flex; overflow-x: auto; gap: 12px; padding-block: 6px; scroll-snap-type: x proximity; }
+.outz-drawer-destinations > article { flex: 0 0 136px; scroll-snap-align: start; }
+.md-post-open { color: inherit; text-align: inherit; font: inherit; }
+.md-post-open::after { content: ""; position: absolute; inset: 0; }

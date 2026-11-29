@@ -1,5 +1,5 @@
-import { DestinationCardRenderer } from '@/components/outz/MapDestinationCommunity';
-import { useContext } from 'react';
+import { DestinationCardRenderer, type DestinationSection } from '@/components/outz/MapDestinationCommunity';
+import { useCallback, useContext } from 'react';
 import './UnifiedOutzideCard.css';
 import { isValidBeachId } from '@shared/riverBrats';
 import { MapPlacePreview } from '@/components/MapCardPresentation';
@@ -11,7 +11,8 @@ import {canonicalBoardBookmark,mapBookmark,outzDestinationSelection,outzDestinat
 const AfterzMapDrawer = lazy(() => import("@/components/afterz/NightDrawer").then(module => ({default: module.AfterzMapDrawer})));
 const MapDrawers = lazy(() => import("@/components/map-drawers/MapDrawers"));
 import { MAP_DRAWERS_V2_ENABLED } from "@/components/map-drawers/config";
-const OutzideDrawer = lazy(() => import("@/components/outz/OutzideDrawer"));
+const OutzideTerrain = lazy(() => import("@/components/outz/terrain/StudyMap"));
+const MobileBottomNav = lazy(() => import("@/components/MobileBottomNav"));
 const PlacezMapDrawer = lazy(() => import("@/components/places/PlacezMapDrawer"));
 const EventCard=lazy(()=>import('@/components/events/EventzExpanded'));
 const PlaceModal=lazy(()=>import('@/components/PlaceModal'));
@@ -22,7 +23,7 @@ import {usePageSeo} from '@/hooks/usePageSeo';
 import release from '@shared/mapReleaseLock.json';
 import {acquirePinnedMapModule} from '@/lib/pinnedMapModule';
 import "@/components/ui/mobile-dock-shell.css";
-import "./UnifiedMap.css";
+
 
 type Mode='mapz'|'outzide'|'boardz'|'afterz'|'zaydark';
 function initialMode():Mode {
@@ -49,18 +50,34 @@ export default function UnifiedMap(){
  const mode=selectedBookmark.mode;
  const nativeDetail=params.has('item') || (mode==='outzide' && (params.has('place') || params.has('guestPlace'))) || window.location.pathname.startsWith('/outzide/share/');
  const DestinationCard=useContext(DestinationCardRenderer);
+ const outdoor=mode==='outzide';
+ const [drawerOpen,setDrawerOpen]=useState(true);
  const destinationId=outzDestinationSelection(window.location.pathname,params,mode);
  const closeDestination=()=>{
    window.history.replaceState(window.history.state,'',outzDestinationClosedUrl(new URL(window.location.href)));
    // Synchronize the pinned runtime's selection without remounting its map.
    window.dispatchEvent(new PopStateEvent('popstate',{state:window.history.state}));
  };
- const openDestination=(id:string)=>{
+ const drawerTrigger=useRef<HTMLElement|null>(null);
+ const previousDestination=useRef(destinationId);
+ useEffect(()=>{
+   if(previousDestination.current&&!destinationId&&drawerTrigger.current?.isConnected) drawerTrigger.current.focus({preventScroll:true});
+   previousDestination.current=destinationId;
+ },[destinationId]);
+ const openDestination=useCallback((id:string, section:DestinationSection='Conditions',wallPostId?:string)=>{
+   drawerTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
    const url=new URL(window.location.href);
    url.searchParams.set('mode','outzide');
    url.searchParams.set('item',id);
+   url.searchParams.delete('wall');
+   if(wallPostId)url.searchParams.set('wallPost',wallPostId);else url.searchParams.delete('wallPost');
+   url.searchParams.delete('tab');
+   if(section!=='Conditions') url.searchParams.set('tab',section);
    window.history.pushState(window.history.state,'',url.pathname+url.search+url.hash);
- };
+ },[]);
+ const tab=params.get('tab');
+ const drawerSections: DestinationSection[]=['Wall','Your Trip','People','Rides','Mizzed','Carpool','Buddy Finder','Beach community'];
+ const initialSection=drawerSections.find(section=>section===tab)??(params.get('wall')==='1'?'Wall':tab==='community'?(isValidBeachId(destinationId??'')?'Beach community':'Wall'):'Conditions');
  const bookmark=selectedBookmark.native;
  const bookmarkKind=bookmark?.kind,bookmarkId=bookmark?.id;
  useEffect(()=>{
@@ -90,6 +107,7 @@ export default function UnifiedMap(){
  useEffect(()=>{
   let disposed=false;let cleanup:(()=>void)|undefined;let releaseStyles:(()=>void)|undefined;
   setError('');
+  if(outdoor)return;
   const load=async()=>{
    const acquired=await acquirePinnedMapModule();releaseStyles=acquired.release;
    if(disposed||!node.current){releaseStyles();return;}
@@ -106,21 +124,23 @@ export default function UnifiedMap(){
   };
   void load().catch(reason=>{if(!disposed)setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;cleanup?.();releaseStyles?.();};
- },[attempt,user?.id,placezRenderer]);
- return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-host-discovery={!nativeDetail && ['mapz','outzide','afterz'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-map-release={release.tag} data-map-commit={release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)'}}>
-  <div ref={node} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>
+ },[attempt,user?.id,placezRenderer,outdoor]);
+ return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-host-discovery={!nativeDetail && ['mapz','outzide','afterz'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)'}}>
+  {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
+    <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
+    <MobileBottomNav/>
+  </Suspense> : <div ref={node} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>}
   {mode==='zaydark'&&!MAP_DRAWERS_V2_ENABLED&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
   {placezPortals}
   {destinationId && DestinationCard && <Suspense fallback={<p className="unified-outz-card-loading" role="status">Opening destination…</p>}>
     <DestinationCard key={destinationId} placeId={destinationId} onClose={closeDestination}
-      initial={params.get('wall')==='1'?'Wall':params.get('tab')==='community'?(isValidBeachId(destinationId)?'Beach community':'Wall'):'Conditions'}/>
+      initial={initialSection} wallPostId={params.get('wallPost')??undefined}/>
   </Suspense>}
-  {!error && !legacyDetail && !nativeDetail && <Suspense fallback={null}>
-    {MAP_DRAWERS_V2_ENABLED
-      ? <MapDrawers mode={mode}/>
+  {!error && !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && <Suspense fallback={null}>
+    {(outdoor || MAP_DRAWERS_V2_ENABLED)
+      ? <div hidden={nativeDetail || (outdoor&&!drawerOpen)} inert={nativeDetail || (outdoor&&!drawerOpen)}><MapDrawers mode={mode} onOpenDestination={openDestination}/></div>
       : <>
         {mode === "afterz" && <AfterzMapDrawer/>}
-        {mode === "outzide" && <OutzideDrawer mapRoot={node} onOpenDestination={openDestination}/>}
         {mode === "mapz" && <PlacezMapDrawer/>}
       </>}
   </Suspense>}
@@ -130,4 +150,3 @@ export default function UnifiedMap(){
   {authOpen&&!user&&<AuthModal onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}
  </section>;
 }
-

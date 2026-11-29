@@ -46,7 +46,9 @@ export function useModalA11y(opts: {
     const frame = requestAnimationFrame(() => {
       if (node && modalStack.at(-1) !== node) return;
       const list = focusables();
-      if (list[0]) list[0].focus();
+      const initial=node?.querySelector<HTMLElement>("[data-modal-initial-focus]");
+      if (initial) initial.focus({preventScroll:true});
+      else if (list[0]) list[0].focus();
       else node?.focus();
     });
 

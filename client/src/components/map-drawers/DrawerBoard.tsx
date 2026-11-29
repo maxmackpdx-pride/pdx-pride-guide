@@ -44,7 +44,7 @@ function PushPin({ seed }: { seed: number }) {
   );
 }
 
-function PaperPost({ post, wide, now }: { post: RoomBoardPost; wide?: boolean; now: number }) {
+function PaperPost({ post, wide, now, onOpen }: { onOpen?: (post:RoomBoardPost)=>void; post: RoomBoardPost; wide?: boolean; now: number }) {
   const seed = seedOf(post.id);
   const tilt = ((seed % 5) - 2) * 1.4;
   const expired = post.expiresAt ? new Date(post.expiresAt).getTime() < now : false;
@@ -55,7 +55,7 @@ function PaperPost({ post, wide, now }: { post: RoomBoardPost; wide?: boolean; n
     >
       <PushPin seed={seed} />
       <span className="md-post__kind">{post.people ? "PEOPLE" : post.ride ? "RIDE" : post.kind.replaceAll("_", " ")}</span>
-      <strong className="md-post__title">{post.title}</strong>
+      <strong className="md-post__title">{onOpen?<button type="button" className="md-post-open" onClick={()=>onOpen(post)}>{post.title}</button>:post.title}</strong>
       {post.body && <p className="md-post__body">{post.body}</p>}
       <small className="md-post__meta">
         {[post.authorName, post.placeName, post.tripDate].filter(Boolean).join(" · ")}
@@ -88,12 +88,12 @@ export function DrawerBoard({
   posts,
   loading,
   error,
-  emptyText,
+  emptyText, onOpen,
 }: {
   posts: RoomBoardPost[] | undefined;
   loading?: boolean;
   error?: boolean;
-  emptyText: string;
+  emptyText: string; onOpen?: (post:RoomBoardPost)=>void;
 }) {
   const [rowCount, setRowCount] = useState(8);
   const rows = useMemo(() => packRows(posts ?? []), [posts]);
@@ -108,7 +108,7 @@ export function DrawerBoard({
       {rows.slice(0, rowCount).map((row, i) => (
         <div className={`md-board__row${row.wide ? " md-board__row--wide" : ""}`} key={i}>
           {row.posts.map(post => (
-            <PaperPost key={post.id} post={post} wide={row.wide} now={now} />
+            <PaperPost key={post.id} post={post} wide={row.wide} now={now} onOpen={onOpen} />
           ))}
         </div>
       ))}

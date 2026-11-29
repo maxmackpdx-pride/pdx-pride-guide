@@ -3,20 +3,28 @@ import { haversineMeters } from "@shared/geo";
 import type { EventListing } from "@shared/multiDayEvents";
 
 export function EventDirections({ event, google, apple }: { event: EventListing; google: string; apple: string }) {
+  return <DestinationDirections venueName={event.venueName} address={event.address} lat={event.lat} lng={event.lng}
+    mapHref={`/placez/map?mode=mapz&item=event-${event.id}`} google={google} apple={apple}/>;
+}
+
+export function DestinationDirections({venueName, address: street, lat, lng, mapHref, mapLabel = "Zaylist Mapz", google, apple}: {
+  venueName: string; address?: string | null; lat?: number | null; lng?: number | null;
+  mapLabel?: string; mapHref: string; google: string; apple: string;
+}) {
   const [status, setStatus] = useState("");
   const [distance, setDistance] = useState("");
   const [locating, setLocating] = useState(false);
-  const target = event.lat != null && event.lng != null ? { lat: event.lat, lng: event.lng } : null;
-  const address = event.address || event.venueName;
+  const target = lat != null && lng != null ? { lat: lat, lng: lng } : null;
+  const address = street || venueName;
   const waze = new URL("https://www.waze.com/ul");
   if (target) waze.searchParams.set("ll", target.lat + "," + target.lng);
   else waze.searchParams.set("q", address);
   waze.searchParams.set("navigate", "yes");
   const links = [
-    ["Zaylist Mapz", `/placez/map?mode=mapz&item=event-${event.id}`],
+    [mapLabel, mapHref],
     ["Google Maps", google], ["Apple Maps", apple], ["Waze", waze.href],
     ...(target ? [["Citymapper", "https://citymapper.com/directions?" + new URLSearchParams({
-      endcoord: target.lat + "," + target.lng, endname: event.venueName, endaddress: address,
+      endcoord: target.lat + "," + target.lng, endname: venueName, endaddress: address,
     })]] : []),
   ];
   const lyft = target
@@ -24,7 +32,7 @@ export function EventDirections({ event, google, apple }: { event: EventListing;
     : "https://www.lyft.com/ride?id=lyft";
   const uberParams = new URLSearchParams({
     action: "setPickup",
-    "dropoff[nickname]": event.venueName,
+    "dropoff[nickname]": venueName,
     "dropoff[formatted_address]": address,
   });
   if (target) {
@@ -50,7 +58,7 @@ export function EventDirections({ event, google, apple }: { event: EventListing;
     }, () => { setLocating(false); setDistance("Location unavailable. Pick a map for a route."); }, { timeout: 8000, maximumAge: 60000 });
   }
   return <>
-    <h3>{event.venueName}</h3><p>{address}</p>
+    <h3>{venueName}</h3><p>{address}</p>
     <button type="button" className="evz-x__link" onClick={async () => {
       try { await navigator.clipboard.writeText(address); setStatus("Address copied."); }
       catch { setStatus("Select the address above to copy it."); }
@@ -58,7 +66,7 @@ export function EventDirections({ event, google, apple }: { event: EventListing;
     {target && navigator.geolocation && <button type="button" className="evz-x__link" disabled={locating} onClick={locate}>{locating ? "Locating…" : "Distance from me"}</button>}
     <p role="status">{status} {distance}</p>
     <div className="evz-x__dirrow">{links.map(([label, href]) =>
-      <a key={label} className="evz-x__link" href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noreferrer">{label}</a>
+      <a key={label} className="evz-x__link" href={href} target={(href.startsWith("/") || href.startsWith("#")) ? undefined : "_blank"} rel="noreferrer">{label}</a>
     )}</div>
     <h4 className="evz-x__dirlabel">Ride share</h4>
     <div className="evz-x__dirrow">{rideShareLinks.map(([label, href]) =>

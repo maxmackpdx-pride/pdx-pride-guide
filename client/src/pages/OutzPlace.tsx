@@ -4,7 +4,7 @@ import {OutzPhoto,type OutzPhotoData} from '@/components/outz/OutzPhoto';
 import { ArrowUpRight } from "lucide-react";
 import { TriangleAlert } from "lucide-react";
 import PageRecovery from "@/components/PageRecovery";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRoute } from "wouter";
 import { Bell, ExternalLink, Lock, MapPin, MessageCircle, Star, TentTree } from "lucide-react";
@@ -85,7 +85,9 @@ function formatChatClose(expiresAt: string | null) {
   return hours > 0 ? `Open for ${hours}h more` : "Open for less than an hour";
 }
 
-export default function OutzPlace({placeSlug, embedded = false, boardIntent = null, initialPostBody}: {initialPostBody?: string; placeSlug?: string; embedded?: boolean; boardIntent?: 'ride'|'missed'|'buddy'|null} = {}) {
+type PlaceSections = { conditions: ReactNode; trip: ReactNode; directions: ReactNode; wall: ReactNode };
+
+export default function OutzPlace({placeSlug, embedded = false, boardIntent = null, initialPostBody, wallPostId, renderSections}: {renderSections?: (sections: PlaceSections) => ReactNode; wallPostId?:string; initialPostBody?: string; placeSlug?: string; embedded?: boolean; boardIntent?: 'ride'|'missed'|'buddy'|null} = {}) {
   const [, params] = useRoute("/outzide/:placeSlug");
   const slug = placeSlug ?? params?.placeSlug;
   const { ref: mapHostRef, active: mapActive, memory: mapCameraMemory } = useIncidentalMap(true, slug ?? "outz");
@@ -162,6 +164,16 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
     queryFn: () => apiRequest("GET", `/api/outz/wall?place=${encodeURIComponent(placeId!)}`).then(r => r.json()),
     enabled: Boolean(placeId),
   });
+  const linkedPost=useRef<HTMLElement|null>(null);
+  const lastFocused=useRef<string|null>(null);
+  useEffect(()=>{
+    const target=linkedPost.current;
+    if(target && wallPostId && lastFocused.current!==wallPostId){
+      lastFocused.current=wallPostId;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"center"});
+    }
+  },[wallQuery.data,wallPostId,boardIntent]);
   const visibleWallPosts=(wallQuery.data||[]).filter(post=>!boardIntent||outzBoardIntent(post.postKind)===boardIntent);
   const followKey = ["/api/outz/follow", placeId,user?.id] as const;
   const followQuery = useQuery<{ isFollowing: boolean }>({
@@ -224,25 +236,25 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
     mutationFn: () => apiRequest("POST", "/api/outz/wall", { placeId, postKind, body: postBody, tripDate: date }).then(r => r.json()),
     onSuccess: () => {
       setPostBody("");
-      queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
+      queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
     },
     onError: () => toast({ title: "Couldn’t post to the wall", description: "Try again in a moment.", variant: "destructive" }),
   });
   const editWallPost = useMutation({
     mutationFn: ({ id, body }: { id: number; body: string }) => apiRequest("PATCH", `/api/outz/wall/${id}`, { body }),
-    onSuccess: () => { setEditingWallPost(null); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post updated" }); },
+    onSuccess: () => { setEditingWallPost(null); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post updated" }); },
     onError: err => toast({ title: "Couldn’t update post", description: parseApiError(err, "Try again in a moment."), variant: "destructive" }),
   });
   const removeWallPost = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/outz/wall/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post removed" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post removed" }); },
     onError: err => toast({ title: "Couldn’t remove post", description: parseApiError(err, "Try again in a moment."), variant: "destructive" }),
   });
   const createComment = useMutation({
     mutationFn: ({ postId, body }: { postId: number; body: string }) => apiRequest("POST", `/api/outz/wall/${postId}/comments`, { body }).then(r => r.json()),
     onSuccess: (_result, variables) => {
       setCommentDrafts(current => ({ ...current, [variables.postId]: "" }));
-      queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
+      queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
     },
     onError: () => toast({ title: "Couldn’t post comment", description: "Try again in a moment.", variant: "destructive" }),
   });
@@ -264,15 +276,7 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
   const alert = destination?.alerts[0] ?? null;
   const officialNotice = destination?.officialNotice ?? null;
 
-  return (
-    <div
-      className={`zine-page board-page outz-surface outz-place pdx-glass-rebind${embedded ? " outz-place--embedded" : ""}`}
-      style={meta ? ({ "--c": stayPresentation?.accent ?? meta.accent, "--outz-c": stayPresentation?.accent ?? meta.accent } as React.CSSProperties) : undefined}
-    >
-      <div className="outz-surface__terrain" aria-hidden="true" />
-      <img className="outz-surface__topo" src={`${OUTZ_MOTIF}/topographic-ridge-basin-amber.svg`} alt="" aria-hidden="true" />
-
-      {stay && stayPresentation ? (
+  const identity = stay && stayPresentation ? (
         <header className="outz-stay-hero">
           <img className="outz-stay-hero__terrain" src={`${OUTZ_MOTIF}/${stayPresentation.motif}`} alt="" aria-hidden="true" />
           <div className="outz-stay-hero__copy">
@@ -310,10 +314,30 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
             lede={place?.detail || "Loading official destination details."}
           />
         </div>
-      )}
-
-      {/* One facts band. Everything a trip decision needs, said once: what it is,
-          who runs it, what the weather is doing, and where it sits. */}
+      );
+  const directions = (<div className="outz-place__where">
+          {coords && snapshot
+            ? <div ref={mapHostRef} className="outz-place__map">
+                {mapActive && <Suspense fallback={<span role="status">Loading map…</span>}><OutzMap key={slug}
+                  cameraMemory={mapCameraMemory}
+                  destinations={destination ? [destination] : []}
+                  catalog={catalogSite ? [catalogSite] : []}
+                  stays={stay ? [stay] : []}
+                  center={coords}
+                  zoom={stay && !destination && !catalogSite ? 9 : 11}
+                  minimal
+                  accent={place ? outzAccentForName(place.name, place.kind) : null}
+                /></Suspense>}
+              </div>
+            : null}
+          <p className="outz-place__map-note">
+            {coords
+              ? stay ? "The pin shows the public town or region. Get the exact arrival details from the operator." : "Pin is the official record's published point, not a guaranteed trailhead or parking entrance."
+              : stay ? "This stay keeps its visitor location private. Contact the operator before making the trip." : "This listing has no published coordinates. Use the official page for directions and parking."}
+          </p>
+        </div>);
+  const conditions = (<>
+    {(!renderSections || stay) && identity}
       <section className="outz-section outz-place__brief" aria-label="Before you go">
         <img className="outz-section__art outz-section__art--right" src={`${OUTZ_MOTIF}/topographic-canyon-pass.svg`} alt="" aria-hidden="true" />
         <div className={`outz-place__facts${stay ? " outz-place__facts--stay" : ""}`}>
@@ -351,30 +375,11 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
           </p>
         </div>
 
-        <div className="outz-place__where">
-          {coords && snapshot
-            ? <div ref={mapHostRef} className="outz-place__map">
-                {mapActive && <Suspense fallback={<span role="status">Loading map…</span>}><OutzMap key={slug}
-                  cameraMemory={mapCameraMemory}
-                  destinations={destination ? [destination] : []}
-                  catalog={catalogSite ? [catalogSite] : []}
-                  stays={stay ? [stay] : []}
-                  center={coords}
-                  zoom={stay && !destination && !catalogSite ? 9 : 11}
-                  minimal
-                  accent={place ? outzAccentForName(place.name, place.kind) : null}
-                /></Suspense>}
-              </div>
-            : null}
-          <p className="outz-place__map-note">
-            {coords
-              ? stay ? "The pin shows the public town or region. Get the exact arrival details from the operator." : "Pin is the official record's published point, not a guaranteed trailhead or parking entrance."
-              : stay ? "This stay keeps its visitor location private. Contact the operator before making the trip." : "This listing has no published coordinates. Use the official page for directions and parking."}
-          </p>
-        </div>
+        {!renderSections && directions}
       </section>
-
-      <section className={`outz-section outz-community${stay ? " outz-community--stay" : ""}`} aria-labelledby="outz-checkin-heading">
+  </>);
+  const trip = (
+<section className={`outz-section outz-community${stay ? " outz-community--stay" : ""}`} aria-labelledby="outz-checkin-heading">
         <div className="outz-community__head">
           <p>{stay ? `${stayPresentation?.label} · COMMUNITY` : "YOUR TRIP"}</p>
           <h2 id="outz-checkin-heading">Check in. <span>You’re in the chat.</span></h2>
@@ -415,16 +420,19 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
           </section>
         </div>
       </section>
-
-      <section className="outz-section" aria-labelledby="outz-wall-heading">
+  );
+  const wall = (
+<section className="outz-section" aria-labelledby="outz-wall-heading">
         <img className="outz-section__art outz-section__art--right" src={`${OUTZ_MOTIF}/adventure-map-river-pass.svg`} alt="" aria-hidden="true" />
         <div className="outz-place__section-head outz-place__section-head--wall">
-          <p>Destination wall</p>
-          <h2 id="outz-wall-heading">Find your ride. Find your people.</h2>
-          <span>Trip plans, trail partners, and carpools. Community context, never official access or safety information.</span>
+          {!embedded&&<p>Destination wall</p>}
+          <h2 id="outz-wall-heading">{embedded ? "Wall" : "Find your ride. Find your people."}</h2>
+          {!embedded&&<span>Trip plans, trail partners, and carpools. Community context, never official access or safety information.</span>}
         </div>
         <div className="outz-place__wall-grid">
           <div>
+            <details className="outz-write-post" open={!embedded||!!boardIntent||!!initialPostBody||undefined}>
+              <summary>Write a post</summary>
             <div className="outz-wall-composer outz-panel pdx-glass-card pdx-glass-rebind">
               <div className="outz-pillrow outz-pillrow--display outz-pillrow--lime" role="group" aria-label="Post type">
                 {(["LOOKING_FOR_COMPANY", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION", "TRIP_NOTE"] as const).filter(kind=>!boardIntent||outzBoardIntent(kind)===boardIntent).map(kind => <button type="button" key={kind} className={postKind === kind ? "is-active" : ""} onClick={() => setPostKind(kind)}>{kind.replaceAll("_", " ")}</button>)}
@@ -432,8 +440,9 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
               <label><span className="sr-only">Your destination post</span><textarea value={postBody} maxLength={500} placeholder={postKind.startsWith("CARPOOL") ? "Where are you leaving from, and when?" : postKind === "LOOKING_FOR_COMPANY" ? "What kind of company are you looking for?" : postKind === "MISSED_CONNECTION" ? "Where and when did you cross paths?" : "Share a useful trip note."} onChange={event => setPostBody(event.target.value)} /></label>
               <div className="outz-wall-composer__foot"><span>For {formatBeachCheckinDateLabel(date)}</span><Button variant="solid" accent="lime" size="sm" disabled={createWallPost.isPending || !postBody.trim()} onClick={() => user ? createWallPost.mutate() : setShowAuth(true)}>{createWallPost.isPending ? "POSTING" : "POST TO WALL"}</Button></div>
             </div>
+            </details>
             <div className="outz-wall-feed">
-              {visibleWallPosts.length ? visibleWallPosts.map(post => <article className="outz-wall-post outz-panel pdx-glass-card pdx-glass-rebind" key={post.id}>
+              {visibleWallPosts.length ? visibleWallPosts.map(post => <article className="outz-wall-post outz-panel pdx-glass-card pdx-glass-rebind" key={post.id} data-modal-initial-focus={String(post.id)===wallPostId?true:undefined} ref={String(post.id)===wallPostId?linkedPost:undefined} tabIndex={String(post.id)===wallPostId?-1:undefined}>
                 <header><span>{post.postKind.replaceAll("_", " ")}</span><time dateTime={post.createdAt}>{post.tripDate ? formatBeachCheckinDateLabel(post.tripDate) : "Trip note"}</time></header>
                 {editingWallPost === post.id ? <form onSubmit={event => { event.preventDefault(); editWallPost.mutate({ id: post.id, body: editWallBody.trim() }); }}>
                   <label><span className="sr-only">Edit your trip post</span><textarea value={editWallBody} maxLength={500} onChange={event => setEditWallBody(event.target.value)} required/></label>
@@ -489,6 +498,16 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
           </aside>
         </div>
       </section>
+  );
+  return (
+    <div
+      className={`zine-page board-page outz-surface outz-place pdx-glass-rebind${embedded ? " outz-place--embedded" : ""}`}
+      style={meta ? ({ "--c": stayPresentation?.accent ?? meta.accent, "--outz-c": stayPresentation?.accent ?? meta.accent } as React.CSSProperties) : undefined}
+    >
+      <div className="outz-surface__terrain" aria-hidden="true" />
+      <img className="outz-surface__topo" src={`${OUTZ_MOTIF}/topographic-ridge-basin-amber.svg`} alt="" aria-hidden="true" />
+
+      {renderSections ? renderSections({conditions, directions, trip, wall}) : <>{conditions}{trip}{wall}</>}
       {showAuth ? <AuthModal portalTargetSelector={embedded ? ".outz-native-dialog" : undefined} onClose={() => setShowAuth(false)} /> : null}
     </div>
   );

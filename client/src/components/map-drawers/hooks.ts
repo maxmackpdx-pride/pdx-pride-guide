@@ -76,6 +76,7 @@ export type RoomBoardPost = {
   body: string;
   authorName: string | null;
   placeName: string | null;
+  placeId?: string;
   tripDate: string | null;
   createdAt: string | null;
   expiresAt: string | null;
@@ -94,7 +95,8 @@ function normalizeOutzPost(raw: any): RoomBoardPost {
     kind,
     title: String(raw?.title ?? raw?.placeName ?? kind.replaceAll("_", " ")),
     body: String(raw?.body ?? ""),
-    authorName: raw?.author?.displayName ?? raw?.authorName ?? null,
+    authorName: raw?.author?.displayName ?? raw?.authorName ?? raw?.displayName ?? raw?.username ?? null,
+    placeId: raw?.placeId,
     placeName: raw?.placeName ?? null,
     tripDate: raw?.tripDate ?? null,
     createdAt: raw?.createdAt ?? null,
@@ -112,14 +114,16 @@ function normalizeOutzPost(raw: any): RoomBoardPost {
  * handoff gap list.
  */
 export function useRoomBoardPosts(room: "placez" | "outzide" | "afterz") {
+  const {user}=useAuth();
   return useQuery<RoomBoardPost[]>({
-    queryKey: ["/api/outz/board", "map-drawers", room],
+    queryKey: ["/api/outz/board", "map-drawers", room,user?.id??null],
     enabled: room !== "afterz",
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/outz/board");
       const body = await res.json();
       const rows: any[] = Array.isArray(body) ? body : body?.posts ?? body?.items ?? [];
-      const posts = rows.map(normalizeOutzPost).filter(p => p.id);
+      const source = room==='outzide'?rows.filter(row=>!row.isDemo):rows;
+      const posts = source.map(normalizeOutzPost).filter(p => p.id);
       const sorted = [...posts].sort((a, b) => Number(b.people) - Number(a.people));
       return room === "placez" ? sorted.filter(p => p.people || p.ride) : sorted;
     },

@@ -7,12 +7,12 @@ import {useOpenCardClose} from '@/hooks/useOpenCardClose';
 import '@/components/places/InlinePlacesDetails.css';
 import OutzAlphabet from '@/components/outz/native/OutzAlphabet';
 import {type OutzAlphabetRange} from '@shared/outzAlphabet';
-import {Search,ArrowRight,ExternalLink,Route,Users,List,MapPin,Share2} from 'lucide-react';
+import {Search,ArrowRight,ExternalLink,Route,Users,Compass,MapPin,Share2,X} from 'lucide-react';
 import { destinationBrowseLists, destinationIdentity, OUTZ_BROWSE_COLORS as COLORS } from '@/lib/outzDestinationBrowse';
 import {useOutzArtwork,OutzArtworkCredit,type OutzArtworkRecord} from '@/components/outz/native/OutzArtworkCredit';
 import CardBrowse,{type BrowseCardSize} from '@/components/places/CardBrowse';
 import CardSizeSlider from '@/components/places/CardSizeSlider';
-import {lazy,Suspense,useLayoutEffect,useState,useRef,type CSSProperties} from 'react';
+import {lazy,Suspense,useLayoutEffect,useState,useRef,useId,type CSSProperties} from 'react';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'wouter';
 import {outzPlacesWithCatalog,type OutzBrowseCatalogRow,type OutzSnapshot,type OutzPlace as Place} from '@shared/outz';
@@ -29,6 +29,7 @@ import {RailHeader,SmallRail} from '@/components/places/RailBrowse';
 import LockedCardSlot from '@/components/places/LockedCardSlot';
 import {OutzClosed,OutzHero,OutzWaypoint,CampWaypoint,type OutzEntry} from '@/components/outz/native/NativeOutzideFace';
 import fallsPhoto from '@/components/outz/native/art/silver-falls-640.webp';
+import { DestinationDirections } from '@/components/events/EventDirections';
 import {directionsFor} from '@/components/placez/activity';
 import {sharePageLink,shareToastTitle} from '@/lib/shareEvent';
 import type {BoardPost} from '@/lib/allBoards';
@@ -47,7 +48,13 @@ function entryFor(place:Place,photo:CatalogRow|undefined,counts:DestinationCount
  const silver = identity.artworkId === 'silver-falls', rooster = identity.artworkId === 'rooster-rock';
  return {id:'topographic',style:place.name,name:identity.name,location:silver?'Silverton, Oregon':rooster?'Corbett, Oregon':place.sourceName,kind:identity.kind,layeredFalls:silver,approvedArtworkId:artwork&&!silver?place.id:undefined,artworkLandscapePosition:artwork?.landscapePosition,image:silver?fallsPhoto:artwork?.src|| (rooster?'/outzide-native/rooster-rock-screenprint-v1.png':photo?.photo?.src?(photo.photo.src.startsWith('/')?photo.photo.src:'/outzide-map/'+photo.photo.src):photo?.photo?.url||''),photoAlt:place.name,lat:photo?.lat,lng:photo?.lng,accent:'#FF7B00',categoryAccent:identity.categoryAccent,waypointKind:identity.waypointKind,postCounts:counts?{Carpool:counts.carpool,Mizzed:counts.mizzed,'Buddy Finder':counts.buddy}:undefined};
 }
-function Expanded({place,entry,initial,draft,onClose,onMarkRead,followed,onFollow}:{place:Place;entry:OutzEntry;initial:string;draft?:string;onClose:()=>void;onMarkRead?:()=>void;followed:boolean;onFollow:()=>void}){
+const destinationActions = [
+  {name:'Outzide', Icon:Compass}, {name:'People', Icon:Users}, {name:'Rides', Icon:Route}, {name:'Directions', Icon:MapPin},
+] as const;
+type DestinationAction = typeof destinationActions[number]['name'];
+type WallIntent = 'ride' | 'missed' | 'buddy' | null;
+
+function Expanded({place,entry,initial,draft,wallPostId,onClose,onMarkRead,followed,onFollow}:{place:Place;entry:OutzEntry;initial:string;draft?:string;wallPostId?:string;onClose:()=>void;onMarkRead?:()=>void;followed:boolean;onFollow:()=>void}){
  "use memo";
  const {dialogRef:dialog,requestClose}=useOpenCardClose(onClose);
  const {toast}=useToast();
@@ -55,110 +62,96 @@ function Expanded({place,entry,initial,draft,onClose,onMarkRead,followed,onFollo
    try{const result=await sharePageLink(`/outzide/share/${encodeURIComponent(place.id)}`,entry.name);toast({title:shareToastTitle(result)});}
    catch(reason){if((reason as DOMException)?.name!=='AbortError')toast({title:'Could not share this destination',variant:'destructive'});}
  };
- const scroller=useRef<HTMLDivElement>(null);
- const counters=useRef<HTMLDivElement>(null);
- const sectionNav=useRef<HTMLElement>(null);
- const touch=useRef<[number,number]|null>(null);
  const beach=isValidBeachId(place.id)?place.id:null;
- const tabs=beach?['Conditions','Your Trip','Wall','Beach community']:['Conditions','Your Trip','Wall'];
- const [tab,setTab]=useState(tabs.includes(initial)?initial:'Wall');
- const [boardIntent,setBoardIntent]=useState<'ride'|'missed'|'buddy'|null>(initial==='Carpool'?'ride':initial==='Mizzed'?'missed':initial==='Buddy Finder'?'buddy':null);
- const [scrollRequest,setScrollRequest]=useState(initial==='Conditions'?0:1);
- const chooseTab=(next:string)=>{
-   setTab(next);
-   setScrollRequest(n=>n+1);
- };
- const openWall=(intent:typeof boardIntent)=>{
-   setBoardIntent(intent);
-   chooseTab('Wall');
- };
+ const [panel,setPanel]=useState<DestinationAction|null>(() => {
+   if(initial==='Carpool'||initial==='Rides') return 'Rides';
+   if(['People','Mizzed','Buddy Finder','Beach community'].includes(initial)) return 'People';
+   return initial==='Your Trip'?'Outzide':null;
+ });
+ const [boardIntent,setBoardIntent]=useState<WallIntent>(initial==='Carpool'?'ride':initial==='Mizzed'?'missed':initial==='Buddy Finder'?'buddy':null);
+ const panelId=useId();
+ const mapId=useId();
+ const wallRef=useRef<HTMLDivElement>(null);
+ const panelRef=useRef<HTMLElement>(null);
+ const trigger=useRef<HTMLButtonElement>(null);
  useLayoutEffect(()=>{
-   const nav=sectionNav.current;
-   const scrollBody=scroller.current;
-   if(!nav||!scrollBody)return;
-   const updatePadding=()=>scrollBody.style.setProperty('--outz-tabs-height', nav.offsetHeight+'px');
-   updatePadding();
-   const observer=new ResizeObserver(updatePadding);
-   observer.observe(nav);
-   return ()=>observer.disconnect();
- },[]);
- useLayoutEffect(()=>{
-   const body=scroller.current;
-   const actions=counters.current;
-   if(!scrollRequest||!body||!actions)return;
-   // The counters precede the sticky tabs and keep their position in the scroll body.
-   const top=body.scrollTop+actions.getBoundingClientRect().bottom-body.getBoundingClientRect().top;
-   body.scrollTo({top,behavior:'instant'});
- },[scrollRequest]);
+   if(initial==='Conditions'||wallPostId)return;
+   const target=initial==='Wall'?wallRef.current:panelRef.current;
+   target?.scrollIntoView({block:'start'});
+ },[initial,wallPostId]);
+ function choose(next: DestinationAction|null) {
+   setPanel(next);
+   setBoardIntent(null);
+ }
+ const beachSection=(section:'conditions'|'trip'|'community')=>beach&&<Suspense fallback={<p role="status">Loading beach details…</p>}>
+   <BeachCardSection beachId={beach} section={section}/>
+ </Suspense>;
  const weather=useQuery<{data:OutzSnapshot;stale:boolean}>({queryKey:['/api/outz'],refetchInterval:20*60_000});
  const reading=weather.data?.data.destinations.find(d=>d.id===place.id);
- const directions=directionsFor(entry.lat??reading?.lat??null,entry.lng??reading?.lng??null);
+ const known=reading??weather.data?.data.catalog.find(p=>p.id===place.id)??weather.data?.data.communityStays.find(p=>p.id===place.id);
+ const lat=entry.lat??known?.lat??null, lng=entry.lng??known?.lng??null;
+ const directions=directionsFor(lat,lng);
  const stamp=weather.data?.data.fetchedAt;
  return (
    <div ref={dialog} role="dialog" aria-modal="true" tabIndex={-1} className="outz-native-dialog" data-card-family="outzide" data-testid="outz-destination-card" aria-label={place.name}>
      <div className="outz-native-expanded" style={{'--oz-category':entry.categoryAccent,'--oz-accent':entry.accent} as CSSProperties}>
        <div className="outz-family-toolbar">
-         <span>OutZide</span>
          <button type="button" className="outz-family-share" aria-label="Share destination" onClick={()=>void share()}><Share2 size={18}/></button>
          <button type="button" className="outz-native-close" aria-label="Close card" onClick={requestClose}>×</button>
        </div>
-       <div className="outz-expanded-scroll" ref={scroller}>
+       <div className="outz-expanded-scroll">
          <header className="outz-native-expanded-hero">
            <OutzHero entry={entry}/><CampWaypoint entry={entry}/>
-           <div className="outz-expanded-identity"><h1>{entry.name}</h1><small>{entry.location}</small><p>{entry.kind}</p></div>
+           <div className="outz-expanded-identity"><h1>{entry.name}</h1>{entry.location.toLowerCase()!==entry.name.toLowerCase()&&<small>{entry.location}</small>}<p>{entry.kind}</p></div>
          </header><div className="outz-expanded-readings" aria-label="Destination snapshot"><div><b>Weather</b><span>{reading?.airTempF!=null?`${Math.round(reading.airTempF)}°F`:'Unavailable'}</span></div><div><b>Wind</b><span>{reading?.wind||'Unavailable'}</span></div><div><b>Access</b><span>{place.sourceStatus||'Check official source'}</span></div></div><div className="outz-expanded-freshness" role="status">{weather.isPending?'Loading conditions…':weather.isError?<><span>Could not refresh conditions. </span><button onClick={()=>weather.refetch()}>Try again</button></>:null}{reading&&stamp?<p>{weather.data?.stale||Date.now()-Date.parse(stamp)>20*60_000?'Last known snapshot':'Snapshot updated'} <time dateTime={stamp}>{new Date(stamp).toLocaleString()}</time>. Check the official source before travel.</p>:weather.isSuccess?<p>No conditions available for this destination. Check the official source before travel.</p>:null}{place.officialUrl&&<a href={place.officialUrl} target="_blank" rel="noopener noreferrer">Official destination information ↗</a>}</div>
-         <div className="outz-family-actions" aria-label="Destination actions">
-           <button onClick={()=>chooseTab('Conditions')}><span><List size={20}/></span>OutZide</button>
-           <button onClick={()=>openWall('buddy')}><span><Users size={20}/></span>People</button>
-           <button onClick={()=>openWall('ride')}><span><Route size={20}/></span>Rides</button>
-           {directions&&<a href={directions.google} target="_blank" rel="noopener noreferrer"><span><MapPin size={20}/></span>Directions</a>}
-         </div>
-         <BuddyHosting place={place} onIntent={openWall}/>
-         <div ref={counters} className="oz-expanded-counters" aria-label="Destination posts">
-           {(['Carpool','Mizzed','Buddy Finder'] as const).map(label=>
-             <button key={label} className={`oz-counter ${label==='Mizzed'?'oz-counter--mizzed':label==='Buddy Finder'?'oz-counter--buddy':''}`}
-               onClick={()=>openWall(label==='Carpool'?'ride':label==='Mizzed'?'missed':'buddy')}>
-               {entry.postCounts?String(entry.postCounts[label]).padStart(2,'0'):'—'}<small>{label}</small>
-             </button>)}
-         </div>
-         <nav ref={sectionNav} className="oz-tabs" aria-label="Destination sections">
-           {tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>chooseTab(t)}>{t}</button>)}
-         </nav>
-         <div className="outz-native-sections" tabIndex={0} aria-label={`${tab} details`} data-section={tab}
-           onTouchStart={e=>{
-             // Maps, forms and horizontal rails handle their own touch gestures.
-             if((e.target as HTMLElement).closest('input,textarea,select,button,a,form,[role="slider"],.maplibregl-map'))return;
-             touch.current=[e.touches[0].clientX,e.touches[0].clientY];
-           }}
-           onTouchCancel={()=>{touch.current=null;}}
-           onTouchEnd={e=>{
-             const start=touch.current;
-             touch.current=null;
-             if(!start)return;
-             const dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];
-             const index=tabs.indexOf(tab)+(dx<0?1:-1);
-             if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3&&tabs[index])chooseTab(tabs[index]);
-           }}>
-           {tab==='Conditions'&&<OutzDestinationAccess placeId={place.id} officialUrl={place.officialUrl}/>}
-           {tab==='Wall'&&onMarkRead&&<button className="outz-native-mark-read" onClick={onMarkRead}>Mark these notifications read</button>}
-           {tab==='Wall'&&<nav className="outz-wall-intents" aria-label="Filter destination posts">
-             {([[null,'All posts'],['ride','Carpool'],['missed','Mizzed'],['buddy','Buddy Finder']] as const).map(([intent,label])=>
-               <button key={label} aria-pressed={boardIntent===intent} onClick={()=>setBoardIntent(intent)}>{label}</button>)}
-           </nav>}
-           <div hidden={tab==='Beach community'}>
-             <OutzPlace initialPostBody={draft} placeSlug={place.slug} embedded boardIntent={boardIntent}/>
-           </div>
-           {beach&&tab!=='Wall'&&<Suspense fallback={<p role="status">Loading beach details…</p>}>
-             <BeachCardSection beachId={beach} section={tab==='Conditions'?'conditions':tab==='Your Trip'?'trip':'community'}/>
-           </Suspense>}
-         </div>
+         <OutzPlace initialPostBody={draft} wallPostId={wallPostId} placeSlug={place.slug} embedded boardIntent={boardIntent}
+           renderSections={({conditions,trip,directions:locator,wall})=><>
+             <OutzDestinationAccess placeId={place.id} officialUrl={place.officialUrl}>
+               <div className="outz-native-sections" data-section="Conditions">{conditions}{beachSection('conditions')}</div>
+             </OutzDestinationAccess>
+             <div className="outz-family-actions" role="group" aria-label="Destination actions">
+               {destinationActions.map(({name,Icon})=><button type="button" key={name}
+                 aria-expanded={panel===name} aria-controls={panel===name?panelId:undefined}
+                 onClick={e=>{trigger.current=e.currentTarget;choose(panel===name?null:name);}}>
+                 <span><Icon size={20}/></span>{name}
+               </button>)}
+             </div>
+             {panel&&<section ref={panelRef} id={panelId} className="outz-action-panel outz-native-sections" aria-label={panel}>
+               <button type="button" className="outz-panel-close" aria-label={`Close ${panel}`}
+                 onClick={()=>{choose(null);trigger.current?.focus();}}><X size={17}/></button>
+               <h2 className="outz-panel-heading">{panel==='Outzide'?'Your trip':panel}</h2>
+               {panel==='Outzide'&&<>{trip}{beachSection('trip')}</>}
+               {panel==='People'&&<>
+                 <BuddyHosting place={place} onIntent={setBoardIntent}/>
+                 {beach&&<details open={initial==='Beach community'||undefined}><summary>Beach community</summary>{beachSection('community')}</details>}
+               </>}
+               {panel==='Rides'&&<>
+                 <UpcomingOutdoorEvents place={place.id} rides/>
+                 <button type="button" onClick={()=>setBoardIntent('ride')}>Destination carpool posts{entry.postCounts?` (${entry.postCounts.Carpool})`:''}</button>
+               </>}
+               {panel==='Directions'&&<>
+                 <div id={mapId}>{locator}</div>
+                 {directions?<DestinationDirections venueName={entry.name} address={`${lat}, ${lng}`} lat={lat} lng={lng}
+                   mapHref={'#'+mapId} mapLabel="Destination map" google={directions.google} apple={directions.apple}/>:
+                   place.officialUrl&&<a href={place.officialUrl} target="_blank" rel="noreferrer">Official arrival information ↗</a>}
+               </>}
+               {boardIntent&&<>
+                 <button type="button" className="outz-wall-reset" onClick={()=>setBoardIntent(null)}>Show all wall posts</button>
+                 {wall}
+               </>}
+             </section>}
+             <div ref={wallRef} className="outz-native-sections" data-section="Wall">
+               {onMarkRead&&<button className="outz-native-mark-read" onClick={onMarkRead}>Mark these notifications read</button>}
+               {!boardIntent&&wall}
+             </div>
+           </>}/>
        </div>
        <footer className="outz-expanded-footer"><details className="outz-native-credit"><summary>Artwork sources</summary><p>{entry.approvedArtworkId?<OutzArtworkCredit placeId={entry.approvedArtworkId}/>:entry.layeredFalls?'South Falls photograph and ink overlay from the OutZide art library.':entry.image.includes('rooster-rock')?<><a href="https://commons.wikimedia.org/wiki/File:Rooster_Rock_State_Park,_Oregon,_2019_-_47.jpg">Photo: Another Believer</a> · treated artwork <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</>:entry.image?'Destination photograph from the OutZide catalog.':'Illustrative contours. No destination photo is available.'} Artwork is not a current conditions report.</p></details><button type="button" className="outz-expanded-save" aria-pressed={followed} aria-label={`${followed?'Unsave':'Save'} ${entry.name}`} onClick={onFollow}><span>Save this destination</span><span className="outz-expanded-save__heart" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 20 3.5 11.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 8.5 5.9Z" fill={followed?'currentColor':'none'}/></svg></span></button></footer>
      </div>
    </div>
  );
 }
-function useDestinationCards(){
+export function useDestinationCards(){
  const {user}=useAuth(),{toast}=useToast(),qc=useQueryClient();
  const snapshot=useQuery<{data:OutzSnapshot}>({queryKey:['/api/outz']});
  const catalog=useQuery<{places:CatalogRow[]}>({queryKey:['/outzide-map/places.json'],queryFn:()=>apiRequest('GET','/outzide-map/places.json').then(r=>r.json()),staleTime:300000});
@@ -181,8 +174,29 @@ function useDestinationCards(){
  return {snapshot,catalog,places,entry,following,notices,markRead,toggleFollow};
 }
 
+/** The drawer and the Places page share the destination face, artwork and follow mutation. */
+export function DrawerDestinationRail({onOpen}: {onOpen: (id:string)=>void}) {
+ const {places,entry,catalog,snapshot,following,toggleFollow}=useDestinationCards();
+ const {user}=useAuth();
+ const [auth,setAuth]=useState(false);
+ const [search,setSearch]=useState('');
+ const [limit,setLimit]=useState(12);
+ const matches=places.filter(p=>p.name.toLowerCase().includes(search.trim().toLowerCase()));
+ return <>
+   <input type="search" className="outz-drawer-search" aria-label="Find a destination" placeholder="Find a destination" value={search}
+     onChange={e=>{setSearch(e.target.value);setLimit(12);}}/>
+   {catalog.isError&&<button onClick={()=>void catalog.refetch()}>Retry destination catalog</button>}
+   {snapshot.isError&&<button onClick={()=>void snapshot.refetch()}>Retry destination updates</button>}
+   {!matches.length&&<p role="status">{catalog.isPending||snapshot.isPending?'Loading destinations…':'No matching destinations.'}</p>}
+   <div className="outz-drawer-destinations">{matches.slice(0,limit).map(p=><OutzClosed key={p.id} entry={entry(p)} size="small"
+     followed={following.has(p.id)} onFollow={()=>user?toggleFollow(p.id):setAuth(true)} onOpen={()=>onOpen(p.id)}/>)}</div>
+   {matches.length>limit&&<button className="md-more" onClick={()=>setLimit(limit+12)}>More destinations</button>}
+   {auth&&<AuthModal onClose={()=>setAuth(false)}/>}
+ </>;
+}
+
 /** The same writable card can open over a mapped place without navigating away from the map. */
-export function DestinationCardById({placeId,initial,draft,onClose}:DestinationCardProps){
+export function DestinationCardById({placeId,initial,draft,wallPostId,onClose}:DestinationCardProps){
  const {user}=useAuth();
  const [auth,setAuth]=useState(false);
  const {snapshot,catalog,places,entry,following,markRead,toggleFollow}=useDestinationCards();
@@ -193,7 +207,7 @@ export function DestinationCardById({placeId,initial,draft,onClose}:DestinationC
      <p role="alert">Destination unavailable. <button onClick={()=>{void snapshot.refetch();void catalog.refetch();}}>Retry</button></p>}
  </div></CardStage>;
  return <>
-   <CardStage onClose={onClose} className="outz-family-stage"><Expanded key={placeId} place={place} entry={entry(place)} initial={initial} draft={draft}
+   <CardStage onClose={onClose} className="outz-family-stage"><Expanded key={placeId} place={place} entry={entry(place)} initial={initial} draft={draft} wallPostId={wallPostId}
      followed={following.has(place.id)} onFollow={()=>user?toggleFollow(place.id):setAuth(true)}
      onMarkRead={user?()=>markRead(place.id):undefined} onClose={onClose}/></CardStage>
    {auth&&<AuthModal portalTargetSelector=".outz-native-dialog" onClose={()=>setAuth(false)}/>}

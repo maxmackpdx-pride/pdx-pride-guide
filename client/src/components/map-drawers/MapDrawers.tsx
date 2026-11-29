@@ -5,7 +5,7 @@
  * (the drawer below stays fully visible and interactive — the veil is a
  * flag in config.ts, not a hard-coded cover).
  */
-import { MAP_STRIP_VEIL, ROOM_BY_MODE, type MapDrawerRoomId } from "./config";
+import { MAP_DRAWER_ROOMS, MAP_STRIP_VEIL, ROOM_BY_MODE, type MapDrawerRoomId } from "./config";
 import { MapStripVeil } from "./MapDrawerShell";
 import PlacezRoom from "./PlacezRoom";
 import OutzideRoom from "./OutzideRoom";
@@ -13,14 +13,16 @@ import AfterzRoom from "./AfterzRoom";
 import ZayDarkRoom from "./ZayDarkRoom";
 import "./map-drawers.css";
 
-export default function MapDrawers({ mode }: { mode: string }) {
+import type { OpenDestination } from "@/components/outz/MapDestinationCommunity";
+
+export default function MapDrawers({ mode, onOpenDestination }: { mode: string; onOpenDestination: OpenDestination }) {
   const roomId: MapDrawerRoomId | undefined = ROOM_BY_MODE[mode];
   if (!roomId) return null;
   return (
     <>
-      {MAP_STRIP_VEIL[roomId] && <MapStripVeil room={roomId} />}
+      {MAP_STRIP_VEIL[roomId] && <MapStripVeil room={MAP_DRAWER_ROOMS[roomId]} />}
       {roomId === "placez" && <PlacezRoom />}
-      {roomId === "outzide" && <OutzideRoom />}
+      {roomId === "outzide" && <OutzideRoom onOpen={onOpenDestination}/>}
       {roomId === "afterz" && <AfterzRoom />}
       {roomId === "zaydark" && <ZayDarkRoom />}
     </>

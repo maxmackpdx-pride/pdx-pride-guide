@@ -9,6 +9,9 @@ export type OutzideFeaturedKind = "event" | "buddy" | "carpool";
 
 export type OutzideCountdownItem = DrawerTopEvent & {
   kind: OutzideFeaturedKind;
+  placeId?: string | null;
+  wallPostId?: string;
+  beachRide?: boolean;
   dateOnly?: boolean;
   href?: string;
 };
@@ -31,6 +34,7 @@ export type OutzideFeedItem = {
   title: string;
   tripDate?: string | null;
   dateStart?: string | null;
+  placeId?: string | null;
   placeName?: string | null;
   href?: string | null;
   author?: string | null;
@@ -68,6 +72,9 @@ export function carpoolToCountdown(item: OutzideFeedItem): OutzideCountdownItem 
     id,
     title: item.title,
     dateStart,
+    ...(item.placeId ? {placeId:item.placeId}:{}),
+    ...(item.placeId && /^post:\d+$/.test(String(item.id)) ? {wallPostId:String(raw)}:{}),
+    ...(item.placeId && String(item.id).startsWith("beach-carpool:") ? {beachRide:true}:{}),
     venueName: item.placeName || item.author || "Carpool",
     kind: "carpool",
     dateOnly: !item.dateStart,

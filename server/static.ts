@@ -59,7 +59,9 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
         baseIndexHtml=baseIndexHtml.replace('</head>',`<link rel="modulepreload" href="/${entry.file}">${[...css].map(file=>`<link rel="preload" as="style" href="/${file}">`).join('')}</head>`);
       }
     }
-    if(mapEntry){
+    const mapMode=new URL(req.originalUrl,'https://www.zaylist.com').searchParams.get('mode');
+    const outdoorMap=mapMode ? mapMode==='outzide' : requestPath.startsWith('/outzide');
+    if(mapEntry && !outdoorMap){
       baseIndexHtml=baseIndexHtml.replace('</head>',`<link rel="modulepreload" href="${mapRelease.base}${mapRelease.entry}">${mapRelease.styles.map(file=>`<link rel="preload" as="style" href="${mapRelease.base}${file}">`).join('')}</head>`);
     }
     if (process.env.LOCAL_PREVIEW === "1") {
