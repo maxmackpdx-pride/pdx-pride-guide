@@ -112,6 +112,7 @@
 .md-lips { display: flex; align-items: center; margin-inline-start: 10px; }
 .md-lips::before { content: ""; width: 1px; height: 16px; background: var(--border-strong); }
 .md-lip {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 0 0 10px;
   background: transparent;
@@ -138,6 +139,11 @@
   height: 100%;
   transition: transform 280ms ease;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-track { transition: none; }
+}
+:is(html.calm-mode, :root[data-calm="true"]) .md-track { transition: none; }
 
 .md-page {
   flex: 0 0 100%;
@@ -174,6 +180,7 @@
 }
 
 .md-sub__back {
+  min-height: 44px;
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
   background: hsl(var(--card));
@@ -261,6 +268,7 @@
 }
 
 .md-tile {
+  min-height: 44px;
   border: 1px solid var(--md-accent);
   border-radius: 12px;
   background: hsl(var(--card));
@@ -279,6 +287,8 @@
 }
 
 .md-chip {
+  min-height: 44px;
+  min-width: 44px;
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
   background: transparent;
@@ -322,8 +332,8 @@
   position: absolute;
   right: 6px;
   bottom: 6px;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 999px;
   background: color-mix(in srgb, hsl(var(--background)) 55%, transparent);
@@ -638,8 +648,8 @@
 }
 
 .md-stepper button {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   border: 1px solid hsl(var(--border));
   background: hsl(var(--card));

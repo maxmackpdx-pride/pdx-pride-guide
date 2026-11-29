@@ -47,10 +47,12 @@ export function MapDrawerShell({
   return (
     <DockDrawer accent={room.accentVar} ariaLabel={room.name+' drawer'} lipLabel={page > 0 ? room.name + ' · ' + pages[page].label : room.name}
       pageControls={!sub && last > 0 && <nav className="md-lips" aria-label="Drawer pages">
-        {page > 0 && <button type="button" className="md-lip" onClick={() => go(page - 1)}
+        {page > 0 && page < last && <button type="button" className="md-lip" onClick={() => go(page - 1)}
           aria-label={'Previous drawer page: ' + pages[page - 1].label}><ChevronLeft size={14}/> Back</button>}
-        {page < last && <button type="button" className="md-lip" onClick={() => go(page + 1)}
-          aria-label={'Next drawer page: ' + pages[page + 1].label}>{pages[page + 1].label.toLowerCase()} <ChevronRight size={14}/></button>}
+        <button type="button" className="md-lip" onClick={() => go(page === last ? page - 1 : page + 1)}
+          aria-label={page === last ? 'Previous drawer page: ' + pages[page - 1].label : 'Next drawer page: ' + pages[page + 1].label}>
+          {page === last ? <><ChevronLeft size={14}/> Back</> : <>{pages[page + 1].label.toLowerCase()} <ChevronRight size={14}/></>}
+        </button>
       </nav>}
       mapRoom={room.id} stop={open?1:0} onStopChange={stop=>onOpenChange(stop>0)}>
     <section

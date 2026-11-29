@@ -2,18 +2,25 @@
 .outz-new-canvas{position:absolute;inset:0;z-index:0;}
 .outz-map-toolbar{position:absolute;inset: max(8px,env(safe-area-inset-top)) 10px auto;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;pointer-events:none;}
 .outz-map-toolbar .mode-switcher{position:static;pointer-events:auto;}
+.outz-map-toolbar .mode-switcher button{min-width:44px;min-height:44px;}
 .outz-map-gear,.outz-leave-group,#outz-map-settings{background:var(--z-black);color:var(--text-hi);border:1px solid var(--border-strong);border-radius:12px;}
 .outz-map-gear{width:44px;height:44px;display:grid;place-items:center;pointer-events:auto;}
 #outz-map-settings{position:fixed;inset:max(66px,env(safe-area-inset-top)) 10px auto auto;margin:0;padding:16px;width:min(320px,calc(100vw - 20px));max-height:70dvh;overflow:auto;}
 #outz-map-settings:popover-open{display:grid;gap:8px;}
-#outz-map-settings label,#outz-map-settings button{min-height:40px;display:flex;align-items:center;gap:8px;}
-#outz-map-settings select{min-width:0;flex:1;background:var(--z-black);color:var(--text-hi);}
+#outz-map-settings label,#outz-map-settings button{min-height:44px;display:flex;align-items:center;gap:8px;}
+#outz-map-settings select{min-height:44px;min-width:0;flex:1;background:var(--z-black);color:var(--text-hi);}
 .outz-leave-group,.outz-new-status{position:absolute;z-index:2;top:70px;left:10px;max-width:70%;padding:8px;background:var(--z-black);color:var(--text-hi);}
-.outz-leave-group{display:flex;align-items:center;gap:6px;}
+.outz-leave-group{min-height:44px;display:flex;align-items:center;gap:6px;}
 .outz-new-canvas .maplibregl-ctrl-top-right{top:64px;}
 .outz-new-canvas .maplibregl-ctrl-bottom-right{bottom:calc(112px + env(safe-area-inset-bottom,0px));}
 .zaylist-unified-map[data-outdoor-drawer="open"] .outz-new-canvas .maplibregl-ctrl-bottom-right{bottom:calc(114px + min(43dvh,390px) + env(safe-area-inset-bottom,0px));}
 .outz-new-canvas .maplibregl-ctrl-attrib{max-width:min(420px,calc(100vw - 20px));}
 .outz-new-canvas .maplibregl-ctrl-group{background:var(--z-black);border:1px solid var(--border-strong);}
-.outz-new-canvas .maplibregl-ctrl-group button{width:42px;height:44px;}
+.outz-new-canvas .maplibregl-ctrl-group button{width:44px;height:44px;}
 .outz-new-canvas .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1);}
+@media (max-width:360px){
+  .outz-map-toolbar .mode-switcher{gap:0;max-width:none;}
+  .outz-map-toolbar .mode-switcher button.active{padding-inline:8px;}
+  .outz-map-toolbar .mode-switcher button.active svg{display:none;}
+  .outz-map-toolbar .mode-switcher button.active .mode-switcher-label{margin-inline-start:0;}
+}
