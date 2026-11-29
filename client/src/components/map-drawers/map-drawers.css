@@ -6,19 +6,24 @@
 
 /*
  * The sheet is anchored to the TOP OF THE BOTTOM DOCK: fixed, its bottom
- * edge flush with the dock's top edge (dock = --site-mobile-nav-offset
- * from the screen bottom + --site-mobile-nav-height tall, per nav.css),
- * same max width and centering as the dock. It must never sit in flow
- * under the full-height map canvas — that pushed it a full screen below
- * the viewport (invisible live, Nov 28, 2026). Height is capped so the
- * map strip stays visible above the sheet.
+ * edge flush with the dock's top edge, same max width and centering as
+ * the dock. It must never sit in flow under the full-height map canvas —
+ * that pushed it a full screen below the viewport (invisible live,
+ * Nov 28, 2026). Height is capped so the map strip stays visible above
+ * the sheet.
+ *
+ * The dock's rendered height is 56px (mobile-dock-shell.css) and its
+ * bottom offset is --site-mobile-nav-offset (8px). Do NOT use
+ * --site-mobile-nav-height here: on the live root it computes to 82px,
+ * which is not the dock's height and floated the sheet 26px above the
+ * dock on the first ship of this fix.
  */
 .md-sheet {
   position: fixed;
   left: max(8px, env(safe-area-inset-left, 0px));
   right: max(8px, env(safe-area-inset-right, 0px));
   bottom: calc(
-    var(--site-mobile-nav-offset, 8px) + var(--site-mobile-nav-height, 56px)
+    var(--site-mobile-nav-offset, 8px) + 56px
     + env(safe-area-inset-bottom, 0px)
   );
   max-width: 576px;
@@ -30,7 +35,7 @@
     78dvh,
     calc(
       100dvh - var(--site-mobile-nav-offset, 8px)
-      - var(--site-mobile-nav-height, 56px) - env(safe-area-inset-bottom, 0px)
+      - 56px - env(safe-area-inset-bottom, 0px)
       - 104px
     )
   );
