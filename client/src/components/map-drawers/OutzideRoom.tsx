@@ -58,7 +58,7 @@ function DestinationActivity({rides,onOpen,onPost}: {rides:boolean;onOpen:OpenDe
   const board=useRoomBoardPosts("outzide");
   const mine=useDrawerPlans();
   const posts=(board.data??[]).filter(p=>rides?p.ride:p.people||p.kind==="MISSED_CONNECTION");
-  const ridesPlanned=(mine.data?.upcoming??[]).filter(p=>p.kind==="carpool"||p.role==="rider");
+  const ridesPlanned=(mine.data?.upcoming??[]).filter(p=>p.plans?.carpools.length);
   return <div className="md-stack">
     {rides&&ridesPlanned.map(p=><WideShortCard key={p.event.id+":"+p.event.dateStart} title={p.event.title} meta="Your ride"
       onOpen={()=>openOutzideCountdownItem(p.event)}/>)}

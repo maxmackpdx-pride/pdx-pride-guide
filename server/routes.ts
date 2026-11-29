@@ -4484,11 +4484,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
       let user = storage.getUserByGoogleId(profile.sub) || storage.getUserByEmail(profile.email);
       if (!user) {
+        const email = profile.email;
         user = signups.register(() => storage.createUser({
-          username: makeUsername(profile.email),
-          email: profile.email,
+          username: makeUsername(email),
+          email,
           passwordHash: crypto.randomBytes(32).toString("hex"),
-          displayName: profile.name || profile.email.split("@")[0],
+          displayName: profile.name || email.split("@")[0],
           googleId: profile.sub,
         }));
         if (profile.picture) storage.updateUser(user.id, { photoUrl: profile.picture });
@@ -5399,7 +5400,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const beachId = String(req.query.beach || "");
     const tripDate = String(req.query.date || pacificTodayDate());
     if (!isValidBeachId(beachId)) return res.status(400).json({ error: "Invalid beach" });
-    res.json(storage.getBeachCarpoolPosts(beachId, tripDate, req.session?.userId));
+    res.set("Cache-Control","private, no-store").vary("Cookie");
+    res.json(storage.getBeachCarpoolPosts(beachId, tripDate, req.session?.userId, true));
   });
 
   app.post("/api/river-brats/carpool", requireAuth, (req, res) => {

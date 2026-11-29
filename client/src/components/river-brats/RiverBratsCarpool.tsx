@@ -38,6 +38,7 @@ type CarpoolRow = {
   photoUrl?: string | null;
   isMine?: boolean;
   requestCount?: number;
+  myStatus?: "INTERESTED" | "SELECTED" | "DECLINED" | null;
 };
 
 type Props = {
@@ -84,6 +85,7 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
 
   const { data: carpoolData, isLoading } = useQuery<CarpoolRow[]>({
     queryKey,
+    refetchInterval:user ? 15000 : false,
     queryFn: async () => {
       const r = await fetch(
         `/api/river-brats/carpool?beach=${encodeURIComponent(beachId)}&date=${encodeURIComponent(selectedDate)}`,
@@ -401,12 +403,14 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
                     {row.isMine ? (
                       <>
                         <button type="button" className="rb-link-btn pdx-glass-rebind" onClick={() => setActivePostId(row.id)}>
-                          Requests ({row.requestCount ?? 0})
+                          Requests ({row.requestCount ?? "—"})
                         </button>
                         <button type="button" className="rb-link-btn pdx-glass-rebind" onClick={() => deleteMutation.mutate(row.id)}>
                           Remove
                         </button>
                       </>
+                    ) : row.myStatus ? (
+                      <p role="status">{row.myStatus==="SELECTED" ? "Ride confirmed" : row.myStatus==="DECLINED" ? "Your ride request was declined." : "Request sent"}</p>
                     ) : (
                       <Button
                         variant="outline"

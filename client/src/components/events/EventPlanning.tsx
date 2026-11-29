@@ -33,6 +33,7 @@ type Ride = {
   remaining: number;
   mine: boolean;
   myRequest: 0 | 1 | null;
+  declined?: boolean;
   requests: { id: number; username: string; accepted: number }[];
 };
 type RideDirection = "arriving" | "departing";
@@ -64,10 +65,12 @@ export default function EventPlanning({
   eventId,
   occurrenceDate,
   section = "all",
+  initialDirection = "arriving",
 }: {
   eventId: number;
   occurrenceDate: string;
   section?: PlanningSection;
+  initialDirection?: RideDirection;
 }) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate)
     ? occurrenceDate
@@ -79,6 +82,7 @@ export default function EventPlanning({
       key={JSON.stringify([eventId, date, user?.id])}
       eventId={eventId}
       section={section}
+      initialDirection={initialDirection}
       date={date}
       userId={user?.id}
     />
@@ -128,12 +132,14 @@ function PlanningPanel({
   eventId,
   date,
   userId,
+  initialDirection,
   section,
 }: {
   eventId: number;
   date: string;
   userId?: number;
   section: PlanningSection;
+  initialDirection: RideDirection;
 }) {
   const base = `/api/events/${eventId}/occurrences/${date}/planning`;
   const key = [base, userId ?? null];
@@ -149,7 +155,7 @@ function PlanningPanel({
   const [checkSent, setCheckSent] = useState<Record<number, string>>({});
   const [checkErr, setCheckErr] = useState<string | null>(null);
   const [intent, setIntent] = useState<"offer" | "need">("offer");
-  const [direction, setDirection] = useState<RideDirection>("arriving");
+  const [direction, setDirection] = useState<RideDirection>(initialDirection);
   const [suggestedArea, setSuggestedArea] = useState("");
   const [compose, setCompose] = useState(false);
   const [auth, setAuth] = useState(false);
@@ -383,6 +389,8 @@ function PlanningPanel({
                       </div>
                     ))}
                   </>
+                ) : ride.declined ? (
+                  <p role="status">The driver declined your seat request.</p>
                 ) : ride.myRequest !== null ? (
                   <div>
                     {ride.myRequest ? "Seat confirmed" : "Seat requested"}

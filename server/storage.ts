@@ -10425,7 +10425,7 @@ export interface IStorage {
   getBeachChatMessages(beachId: string, calendarDate: string, viewerUserId: number): { messages: any[]; expiresAt: string | null; opensAt?: string | null; chatOpen: boolean };
   postBeachChatMessage(beachId: string, calendarDate: string, userId: number, body: string): any;
   expireBeachCarpoolPosts(): void;
-  getBeachCarpoolPosts(beachId: string, tripDate: string, viewerUserId?: number): any[];
+  getBeachCarpoolPosts(beachId: string, tripDate: string, viewerUserId?: number, includeMyOutcomes?: boolean): any[];
   getBeachCarpoolPost(id: number): any;
   createBeachCarpoolPost(data: InsertBeachCarpoolPost): BeachCarpoolPost;
   deleteBeachCarpoolPost(id: number, userId: number): boolean;
@@ -16054,15 +16054,16 @@ export const storage: IStorage = {
     const now = new Date().toISOString();
     sqlite.prepare(`UPDATE beach_carpool_posts SET status = 'EXPIRED' WHERE status = 'OPEN' AND expires_at <= ?`).run(now);
   },
-  getBeachCarpoolPosts(beachId: string, tripDate: string, viewerUserId?: number) {
+  getBeachCarpoolPosts(beachId: string, tripDate: string, viewerUserId?: number, includeMyOutcomes?: boolean) {
     storage.expireBeachCarpoolPosts();
     const rows = sqlite.prepare(`
       SELECT p.*, u.username, u.display_name AS displayName, u.avatar_choice AS avatarChoice, u.photo_url AS photoUrl
       FROM beach_carpool_posts p
       JOIN users u ON u.id = p.user_id
-      WHERE p.beach_id = ? AND p.trip_date = ? AND p.status = 'OPEN'
-      ORDER BY p.leave_hour ASC, p.created_at DESC
-    `).all(beachId, tripDate) as any[];
+      WHERE p.beach_id = ? AND p.trip_date = ? AND (p.status = 'OPEN' OR
+        (p.status='FILLED' AND p.expires_at>? AND EXISTS(SELECT 1 FROM beach_carpool_requests r WHERE r.post_id=p.id AND r.user_id=?)))
+      AND u.status='active' ORDER BY p.leave_hour ASC, p.created_at DESC
+    `).all(beachId, tripDate,new Date().toISOString(),includeMyOutcomes ? viewerUserId ?? null : null) as any[];
     const visibleRows = viewerUserId == null
       ? rows
       : rows.filter(row => row.user_id === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.user_id));
@@ -16070,7 +16071,9 @@ export const storage: IStorage = {
       ...row,
       direction: row.direction || "TO_BEACH",
       isMine: viewerUserId != null && row.user_id === viewerUserId,
-      requestCount: Number((sqlite.prepare(`SELECT COUNT(*) AS c FROM beach_carpool_requests WHERE post_id = ? AND status = 'INTERESTED'`).get(row.id) as { c: number })?.c || 0),
+      ...(viewerUserId===row.user_id ? {requestCount:storage.getBeachCarpoolRequests(row.id,viewerUserId!).length} : {}),
+      ...(includeMyOutcomes && viewerUserId ? {myStatus:(sqlite.prepare("SELECT status FROM beach_carpool_requests WHERE post_id=? AND user_id=? ORDER BY id DESC LIMIT 1")
+        .get(row.id,viewerUserId) as {status:string}|undefined)?.status ?? null} : {}),
     }));
   },
   getBeachCarpoolPost(id: number) {

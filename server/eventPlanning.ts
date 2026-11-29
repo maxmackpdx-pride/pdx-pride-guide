@@ -86,12 +86,14 @@ export function createPlanningStore(db: Database.Database) {
       }>;
       const requests =
         db.prepare(`SELECT r.rider_id AS id,u.username,r.accepted FROM event_ride_requests r
-        JOIN users u ON u.id=r.rider_id WHERE offer_id=? AND u.status='active' AND NOT EXISTS (
+        JOIN users u ON u.id=r.rider_id WHERE offer_id=? AND r.accepted>=0 AND u.status='active' AND NOT EXISTS (
           SELECT 1 FROM member_blocks b WHERE (b.blocker_user_id=? AND b.blocked_user_id=r.rider_id)
           OR (b.blocked_user_id=? AND b.blocker_user_id=r.rider_id)) ORDER BY r.rider_id`);
       return offers.map((o) => ({
         ...o,
         mine: !!o.mine,
+        myRequest: o.myRequest === -1 ? null : o.myRequest,
+        declined: o.myRequest === -1,
         requests: o.mine ? requests.all(o.id, viewer, viewer) : [],
       }));
     },
@@ -246,6 +248,24 @@ export function registerEventPlanning(
       ? { lat: Number(event.lat), lng: Number(event.lng) }
       : null;
   registerRideNeedRoutes(app, rideNeedStore, storage, requireAuth, moderate, { notify: notifyRiders, startWatch: night.startWatch });
+  app.get("/api/events/mine/ride-requests", requireAuth, (req,res) => {
+    res.set("Cache-Control","private, no-store").vary("Cookie");
+    const viewer=req.session.userId!;
+    if (storage.getUserById(viewer)?.status!=="active") return res.sendStatus(403);
+    const rows=db.prepare(`SELECT o.id,o.event_id AS eventId,o.occurrence,r.accepted FROM event_ride_requests r
+      JOIN event_ride_offers o ON o.id=r.offer_id JOIN users u ON u.id=o.driver_id
+      WHERE r.rider_id=@viewer AND r.accepted IN (0,-1) AND ${RIDE_DRIVER_VISIBLE_TO_VIEWER}
+      ORDER BY o.occurrence,o.id`).all({viewer}) as {id:number;eventId:number;occurrence:string;accepted:number}[];
+    res.json(rows.flatMap(row => {
+      const event=occurrence(row.eventId,row.occurrence);
+      const offer=night.offer(row.id);
+      const plan = night.plan(row.id);
+      if (!event || !offer || !night.visible(offer,plan,viewer) ||
+          (parsePacificDateTime(event.dateEnd || event.dateStart) ?? 0) + (plan?.kind === "afterz" ? 30 * 60000 : 0) < Date.now()) return [];
+      return [{id:row.id,eventId:row.eventId,occurrence:row.occurrence,title:event.title, poster:event.posterImageUrl ?? null, kind:plan?.kind ?? "carpool",
+        status:row.accepted===-1 ? "declined" : "pending"}];
+    }));
+  });
   app.get("/api/night/ride-waypoints", requireAuth, (req, res) => {
     res.set("Cache-Control", "private, no-store");
     res.vary("Cookie");
@@ -299,6 +319,7 @@ export function registerEventPlanning(
             eventId: event.id,
             occurrence: o.occurrence,
             title: event.title,
+            poster: event.posterImageUrl ?? null,
             lat: event.lat,
             lng: event.lng,
             kind: meta.kind,
@@ -429,12 +450,12 @@ export function registerEventPlanning(
       area.length < 2 ||
       area.length > 80 ||
       !Number.isInteger(seats) ||
-      seats < 1 ||
+      seats < 2 ||
       seats > 8
     ) {
       res
         .status(400)
-        .json({ error: "Enter a departure neighborhood and 1–8 seats" });
+        .json({ error: "Enter a departure neighborhood and 2–8 seats" });
       return;
     }
     const user = req.session.userId!,
@@ -558,7 +579,7 @@ export function registerEventPlanning(
     (req, res) => {
       const result = db
         .prepare(
-          "DELETE FROM event_ride_requests WHERE offer_id=? AND rider_id=? AND accepted=0",
+          "UPDATE event_ride_requests SET accepted=-1 WHERE offer_id=? AND rider_id=? AND accepted=0",
         )
         .run(res.locals.ride, Number(req.params.rider));
       if (!result.changes) {

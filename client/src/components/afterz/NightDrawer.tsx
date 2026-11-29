@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
@@ -39,7 +39,8 @@ function useAfterzWindow(previewNow?: number) {
   return clock.open;
 }
 
-export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceDate, previewNow, sharePath, showWordmark = true }: {
+export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceDate, previewNow, sharePath, showWordmark = true, renderInvitation, inSubpage = false }: {
+  renderInvitation?: (night: AfterzListing, select: () => void) => ReactNode; inSubpage?: boolean;
   eventId?: number; occurrenceDate?: string; showWordmark?: boolean; previewNow?: number; sharePath?: string;
   roomId?: string | null; onRoomChange?: (id: string | null) => void;
 } = {}) {
@@ -77,6 +78,8 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
   if (nights.isSuccess) for (const item of nights.data) {
     if (!eventId || (item.eventId === eventId && item.occurrence === occurrence)) list.set(item.id, item);
   }
+  const invitations = [...list.values()];
+  const lead = renderInvitation && user ? invitations.shift() : undefined;
   const refresh = () => Promise.all([eventId ? undefined : mine.refetch(), nights.refetch(), discovery.refetch()]);
   const respond = async (night: AfterzListing, yes: boolean) => {
     if (busy) return;
@@ -96,30 +99,31 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
   return <section className="afterz-drawer" aria-label="Afterz invitations">
     {showWordmark && <AfterzWordmark/>}
     {id ? <div className="afterz-invite-sheet">
-      <button type="button" onClick={() => pick(null)}>Back to Afterz</button>
+      {!inSubpage && <button type="button" onClick={() => pick(null)}>Back to Afterz</button>}
       <h3 ref={roomTitle} tabIndex={-1}>Afterz invitation</h3>
       {user && !roomOpen && list.get(id) && list.get(id)!.role !== "host" ? <>
         <AfterzInviteFace key={id + ":face:" + user.id} id={id} onOpenRoom={() => setRoomOpen(true)} onChanged={() => void refresh()}/>
         <GatheringReport id={id}/>
       </> : <GatheringRoom key={id + ":" + user?.id} id={id} sharePath={sharePath} signIn={() => setShowAuth(true)} done={() => pick(null)}/>}
     </div> : <>
+      {lead && renderInvitation?.(lead, () => pick(lead.id))}
       {user ? <button type="button" className="afterz-host-button" aria-expanded={hostForm} aria-controls={formId}
         onClick={() => setHostForm(!hostForm)}>Host an Afterz</button> :
         <button type="button" className="afterz-host-button" onClick={() => setShowAuth(true)}>Sign in for Afterz</button>}
       <p className="afterz-window">Window {open ? "open" : "closed"} · 9 PM to 6 AM Pacific</p>
-      {user && hostForm && <div id={formId} key={user.id}><HostForm select={pick} eventId={eventId} occurrence={occurrence}/></div>}
+      {user && hostForm && <div className={renderInvitation ? "md-night-setup" : undefined} id={formId} key={user.id}><HostForm select={pick} eventId={eventId} occurrence={occurrence}/></div>}
       {user && <>
         {(nights.isError || (!eventId && mine.isError) || discovery.isError) && <p role="alert">Could not load your invitations. <button type="button" onClick={() => void refresh()}>Retry</button></p>}
         {discovery.data?.confirmed === false && <button type="button" className="afterz-discovery" disabled={busy === "discovery"} onClick={async () => {
           setBusy("discovery"); setProblem("");
-          try { await apiRequest("POST", discoveryPath, { confirmed18: true }); await refresh(); }
+          try { await apiRequest("POST", discoveryPath, { confirmed18: true }); await Promise.all([refresh(), client.invalidateQueries({queryKey:["/api/afterz/board"]})]); }
           catch { setProblem("Could not load invitations. Try again."); }
           setBusy(null);
         }}>I’m 18 or older · Show event invites</button>}
         {problem && <p role="alert">{problem}</p>}
         {(nights.isLoading || mine.isLoading) && <p role="status">Loading invites…</p>}
         {!list.size && (eventId || mine.isSuccess) && nights.isSuccess && <p className="afterz-empty">{eventId ? "No Afterz invites for this event yet." : "No invitations yet. Open a host’s invite link to ask to join."}</p>}
-        {[...list.values()].map(night => <AfterzNightCard key={night.id} night={night} busy={busy !== null} open={open}
+        {invitations.map(night => renderInvitation ? renderInvitation(night, () => pick(night.id)) : <AfterzNightCard key={night.id} night={night} busy={busy !== null} open={open}
           select={() => pick(night.id)} respond={yes => void respond(night, yes)}/>)}
       </>}
     </>}

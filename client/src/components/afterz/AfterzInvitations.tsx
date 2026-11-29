@@ -17,7 +17,7 @@ export type Role =
   | "accepted"
   | "declined"
   | "revoked";
-export type Gathering = { hostName: string; id: string; title: string; closesAt: number; role: Role };
+export type Gathering = { hostName: string; id: string; title: string; closesAt: number; reminded?: boolean; role: Role };
 type Details = Gathering & {
   hostName: string;
   night?: {
@@ -466,7 +466,7 @@ export function GatheringRoom({
               </div>
             ) : (
               <button onClick={() => setConfirmClose(true)}>
-                End gathering…
+                Not hosting this night…
               </button>
             ))}
         </>
