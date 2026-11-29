@@ -64,3 +64,45 @@ test("field-map destinations and destination-free buddy posts retain their kinds
   assert.equal(open?.comments?.[0].body, "Flexible this weekend");
   assert.ok(result.some(item=>item.placeId === catalog.id && item.postKind === "CARPOOL_OFFER"));
 });
+
+test("cached drawer cannot publish a seat request; earlier copies stay out of public discovery", async () => {
+  const { createOutzWallPost, createOutzWallComment, getOutzWallPosts, getOutzBoardPosts,
+    getActiveOutzBoardMetadata, updateOutzWallPost, followOutzDestination } = await import("./outzSocial");
+  const placeId = "feed-trail";
+  const body = "Seat request for: Example ride";
+  assert.throws(() => createOutzWallPost({ placeId, userId: author, postKind: "CARPOOL_REQUEST",
+    body, tripDate: date }), /Nothing was posted/);
+  const legacy = Number(sqlite.prepare(
+    "INSERT INTO outz_wall_posts(place_id,user_id,post_kind,body,trip_date,created_at) VALUES(?,?,?,?,?,?)"
+  ).run(placeId, author, "CARPOOL_REQUEST", body, date, created).lastInsertRowid);
+  const intentional = createOutzWallPost({ placeId, userId: author, postKind: "CARPOOL_REQUEST",
+    body: "Looking for a ride from SE Portland", tripDate: date }).id;
+  for (const who of [undefined, viewer, author]) {
+    const ids = (rows: Array<{ id: number }>) => rows.map(row => row.id);
+    for (const rows of [getOutzWallPosts(placeId, who), getOutzBoardPosts(who), getActiveOutzBoardMetadata(who)]) {
+      assert.ok(!ids(rows).includes(legacy));
+      assert.ok(ids(rows).includes(intentional));
+    }
+    const feedIds = getOutzCommunityFeed(snapshot, who, now).map(row => row.id);
+    assert.ok(!feedIds.includes(`post:${legacy}`));
+    assert.ok(feedIds.includes(`post:${intentional}`));
+  }
+  followOutzDestination(viewer, placeId, "Feed trail");
+  const hub = storage.getHubFeed({ viewerUserId: viewer, limit: 100 });
+  assert.ok(!hub.items.some(item => item.id === `outz-post-${legacy}`));
+  assert.ok(hub.items.some(item => item.id === `outz-post-${intentional}`));
+  assert.equal(updateOutzWallPost(legacy, author, "Edited"), false);
+  assert.throws(() => createOutzWallComment({ postId: legacy, userId: viewer, body: "Reply" }), /Post not found/);
+  assert.equal(sqlite.prepare("SELECT body FROM outz_wall_posts WHERE id=?").get(legacy)?.body, body);
+});
+
+test("beach seat request stays with the selected offer owner and out of the public feed", () => {
+  const post = sqlite.prepare(
+    "INSERT INTO beach_carpool_posts(user_id,beach_id,post_type,departure_area,trip_date,leave_hour,note,status,expires_at,created_at) VALUES(?,'rooster-rock','OFFERING_RIDE','Portland',?,10,'Public offer','OPEN',?,?)"
+  ).run(author, date, expires, created);
+  const offerId = Number(post.lastInsertRowid);
+  storage.requestBeachCarpool(offerId, viewer, "PRIVATE SEAT NOTE");
+  assert.equal(storage.getBeachCarpoolRequests(offerId, author)[0]?.note, "PRIVATE SEAT NOTE");
+  assert.throws(() => storage.getBeachCarpoolRequests(offerId, hidden), /Not your post/);
+  assert.ok(!JSON.stringify(getOutzCommunityFeed(snapshot, undefined, now)).includes("PRIVATE SEAT NOTE"));
+});

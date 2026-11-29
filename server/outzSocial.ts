@@ -1,3 +1,5 @@
+import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
+import { LEGACY_DRAWER_SEAT_REQUEST_PREFIX } from "@shared/ridezPrivacy";
 import { sqlite, storage } from "./storage";
 import { DEMO_USERNAMES, isDemoAuthor } from "@shared/demo";
 import { seedOutzBoardDemo, seedOutzBoardMissedDemo } from "./outzBoardDemo";
@@ -309,7 +311,7 @@ export function getOutzWallPosts(placeId: string, viewerUserId?: number) {
            p.trip_date AS tripDate, p.created_at AS createdAt, p.updated_at AS updatedAt, u.username, u.display_name AS displayName,
            u.photo_url AS photoUrl, u.avatar_choice AS avatarChoice
     FROM outz_wall_posts p JOIN users u ON u.id = p.user_id
-    WHERE p.place_id = ? AND u.username NOT IN (${[...DEMO_USERNAMES].map(() => "?").join(",")}) ORDER BY p.created_at DESC LIMIT 80
+    WHERE p.place_id = ? AND ${PUBLIC_OUTZ_WALL_POST} AND u.username NOT IN (${[...DEMO_USERNAMES].map(() => "?").join(",")}) ORDER BY p.created_at DESC LIMIT 80
   `).all(placeId, ...DEMO_USERNAMES) as any[];
   const allowed = (row: any) => viewerUserId == null || row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId);
   const visiblePosts = posts.filter(allowed);
@@ -333,7 +335,7 @@ export function getOutzWallPosts(placeId: string, viewerUserId?: number) {
 export const OUTZ_BOARD_KINDS = ["HIKE_BUDDY", "CAMP_BUDDY", "LOOKING_FOR_COMPANY", "CARPOOL", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION"];
 /** All active real post metadata; counters/read state must not depend on a paginated feed. */
 export function getActiveOutzBoardMetadata(viewerUserId?:number){
- const rows=sqlite.prepare(`SELECT p.id,p.place_id placeId,p.user_id userId,p.post_kind postKind,p.created_at createdAt,u.username,u.display_name displayName FROM outz_wall_posts p JOIN users u ON u.id=p.user_id WHERE p.post_kind IN (${OUTZ_BOARD_KINDS.map(()=>'?').join(',')}) AND datetime(p.created_at)>=datetime('now','-30 days') AND (p.trip_date IS NULL OR p.trip_date>=?)`).all(...OUTZ_BOARD_KINDS,pacificTodayDate()) as Array<{id:number;placeId:string;userId:number;postKind:string;createdAt:string;username:string;displayName:string|null}>;
+ const rows=sqlite.prepare(`SELECT p.id,p.place_id placeId,p.user_id userId,p.post_kind postKind,p.created_at createdAt,u.username,u.display_name displayName FROM outz_wall_posts p JOIN users u ON u.id=p.user_id WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${OUTZ_BOARD_KINDS.map(()=>'?').join(',')}) AND datetime(p.created_at)>=datetime('now','-30 days') AND (p.trip_date IS NULL OR p.trip_date>=?)`).all(...OUTZ_BOARD_KINDS,pacificTodayDate()) as Array<{id:number;placeId:string;userId:number;postKind:string;createdAt:string;username:string;displayName:string|null}>;
  return rows.filter(r=>!isDemoAuthor(r)&&(viewerUserId==null||r.userId===viewerUserId||!storage.isMemberInteractionBlocked(viewerUserId,r.userId)));
 }
 /** Save authorization uses the full active visibility set, never the paginated feed. */
@@ -357,14 +359,14 @@ export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false) {
            p.trip_date AS tripDate, p.created_at AS createdAt, u.username, u.display_name AS displayName
     FROM outz_wall_posts p JOIN users u ON u.id = p.user_id`;
   const rows = sqlite.prepare(`${select}
-    WHERE p.post_kind IN (${kinds}) AND u.username NOT IN (${demoNames.map(() => "?").join(",")})
+    WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${kinds}) AND u.username NOT IN (${demoNames.map(() => "?").join(",")})
       AND datetime(p.created_at) >= datetime('now', '-30 days')
       AND (p.trip_date IS NULL OR p.trip_date >= ?)
     ORDER BY p.created_at DESC LIMIT 120
   `).all(...OUTZ_BOARD_KINDS, ...demoNames, today) as any[];
   // Seeded DEMO cards ride below every real post, regardless of age (they are examples, not activity).
   const demos = mineOnly ? [] : sqlite.prepare(`${select}
-    WHERE p.post_kind IN (${kinds}) AND u.username IN (${demoNames.map(() => "?").join(",")})
+    WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${kinds}) AND u.username IN (${demoNames.map(() => "?").join(",")})
     ORDER BY p.created_at ASC LIMIT 40
   `).all(...OUTZ_BOARD_KINDS, ...demoNames) as any[];
   return [...rows, ...demos]
@@ -374,6 +376,9 @@ export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false) {
 }
 
 export function createOutzWallPost(input: { placeId: string; userId: number; postKind: string; body: string; tripDate: string | null }) {
+  if (input.postKind === "CARPOOL_REQUEST" && input.body.trim().startsWith(LEGACY_DRAWER_SEAT_REQUEST_PREFIX)) {
+    throw new Error("Seat requests are paused in the map drawer. Nothing was posted.");
+  }
   const result = sqlite.prepare(`
     INSERT INTO outz_wall_posts (place_id, user_id, post_kind, body, trip_date, created_at) VALUES (?, ?, ?, ?, ?, ?)
   `).run(input.placeId, input.userId, input.postKind, input.body, input.tripDate, new Date().toISOString());
@@ -381,7 +386,7 @@ export function createOutzWallPost(input: { placeId: string; userId: number; pos
 }
 
 export function createOutzWallComment(input: { postId: number; userId: number; body: string }) {
-  const post = sqlite.prepare("SELECT id FROM outz_wall_posts WHERE id = ?").get(input.postId) as { id: number } | undefined;
+  const post = sqlite.prepare(`SELECT p.id FROM outz_wall_posts p WHERE p.id = ? AND ${PUBLIC_OUTZ_WALL_POST}`).get(input.postId) as { id: number } | undefined;
   if (!post) throw new Error("Post not found");
   const result = sqlite.prepare(`
     INSERT INTO outz_wall_comments (post_id, user_id, body, created_at) VALUES (?, ?, ?, ?)
@@ -396,7 +401,7 @@ export function getOutzWallPostOwner(postId: number): { userId: number; placeId:
 
 /** Match the author in the mutation itself, including when a caller supplies another user's ID. */
 export function updateOutzWallPost(id: number, userId: number, body: string) {
-  return sqlite.prepare("UPDATE outz_wall_posts SET body=?, updated_at=? WHERE id=? AND user_id=?")
+  return sqlite.prepare(`UPDATE outz_wall_posts AS p SET body=?, updated_at=? WHERE id=? AND user_id=? AND ${PUBLIC_OUTZ_WALL_POST}`)
     .run(body, new Date().toISOString(), id, userId).changes > 0;
 }
 

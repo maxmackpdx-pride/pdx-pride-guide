@@ -10,7 +10,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
-import { fetchOutzideFeatured } from "@/lib/outzideDrawerApi";
+import { outzideFeaturedKey, fetchOutzideFeatured } from "@/lib/outzideDrawerApi";
 import type { DrawerTopEvent } from "@shared/drawerTop";
 import type { Business } from "@/pages/Directory";
 
@@ -64,7 +64,7 @@ export function useOutzideCatalog() {
 export function useOutzideFeatured() {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["/api/outz/buddies", "map-drawers-featured", user?.id ?? null],
+    queryKey: outzideFeaturedKey(user?.id),
     queryFn: fetchOutzideFeatured,
   });
 }

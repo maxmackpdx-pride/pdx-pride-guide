@@ -1,3 +1,4 @@
+import { invalidateOutzideFeatured } from "@/lib/outzideDrawerApi";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NudeBeachTab } from "@shared/nudeBeaches";
@@ -71,6 +72,7 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
   useEffect(() => {
     if (initialDate && dateOptions.includes(initialDate)) {
       setSelectedDate(initialDate);
+      void invalidateOutzideFeatured(queryClient);
       setComposeOpen(false);
     }
   }, [initialDate, dateOptions]);
@@ -180,6 +182,7 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
         return data;
       }),
     onSuccess: () => {
+      void invalidateOutzideFeatured(queryClient);
       setActivePostId(null);
       queryClient.invalidateQueries({ queryKey: ["/api/river-brats/carpool"] });
       toast({ title: "Rider selected", description: "Check your inbox to coordinate." });
@@ -190,7 +193,10 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
   const deleteMutation = useMutation({
     mutationFn: (id: number) =>
       fetch(`/api/river-brats/carpool/${id}`, { method: "DELETE", credentials: "include" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/river-brats/carpool"] }),
+    onSuccess: () => {
+      void invalidateOutzideFeatured(queryClient);
+      return queryClient.invalidateQueries({ queryKey: ["/api/river-brats/carpool"] });
+    },
   });
 
   const leaveLabel = useMemo(() => {
@@ -419,7 +425,7 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
                           requestMutation.mutate(row.id);
                         }}
                       >
-                        {offering ? "Request ride" : "Offer to help"}
+                        {offering ? "Request a seat" : "Offer to help"}
                       </Button>
                     )}
                     {!row.isMine ? <RiverBratsReportButton targetType="CARPOOL" targetId={row.id} /> : null}
@@ -437,7 +443,8 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
             className="rb-input"
             value={requestNote}
             onChange={e => setRequestNote(e.target.value)}
-            placeholder="Note when requesting a ride (required)"
+            aria-label="Note for the person who posted this ride"
+            placeholder="Note for the person who posted the ride (required)"
           />
         </div>
       )}

@@ -1,3 +1,4 @@
+import { RIDEZ_PUBLIC_POST_NOTICE } from "@shared/ridezPrivacy";
 import {outzCategoryLabel} from '@shared/outzCategoryLabel';
 import {outzBoardIntent} from '@/lib/outzBoardPost';
 import {OutzPhoto,type OutzPhotoData} from '@/components/outz/OutzPhoto';
@@ -435,9 +436,10 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
               <summary>Write a post</summary>
             <div className="outz-wall-composer outz-panel pdx-glass-card pdx-glass-rebind">
               <div className="outz-pillrow outz-pillrow--display outz-pillrow--lime" role="group" aria-label="Post type">
-                {(["LOOKING_FOR_COMPANY", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION", "TRIP_NOTE"] as const).filter(kind=>!boardIntent||outzBoardIntent(kind)===boardIntent).map(kind => <button type="button" key={kind} className={postKind === kind ? "is-active" : ""} onClick={() => setPostKind(kind)}>{kind.replaceAll("_", " ")}</button>)}
+                {(["LOOKING_FOR_COMPANY", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION", "TRIP_NOTE"] as const).filter(kind=>!boardIntent||outzBoardIntent(kind)===boardIntent).map(kind => <button type="button" key={kind} className={postKind === kind ? "is-active" : ""} onClick={() => setPostKind(kind)}>{kind === "CARPOOL_OFFER" ? "Offer a ride" : kind === "CARPOOL_REQUEST" ? "Looking for a ride" : kind.replaceAll("_", " ")}</button>)}
               </div>
               <label><span className="sr-only">Your destination post</span><textarea value={postBody} maxLength={500} placeholder={postKind.startsWith("CARPOOL") ? "Where are you leaving from, and when?" : postKind === "LOOKING_FOR_COMPANY" ? "What kind of company are you looking for?" : postKind === "MISSED_CONNECTION" ? "Where and when did you cross paths?" : "Share a useful trip note."} onChange={event => setPostBody(event.target.value)} /></label>
+              {postKind.startsWith("CARPOOL") && <p>{RIDEZ_PUBLIC_POST_NOTICE}</p>}
               <div className="outz-wall-composer__foot"><span>For {formatBeachCheckinDateLabel(date)}</span><Button variant="solid" accent="lime" size="sm" disabled={createWallPost.isPending || !postBody.trim()} onClick={() => user ? createWallPost.mutate() : setShowAuth(true)}>{createWallPost.isPending ? "POSTING" : "POST TO WALL"}</Button></div>
             </div>
             </details>

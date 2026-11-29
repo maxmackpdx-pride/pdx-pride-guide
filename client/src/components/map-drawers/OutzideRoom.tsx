@@ -66,7 +66,7 @@ function DestinationActivity({rides,onOpen,onPost}: {rides:boolean;onOpen:OpenDe
     {board.isError&&<button onClick={()=>void board.refetch()}>Retry destination posts</button>}
     {board.isSuccess&&!posts.length&&<p className="md-status">{rides?"No destination carpool posts yet.":"No buddy or Mizzed posts yet."}</p>}
     {posts.map(p=><WideShortCard key={p.id} title={p.body||p.title} meta={p.placeName} onOpen={()=>onPost(p)}/>)}
-    {rides&&<p className="md-status">Choose a destination to offer or request a ride for an outing.</p>}
+    {rides&&<p className="md-status">Choose a destination to view rides or make a public carpool post.</p>}
     <h3 className="md-section">{rides?"Find rides by destination":"Meet people by destination"}</h3>
     <Suspense fallback={<p role="status">Loading destinations…</p>}>
       <DestinationRail onOpen={id=>onOpen(id,rides?"Rides":"People")}/>

@@ -1,6 +1,11 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { DrawerTopEvent } from "@shared/drawerTop";
 import { featuredFromFeeds, type OutzideBuddy, type OutzideFeedItem } from "@shared/outzideDrawer";
+
+const FEATURED_KEY = ["/api/outz/buddies", "featured"] as const;
+export const outzideFeaturedKey = (userId?: number | null) => [...FEATURED_KEY, userId ?? null] as const;
+export const invalidateOutzideFeatured = (client: QueryClient) => client.invalidateQueries({ queryKey: FEATURED_KEY });
 
 /** Agent-callable helpers that load the live Outzide featured feeds. */
 export async function fetchOutzideFeatured(): Promise<ReturnType<typeof featuredFromFeeds>> {

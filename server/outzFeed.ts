@@ -2,6 +2,7 @@ import { AVATAR_EMOJI_OPTIONS } from "@shared/avatarRings";
 import outzMapCatalog from '@shared/outzMapCatalog';
 import { sqlite, storage } from "./storage";
 import { getOutzWallPosts } from "./outzSocial";
+import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { beachCheckinDateOptions, formatRiverBratsHour } from "@shared/riverBrats";
 import { outzPlaceHref, type OutzSnapshot } from "@shared/outz";
 import type { OutzFeedItem } from "@shared/outzFeed";
@@ -19,7 +20,7 @@ export function getOutzCommunityFeed(snapshot: OutzSnapshot, viewerUserId?: numb
   const items: OutzFeedItem[] = [];
   const posts = sqlite.prepare(`SELECT p.*, u.display_name AS displayName, u.username
     FROM outz_wall_posts p JOIN users u ON u.id=p.user_id
-    WHERE p.created_at >= ? ORDER BY p.created_at DESC`).all(new Date(now - 30 * 86400_000).toISOString()) as Array<{
+    WHERE p.created_at >= ? AND ${PUBLIC_OUTZ_WALL_POST} ORDER BY p.created_at DESC`).all(new Date(now - 30 * 86400_000).toISOString()) as Array<{
       id: number; place_id: string; user_id: number; post_kind: string; body: string; trip_date: string | null;
       created_at: string; displayName: string | null; username: string;
     }>;

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { DrawerTop } from "@/components/drawers";
 import { RansomTitle } from "@/components/xerox/Overlays";
 import { useAuth } from "@/context/AuthContext";
-import { fetchOutzideFeatured, openOutzideCountdownItem } from "@/lib/outzideDrawerApi";
+import { outzideFeaturedKey, fetchOutzideFeatured, openOutzideCountdownItem } from "@/lib/outzideDrawerApi";
 import { formatPacificDateTime } from "@/lib/countdown";
 import { EMPTY_DRAWER_FILTERS, eventMatchesAnyTime, type DrawerFilterState } from "@shared/drawerFilters";
 import { nextOutzideCountdown, upcomingOutzidePlans } from "@shared/outzideDrawer";
@@ -21,7 +21,7 @@ export function OutzideDrawerContent({ browse, onOpen }: {
   const now = useDrawerClock();
   const events = useQuery<DrawerTopEvent[]>({ queryKey: ["/api/events"] });
   const featured = useQuery({
-    queryKey: ["/api/outz/buddies", "outzide-drawer-featured", user?.id ?? null],
+    queryKey: outzideFeaturedKey(user?.id),
     queryFn: fetchOutzideFeatured,
   });
   const matches = (event: DrawerTopEvent) => eventMatchesAnyTime(event, filters.times, now);

@@ -1,3 +1,4 @@
+import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { legacyOrganizer } from "@shared/eventHostAuthority";
 import { initPickupNotices } from "./pickupReservation";
@@ -16570,7 +16571,7 @@ export const storage: IStorage = {
         FROM outz_wall_posts p
         LEFT JOIN outz_destination_follows f ON f.place_id = p.place_id AND f.user_id = ?
         JOIN users u ON u.id = p.user_id
-        WHERE datetime(p.created_at) >= datetime('now', '-30 days') AND (f.user_id IS NOT NULL OR ?)
+        WHERE ${PUBLIC_OUTZ_WALL_POST} AND datetime(p.created_at) >= datetime('now', '-30 days') AND (f.user_id IS NOT NULL OR ?)
         ORDER BY p.created_at DESC
       `).all(viewerUserId, followsOutz ? 1 : 0) as any[];
       const destinationNames = new Map(outzMapCatalog.map(place => [place.id, place.name]));
