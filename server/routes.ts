@@ -1,3 +1,4 @@
+import { signupMeasurement } from "./signupMeasurement";
 import { publicEventAccent } from "../shared/eventAccents";
 import { parsePosterText, serializePosterText } from "../shared/posterText";
 import {registerOutdoorHosting} from "./outdoorHosting";
@@ -1359,6 +1360,7 @@ export function registerPublicEventFeedRoute(app: Express, httpServer: Server) {
 }
 
 export function registerRoutes(httpServer: Server, app: Express) {
+  const signups = signupMeasurement(sqlite, account => storage.isSystemGuideAccount(account));
   // Sessions must be mounted before ANY route that reads req.session (requireAuth/requireAdmin). Routes registered
   // ahead of the old late mount (/api/board-archive, /api/admin/event-research/pairing) answered 401 to signed-in
   // users because req.session was undefined. express-session skips a second mount, so the later app.use is harmless.
@@ -2175,10 +2177,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const { eventCount, placesCount } = homeCatalogCounts(
       storage.getEvents({ status: "LIVE" }), storage.getBusinesses(), now,
     );
-    const signupWindowStart = new Date(now - 90 * 24 * 60 * 60 * 1000).toISOString();
-    const newUsers90Days = (sqlite.prepare(
-      "SELECT COUNT(*) AS count FROM users WHERE created_at >= ? AND created_at <= ?",
-    ).get(signupWindowStart, new Date(now).toISOString()) as { count: number }).count;
+    const newUsers90Days = signups.window(now).count;
 
     res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
     res.json({ eventCount, placesCount, newUsers90Days });
@@ -4188,7 +4187,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
           ? communityStandardsVersion
           : COMMUNITY_STANDARDS_VERSION;
       const now = new Date().toISOString();
-      const user = storage.createUser({
+      const user = signups.register(() => storage.createUser({
         username,
         email,
         passwordHash: password,
@@ -4199,7 +4198,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
               communityStandardsAgreedAt: now,
             }
           : {}),
-      });
+      }));
       const finishRegister = () => {
         req.session.userId = user.id;
         maybeSyncSiteOwnerPortfolio(user);
@@ -4485,13 +4484,13 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
       let user = storage.getUserByGoogleId(profile.sub) || storage.getUserByEmail(profile.email);
       if (!user) {
-        user = storage.createUser({
+        user = signups.register(() => storage.createUser({
           username: makeUsername(profile.email),
           email: profile.email,
           passwordHash: crypto.randomBytes(32).toString("hex"),
           displayName: profile.name || profile.email.split("@")[0],
           googleId: profile.sub,
-        });
+        }));
         if (profile.picture) storage.updateUser(user.id, { photoUrl: profile.picture });
       } else {
         if (!user.googleId) storage.linkGoogleToUser(user.id, profile.sub);
@@ -8054,6 +8053,16 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     const members = storage.getAllUsers().filter(user => user.status === "active").length;
     return res.json({ ...totals, members });
+  });
+
+  app.get("/api/admin/signups", requireAdmin, requirePrimaryInboxOwner, (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const value = req.query.end;
+    const end = value === undefined ? Date.now() : typeof value === "string" &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) ? Date.parse(value) : NaN;
+    if (!Number.isFinite(end) || end > Date.now())
+      return res.status(400).json({ error: "Choose a past or current UTC end time." });
+    res.json(signups.window(end));
   });
 
   app.get("/api/admin/metrics", requireAdmin, async (req, res) => {

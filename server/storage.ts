@@ -1,3 +1,4 @@
+import { isQaIdentity } from "./signupMeasurement";
 import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { legacyOrganizer } from "@shared/eventHostAuthority";
@@ -11435,12 +11436,7 @@ export const storage: IStorage = {
   purgeQaTestUsers() {
     const targets = db.select().from(users).all().filter((u: User) => {
       if (isEnvListedSiteAdmin(u) || storage.hasSiteAdminGrant(u.id)) return false;
-      const email = String(u.email || "").toLowerCase();
-      const username = String(u.username || "").toLowerCase();
-      return email.includes("testmail.local")
-        || email.includes("+qa")
-        || username.startsWith("qa_")
-        || username.endsWith("_qa");
+      return isQaIdentity(u.username, u.email);
     });
     const deleted: string[] = [];
     for (const user of targets) {
