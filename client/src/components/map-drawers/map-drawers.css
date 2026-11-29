@@ -913,7 +913,7 @@
   content: ""; position: absolute; z-index: -1; inset: 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--z-black) 22%, transparent), color-mix(in srgb, var(--z-black) 94%, transparent));
 }
-.md-night-content { position: relative; z-index: 2; display: grid; gap: var(--space-2); padding: var(--space-6); }
+.md-night-content { position: static; z-index: 2; display: grid; gap: var(--space-2); padding: var(--space-6); }
 .md-night-content .md-invite__title { margin: 0; font: 800 clamp(22px, 4vw, 32px)/1.04 var(--font-display); overflow-wrap: anywhere; text-wrap: balance; }
 .md-night-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; }
 .md-night-actions .md-yes { min-height: 44px; font: 700 14px/1.15 var(--font-display); text-transform: uppercase; letter-spacing: .04em; }
@@ -951,3 +951,10 @@
 .md-ridez .md-wide-short__text small { font: 500 12px/1.35 var(--font-mono); color: var(--text-mid); }
 
 .afterz-drawer > .md-night-card { margin-block: var(--space-3); }
+
+.md-night-open { color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.md-night-open::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.md-night-card:has(.md-night-open:focus-visible) { outline: 2px solid var(--text-hi); outline-offset: -4px; }
+.md-night-actions .md-yes { position: relative; z-index: 2; }
+.md-night-actions .pdxBtn { pointer-events: none; }
+.md-ridez[hidden] { display: none; }

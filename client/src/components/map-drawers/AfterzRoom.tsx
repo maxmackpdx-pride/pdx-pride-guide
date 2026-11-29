@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { CardArtworkGlass } from "@/components/CardArtworkGlass";
@@ -20,13 +21,7 @@ function InviteCard({
   open: () => void;
 }) {
   const deciding = night.role === "guest" || night.role === "passed";
-  const action = deciding
-    ? "I want to come"
-    : night.role === "host"
-      ? "Manage guests"
-      : night.role === "accepted"
-        ? "You’re in · Open room"
-        : readableStatus[night.role];
+  const action = night.role === "host" ? "Manage guests" : "View invitation";
   return (
     <article
       className="md-invite md-night-card pdx-glass-rebind"
@@ -45,21 +40,35 @@ function InviteCard({
         <span className="md-invite__kicker">
           {night.vibe ? afterzVibeLabel(night.vibe) : "Private invitation"}
         </span>
-        <h3 className="md-invite__title">{night.title}</h3>
+        <h3 className="md-invite__title">
+          <button
+            className="md-night-open"
+            type="button"
+            onClick={open}
+            aria-label={action + " · " + night.title}
+          >
+            {night.title}
+          </button>
+        </h3>
         <span className="md-invite__host">
           Hosted by {night.hostName}
           {night.eventTitle && " · After " + night.eventTitle}
         </span>
         <div className="md-night-actions">
           <Button
-            type="button"
+            as="span"
+            aria-hidden="true"
             variant="solid"
             accent="yellow"
             style={{ "--c": "var(--md-accent)" }}
-            onClick={open}
           >
             {action}
           </Button>
+          {!deciding && night.role !== "host" && (
+            <span className="md-invite__host">
+              {readableStatus[night.role]}
+            </span>
+          )}
           {deciding && (
             <ReminderButton
               id={night.id}
@@ -78,11 +87,18 @@ export default function AfterzRoom() {
   const { user } = useAuth();
   const board = useRoomBoardPosts("afterz");
   const id = new URLSearchParams(useSearch()).get("gathering");
+  const trigger = useRef<HTMLElement | null>(null);
   function select(next: string | null) {
+    if (next && document.activeElement instanceof HTMLElement)
+      trigger.current = document.activeElement;
     const url = new URL(window.location.href);
     if (next) url.searchParams.set("gathering", next);
     else url.searchParams.delete("gathering");
     navigate(url.pathname + url.search + url.hash, { replace: true });
+    if (!next)
+      requestAnimationFrame(() =>
+        trigger.current?.focus({ preventScroll: true }),
+      );
   }
   return (
     <MapDrawerShell

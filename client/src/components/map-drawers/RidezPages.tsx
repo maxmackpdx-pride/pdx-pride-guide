@@ -4,7 +4,7 @@ import { invalidateOutzideFeatured } from "@/lib/outzideDrawerApi";
 /** Shared Ridez discovery for the PlaceZ and Outzide map drawers.
  * A public destination listing is not an offer-specific private request.
  */
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { formatPacificDateTime } from "@/lib/countdown";
@@ -35,13 +35,6 @@ function RideCard({
         imageUrl={item.posterImageUrl}
         onOpen={() => onView(item)}
       />
-      <button
-        type="button"
-        className="md-ride-card__ask"
-        onClick={() => onView(item)}
-      >
-        View ride
-      </button>
     </div>
   );
 }
@@ -62,7 +55,12 @@ function RideDetails({
           View destination
         </a>
       )}
-      <button type="button" className="md-action" onClick={onDone}>
+      <button
+        type="button"
+        data-ride-back
+        className="md-action"
+        onClick={onDone}
+      >
         Back to rides
       </button>
     </div>
@@ -217,101 +215,135 @@ export function RidezPage() {
     (p) => p.plans?.carpools.length,
   );
 
-  if (selected)
-    return (
-      <div className="md-stack">
-        <button className="md-action" onClick={() => setSelected(null)}>
-          Back to rides
-        </button>
-        <h3>{selected.title}</h3>
-        <EventPlanning
-          eventId={selected.eventId}
-          occurrenceDate={selected.occurrence}
-          section="rides"
-          initialDirection={
-            selected.kind === "carpool" ? "arriving" : "departing"
-          }
-        />
-      </div>
-    );
-  if (viewing)
-    return <RideDetails item={viewing} onDone={() => setViewing(null)} />;
+  const detailOpen = !!selected || !!viewing;
+  const list = useRef<HTMLDivElement>(null);
+  const previous = useRef<{ card: HTMLElement; scroll: number } | null>(null);
+  useLayoutEffect(() => {
+    const scroll = list.current?.closest<HTMLElement>(".md-scroll");
+    if (!scroll || !previous.current) return;
+    if (detailOpen) {
+      scroll.scrollTop = 0;
+      scroll
+        .querySelector<HTMLElement>("[data-ride-back]")
+        ?.focus({ preventScroll: true });
+    } else {
+      scroll.scrollTop = previous.current.scroll;
+      previous.current.card.focus({ preventScroll: true });
+      previous.current = null;
+    }
+  }, [detailOpen]);
 
   return (
-    <div className="md-ridez">
-      <div className="md-ridez__panels">
-        <section aria-label="Going">
-          <h3>GOING</h3>
-          {featured.isPending && (
-            <p className="md-status" role="status">
-              Loading rides…
-            </p>
-          )}
-          {featured.isError && (
-            <p className="md-status" role="alert">
-              Rides could not load.
-            </p>
-          )}
-          {featured.isSuccess &&
-            (!user || offers.isSuccess) &&
-            !offers.data?.some((o) => o.kind === "carpool") &&
-            !rides.length && (
-              <p className="md-status">No rides offered right now.</p>
+    <>
+      {selected ? (
+        <div className="md-stack">
+          <button
+            data-ride-back
+            className="md-action"
+            onClick={() => setSelected(null)}
+          >
+            Back to rides
+          </button>
+          <h3>{selected.title}</h3>
+          <EventPlanning
+            eventId={selected.eventId}
+            occurrenceDate={selected.occurrence}
+            section="rides"
+            initialDirection={
+              selected.kind === "carpool" ? "arriving" : "departing"
+            }
+          />
+        </div>
+      ) : viewing ? (
+        <RideDetails item={viewing} onDone={() => setViewing(null)} />
+      ) : null}
+      <div
+        className="md-ridez"
+        hidden={detailOpen}
+        ref={list}
+        onClickCapture={(e) => {
+          const card = (e.target as HTMLElement).closest<HTMLElement>(
+            ".md-wide-short",
+          );
+          const scroll = card?.closest<HTMLElement>(".md-scroll");
+          if (card && scroll)
+            previous.current = { card, scroll: scroll.scrollTop };
+        }}
+      >
+        <div className="md-ridez__panels">
+          <section aria-label="Going">
+            <h3>GOING</h3>
+            {featured.isPending && (
+              <p className="md-status" role="status">
+                Loading rides…
+              </p>
             )}
-          {(offers.data ?? [])
-            .filter((o) => o.kind === "carpool")
-            .map(offerCard)}
-          {rides.map((item) => (
-            <RideCard key={item.id} item={item} onView={setViewing} />
-          ))}
-        </section>
-        <section aria-label="Departing">
-          <h3>DEPARTING</h3>
-          {(offers.data ?? [])
-            .filter((o) => o.kind !== "carpool")
-            .map(offerCard)}
-          {user && (
-            <>
-              <p>Post a public destination offer.</p>
-              <OfferForm />
-            </>
-          )}
-        </section>
+            {featured.isError && (
+              <p className="md-status" role="alert">
+                Rides could not load.
+              </p>
+            )}
+            {featured.isSuccess &&
+              (!user || offers.isSuccess) &&
+              !offers.data?.some((o) => o.kind === "carpool") &&
+              !rides.length && (
+                <p className="md-status">No rides offered right now.</p>
+              )}
+            {(offers.data ?? [])
+              .filter((o) => o.kind === "carpool")
+              .map(offerCard)}
+            {rides.map((item) => (
+              <RideCard key={item.id} item={item} onView={setViewing} />
+            ))}
+          </section>
+          <section aria-label="Departing">
+            <h3>DEPARTING</h3>
+            {(offers.data ?? [])
+              .filter((o) => o.kind !== "carpool")
+              .map(offerCard)}
+            {user && (
+              <>
+                <p>Post a public destination offer.</p>
+                <OfferForm />
+              </>
+            )}
+          </section>
+        </div>
+        {!!requests.data?.length && (
+          <section aria-label="Seat requests">
+            <h3>SEAT REQUESTS</h3>
+            {requests.data.map((r) => (
+              <WideShortCard
+                key={r.id}
+                title={r.title}
+                imageUrl={r.poster}
+                meta={
+                  r.status === "declined"
+                    ? "Seat request declined"
+                    : "Seat requested"
+                }
+                onOpen={() => setSelected(r)}
+              />
+            ))}
+          </section>
+        )}
+        {(requests.isError || offers.isError) && (
+          <p role="alert">Event rides could not load.</p>
+        )}
+        {!!accepted.length && (
+          <section aria-label="Your rides">
+            <h3>YOUR RIDES</h3>
+            {accepted.map((p, i) => (
+              <p className="md-verify__state" key={i}>
+                {p.plans?.carpools.some((r) => r.role === "driver")
+                  ? "DRIVING"
+                  : "SEAT CONFIRMED"}{" "}
+                · {p.event.title}
+              </p>
+            ))}
+          </section>
+        )}
       </div>
-      {!!requests.data?.length && (
-        <section aria-label="Seat requests">
-          <h3>SEAT REQUESTS</h3>
-          {requests.data.map((r) => (
-            <WideShortCard
-              key={r.id}
-              title={r.title}
-              imageUrl={r.poster}
-              meta={
-                r.status === "declined"
-                  ? "Seat request declined"
-                  : "Seat requested"
-              }
-              onOpen={() => setSelected(r)}
-            />
-          ))}
-        </section>
-      )}
-      {(requests.isError || offers.isError) && (
-        <p role="alert">Event rides could not load.</p>
-      )}
-      {!!accepted.length && (
-        <section aria-label="Your rides">
-          <h3>YOUR RIDES</h3>
-          {accepted.map((p, i) => (
-            <p className="md-verify__state" key={i}>
-              {p.plans?.carpools.some((r) => r.role === "driver")
-                ? "DRIVING"
-                : "SEAT CONFIRMED"}{" "}
-              · {p.event.title}
-            </p>
-          ))}
-        </section>
-      )}
-    </div>
+    </>
   );
 }
