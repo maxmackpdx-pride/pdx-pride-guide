@@ -1,7 +1,8 @@
 import {useCallback, useMemo, useEffect, useRef, useState} from 'react';
 import {maplibre} from '@/lib/maplibre';
 import type {Map as LibreMap, CameraOptions, Marker} from 'maplibre-gl';
-import {MapPin, RotateCcw, SlidersHorizontal, X} from 'lucide-react';
+import {X} from 'lucide-react';
+import {MapWorldControls} from './MapWorldControls';
 import {useTerrainDestinations} from './catalog';
 import {outzCategoryLabel} from '@shared/outzCategoryLabel';
 import {featuredIds, destinationAreas, forestShapes} from './study-map-catalog';
@@ -9,7 +10,7 @@ import {DestinationZipline} from './destination-zipline';
 import {bundleTitle, waypointOffset} from './study-bundle';
 import {createStudyWaypoint, addWaypointStem} from './study-waypoint';
 import {readOregonAtlas, oregonTileRequest, addOregonAtlas} from './study-atlas';
-import {addTerrain, createContourSource, mountHoodStyle, resolveTone, toneDefaults, toneFields, updateTerrain, type Tone} from './study-terrain';
+import {addTerrain, createContourSource, mountHoodStyle, toneDefaults, updateTerrain} from './study-terrain';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './StudyMap.css';
 
@@ -36,20 +37,14 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
   const [scene,setScene] = useState('hood');
   const {places,error:catalogError,retry}=useTerrainDestinations();
   const [group,setGroup] = useState<Bundle|null>(null);
-  const [panel,setPanel] = useState<'tune'|null>(null);
   const [activity,setActivity] = useState('');
-  const [tone,setTone] = useState<Tone>(toneDefaults);
   const [trails,setTrails] = useState(true);
   const [contours,setContours] = useState(false);
   const [relief,setRelief] = useState(true);
-  const [pitch,setPitch] = useState(55);
-  const [bearing,setBearing] = useState(-20);
   const [ready,setReady] = useState(false);
   const [mapError,setMapError] = useState('');
-  const [copyStatus,setCopyStatus] = useState('');
   const filtered=useMemo(()=>places.filter(place=>!activity||activity===place.category),[places,activity]);
   const areas=useMemo(()=>destinationAreas(places),[places]);
-  const [atlasReady,setAtlasReady]=useState(false);
   const activityOptions=[...new Set(places.map(place=>place.category))].sort();
   const select = useCallback((id:string)=>{
     openDestination(id);
@@ -60,26 +55,29 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
     if(!container)return;
     let disposed=false;
     let map:LibreMap|undefined;
-    const updateCamera=()=>{
-      if(!map)return;
-      setPitch(Math.round(map.getPitch()));
-      setBearing(Math.round(map.getBearing()));
-    };
     const timeout=window.setTimeout(()=>{
       if(!disposed&&!map?.loaded()){setMapError('Map still loading. You can browse destinations below.');setDrawerOpen(true);}
     },20000);
     const init=async()=>{
       const [style,atlas]=await Promise.all([fetch('/outzide-map/terrain/basemap.json').then(response=>response.json()),readOregonAtlas()]);
       if(disposed)return;
-      map=new maplibre.Map({container,style:mountHoodStyle(style),...start,minZoom:5,maxZoom:16,maxPitch:75,maxTileCacheSize:72,transformRequest:oregonTileRequest(atlas)});
+      map=new maplibre.Map({container,attributionControl:{compact:true},style:mountHoodStyle(style),...start,minZoom:5,maxZoom:16,maxPitch:75,maxTileCacheSize:72,transformRequest:oregonTileRequest(atlas)});
       mapRef.current=map;
       map.addControl(new maplibre.NavigationControl({visualizePitch:true}),'top-right');
-      map.on('moveend',updateCamera);
+      // MapLibre initially expands compact credits, even on narrow screens.
+      const credits=container.querySelector<HTMLDetailsElement>('details.maplibregl-ctrl-attrib');
+      const compactCredits=()=>{
+        if(!credits?.classList.contains('maplibregl-compact-show'))return;
+        credits.open=false;
+        credits.classList.remove('maplibregl-compact-show');
+        map?.off('styledata',compactCredits);
+      };
+      map.on('styledata',compactCredits);
       map.once('load',()=>{
         if(!map||disposed)return;
         clearTimeout(timeout);
         addTerrain(map,dem);
-        setAtlasReady(addOregonAtlas(map,atlas));
+        addOregonAtlas(map,atlas);
         setMapError('');
         setReady(true);
         window.dispatchEvent(new CustomEvent('zaylist:map-ready',{detail:{map:'outzide',release:'outzide-terrain'}}));
@@ -91,11 +89,11 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
   useEffect(()=>{
     const map=mapRef.current;
     if(!map||!ready)return;
-    updateTerrain(map,tone);
+    updateTerrain(map,toneDefaults);
     map.setLayoutProperty('forest-trails','visibility',trails?'visible':'none');
     map.setLayoutProperty('contours','visibility',contours&&relief?'visible':'none');
     map.setTerrain(relief?{source:'relief',exaggeration:1}:null);
-  },[ready,tone,trails,contours,relief]);
+  },[ready,trails,contours,relief]);
   useEffect(()=>{
     const map=mapRef.current;
     if(!map||!ready)return;
@@ -115,7 +113,6 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
       const padding={top:tall?120:50,right:56,bottom:tall?130:65,left:42};
       const camera=map.cameraForBounds(bounds,{padding,bearing:0,maxZoom:15.5});
       if(!camera)return;
-      setPanel(null);
       setDrawerOpen(false);
       setGroup({members,title,returnView,exitZoom:(camera.zoom??15.5)-.65});
       map.easeTo({...camera,pitch:0,bearing:0,duration:preference.matches?0:550});
@@ -212,59 +209,29 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
     setGroup(null);
     mapRef.current?.flyTo({center:chosen.center,zoom:chosen.zoom,pitch:relief&&id!=='oregon'?55:0,bearing:id==='oregon'?0:-20,duration:preference.matches?0:700});
   };
-  const recipe=JSON.stringify({scene,relief,pitch,bearing,trails,contours,tone,resolved:resolveTone(tone)},null,2);
   const leaveBundle=()=>{
     if(!group)return;
     mapRef.current?.easeTo({...group.returnView,duration:preference.matches?0:450});
-    setPanel(null);
     setGroup(null);
   };
   return <main className="outz-new-map" inert={active}>
-    <header className="outz-new-header">
-      <a href="/outzide/places" aria-label="Outzide destinations on Zaylist"><img src="/outzide-native/outzide-full.png" alt="Outzide"/></a>
-      <label><span className="sr-only">National forest or area</span><select aria-label="National forest or area" value={scene} onChange={event=>move(event.target.value)}>
-        <optgroup label="National forests">{scenes.slice(0,3).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
-        <optgroup label="Other areas">{scenes.slice(3).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
+    <MapWorldControls>
+      <label>Area<select aria-label="National forest or area" value={scene} onChange={e=>move(e.target.value)}>
+        {scenes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
-    </header>
+      <label>Activity<select value={activity} onChange={e=>{setGroup(null);setActivity(e.target.value);}}>
+        <option value="">All activities</option>{activityOptions.map(k=><option value={k} key={k}>{outzCategoryLabel(k,k)}</option>)}
+      </select></label>
+      <label><input type="checkbox" checked={trails} onChange={e=>setTrails(e.target.checked)}/> Forest trails</label>
+      <label><input type="checkbox" checked={contours} onChange={e=>setContours(e.target.checked)}/> High-elevation contours</label>
+      <label><input type="checkbox" checked={relief} onChange={e=>{setRelief(e.target.checked);mapRef.current?.easeTo({pitch:e.target.checked?55:0,duration:preference.matches?0:350});}}/> 3D terrain</label>
+      <button type="button" onClick={()=>move(scene)}>Reset view</button>
+      <button type="button" popoverTarget="outz-map-settings" popoverTargetAction="hide">Done</button>
+    </MapWorldControls>
     <div ref={host} className="outz-new-canvas" aria-label="Interactive Outzide terrain map"/>
-    {group&&!panel&&!drawerOpen&&<DestinationZipline key={group.members.map(p=>p.id).join(',')} places={group.members} title={group.title} onOpen={select} paused={active}/>}
+    {group&&!drawerOpen&&<DestinationZipline key={group.members.map(p=>p.id).join(',')} places={group.members} title={group.title} onOpen={select} paused={active}/>}
     {catalogError&&<p className="outz-new-status" role="alert">Destination data could not load. <button onClick={retry}>Retry</button></p>}
     {mapError&&<p className="outz-new-status" role="status">{mapError}</p>}
-    <div className="outz-new-tools">
-      <button type="button" aria-pressed={relief} onClick={()=>{
-        const next=!relief;setRelief(next);mapRef.current?.easeTo({pitch:next?55:0,duration:preference.matches?0:350});
-      }}>3D</button>
-      <button type="button" aria-label="Reset map view" onClick={()=>move(scene)}><RotateCcw size={18}/></button>
-    </div>
-    <section className="outz-new-discovery" aria-label="Outzide discovery">
-      <div className="outz-new-sheet-heading">
-        <div><h1>{group?group.title:scenes.find(item=>item.id===scene)?.name}</h1><p>{group?`${group.members.length} places`:`${places.filter(p=>featuredIds.has(p.id)).length} featured · ${areas.filter(a=>!featuredIds.has(a.anchor.id)).length} area bundles`}</p></div>
-        <div>
-          <button type="button" aria-expanded={drawerOpen} onClick={()=>{setPanel(null);setDrawerOpen(!drawerOpen);}}><MapPin size={16}/> {drawerOpen?'Close drawer':'Explore'}</button>
-          <button type="button" aria-expanded={panel==='tune'} onClick={()=>{setDrawerOpen(false);setPanel(panel==='tune'?null:'tune');}}><SlidersHorizontal size={16}/> Tune</button>
-          {group&&!panel&&!drawerOpen&&<button type="button" aria-label="Back to map overview" onClick={leaveBundle}><X size={17}/></button>}
-          {panel&&<button type="button" aria-label="Close discovery panel" onClick={()=>{setPanel(null);}}><X size={17}/></button>}
-        </div>
-      </div>
-      {panel==='tune'&&<div className="outz-new-sheet-body outz-new-tune">
-        <label>Activity<select value={activity} onChange={e=>{setGroup(null);setActivity(e.target.value);}}>
-          <option value="">All activities</option>{activityOptions.map(k=><option value={k} key={k}>{outzCategoryLabel(k,k)}</option>)}
-        </select></label>
-        <div className="outz-new-layers">
-          <button aria-pressed={trails} onClick={()=>setTrails(!trails)}>Trails</button>
-          <button aria-pressed={contours} onClick={()=>setContours(!contours)}>High-elevation contours</button>
-          {atlasReady&&<span>Oregon imagery</span>}
-        </div>
-        <label>Pitch <output>{pitch}°</output><input aria-label="Pitch" type="range" min={0} max={75} value={pitch} onChange={event=>{const next=Number(event.target.value);setPitch(next);mapRef.current?.setPitch(next);}}/></label>
-        <label>Rotation <output>{bearing}°</output><input aria-label="Rotation" type="range" min={-180} max={180} value={bearing} onChange={event=>{const next=Number(event.target.value);setBearing(next);mapRef.current?.setBearing(next);}}/></label>
-        {toneFields.map(field=><label key={field.key}>{field.label} <output>{tone[field.key]}</output><input aria-label={field.label}
-          type="range" min={field.min} max={field.max} value={tone[field.key]} onChange={event=>setTone({...tone,[field.key]:Number(event.target.value)})}/></label>)}
-        <label>Map settings<textarea aria-label="Map settings" value={recipe} readOnly rows={6}/></label>
-        <div className="outz-new-layers"><button type="button" onClick={()=>setTone(toneDefaults)}>Reset color</button><button type="button" onClick={async()=>{
-          try{await navigator.clipboard.writeText(recipe);setCopyStatus('Copied.');}catch{setCopyStatus('Select and copy the settings above.');}
-        }}>Copy settings</button><small role="status">{copyStatus}</small></div>
-      </div>}
-    </section>
+    {group&&!drawerOpen&&<button className="outz-leave-group" type="button" onClick={leaveBundle} aria-label="Back to map overview"><X size={18}/> {group.title}</button>}
   </main>;
 }

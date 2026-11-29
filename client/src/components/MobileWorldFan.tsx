@@ -29,7 +29,7 @@ type World = {
 // (https://21st.dev/@kanchanasw/components/radial-menu) — a semicircular
 // arc fan with spring-pop nodes and a centre-out stagger — re-expressed
 // in MobileWorldFan.css with Zaylist tokens and iconography.
-const WORLDS: World[] = [
+export const WORLDS: World[] = [
   { mode: "zaydark", label: "ZayDark", descriptor: "ON YOUR TERMS", accent: "var(--neon-red)", Icon: Moon, x: "9%", y: 0, delay: 84 },
   { mode: "boardz", label: "Boardz", descriptor: "MADE OF COMMUNITY", accent: "var(--neon-cyan)", Icon: Pin, x: "29.5%", y: 30, delay: 42 },
   { mode: "mapz", href: "/placez/map?mode=mapz", label: "PlaceZ", descriptor: "THE CITY AFTER DARK", accent: "var(--neon-magenta)", Icon: Map, x: "50%", y: 54, delay: 0 },

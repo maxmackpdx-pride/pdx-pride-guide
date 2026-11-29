@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import './DockDrawer.css';
 
 export type DockStop = 0 | 1 | 2;
@@ -21,7 +22,11 @@ export default function DockDrawer({
   maxStops = 1,
   children,
   fullChildren,
+  mapRoom,
+  pageControls,
 }: {
+  mapRoom?:string;
+  pageControls?: ReactNode;
   accent?: string;
   ariaLabel: string;
   lipLabel: string;
@@ -44,6 +49,7 @@ export default function DockDrawer({
     restoreFocus.current = next !== stop && !!gripRef.current?.parentElement?.contains(document.activeElement);
     onStopChange(next);
   };
+  const dragged=useRef(false);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [bouncing, setBouncing] = useState(false);
@@ -81,6 +87,7 @@ export default function DockDrawer({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* older browsers */ }
+    dragged.current=false;
     start.current = { y: event.clientY, t: performance.now(), lastY: event.clientY, lastT: performance.now(), velocity: 0 };
     setDragging(true);
   };
@@ -99,7 +106,9 @@ export default function DockDrawer({
     setDragging(false);
     setDragY(0);
     start.current = null;
-    settle(s.lastY - s.y, s.velocity);
+    dragged.current=Math.abs(s.lastY-s.y)>=6;
+    // A tap closes on the native click, after touch and mouse compatibility events finish.
+    if(!mapRoom || dragged.current)settle(s.lastY - s.y, s.velocity);
   };
 
   const grip = (
@@ -107,22 +116,34 @@ export default function DockDrawer({
       type="button"
       className="dock-drawer__grip"
       ref={gripRef}
-      aria-label={stop === 0 ? `Open ${ariaLabel}` : stop === 2 ? 'Drag down to shrink or close' : maxStops === 2 ? 'Drag up for full screen, down to close' : 'Drag down to close'}
+      aria-label={mapRoom ? (stop?'Close ':'Open ')+ariaLabel : stop === 0 ? `Open ${ariaLabel}` : stop === 2 ? 'Drag down to shrink or close' : maxStops === 2 ? 'Drag up for full screen, down to close' : 'Drag down to close'}
       aria-expanded={stop > 0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={() => { start.current = null; setDragging(false); setDragY(0); }}
-      onClick={event => { if (event.detail === 0) settle(0, 0); }}
+      onClick={event => { if (event.detail === 0 || (mapRoom && !dragged.current)) settle(0, 0); }}
       onKeyDown={event => {
         if (event.key === 'ArrowUp') { event.preventDefault(); changeStop(Math.min(maxStops, stop + 1) as DockStop); }
         if (event.key === 'ArrowDown') { event.preventDefault(); if (stop === 2) { setBouncing(true); changeStop(1); } else changeStop(0); }
       }}
     >
+      {mapRoom && <span className="map-grip-name">{lipLabel}</span>}
       {brand && stop === 0 && <span className="dock-drawer__lip-brand" aria-hidden="true">{brand}</span>}
+      {mapRoom && <span className="map-grip-action">{stop ? 'Close' : 'Open'} {stop ? <ChevronDown size={14}/> : <ChevronUp size={14}/>}</span>}
       <span className="dock-drawer__lines" aria-hidden="true"><i /><i /><i /></span>
     </button>
   );
+
+  if(mapRoom)return <section className="map-room-drawer" data-room={mapRoom} data-open={stop>0}
+    aria-label={ariaLabel} style={{'--md-accent':accent} as CSSProperties}
+    onKeyDown={e=>{if(e.key==='Escape'&&!e.defaultPrevented&&stop){e.preventDefault();e.stopPropagation();changeStop(0);}}}>
+    <div className="map-grip-row">
+      {grip}
+      {!!stop && pageControls}
+    </div>
+    <div className="map-room-content" hidden={!stop} inert={!stop}>{children}</div>
+  </section>;
 
   if (stop === 0) {
     return (

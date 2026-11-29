@@ -125,11 +125,13 @@ export default function UnifiedMap(){
   void load().catch(reason=>{if(!disposed)setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;cleanup?.();releaseStyles?.();};
  },[attempt,user?.id,placezRenderer,outdoor]);
- return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-host-discovery={!nativeDetail && ['mapz','outzide','afterz'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)'}}>
+ return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)'}}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
     <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
     <MobileBottomNav/>
-  </Suspense> : <div ref={node} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>}
+  </Suspense> : <div ref={node} onClickCapture={event=>{
+    if(mode!=='boardz' && (event.target as Element).closest('.production-chrome .site-search-trigger')) setDrawerOpen(true);
+  }} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>}
   {mode==='zaydark'&&!MAP_DRAWERS_V2_ENABLED&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
   {placezPortals}
   {destinationId && DestinationCard && <Suspense fallback={<p className="unified-outz-card-loading" role="status">Opening destination…</p>}>
@@ -138,7 +140,7 @@ export default function UnifiedMap(){
   </Suspense>}
   {!error && !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && <Suspense fallback={null}>
     {(outdoor || MAP_DRAWERS_V2_ENABLED)
-      ? <div hidden={nativeDetail || (outdoor&&!drawerOpen)} inert={nativeDetail || (outdoor&&!drawerOpen)}><MapDrawers mode={mode} onOpenDestination={openDestination}/></div>
+      ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination}/></div>
       : <>
         {mode === "afterz" && <AfterzMapDrawer/>}
         {mode === "mapz" && <PlacezMapDrawer/>}

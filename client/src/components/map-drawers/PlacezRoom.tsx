@@ -15,6 +15,8 @@ import { DrawerBoard } from "./DrawerBoard";
 import { MiniEventCard, WideShortCard, PlaceRow, CountdownChip, openDrawerEvent } from "./cards";
 import { RidezPage } from "./RidezPages";
 import { useDrawerEvents, useDrawerPlans, useDrawerDirectory, useRoomBoardPosts } from "./hooks";
+import {useAuth} from "@/context/AuthContext";
+import {addCalendarDays} from "@shared/drawerFilters";
 import { useHearts } from "@/hooks/useHearts";
 import { pacificCalendarDate } from "@shared/missedConnections";
 import { formatPacificDateTime } from "@/lib/countdown";
@@ -26,19 +28,21 @@ const CHIPS = ["TONIGHT", "ALL", "BARS", "CLUBS", "STAGES", "COMMUNITY"] as cons
 
 function nextDays(events: DrawerTopEvent[], days: number, now: number) {
   const today = pacificCalendarDate(new Date(now).toISOString());
-  const dayMs = 86_400_000;
-  const start = new Date(`${today}T00:00:00Z`).getTime();
-  return events
-    .filter(e => {
-      const t = new Date(e.dateStart).getTime();
-      return t >= start - dayMs && t < start + days * dayMs;
-    })
+  if(!today)return [];
+  const end=addCalendarDays(today,days);
+  return events.filter(event=>{
+    const day=pacificCalendarDate(event.dateStart);
+    return day!=null && day>=today && day<end;
+  })
     .sort((a, b) => +new Date(a.dateStart) - +new Date(b.dateStart));
 }
 
 function FavoritesPage() {
+  const {user}=useAuth();
   const hearts = useHearts();
   const events = useDrawerEvents();
+  if(!user)return <a className="md-action" href="/placez/map?mode=mapz&auth=login">Sign in to see favorites</a>;
+  if(hearts.isError)return <button onClick={()=>void hearts.refetch()}>Retry favorites</button>;
   if (hearts.isPending) return <p className="md-status" role="status">Loading favorites…</p>;
   if (!hearts.data?.length) return <p className="md-status">Nothing hearted yet. Hearts you tap anywhere land here.</p>;
   return (
@@ -64,6 +68,7 @@ function FavoritesPage() {
 function DirectoryPage({ match, empty }: { match: (type: string) => boolean; empty: string }) {
   const directory = useDrawerDirectory();
   if (directory.isPending) return <p className="md-status" role="status">Loading…</p>;
+  if(directory.isError)return <button onClick={()=>void directory.refetch()}>Retry directory</button>;
   const rows = (directory.data ?? []).filter(b => match(`${b.type} ${b.description ?? ""}`.toLowerCase()));
   if (!rows.length) return <p className="md-status">{empty}</p>;
   return (
@@ -123,8 +128,15 @@ export default function PlacezRoom() {
           label: "PLACEZ",
           node: (
             <div className="md-room">
-              <p className="md-lede">Queer Portland nightlife, live on one map.</p>
-              <p className="md-welcome">New here? You're welcome — bars, stages and community spaces. ZayDark is the members-only room.</p>
+              <section aria-label="Next 3 days">
+                <h3 className="md-section">NEXT 3 DAYS</h3>
+                {events.isPending && <p className="md-status" role="status">Loading events…</p>}
+                {events.isError && <p className="md-status" role="alert">Events could not load. <button onClick={()=>void events.refetch()}>Retry</button></p>}
+                {events.isSuccess && !rail.length && <p className="md-status">Nothing in this scope. Try ALL.</p>}
+                <div className="md-rail">
+                  {rail.map(e => <MiniEventCard key={e.id+":"+e.dateStart} event={e} />)}
+                </div>
+              </section>
               <div className="md-tiles" role="group" aria-label="Placez categories">
                 {TILES.map(t => (
                   <button key={t} type="button" className="md-tile" onClick={() => setTile(t)}>{t}</button>
@@ -143,15 +155,7 @@ export default function PlacezRoom() {
                   </button>
                 ))}
               </div>
-              <section aria-label="Next 3 days">
-                <h3 className="md-section">NEXT 3 DAYS</h3>
-                {events.isPending && <p className="md-status" role="status">Loading events…</p>}
-                {events.isError && <p className="md-status" role="alert">Events could not load.</p>}
-                {events.isSuccess && !rail.length && <p className="md-status">Nothing in this scope. Try ALL.</p>}
-                <div className="md-rail">
-                  {rail.map(e => <MiniEventCard key={e.id} event={e} />)}
-                </div>
-              </section>
+
               <section aria-label="Your RSVPs">
                 <h3 className="md-section">YOUR RSVPS</h3>
                 {!plans.data && <p className="md-status">Sign in to see your RSVPs here.</p>}

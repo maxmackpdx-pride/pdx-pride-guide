@@ -8,6 +8,7 @@
  */
 import { formatPacificDateTime, formatCardCountdown, parsePacificEventTime } from "@/lib/countdown";
 import { useDrawerClock } from "@/components/drawers/useDrawerClock";
+import {DrawerMiniCard} from "@/components/drawers";
 import { useHeart } from "@/hooks/useHearts";
 import { centerThenOpenFromDrawer } from "@/lib/placezEventsDrawerApi";
 import type { DrawerTopEvent } from "@shared/drawerTop";
@@ -58,19 +59,8 @@ function EventHeart({ event }: { event: DrawerTopEvent }) {
 /** Mini event card — poster front, title, one meta line, countdown, heart. */
 export function MiniEventCard({ event }: { event: DrawerTopEvent }) {
   return (
-    <article className="md-mini-card">
-      <button type="button" className="md-mini-card__front" onClick={() => openDrawerEvent(event)}>
-        {event.posterImageUrl
-          ? <img src={event.posterImageUrl} alt="" loading="lazy" />
-          : <span className="md-mini-card__art" aria-hidden="true" />}
-        <span className="md-mini-card__scrim" aria-hidden="true" />
-        <span className="md-mini-card__title">{event.title}</span>
-        <span className="md-mini-card__meta">
-          {formatPacificDateTime(event.dateStart, { weekday: "short", hour: "numeric", minute: "2-digit" })}
-          {event.venueName ? ` · ${event.venueName}` : ""}
-        </span>
-        <CountdownChip dateStart={event.dateStart} />
-      </button>
+    <article className="md-event-card">
+      <DrawerMiniCard event={event} onOpen={openDrawerEvent}/>
       <EventHeart event={event} />
     </article>
   );

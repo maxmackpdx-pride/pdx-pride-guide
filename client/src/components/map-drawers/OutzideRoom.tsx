@@ -119,6 +119,10 @@ export default function OutzideRoom({onOpen}: {onOpen:OpenDestination}) {
           label: "OUTZIDE",
           node: (
             <div className="md-room">
+              <section aria-label="Places to go">
+                <h3 className="md-section">PLACES TO GO</h3>
+                <Suspense fallback={<p role="status">Loading destinations…</p>}><DestinationRail onOpen={onOpen}/></Suspense>
+              </section>
               <section className="md-whats-next" aria-label="What's next">
                 <h3 className="md-section">WHAT'S NEXT</h3>
                 {next
@@ -136,7 +140,7 @@ export default function OutzideRoom({onOpen}: {onOpen:OpenDestination}) {
                   <button key={t} type="button" className="md-tile" onClick={() => setTile(t)}>{t}</button>
                 ))}
               </div>
-              <section aria-label="Featured">
+              {plans.length>0&&<section aria-label="Featured">
                 <h3 className="md-section">FEATURED</h3>
                 {featured.isPending && <p className="md-status" role="status">Loading featured…</p>}
                 {featured.isError && <p className="md-status" role="alert">Featured could not load.</p>}
@@ -152,11 +156,8 @@ export default function OutzideRoom({onOpen}: {onOpen:OpenDestination}) {
                     />
                   ))}
                 </div>
-              </section>
-              <section aria-label="Places to go">
-                <h3 className="md-section">PLACES TO GO</h3>
-                <Suspense fallback={<p role="status">Loading destinations…</p>}><DestinationRail onOpen={onOpen}/></Suspense>
-              </section>
+              </section>}
+
             </div>
           ),
         },

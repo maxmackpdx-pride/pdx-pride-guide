@@ -11,6 +11,5 @@
 .outz-zip-controls { display:flex; justify-content:flex-end; gap:4px; }
 .outz-zip-controls button { display:grid; place-content:center; width:44px; height:44px; border-radius:50%; border:1px solid var(--text-lo); background:var(--z-black); }
 @media(max-height:620px){.outz-zipline .outz-zip-controls{position:absolute;inset-inline-end:0;bottom:0;}}
-.outz-new-header,.outz-new-discovery,.outz-new-tools { z-index:2; }
 .outz-zip-face { position:relative; }
 .outz-zip-credit { position:absolute; top:7px; left:5px; max-width:74px; padding:2px 4px; border-radius:3px; background:var(--z-black); color:var(--text-hi); font:10px/1 'Barlow Condensed',sans-serif; pointer-events:none; }
