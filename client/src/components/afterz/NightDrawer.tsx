@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
@@ -39,8 +39,24 @@ function useAfterzWindow(previewNow?: number) {
   return clock.open;
 }
 
-export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceDate, previewNow, sharePath, showWordmark = true, renderInvitation, inSubpage = false }: {
-  renderInvitation?: (night: AfterzListing, select: () => void) => ReactNode; inSubpage?: boolean;
+function useInvitationList(
+  personalInvites: Gathering[] | undefined,
+  eventInvites: AfterzCard[] | undefined,
+  eventId: number | undefined,
+  occurrence: string | null,
+) {
+  return useMemo(() => {
+    const list = new Map<string, AfterzListing>();
+    for (const item of personalInvites ?? []) list.set(item.id, item);
+    for (const item of eventInvites ?? []) {
+      if (!eventId || (item.eventId === eventId && item.occurrence === occurrence)) list.set(item.id, item);
+    }
+    return { list, invitations: [...list.values()] };
+  }, [personalInvites, eventInvites, eventId, occurrence]);
+}
+
+export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceDate, previewNow, sharePath, showWordmark = true, invitationCard: InvitationCard, inSubpage = false }: {
+  invitationCard?: ComponentType<{ night: AfterzListing; open: () => void }>; inSubpage?: boolean;
   eventId?: number; occurrenceDate?: string; showWordmark?: boolean; previewNow?: number; sharePath?: string;
   roomId?: string | null; onRoomChange?: (id: string | null) => void;
 } = {}) {
@@ -73,13 +89,11 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
     select(next);
     if (!next) requestAnimationFrame(() => lastTrigger.current?.focus());
   };
-  const list = new Map<string, AfterzListing>();
-  if (!eventId && mine.isSuccess) for (const item of mine.data) list.set(item.id, item);
-  if (nights.isSuccess) for (const item of nights.data) {
-    if (!eventId || (item.eventId === eventId && item.occurrence === occurrence)) list.set(item.id, item);
-  }
-  const invitations = [...list.values()];
-  const lead = renderInvitation && user ? invitations.shift() : undefined;
+  const personalInvites = !eventId && mine.isSuccess ? mine.data : undefined;
+  const eventInvites = nights.isSuccess ? nights.data : undefined;
+  const { list, invitations } = useInvitationList(personalInvites, eventInvites, eventId, occurrence);
+  const lead = InvitationCard && user ? invitations[0] : undefined;
+  const remainingInvitations = lead ? invitations.slice(1) : invitations;
   const refresh = () => Promise.all([eventId ? undefined : mine.refetch(), nights.refetch(), discovery.refetch()]);
   const respond = async (night: AfterzListing, yes: boolean) => {
     if (busy) return;
@@ -106,12 +120,12 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
         <GatheringReport id={id}/>
       </> : <GatheringRoom key={id + ":" + user?.id} id={id} sharePath={sharePath} signIn={() => setShowAuth(true)} done={() => pick(null)}/>}
     </div> : <>
-      {lead && renderInvitation?.(lead, () => pick(lead.id))}
+      {lead && InvitationCard && <InvitationCard key={lead.id} night={lead} open={() => pick(lead.id)}/>}
       {user ? <button type="button" className="afterz-host-button" aria-expanded={hostForm} aria-controls={formId}
         onClick={() => setHostForm(!hostForm)}>Host an Afterz</button> :
         <button type="button" className="afterz-host-button" onClick={() => setShowAuth(true)}>Sign in for Afterz</button>}
       <p className="afterz-window">Window {open ? "open" : "closed"} · 9 PM to 6 AM Pacific</p>
-      {user && hostForm && <div className={renderInvitation ? "md-night-setup" : undefined} id={formId} key={user.id}><HostForm select={pick} eventId={eventId} occurrence={occurrence}/></div>}
+      {user && hostForm && <div className={InvitationCard ? "md-night-setup" : undefined} id={formId} key={user.id}><HostForm select={pick} eventId={eventId} occurrence={occurrence}/></div>}
       {user && <>
         {(nights.isError || (!eventId && mine.isError) || discovery.isError) && <p role="alert">Could not load your invitations. <button type="button" onClick={() => void refresh()}>Retry</button></p>}
         {discovery.data?.confirmed === false && <button type="button" className="afterz-discovery" disabled={busy === "discovery"} onClick={async () => {
@@ -123,7 +137,7 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
         {problem && <p role="alert">{problem}</p>}
         {(nights.isLoading || mine.isLoading) && <p role="status">Loading invites…</p>}
         {!list.size && (eventId || mine.isSuccess) && nights.isSuccess && <p className="afterz-empty">{eventId ? "No Afterz invites for this event yet." : "No invitations yet. Open a host’s invite link to ask to join."}</p>}
-        {invitations.map(night => renderInvitation ? renderInvitation(night, () => pick(night.id)) : <AfterzNightCard key={night.id} night={night} busy={busy !== null} open={open}
+        {remainingInvitations.map(night => InvitationCard ? <InvitationCard key={night.id} night={night} open={() => pick(night.id)}/> : <AfterzNightCard key={night.id} night={night} busy={busy !== null} open={open}
           select={() => pick(night.id)} respond={yes => void respond(night, yes)}/>)}
       </>}
     </>}

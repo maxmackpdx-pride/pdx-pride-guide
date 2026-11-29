@@ -130,9 +130,7 @@ export default function AfterzRoom() {
               showWordmark={false}
               roomId={null}
               onRoomChange={select}
-              renderInvitation={(night, open) => (
-                <InviteCard key={night.id} night={night} open={open} />
-              )}
+              invitationCard={InviteCard}
             />
           ),
         },
