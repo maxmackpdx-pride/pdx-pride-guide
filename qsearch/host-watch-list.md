@@ -164,3 +164,8 @@ directly — that's the gap this list closes.
 - **Westside Queer Resource Center (WQRC)** — westsideqrc.org/calendar — Washington County's LGBTQIA+ resource center (Hillsboro); recurring affinity groups, TTRPG, crafting and community programming. Coverage: NEW.
 - **Portland Sage Singers** — portlandsagesingers.org — Q+ elders and allies chorus (GALA network); seasonal concerts (Reser Center). Coverage: NEW.
 - **Queer Nourish — VERIFIED Nov 23, 2026** (was: UNVERIFIED Partiful mutual, added Nov 15): own site queernourish.com, founder Taylor J. Hodges, @queernourish — queer history / culture / learning events, TicketTailor + Peacock editions. Coverage: NEW (verified).
+
+## Added Nov 29, 2026 (discovery sweep — host-discovery pass)
+- **@mawmies_music** — co-presenter (with CC Slaughters) of the Femme Boy Go-Go Pageant, an 8-week recurring series; Dec 2–4 is a sign-up call ($25 fee), not a show date — watch for the series' actual show dates. Coverage: NEW.
+- **Gender Bender Studios** — Facebook/Eventbrite organizer behind Drag Bingo @ My-O-My (every 2nd Thursday, all ages, $5/card, host Anne D. Rogynous). Eventbrite organizer: eventbrite.com/o/108402958891. Coverage: NEW. (Dec 10 edition published this run, id 2411.)
+- **Lacy Productions** — Facebook organizer behind The Belle Supper Club burlesque dinner cabaret series at the Victorian Belle Mansion. Coverage: NEW. (Dec 11 edition published this run, id 2412.)

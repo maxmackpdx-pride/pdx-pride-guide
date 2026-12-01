@@ -6,6 +6,17 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-11-30
+- **Source memory + watch list synced to the mirror** (GitHub keeper):
+  source-memory.md now carries the Nov 25–30 run learnings — the FetLife
+  gate evidence recipe solved Nov 29 (primary receipts against the
+  candidateKey, exact observed values `public`/`explicit`, plus an
+  excerpt), the posterText-via-change-event flow, and the Nov 30 venue
+  hunter's two residency-nod proposals (Swan Dive; Rune & Board,
+  Beaverton) held for Muse verification under Governance. The host
+  watch list gained three hosts from the Nov 29 discovery sweep:
+  @mawmies_music, Gender Bender Studios, and Lacy Productions.
+
 ## 2026-11-26
 - **Flyer text check** (Tucker): every poster QSearch attaches now gets
   an OCR pass (~/workspace/ocr-check/check_text.py) recording whether

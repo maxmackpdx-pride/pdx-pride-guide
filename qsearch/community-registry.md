@@ -864,3 +864,25 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
 - Last verified: 2026-11-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only. Distinct from Lighthouse Community Yoga PDX's Queer + Trans Community Yoga series, already in this registry.
+
+### Swan Dive
+- Type: residency nod
+- Why on Zaylist: Community-friendly — they've hosted our community and are worth reaching out to if you're looking to host. Regular queer residencies at 727 SE Grand Ave, Portland: Diva Drag Brunch (weekly Sundays), BRONCO queer line dancing, House of Danger queer wrestling, Landline Dance — catalog ids 2361, 2396, 2398/2399.
+- How we know: Travel Portland drag guide (Diva Drag Brunch, weekly Sundays); EverOut (House of Danger, recurring); QSC listing for Dec 1–2, 2026; Zaylist catalog records at the address. Proposed by the weekly hunter Nov 30, 2026; verified and added by Muse the same day. No ownership evidence — hosting is not identity.
+- Found: 2026-11-30 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: Queer Social Club Portland listings and EverOut Portland for the residencies; catalog check for Swan Dive events
+- Search recipe: QSC /events-portland/<slug> detail pages for Swan Dive listings first, then EverOut Portland, then Instagram @PDXSWANDIVE, then a catalog check. Detail-page route: the QSC/Eventbrite detail page for each event — the venue has no known per-event pages of its own. Trap: regular residencies only — a one-off queer event here earns no nod by itself, and the venue is never labeled LGBTQ.
+- Change log: 2026-11-30 — added by Muse on the weekly hunter's proposal (residency nod; Diva Drag Brunch / BRONCO / House of Danger / Landline Dance residencies).
+- Last verified: 2026-11-30 · Status: verified
+- Notes: Never labeled LGBTQ — residency nod only.
+
+### Rune & Board
+- Type: residency nod
+- Why on Zaylist: Community-friendly — they've hosted our community and are worth reaching out to if you're looking to host. Regular residency: Queer Game Night, monthly on first Saturdays, run by the Westside Queer Resource Center (a registered organization in this registry), at 1700 NW 167th Pl Ste 240, Beaverton.
+- How we know: WQRC's own calendar — Queer Game Night editions Sep and Nov 2026 at Rune & Board (its new Beaverton location). Proposed by the weekly hunter Nov 30, 2026; verified and added by Muse the same day. No ownership evidence — hosting is not identity.
+- Found: 2026-11-30 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: the WQRC calendar (see the Westside Queer Resource Center entry in this registry)
+- Search recipe: WQRC calendar first (Queer Game Night, first Saturdays), then a catalog check. Detail-page route: the WQRC calendar listing — the venue has no known per-event pages of its own.
+- Change log: 2026-11-30 — added by Muse on the weekly hunter's proposal (residency nod; WQRC Queer Game Night residency).
+- Last verified: 2026-11-30 · Status: verified
+- Notes: Never labeled LGBTQ — residency nod only. Beaverton location — outside Portland proper; the residency is the reason it's listed.
