@@ -17,6 +17,27 @@ qsearch/ folder) whenever they change.
   watch list gained three hosts from the Nov 29 discovery sweep:
   @mawmies_music, Gender Bender Studios, and Lacy Productions.
 
+## 2026-12-01
+- **Drift-check repairs** (first drift-checker run): protocol step 4c
+  now states the Nov 19 FetLife scratch rule in the lane's own scope
+  (it previously read as the superseded Oct 30 regime; the rule itself
+  lived only in source-memory); founder-gate parentheticals in the
+  protocol Governance and CONTRIBUTING aligned to "start date/time";
+  the stale widened-gate wording in Muse's own MEMORY.md corrected.
+- **Venue hunter Nov 30**: two residency nods ratified and added by
+  Muse (Swan Dive, Rune & Board) — registry 71 → 73; the hunter's
+  stalled GitHub push completed by Muse, and the stale `main` branch
+  mirror synced to the corrected files (verified by read-back).
+- **Sweeps Nov 29 + Dec 1** (source-memory growth): 23 + 5 events
+  published; three new hosts on the watch list (@mawmies_music,
+  Gender Bender Studios, Lacy Productions); Lucky Star Open Call added
+  to the recurrence ledger as a new Sunday series; Drag & Draw Dec 3
+  start corrected to 18:00 per the organizer.
+- **Poster hunts Nov 29 + Dec 1**: 11 + 1 posters filled (Kink Week's
+  December edition among them); posterless 97 → 76 distinct records.
+- **First runs of the three Nov 24 helpers**: blocked-fix tracker
+  (7 open, event 502 leads at >14 days), series keeper, drift checker.
+
 ## 2026-11-26
 - **Flyer text check** (Tucker): every poster QSearch attaches now gets
   an OCR pass (~/workspace/ocr-check/check_text.py) recording whether

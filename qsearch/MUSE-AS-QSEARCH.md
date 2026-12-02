@@ -28,7 +28,7 @@ Source material reconciled Oct 24:
   process to help) work under CONTRIBUTING.md: they check each other's
   changes, they bring problems and candidates to Muse's attention, and
   they may publish a missed event ONLY when it is public and passes the
-  founder gate (a title, a venue name, a start date, and an exact
+  founder gate (a title, a venue name, a start date/time, and an exact
   address; one official source is enough). Everything else routes to
   Muse.
 - **Intake — every route in gets the full treatment (Tucker, Nov 23,
@@ -327,9 +327,12 @@ names the sign-in as the blocker.
    for fetch tools and the lane needs Tucker's signed-in session
    (Tucker_PDMax), so it is ALWAYS run by the main-chat agent through
    the live browser as part of every QSearch run — never delegated to a
-   fetch-only worker. Scope: public events at named Portland venues,
-   ignore private events; KINK tagging and the couples-only /
-   no-single-men exclusion per the standing rules. (This routing rule
+   fetch-only worker. Scope: THE SCRATCH RULE governs (Tucker, Nov 19,
+   2026): every FetLife event stays OFF unless its own FetLife listing
+   clearly states it is LGBTQ and public — that condition belongs to
+   this source rule only. Within that: public events at named Portland
+   venues, private events ignored; the couples-only / no-single-men
+   exclusion applies on top. (This routing rule
    was made explicit Nov 1, 2026, after a delegated run could not sweep
    FetLife at all.)
 4d. Host-discovery pass (added Nov 12, 2026 — the Red Hanky rule; see
