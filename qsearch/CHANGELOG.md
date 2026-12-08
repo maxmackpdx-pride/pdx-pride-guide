@@ -7,6 +7,24 @@ AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
 ## 2026-12-07
+- **Registry — five verified adds with full intake**: Hypnos Coffee
+  (queer-owned café, two Portland locations), J&A (Jan's & Arcade Book
+  Exchange, queer woman-owned bookstore), Jade Rabbit (queer-run
+  worker-owned restaurant), Bishop & Wilde (queer-owned bookstore) —
+  all proposed by the venue hunter and verified by Muse — plus
+  Chronos Games & Gifts as a RESIDENCY NOD (WQRC Tabletop RPG nights,
+  2nd + 4th Mondays; supersedes the Nov 30 hold; never labeled LGBTQ).
+  Registry 74 → 79. Each entry carries its search recipe and change
+  log; finished white logos are in the directory-logos slot
+  (hypnoscoffee, jansandarcade, jaderabbit, bishopandwilde,
+  chronosgamesandgifts -white.svg) with standalone copies in
+  qsearch-new/intake-2026-12-07/; Hypnos's front-of-location shot is
+  saved there too, the other four front shots are outstanding (their
+  own sites carry interior/art photography only). None of the five is
+  in the live directory yet — directory records are created site-side.
+  Also corrected by the intake: Hypnos's IG handle is @hypnos.coffee
+  (not @hypnoscoffee) and its readable site is hypnos.coffee
+  (hypnoscoffee.com is Cloudflare-walled).
 - **Mirror sync (GitHub keeper)**: source-memory.md, host-watch-list.md,
   community-registry.md, and blocked-fixes.md pushed to the GitHub
   mirror; the entries below cover the Dec 1–7 changes, which had no
