@@ -169,3 +169,24 @@ directly — that's the gap this list closes.
 - **@mawmies_music** — co-presenter (with CC Slaughters) of the Femme Boy Go-Go Pageant, an 8-week recurring series; Dec 2–4 is a sign-up call ($25 fee), not a show date — watch for the series' actual show dates. Coverage: NEW.
 - **Gender Bender Studios** — Facebook/Eventbrite organizer behind Drag Bingo @ My-O-My (every 2nd Thursday, all ages, $5/card, host Anne D. Rogynous). Eventbrite organizer: eventbrite.com/o/108402958891. Coverage: NEW. (Dec 10 edition published this run, id 2411.)
 - **Lacy Productions** — Facebook organizer behind The Belle Supper Club burlesque dinner cabaret series at the Victorian Belle Mansion. Coverage: NEW. (Dec 11 edition published this run, id 2412.)
+
+## Added Dec 3, 2026 (discovery sweep — host-discovery pass)
+- **Bryson / @giveitupforbryson** — Karaoke Idol Mondays at Stag PDX (evidence: instagram.com/p/DgajzRLGIGK). Coverage: NEW.
+- **Greater Portland Trans Unity** — @greaterportlandtransunity / pdxtransunity.com — Trans Open Mic (Dec 13 published id 2508). Coverage: NEW.
+- **Hear You Loud & Queer** — @hearyouloudandqueer — queer comedy open mic Dec 10 (id 2528) + Holiday Show Dec 30 (id 2575). Coverage: NEW.
+- **T4Tech** — t4techpdx.org — trans tech social, 1st+3rd Mondays, Open Signal (Dec 7 id 2519, Dec 21 id 2558). Coverage: NEW.
+- **Lavender Social Sippers** — @lavendersocialsippers — sapphic socials (Dec 5 published id 2515). Coverage: NEW.
+- **Ball Out Portland** — balloutportland.com — Ball Out Karaoke Night, Thursdays at Chopsticks (Dec 3 published id 2512). Coverage: NEW.
+- **Peach Fuzz / Ms. Gender PDX** — monthly trans/nonbinary drag showcase at Peacock (Holiday Drag Extravaganza Dec 23 published id 2599). Coverage: NEW.
+- **Peachy Springs** — @peachy_springs / peachysprings.com — Peachy Springs Bingo, Tue Jackie's + Wed Holy Ghost weekly (Dec 8/9/15/16 ids 2520–2523; Dec 22/23/29/30 ids 2559–2562). Coverage: NEW.
+- **Many Loves** — manyloves.org — weekly Sunday polyamory support groups, The Elizabeth, Beaverton (Dec 6/13 ids 2539–2540; Dec 20/27 ids 2563–2564). Coverage: NEW.
+- **Landline** — confirmed active (already listed) — weekly queer line-dance class; Dec 3/10/16/24 editions published ids 2480–2482, 2557. Note: Dec 24 is a 15:00–18:00 Christmas Eve afternoon edition, not the usual 19:00 start.
+- **Trans Guyz Peer-led Social Support** — third similarly-named group (alongside TranzGuys PDX and Trans Guys Gather PDX) — do NOT merge; own watch entry if it recurs (one sighting only, Dec 20 published id 2570 via WQRC).
+- **ONYX** — POC leather/kink event at Eagle (Dec 17 published id 2485) — likely ONYX Northwest; no IG handle identified — flag for resolution, not yet a watch-list add.
+
+## Added Dec 5, 2026 (sweep run)
+- **@hottboxx9000** — host/presenter of **The Hunger Gaymes** drag show at Peacock (new series; Dec 19 edition published id 2617 from its QSC detail page + flyer). First appearance in the catalog. Sweep its posts each run for new editions.
+- **@dj.anijah** — host of **Jammy Jam** (Holiday Pajama Dance Party) at Peacock, new Dec 22 edition published id 2624. Watch for recurrence.
+- **@jadenmariaselena / Euphoria Presents** — presenter of **GTA VI — A Night in Vice City** at Swan Dive (Dec 26, id 2627). New presenter; watch for future Swan Dive / queer-party editions.
+- **@v_de_sade** — FLUID's presenter handle (QT PDX Events); FLUID Hunk Takeover Dec 18 published id 2609. Covered under QT PDX but named here so the handle is swept directly.
+- **Watch signal (not yet a host):** **Femmeboy Fridays** via @mawmies_music — 1st-Friday series signal from the Instagram lane; venue unconfirmed, nothing published yet. Confirm venue + a dated edition before adding as a full host.

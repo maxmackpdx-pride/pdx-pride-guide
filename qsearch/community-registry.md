@@ -886,3 +886,14 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Change log: 2026-11-30 — added by Muse on the weekly hunter's proposal (residency nod; WQRC Queer Game Night residency).
 - Last verified: 2026-11-30 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only. Beaverton location — outside Portland proper; the residency is the reason it's listed.
+
+### The Vortex
+- Type: venue
+- Why on Zaylist: Hosted The Big Gay Midway (Dec 18, 2026, published id 2593) — a queer vendor market + carnival games + winter dominatrix tasting fundraiser. New venue surfaced by the Dec 3, 2026 discovery sweep via the QSC detail page + Humanitix ticket page.
+- How we know: QSC detail page https://queersocialclub.com/events-portland/the-big-gay-midway + Humanitix event page https://events.humanitix.com/the-big-gay-midway (21+, 4–11pm). Address: 1625 SE Woodward St, Portland, OR 97202.
+- Found: 2026-12-03 · Found by: discovery sweep (QSC lane)
+- Verify at: https://events.humanitix.com/the-big-gay-midway ; QSC detail page https://queersocialclub.com/events-portland/the-big-gay-midway
+- Search recipe: No venue website identified yet — search via QSC detail pages + Humanitix host/event pages; check for the venue's own site and IG handle on the next run. Detail-page route: the Humanitix event page is the detail route until a venue site is found. Traps: first sighting only — do not assume a recurring series; verify the venue's own programming before treating it as a trusted venue.
+- Last verified: 2026-12-03 · Status: needs verification
+- Notes: INTAKE INCOMPLETE (per the Intake Gate): no verified real logo in the existing slot and no front-of-location shot yet — both outstanding. Not in the 161-record directory as of Dec 3, 2026.
+- Change log: 2026-12-03 — added by the Dec 3, 2026 discovery sweep (The Big Gay Midway, id 2593); intake incomplete — logo + front-of-location shot outstanding.

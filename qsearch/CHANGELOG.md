@@ -6,6 +6,27 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-07
+- **Mirror sync (GitHub keeper)**: source-memory.md, host-watch-list.md,
+  community-registry.md, and blocked-fixes.md pushed to the GitHub
+  mirror; the entries below cover the Dec 1–7 changes, which had no
+  changelog entry until this one.
+- **Source memory growth Dec 1–7**: the series keeper's first
+  90-day-horizon run (29 created, ids 2439–2467) and its blocked-gaps
+  list in blocked-fixes.md; the Dec 3 discovery sweep (133 created,
+  ids 2468–2600) with recurrence-ledger corrections and new detail-page
+  recipes; Dec 5 run notes and the biweekly health check; poster hunts
+  Dec 5 (14 filled) and Dec 7 (4 filled).
+- **Registry**: The Vortex added Dec 3, 2026 (1625 SE Woodward St,
+  surfaced by the Dec 3 sweep via The Big Gay Midway, id 2593); intake
+  incomplete — verified logo and front-of-location shot outstanding.
+- **Host watch list**: nine hosts added Dec 3 (Bryson, Greater Portland
+  Trans Unity, Hear You Loud & Queer, T4Tech, Lavender Social Sippers,
+  Ball Out Portland, Peach Fuzz / Ms. Gender PDX, Peachy Springs, Many
+  Loves), plus watch signals for Trans Guyz Peer-led Social Support and
+  ONYX; four added Dec 5 (@hottboxx9000, @dj.anijah,
+  @jadenmariaselena / Euphoria Presents, @v_de_sade).
+
 ## 2026-11-30
 - **Source memory + watch list synced to the mirror** (GitHub keeper):
   source-memory.md now carries the Nov 25–30 run learnings — the FetLife
