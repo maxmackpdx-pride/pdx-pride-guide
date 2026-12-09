@@ -8,36 +8,15 @@
  * Check-in visibility line: checked-in members in the room only, and it
  * clears at 6 AM.
  *
- * Gaps (flagged in the handoff, never faked): the demo's live city-chat
- * stream has no dedicated production endpoint — the chats list below is
- * the real /api/chats/mine. The put-me-on-the-map timer and the radius
- * control are demo-local in the demo; no production endpoint backs the
- * timer, so ACTION renders the honest state, not a fake countdown.
  */
 import { useState } from "react";
 import { MAP_DRAWER_ROOMS } from "./config";
 import { MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
-import { useMyChats, useDrawerDirectory } from "./hooks";
+import CityChat from "./CityChat";
+import { useDrawerDirectory } from "./hooks";
 import { useAuth } from "@/context/AuthContext";
 
 type Section = "zaydark" | "action" | "checkin" | "needz";
-
-function CityChat() {
-  const chats = useMyChats();
-  if (chats.isPending) return <p className="md-status" role="status">Loading chats…</p>;
-  if (chats.isError) return <p className="md-status" role="alert">Chats could not load.</p>;
-  if (!chats.data?.length) return <p className="md-status">No chats yet. The city room fills as the night does.</p>;
-  return (
-    <div className="md-city-chat">
-      {chats.data.map(chat => (
-        <a key={chat.id} className="md-city-chat__row" href={`/chats/${chat.id}`}>
-          <strong>{chat.title}</strong>
-          {chat.lastMessagePreview && <span>{chat.lastMessagePreview}</span>}
-        </a>
-      ))}
-    </div>
-  );
-}
 
 function NeedzPage() {
   const directory = useDrawerDirectory();
@@ -119,7 +98,7 @@ export default function ZayDarkRoom() {
                     </div>
                     <section aria-label="City chat">
                       <h3 className="md-section">CITY CHAT</h3>
-                      <CityChat />
+                      <CityChat key={user!.id} userId={user!.id} />
                     </section>
                   </>
                 )}

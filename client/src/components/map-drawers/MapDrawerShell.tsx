@@ -11,8 +11,12 @@
  *
  * The shell knows nothing about room content. Rooms pass pages in.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import DockDrawer from "@/components/dock/DockDrawer";
+import { createContext,useContext,useCallback, useRef, useState, type ReactNode } from "react";
 import { MAP_STRIP_VEIL, type MapDrawerRoom } from "./config";
+
+export const MapDrawerState=createContext<{open:boolean;onOpenChange:(open:boolean)=>void}|null>(null);
 
 export type DrawerPage = { id: string; label: string; node: ReactNode };
 export type DrawerSubPage = { id: string; title: string; node: ReactNode } | null;
@@ -28,6 +32,9 @@ export function MapDrawerShell({
   sub: DrawerSubPage;
   onCloseSub: () => void;
 }) {
+  const state=useContext(MapDrawerState);
+  if(!state)throw new Error("Map drawer needs a map host");
+  const {open,onOpenChange}=state;
   const [page, setPage] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const last = pages.length - 1;
@@ -37,53 +44,27 @@ export function MapDrawerShell({
     [last],
   );
 
-  useEffect(() => {
-    if (!sub) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseSub();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sub, onCloseSub]);
-
   return (
+    <DockDrawer accent={room.accentVar} ariaLabel={room.name+' drawer'} lipLabel={page > 0 ? room.name + ' · ' + pages[page].label : room.name}
+      pageControls={!sub && last > 0 && <nav className="md-lips" aria-label="Drawer pages">
+        {page > 0 && page < last && <button type="button" className="md-lip" onClick={() => go(page - 1)}
+          aria-label={'Previous drawer page: ' + pages[page - 1].label}><ChevronLeft size={14}/> Back</button>}
+        <button type="button" className="md-lip" onClick={() => go(page === last ? page - 1 : page + 1)}
+          aria-label={page === last ? 'Previous drawer page: ' + pages[page - 1].label : 'Next drawer page: ' + pages[page + 1].label}>
+          {page === last ? <><ChevronLeft size={14}/> Back</> : <>{pages[page + 1].label.toLowerCase()} <ChevronRight size={14}/></>}
+        </button>
+      </nav>}
+      mapRoom={room.id} stop={open?1:0} onStopChange={stop=>onOpenChange(stop>0)}>
     <section
       className="md-sheet"
       data-room={room.id}
       style={{ ["--md-accent" as string]: room.accentVar }}
-      aria-label={`${room.name} drawer`}
+      onKeyDown={e=>{if(e.key==='Escape'&&sub){e.preventDefault();e.stopPropagation();onCloseSub();}}}
     >
-      <header className="md-head">
-        <span className="md-wordmark" aria-hidden="true">{room.name}</span>
-        <span className="md-page-name" role="status">
-          {sub ? sub.title : pages[page]?.label}
-        </span>
-        {/* Lip pager. The lips ARE the page control — no text labels. */}
-        <div className="md-lips" role="group" aria-label="Drawer pages">
-          <button
-            type="button"
-            className="md-lip md-lip--prev"
-            aria-label="Previous drawer page"
-            disabled={page === 0 || !!sub}
-            onClick={() => go(page - 1)}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="md-lip md-lip--next"
-            aria-label="Next drawer page"
-            disabled={page === last || !!sub}
-            onClick={() => go(page + 1)}
-          >
-            ›
-          </button>
-        </div>
-      </header>
-
       <div
         className="md-viewport"
         onPointerDown={e => {
+          if((e.target as HTMLElement).closest('.md-rail,.outz-drawer-destinations,input,select,textarea')){touch.current=null;return;}
           touch.current = { x: e.clientX, y: e.clientY };
         }}
         onPointerUp={e => {
@@ -102,7 +83,7 @@ export function MapDrawerShell({
           style={{ transform: `translateX(-${page * 100}%)` }}
         >
           {pages.map(p => (
-            <div className="md-page" key={p.id} aria-hidden={pages[page]?.id !== p.id}>
+            <div className="md-page" key={p.id} inert={!!sub || pages[page]?.id !== p.id} aria-hidden={!!sub || pages[page]?.id !== p.id}>
               <div className="md-scroll">{p.node}</div>
             </div>
           ))}
@@ -121,6 +102,7 @@ export function MapDrawerShell({
         )}
       </div>
     </section>
+    </DockDrawer>
   );
 }
 

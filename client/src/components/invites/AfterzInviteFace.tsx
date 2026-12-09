@@ -1,3 +1,4 @@
+import ReminderButton from "@/components/afterz/ReminderButton";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
@@ -31,9 +32,7 @@ type Details = Gathering & {
  *   Pass           -> POST /api/afterz/gatherings/:id/leave {pass:true}
  *   Withdraw/Leave -> POST /api/afterz/gatherings/:id/leave {}
  *   Second please  -> POST /api/afterz/gatherings/:id/second {}
- *   Remind me      -> PUT  /api/afterz/consent/:eventId {source:"rsvp", enabled:true}
- *                     (the same opt-in NightConsent uses; it is what makes
- *                     the server message you when the night starts)
+ *   Remind me      -> the gathering-specific reminder.
  */
 export default function AfterzInviteFace({
   id,
@@ -54,10 +53,8 @@ export default function AfterzInviteFace({
     retry: false,
   });
   const [confirmed, setConfirmed] = useState(false);
-  const [reminded, setReminded] = useState(false);
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState("");
-  const [notice, setNotice] = useState("");
 
   if (room.isPending) return <p role="status">Opening invitation…</p>;
   if (room.isError || !room.data)
@@ -74,7 +71,6 @@ export default function AfterzInviteFace({
     if (working) return;
     setWorking(true);
     setFailure("");
-    setNotice("");
     try {
       await apiRequest("POST", path + suffix, payload);
       await Promise.all([
@@ -88,23 +84,6 @@ export default function AfterzInviteFace({
     }
     setWorking(false);
   };
-  const remind = async () => {
-    if (working || !details.night) return;
-    setWorking(true);
-    setFailure("");
-    try {
-      await apiRequest("PUT", "/api/afterz/consent/" + details.night.eventId, {
-        source: "rsvp",
-        enabled: true,
-      });
-      setReminded(true);
-      setNotice("We'll remind you when the night starts.");
-    } catch {
-      setFailure("Could not save the reminder. Try again.");
-    }
-    setWorking(false);
-  };
-
   const closes = new Date(details.closesAt).toLocaleString(undefined, {
     hour: "numeric",
     minute: "2-digit",
@@ -123,20 +102,14 @@ export default function AfterzInviteFace({
           {failure.replace(/^\d+:\s*/, "")}
         </p>
       ) : null}
-      {notice ? <p className="inv-pop-note" role="status">{notice}</p> : null}
+
     </>
   );
-  const remindButton = details.night ? (
-    <button
-      type="button"
-      className="inv-pop-btn"
-      disabled={working || reminded}
-      onClick={() => void remind()}
-    >
-      {reminded ? "Reminder set" : "Remind me"}
-    </button>
-  ) : null;
+  const remindButton = <ReminderButton id={id} reminded={!!details.reminded} className="inv-pop-btn"/>;
 
+  if (role === "host") {
+    return <button className="inv-pop-btn inv-pop-btn-primary" type="button" onClick={onOpenRoom}>Manage guests</button>;
+  }
   if (role === "accepted") {
     return (
       <InvitePopup

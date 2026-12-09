@@ -96,7 +96,13 @@ test("event Afterz enforce time, host capacity, one renewed request and opt-in r
   assert.deepEqual(await (await call("nights", 2)).json(), []);
   assert.deepEqual(await (await call("discovery", 2)).json(), { confirmed: false });
   assert.equal((await call(room + "/leave", 2, "POST", { pass: true })).status, 403);
+  assert.deepEqual(await (await call("board",2)).json(),[]);
   await call("discovery", 2, "POST", { confirmed18: true });
+  assert.deepEqual((await (await call("board",2)).json()).map((p:{id:string})=>p.id),[id]);
+  for (const enabled of [true,false,true,true]) {
+    assert.deepEqual(await (await call(room+"/reminder",2,"PUT",{enabled})).json(),{reminded:enabled});
+    assert.equal((await (await call(room,2)).json()).reminded,enabled);
+  }
   const invite = (await (await call("nights", 2)).json())[0];
   assert.equal(invite.glow, true);
   assert.equal(invite.hostName, "Host");
@@ -145,11 +151,11 @@ test("event Afterz enforce time, host capacity, one renewed request and opt-in r
   now = Date.parse("2026-11-20T21:30:00-08:00");
   await call("consent/10", 3, "PUT", { source: "checkin", enabled: false });
   service.remind();
-  assert.deepEqual(delivered, []);
+  assert.deepEqual(delivered, [2]);
   await call("consent/10", 3, "PUT", { source: "checkin", enabled: true });
   service.remind();
   service.remind();
-  assert.deepEqual(delivered, [3]);
+  assert.deepEqual(delivered, [2,3]);
   now = Date.parse("2026-11-20T23:30:00-08:00");
   assert.equal((await call(room, 1)).status, 404);
   assert.deepEqual(await (await call("nights", 1)).json(), []);

@@ -1,0 +1,15 @@
+.outz-zipline {
+  position:absolute; z-index:1; inset-inline:0; top:50%; transform:translateY(-50%);
+  pointer-events:none;
+}
+.outz-zipline [role=list], .outz-zip-controls button { pointer-events:auto; }
+.outz-zip-controls { padding-inline:10px; }
+.outz-zipline [data-slot=lanyard-team] { background:transparent; }
+.outz-zipline [role=list] { margin:0; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:var(--text-lo) transparent; }
+.outz-zipline .lanyard-cable { height:4px; border-block:1px solid var(--text-lo); background:repeating-linear-gradient(115deg,var(--z-black) 0 2px,var(--text-hi) 3px,var(--text-lo) 4px); }
+.outz-zipline .oz-hit { background:transparent; }
+.outz-zip-controls { display:flex; justify-content:flex-end; gap:4px; }
+.outz-zip-controls button { display:grid; place-content:center; width:44px; height:44px; border-radius:50%; border:1px solid var(--text-lo); background:var(--z-black); }
+@media(max-height:620px){.outz-zipline .outz-zip-controls{position:absolute;inset-inline-end:0;bottom:0;}}
+.outz-zip-face { position:relative; }
+.outz-zip-credit { position:absolute; top:7px; left:5px; max-width:74px; padding:2px 4px; border-radius:3px; background:var(--z-black); color:var(--text-hi); font:10px/1 'Barlow Condensed',sans-serif; pointer-events:none; }

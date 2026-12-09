@@ -20,3 +20,21 @@ test("periodic pruning removes expired sessions without a server restart", async
     db.close();
   }
 });
+
+test("a parallel read refreshes expiry while preserving current city chat consent and logout", () => {
+  const db = new Database(":memory:");
+  const store = new BetterSqliteSessionStore(db);
+  try {
+    const stale = { cookie: { maxAge: 60000 }, userId: 7 } as Parameters<typeof store.set>[1];
+    store.set("member", { ...stale, zaydarkMapConsent: { userId: 7, confirmedAt: new Date().toISOString(), version: "zaydark18/v1" } } as Parameters<typeof store.set>[1]);
+    store.touch("member", stale);
+    const row = db.prepare("SELECT json_extract(sess,'$.zaydarkMapConsent.userId') AS confirmed FROM express_sessions").get();
+    assert.deepEqual(row, { confirmed: 7 });
+    store.destroy("member");
+    store.touch("member", stale);
+    assert.equal(db.prepare("SELECT 1 FROM express_sessions").get(), undefined);
+  } finally {
+    store.close();
+    db.close();
+  }
+});

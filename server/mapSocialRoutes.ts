@@ -1,3 +1,4 @@
+import { registerCityChat } from "./zaydarkCityChat";
 import type {Express,Request,Response} from 'express';
 import type Database from 'better-sqlite3';
 import afterzSeed from './data/maps/afterz.json';
@@ -10,7 +11,7 @@ declare module 'express-session' {
   zaydarkMapConsent?:{userId:number;confirmedAt:string;version:typeof CONSENT_VERSION};
  }
 }
-type SocialUser={id:number;status:string};
+type SocialUser={id:number;status:string;displayName?:string|null};
 export type MapSocialRouteOptions={
  db:Database.Database;
  getUserById(id:number):SocialUser|null|undefined|Promise<SocialUser|null|undefined>;
@@ -43,6 +44,10 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
   if(consent&&!adultOptIn){delete req.session.zaydarkMapConsent;await saveSession(req);}
   return {signedIn,adultOptIn};
  };
+ registerCityChat(app,options.db,async req => {
+  if (!(await gate(req)).adultOptIn) return false;
+  return !!(await options.getUserById(req.session.userId!))?.displayName?.trim();
+ },sameOrigin);
  app.get('/api/maps/v1/zaydark/consent',async(req,res)=>{
   noStore(res);
   try{res.json(await gate(req));}catch{res.status(503).json({error:'Session unavailable'});}

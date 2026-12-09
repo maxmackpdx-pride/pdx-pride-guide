@@ -1,3 +1,4 @@
+import { afterzOpensAt } from "@shared/afterzWindow";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
@@ -48,6 +49,8 @@ export function afterzNights(
       PRIMARY KEY(gathering_id,user_id));
     CREATE TABLE IF NOT EXISTS afterz_consent (event_id INTEGER NOT NULL,user_id INTEGER NOT NULL,
       source TEXT NOT NULL,enabled INTEGER NOT NULL,PRIMARY KEY(event_id,user_id,source));
+    CREATE TABLE IF NOT EXISTS afterz_reminder_choices(gathering_id TEXT NOT NULL,user_id INTEGER NOT NULL,
+      PRIMARY KEY(gathering_id,user_id));
     CREATE TABLE IF NOT EXISTS afterz_reminders(gathering_id TEXT NOT NULL,user_id INTEGER NOT NULL,
       PRIMARY KEY(gathering_id,user_id));
   `);
@@ -152,11 +155,26 @@ export function afterzNights(
             vibe: n.vibe,
             glow: !!n.glow,
             sexPositive: !!n.sex_positive,
+            reminded: reminded(n.id,viewer),
             role: n.host === viewer ? "host" : n.role,
           },
         ];
     });
   };
+  const reminded = (id: string, viewer: number) => !!db.prepare(
+    "SELECT 1 FROM afterz_reminder_choices WHERE gathering_id=? AND user_id=?"
+  ).get(id,viewer);
+  app.get("/api/afterz/board", auth, (req, res) => {
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
+    const viewer = req.session.userId!;
+    if (!db.prepare("SELECT 1 FROM users WHERE id=? AND status='active'").get(viewer))
+      return res.sendStatus(403);
+    // Only invitations already published to this viewer's discovery feed belong on the board.
+    res.json(listVisibleNights(viewer).map(n => ({
+      id:n.id, kind:"INVITATION", title:n.title, authorName:n.hostName, body:n.eventTitle,
+      expiresAt:new Date(n.closesAt).toISOString(),
+    })));
+  });
   app.get("/api/afterz/nights", auth, (req, res) => {
     res.set("Cache-Control", "private, no-store");
     res.json(listVisibleNights(req.session.userId!));
@@ -213,6 +231,22 @@ export function afterzNights(
   });
   const remind = () => {
     if (!catalog) return;
+    const choices = db.prepare(`SELECT c.gathering_id AS id,c.user_id AS viewer,g.host_id AS host,g.title,g.closes_at AS closesAt
+      FROM afterz_reminder_choices c JOIN afterz_gatherings g ON g.id=c.gathering_id
+      JOIN users u ON u.id=c.user_id AND u.status='active' JOIN users h ON h.id=g.host_id AND h.status='active'
+      WHERE g.closes_at>? AND NOT EXISTS(SELECT 1 FROM afterz_reminders r WHERE r.gathering_id=g.id AND r.user_id=u.id)
+      AND NOT EXISTS(SELECT 1 FROM afterz_guests a WHERE a.gathering_id=g.id AND a.user_id=u.id AND a.status IN ('declined','revoked'))
+      AND NOT EXISTS(SELECT 1 FROM member_blocks WHERE (blocker_user_id=u.id AND blocked_user_id=h.id)
+        OR (blocked_user_id=u.id AND blocker_user_id=h.id))`).all(now()) as
+      {id:string; viewer:number; host:number; title:string; closesAt:number}[];
+    for (const c of choices) {
+      const night = get(c.id);
+      const event = night && catalog.event(night.eventId);
+      const due = night ? event && timing(event,night.occurrence)?.start : afterzOpensAt(c.closesAt-1);
+      if (due == null || now()<due) continue;
+      catalog.notify([c.viewer],c.host,c.title,c.id);
+      db.prepare("INSERT OR IGNORE INTO afterz_reminders VALUES(?,?)").run(c.id,c.viewer);
+    }
     const current = db
       .prepare(
         `SELECT n.gathering_id AS id,n.event_id AS eventId,n.occurrence,g.host_id AS host,g.title FROM afterz_nights n
@@ -260,7 +294,7 @@ export function afterzNights(
     }
   };
   return {
-    listVisibleNights,
+    listVisibleNights, reminded,
     get,
     live,
     timing,
@@ -270,6 +304,7 @@ export function afterzNights(
     erase(id: string) {
       for (const table of [
         "afterz_seconds",
+        "afterz_reminder_choices",
         "afterz_reminders",
         "afterz_nights",
       ])

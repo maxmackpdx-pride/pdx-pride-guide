@@ -1,0 +1,202 @@
+.study-waypoint {
+  --waypoint-token: var(--neon-orange);
+  --waypoint-cut: polygon(20% 0, 80% 0, 100% 18%, 100% 54%, 92% 67%, 50% 100%, 8% 67%, 0 54%, 0 18%);
+  display: grid;
+  justify-items: center;
+  width: 48px;
+  height: 68px;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  overflow: visible;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.study-waypoint[data-grouped="true"] {
+  width: 56px;
+  height: 76px;
+}
+
+.study-waypoint::before,
+.study-waypoint::after {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.study-waypoint::before {
+  bottom: 0;
+  width: 30px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--waypoint-token), transparent 70%);
+  opacity: 0.3;
+}
+
+.study-waypoint::after {
+  bottom: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--waypoint-token);
+}
+
+.study-waypoint-face {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 1px;
+  box-sizing: border-box;
+  width: 44px;
+  height: 58px;
+  padding-top: 12px;
+  clip-path: var(--waypoint-cut);
+  background: var(--waypoint-token);
+  color: var(--text-hi);
+  pointer-events: none;
+}
+
+.study-waypoint[data-grouped="true"] .study-waypoint-face {
+  width: 52px;
+  height: 66px;
+  padding-top: 8px;
+}
+
+.study-waypoint-face::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  clip-path: var(--waypoint-cut);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgb(255 255 255 / 4%) 2px 3px),
+    linear-gradient(var(--z-black), var(--z-oled));
+  content: "";
+}
+
+.study-waypoint-face::after {
+  position: absolute;
+  inset: 0 16% auto;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: var(--waypoint-token);
+  content: "";
+}
+
+.study-waypoint-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.study-waypoint-lights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 3px;
+  width: 37px;
+  margin-top: 2px;
+}
+
+.study-waypoint-light {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--light-token);
+  opacity: 0.75;
+}
+
+.study-waypoint-light[data-active="true"] {
+  box-shadow: 0 0 4px var(--light-token);
+  opacity: 1;
+}
+
+.study-waypoint:focus-visible {
+  outline: 2px solid var(--waypoint-token);
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+
+.study-waypoint-caption {
+  position: absolute;
+  top: calc(100% - 1px);
+  width: max-content;
+  max-width: 108px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--z-black) 90%, transparent);
+  color: var(--text-hi);
+  font: 700 12px/1.05 'Barlow Condensed', sans-serif;
+  text-align: center;
+  text-wrap: balance;
+}
+.study-waypoint-stem {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 1px;
+  transform-origin: left center;
+  background: var(--waypoint-token);
+  pointer-events: none;
+}
+
+.study-waypoint.study-waypoint-overview { width:44px; height:44px; }
+.study-waypoint-overview .study-waypoint-face { width:28px; height:36px; padding-top:5px; }
+.study-waypoint-overview .study-waypoint-icon { width:15px; height:15px; }
+.study-waypoint-overview[data-grouped="true"] { height:52px; width:44px; }
+.study-waypoint-overview[data-grouped="true"] .study-waypoint-face { width:38px; height:47px; padding-top:4px; }
+.study-waypoint-overview .study-waypoint-caption { max-width:76px; font-size:11px; line-height:1; }
+.study-waypoint-overview .study-waypoint-lights { width:25px; margin:0; gap:1px 2px; }
+.study-waypoint-stem { background:var(--text-hi); opacity:.25; }
+.study-waypoint:focus-visible .study-waypoint-stem { background:var(--waypoint-token); opacity:1; }
+/* Ridgeline is the area marker. The peak, shoulders and tip share one shell. */
+.study-waypoint[data-grouped="true"] {
+  --waypoint-cut:polygon(0 33%,18% 17%,29% 24%,49% 0,54% 0,71% 22%,81% 16%,100% 32%,100% 59%,50% 100%,0 59%);
+}
+.study-waypoint[data-grouped="true"] .study-waypoint-face { width:55px; height:58px; padding-top:14px; gap:0; }
+.study-waypoint[data-grouped="true"] .study-waypoint-lights { gap:2px; }
+.study-waypoint[data-grouped="true"] .study-waypoint-light { width:4px; height:4px; border-radius:100%; }
+.study-waypoint-overview[data-grouped="true"] .study-waypoint-face { width:43px; height:45px; padding-top:10px; }
+
+.study-waypoint[data-featured="true"] { z-index:2; }
+.study-waypoint-overview[data-featured="true"] { width:31px; height:36px; }
+.study-waypoint-overview[data-featured="true"] .study-waypoint-face { width:25px; height:30px; }
+.study-waypoint-overview[data-grouped="true"]:not(.study-waypoint-distant) { z-index:1; }
+.study-waypoint-overview.study-waypoint-distant { width:23px; height:24px; padding:0; }
+.study-waypoint-overview.study-waypoint-distant .study-waypoint-face { width:19px; height:20px; padding:5px 0 0; }
+.study-waypoint-distant .study-waypoint-icon { width:9px; height:9px; }
+.study-waypoint-distant .study-waypoint-lights,
+.study-waypoint-distant::before,.study-waypoint-distant::after { display:none; }
+.study-waypoint-distant:not(:focus-visible):not(:hover) .study-waypoint-caption { clip-path:inset(50%); width:1px; height:1px; padding:0; overflow:hidden; }
+.study-waypoint-distant:focus-visible,.study-waypoint-distant:hover { z-index:3; }
+
+.study-waypoint[data-shape="compass"] {
+  --waypoint-cut:polygon(50% 0,69% 3%,85% 13%,96% 29%,100% 45%,95% 63%,80% 77%,60% 82%,50% 100%,40% 82%,20% 77%,5% 63%,0 45%,4% 29%,15% 13%,31% 3%);
+}
+.study-waypoint[data-shape="compass"] .study-waypoint-face { padding-top:7px; }
+.study-waypoint[data-shape="compass"] .study-waypoint-face::after {
+  inset:3% 5% 18%; height:auto; border-radius:50%;
+  background:repeating-conic-gradient(var(--text-hi) 0 1.5deg,transparent 2deg 30deg);
+  mask-image:radial-gradient(closest-side,transparent 85%,black 88%);
+}
+.study-waypoint[data-shape="horizon"] {
+  --waypoint-cut:polygon(10% 0,90% 0,100% 16%,100% 57%,90% 71%,59% 71%,50% 100%,41% 71%,10% 71%,0 57%,0 16%);
+}
+.study-waypoint[data-shape="horizon"] .study-waypoint-face {
+  width:66px; height:52px; padding:3px 6px 16px; grid-template-columns:1fr;
+  align-items:center; align-content:center;
+}
+.study-waypoint[data-shape="horizon"] .study-waypoint-lights { grid-column:1 / -1; }
+.study-waypoint-overview[data-shape="horizon"] .study-waypoint-face { width:49px; height:43px; }
+.study-waypoint-distant[data-shape] .study-waypoint-face { width:19px;height:20px;padding:4px 0 0;grid-template-columns:1fr;align-content:start; }
+.study-waypoint-distant[data-shape="horizon"] .study-waypoint-face { width:22px;height:17px;padding-top:1px; }

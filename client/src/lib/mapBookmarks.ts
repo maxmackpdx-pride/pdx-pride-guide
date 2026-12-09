@@ -35,6 +35,6 @@ export function outzDestinationSelection(pathname:string, params:URLSearchParams
 export function outzDestinationClosedUrl(url:URL) {
  const next=new URL(url);
  if(next.pathname.startsWith('/outzide/share/'))next.pathname='/outzide';
- for(const key of ['item','place','guestPlace','wall','tab'])next.searchParams.delete(key);
+ for(const key of ['item','place','guestPlace','wall','wallPost','tab'])next.searchParams.delete(key);
  return next.pathname+next.search+next.hash;
 }

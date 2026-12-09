@@ -60,7 +60,7 @@ export const MAP_DRAWER_ROOMS: Record<MapDrawerRoomId, MapDrawerRoom> = {
     id: "afterz",
     mode: "afterz",
     name: "AFTERZ",
-    accentVar: "var(--neon-yellow)",
+    accentVar: "var(--day-wed)",
     hasBoard: true,
   },
   zaydark: {

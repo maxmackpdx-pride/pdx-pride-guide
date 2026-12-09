@@ -6,6 +6,77 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-07
+- **Registry — five verified adds with full intake**: Hypnos Coffee
+  (queer-owned café, two Portland locations), J&A (Jan's & Arcade Book
+  Exchange, queer woman-owned bookstore), Jade Rabbit (queer-run
+  worker-owned restaurant), Bishop & Wilde (queer-owned bookstore) —
+  all proposed by the venue hunter and verified by Muse — plus
+  Chronos Games & Gifts as a RESIDENCY NOD (WQRC Tabletop RPG nights,
+  2nd + 4th Mondays; supersedes the Nov 30 hold; never labeled LGBTQ).
+  Registry 74 → 79. Each entry carries its search recipe and change
+  log; finished white logos are in the directory-logos slot
+  (hypnoscoffee, jansandarcade, jaderabbit, bishopandwilde,
+  chronosgamesandgifts -white.svg) with standalone copies in
+  qsearch-new/intake-2026-12-07/; Hypnos's front-of-location shot is
+  saved there too, the other four front shots are outstanding (their
+  own sites carry interior/art photography only). None of the five is
+  in the live directory yet — directory records are created site-side.
+  Also corrected by the intake: Hypnos's IG handle is @hypnos.coffee
+  (not @hypnoscoffee) and its readable site is hypnos.coffee
+  (hypnoscoffee.com is Cloudflare-walled).
+- **Mirror sync (GitHub keeper)**: source-memory.md, host-watch-list.md,
+  community-registry.md, and blocked-fixes.md pushed to the GitHub
+  mirror; the entries below cover the Dec 1–7 changes, which had no
+  changelog entry until this one.
+- **Source memory growth Dec 1–7**: the series keeper's first
+  90-day-horizon run (29 created, ids 2439–2467) and its blocked-gaps
+  list in blocked-fixes.md; the Dec 3 discovery sweep (133 created,
+  ids 2468–2600) with recurrence-ledger corrections and new detail-page
+  recipes; Dec 5 run notes and the biweekly health check; poster hunts
+  Dec 5 (14 filled) and Dec 7 (4 filled).
+- **Registry**: The Vortex added Dec 3, 2026 (1625 SE Woodward St,
+  surfaced by the Dec 3 sweep via The Big Gay Midway, id 2593); intake
+  incomplete — verified logo and front-of-location shot outstanding.
+- **Host watch list**: nine hosts added Dec 3 (Bryson, Greater Portland
+  Trans Unity, Hear You Loud & Queer, T4Tech, Lavender Social Sippers,
+  Ball Out Portland, Peach Fuzz / Ms. Gender PDX, Peachy Springs, Many
+  Loves), plus watch signals for Trans Guyz Peer-led Social Support and
+  ONYX; four added Dec 5 (@hottboxx9000, @dj.anijah,
+  @jadenmariaselena / Euphoria Presents, @v_de_sade).
+
+## 2026-11-30
+- **Source memory + watch list synced to the mirror** (GitHub keeper):
+  source-memory.md now carries the Nov 25–30 run learnings — the FetLife
+  gate evidence recipe solved Nov 29 (primary receipts against the
+  candidateKey, exact observed values `public`/`explicit`, plus an
+  excerpt), the posterText-via-change-event flow, and the Nov 30 venue
+  hunter's two residency-nod proposals (Swan Dive; Rune & Board,
+  Beaverton) held for Muse verification under Governance. The host
+  watch list gained three hosts from the Nov 29 discovery sweep:
+  @mawmies_music, Gender Bender Studios, and Lacy Productions.
+
+## 2026-12-01
+- **Drift-check repairs** (first drift-checker run): protocol step 4c
+  now states the Nov 19 FetLife scratch rule in the lane's own scope
+  (it previously read as the superseded Oct 30 regime; the rule itself
+  lived only in source-memory); founder-gate parentheticals in the
+  protocol Governance and CONTRIBUTING aligned to "start date/time";
+  the stale widened-gate wording in Muse's own MEMORY.md corrected.
+- **Venue hunter Nov 30**: two residency nods ratified and added by
+  Muse (Swan Dive, Rune & Board) — registry 71 → 73; the hunter's
+  stalled GitHub push completed by Muse, and the stale `main` branch
+  mirror synced to the corrected files (verified by read-back).
+- **Sweeps Nov 29 + Dec 1** (source-memory growth): 23 + 5 events
+  published; three new hosts on the watch list (@mawmies_music,
+  Gender Bender Studios, Lacy Productions); Lucky Star Open Call added
+  to the recurrence ledger as a new Sunday series; Drag & Draw Dec 3
+  start corrected to 18:00 per the organizer.
+- **Poster hunts Nov 29 + Dec 1**: 11 + 1 posters filled (Kink Week's
+  December edition among them); posterless 97 → 76 distinct records.
+- **First runs of the three Nov 24 helpers**: blocked-fix tracker
+  (7 open, event 502 leads at >14 days), series keeper, drift checker.
+
 ## 2026-11-26
 - **Flyer text check** (Tucker): every poster QSearch attaches now gets
   an OCR pass (~/workspace/ocr-check/check_text.py) recording whether

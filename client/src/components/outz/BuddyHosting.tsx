@@ -18,6 +18,7 @@ type Outing = {
   poster: string | null;
   place: string;
 };
+const EventPlanning = lazy(() => import("../events/EventPlanning"));
 const PlaceDetails = lazy(() => import("@/components/PlaceModal"));
 function OperatorVenue({
   id,
@@ -63,7 +64,8 @@ const events = "/api/outz/buddies";
 function read<T>(url: string) {
   return apiRequest("GET", url).then((r) => r.json() as Promise<T>);
 }
-export function UpcomingOutdoorEvents({ place }: { place?: string }) {
+export function UpcomingOutdoorEvents({ place, rides = false }: { place?: string; rides?: boolean }) {
+  const [selected, setSelected] = useState("");
   const { user } = useAuth();
   const personal = !place && !!user;
   const url =
@@ -89,6 +91,22 @@ export function UpcomingOutdoorEvents({ place }: { place?: string }) {
           : "No upcoming events" + (place ? " here" : "") + "."}
       </p>
     );
+  if (rides) {
+    const occurrenceKey = (outing: Outing) => outing.id + "/" + outing.dateStart;
+    const outing = list.data.find(item => occurrenceKey(item) === selected) ?? list.data[0];
+    return <>
+      {list.data.length > 1 ? <label>Outing
+        <select value={occurrenceKey(outing)} onChange={e => setSelected(e.target.value)}>
+          {list.data.map(item => <option key={occurrenceKey(item)} value={occurrenceKey(item)}>
+            {item.title} · {pacificCalendarDate(item.dateStart)}
+          </option>)}
+        </select>
+      </label> : <h3>{outing.title} · {pacificCalendarDate(outing.dateStart)}</h3>}
+      <Suspense fallback={<p role="status">Loading carpools…</p>}>
+        <EventPlanning eventId={outing.id} occurrenceDate={outing.dateStart} section="rides"/>
+      </Suspense>
+    </>;
+  }
   return (
     <div className="buddy-upcoming">
       {list.data.map((e) => (
@@ -118,7 +136,7 @@ export default function BuddyHosting({
   onIntent,
 }: {
   place: OutzPlace;
-  onIntent: (intent: "ride" | "buddy") => void;
+  onIntent: (intent: "missed" | "buddy") => void;
 }) {
   const { user } = useAuth(),
     [auth, setAuth] = useState(false),
@@ -135,9 +153,8 @@ export default function BuddyHosting({
     });
   return (
     <section className="buddy-hosting">
-      <h3>Plan your event</h3>
       <div className="buddy-actions">
-        <button onClick={() => onIntent("ride")}>Carpool</button>
+        <button onClick={() => onIntent("missed")}>Mizzed Connections</button>
         <button onClick={() => onIntent("buddy")}>Buddy Finder</button>
         <button onClick={() => (user ? setEditing((v) => !v) : setAuth(true))}>
           Host an outing
@@ -268,7 +285,7 @@ export default function BuddyHosting({
       )}
       {notice && <p role="status">{notice}</p>}
       <UpcomingOutdoorEvents place={place.id} />
-      {auth && <AuthModal onClose={() => setAuth(false)} />}
+      {auth && <AuthModal portalTargetSelector=".outz-native-dialog" onClose={() => setAuth(false)} />}
     </section>
   );
 }

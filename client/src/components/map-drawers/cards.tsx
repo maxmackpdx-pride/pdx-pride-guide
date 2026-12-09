@@ -6,8 +6,9 @@
  * a front door: art, title, the least copy that earns a tap. Tapping a
  * card opens the real card through the same bridge the live drawers use.
  */
-import { formatPacificDateTime, formatCardCountdown } from "@/lib/countdown";
+import { formatPacificDateTime, formatCardCountdown, parsePacificEventTime } from "@/lib/countdown";
 import { useDrawerClock } from "@/components/drawers/useDrawerClock";
+import {DrawerMiniCard} from "@/components/drawers";
 import { useHeart } from "@/hooks/useHearts";
 import { centerThenOpenFromDrawer } from "@/lib/placezEventsDrawerApi";
 import type { DrawerTopEvent } from "@shared/drawerTop";
@@ -15,8 +16,9 @@ import type { DrawerTopEvent } from "@shared/drawerTop";
 export function CountdownChip({ dateStart }: { dateStart?: string | null }) {
   const now = useDrawerClock(!!dateStart);
   if (!dateStart) return null;
-  const text = formatCardCountdown(dateStart, now);
-  if (!text) return null;
+  const start = parsePacificEventTime(dateStart);
+  if (start == null || start <= now) return null;
+  const text = formatCardCountdown(start - now);
   return <span className="md-count-chip">STARTS IN {text}</span>;
 }
 
@@ -46,7 +48,7 @@ function EventHeart({ event }: { event: DrawerTopEvent }) {
       aria-label={hearted ? "Remove from favorites" : "Add to favorites"}
       onClick={e => {
         e.stopPropagation();
-        toggle.mutate();
+        toggle();
       }}
     >
       {hearted ? "♥" : "♡"}
@@ -57,19 +59,8 @@ function EventHeart({ event }: { event: DrawerTopEvent }) {
 /** Mini event card — poster front, title, one meta line, countdown, heart. */
 export function MiniEventCard({ event }: { event: DrawerTopEvent }) {
   return (
-    <article className="md-mini-card">
-      <button type="button" className="md-mini-card__front" onClick={() => openDrawerEvent(event)}>
-        {event.posterImageUrl
-          ? <img src={event.posterImageUrl} alt="" loading="lazy" />
-          : <span className="md-mini-card__art" aria-hidden="true" />}
-        <span className="md-mini-card__scrim" aria-hidden="true" />
-        <span className="md-mini-card__title">{event.title}</span>
-        <span className="md-mini-card__meta">
-          {formatPacificDateTime(event.dateStart, { weekday: "short", hour: "numeric", minute: "2-digit" })}
-          {event.venueName ? ` · ${event.venueName}` : ""}
-        </span>
-        <CountdownChip dateStart={event.dateStart} />
-      </button>
+    <article className="md-event-card">
+      <DrawerMiniCard event={event} onOpen={openDrawerEvent}/>
       <EventHeart event={event} />
     </article>
   );

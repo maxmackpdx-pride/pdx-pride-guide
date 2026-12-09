@@ -1,16 +1,11 @@
 /**
  * Five Map Drawers — data layer.
  *
- * Every hook in this file reads an endpoint that already exists in
- * production. No new backend routes were added for the drawers. Where the
- * demo showed data with no production source, the room renders an honest
- * empty state and the gap is listed in docs/drawers-handoff.md — the
- * drawers never fabricate records.
  */
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
-import { fetchOutzideFeatured } from "@/lib/outzideDrawerApi";
+import { outzideFeaturedKey, fetchOutzideFeatured } from "@/lib/outzideDrawerApi";
 import type { DrawerTopEvent } from "@shared/drawerTop";
 import type { Business } from "@/pages/Directory";
 
@@ -20,6 +15,7 @@ export function useDrawerEvents() {
 }
 
 export type DrawerPlan = {
+  plans?:import("@shared/placezEventsDrawer").DrawerEventPlans;
   event: DrawerTopEvent;
   kind?: string | null;
   role?: string | null;
@@ -64,7 +60,7 @@ export function useOutzideCatalog() {
 export function useOutzideFeatured() {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["/api/outz/buddies", "map-drawers-featured", user?.id ?? null],
+    queryKey: outzideFeaturedKey(user?.id),
     queryFn: fetchOutzideFeatured,
   });
 }
@@ -76,6 +72,7 @@ export type RoomBoardPost = {
   body: string;
   authorName: string | null;
   placeName: string | null;
+  placeId?: string;
   tripDate: string | null;
   createdAt: string | null;
   expiresAt: string | null;
@@ -94,7 +91,8 @@ function normalizeOutzPost(raw: any): RoomBoardPost {
     kind,
     title: String(raw?.title ?? raw?.placeName ?? kind.replaceAll("_", " ")),
     body: String(raw?.body ?? ""),
-    authorName: raw?.author?.displayName ?? raw?.authorName ?? null,
+    authorName: raw?.author?.displayName ?? raw?.authorName ?? raw?.displayName ?? raw?.username ?? null,
+    placeId: raw?.placeId,
     placeName: raw?.placeName ?? null,
     tripDate: raw?.tripDate ?? null,
     createdAt: raw?.createdAt ?? null,
@@ -105,21 +103,21 @@ function normalizeOutzPost(raw: any): RoomBoardPost {
 }
 
 /**
- * Board posts for a room, from the one production board feed whose kinds
- * cover rides and people: /api/outz/board. Placez takes rides + people
- * only (no events on the Placez board, by law). Afterz has no production
- * board feed — its hook resolves empty and the room says so; see the
- * handoff gap list.
+ * Afterz uses the member’s visible invitations. Placez and Outzide use destination posts.
  */
 export function useRoomBoardPosts(room: "placez" | "outzide" | "afterz") {
+  const {user}=useAuth();
+  const path = room === "afterz" ? "/api/afterz/board" : "/api/outz/board";
   return useQuery<RoomBoardPost[]>({
-    queryKey: ["/api/outz/board", "map-drawers", room],
-    enabled: room !== "afterz",
+    queryKey: [path, "map-drawers", room,user?.id??null],
+    enabled: room !== "afterz" || !!user,
+    refetchInterval: room === "afterz" ? 15000 : false,
     queryFn: async () => {
-      const res = await apiRequest("GET", "/api/outz/board");
+      const res = await apiRequest("GET", path);
       const body = await res.json();
       const rows: any[] = Array.isArray(body) ? body : body?.posts ?? body?.items ?? [];
-      const posts = rows.map(normalizeOutzPost).filter(p => p.id);
+      const source = room==='outzide'?rows.filter(row=>!row.isDemo):rows;
+      const posts = source.map(normalizeOutzPost).filter(p => p.id);
       const sorted = [...posts].sort((a, b) => Number(b.people) - Number(a.people));
       return room === "placez" ? sorted.filter(p => p.people || p.ride) : sorted;
     },
@@ -151,16 +149,6 @@ export function useAfterzGatherings() {
   return useQuery<any[]>({
     queryKey: ["/api/afterz/gatherings", user?.id ?? null],
     queryFn: () => apiRequest("GET", "/api/afterz/gatherings").then(r => r.json()),
-    enabled: !!user,
-  });
-}
-
-/** The signed-in member's chat list (ZayDark room: chats page + city chat entry). */
-export function useMyChats() {
-  const { user } = useAuth();
-  return useQuery<any[]>({
-    queryKey: ["/api/chats/mine", user?.id ?? null],
-    queryFn: () => apiRequest("GET", "/api/chats/mine").then(r => r.json()),
     enabled: !!user,
   });
 }

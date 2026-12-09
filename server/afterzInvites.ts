@@ -121,9 +121,9 @@ export function registerAfterzInvites(
       .prepare(
         projection +
           ` LEFT JOIN afterz_guests a ON a.gathering_id=g.id AND a.user_id=?
-      WHERE (g.host_id=? OR a.user_id IS NOT NULL) AND g.closes_at>? AND u.status='active' ORDER BY g.closes_at,g.title`,
+      WHERE (g.host_id=? OR a.user_id IS NOT NULL OR EXISTS(SELECT 1 FROM afterz_reminder_choices c WHERE c.gathering_id=g.id AND c.user_id=?)) AND g.closes_at>? AND u.status='active' ORDER BY g.closes_at,g.title`,
       )
-      .all(userId, userId, now()) as Gathering[];
+      .all(userId, userId, userId, now()) as Gathering[];
     res.json(
       rows
         .filter((g) => {
@@ -135,7 +135,8 @@ export function registerAfterzInvites(
           title: g.title,
           hostName: g.hostName,
           closesAt: g.closesAt,
-          role: g.hostId === userId ? "host" : status(g.id, userId),
+          role: g.hostId === userId ? "host" : status(g.id, userId) ?? "guest",
+          reminded: nights.reminded(g.id,userId),
         })),
     );
   });
@@ -256,6 +257,7 @@ export function registerAfterzInvites(
       closesAt: g.closesAt,
       role,
       requests,
+      reminded: !!who && nights.reminded(g.id,who),
       ...(who && nights.adult(who) && nights.get(g.id)
         ? {
             night: nights.get(g.id),
@@ -267,6 +269,15 @@ export function registerAfterzInvites(
           }
         : {}),
     });
+  });
+  app.put(route + "/:id/reminder", auth, find, (req,res) => {
+    const {actor, room:g} = res.locals;
+    if (!actor || actor===g.hostId || ["declined","revoked"].includes(status(g.id,actor) ?? ""))
+      return res.status(403).json({error:"This invitation is unavailable."});
+    if (typeof req.body.enabled !== "boolean") return res.status(400).json({error:"Choose a reminder setting."});
+    if (req.body.enabled) db.prepare("INSERT OR IGNORE INTO afterz_reminder_choices VALUES(?,?)").run(g.id,actor);
+    else db.prepare("DELETE FROM afterz_reminder_choices WHERE gathering_id=? AND user_id=?").run(g.id,actor);
+    res.json({reminded:nights.reminded(g.id,actor)});
   });
   app.post(route + "/:id/request", auth, find, (req, res) => {
     const g = res.locals.room as Gathering,

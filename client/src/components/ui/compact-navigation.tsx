@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -78,8 +78,61 @@ export function CompactNavigation({ location, onNavigate, entries = PRIMARY_NAV,
 
 /** Hub shares the destination controls' icon, caption, and accent-rim treatment. */
 export function CompactHubLink({ active, unreadCount = 0, onNavigate, textOnly = false }: { active: boolean; unreadCount?: number; onNavigate: () => void; textOnly?: boolean }) {
-  const { isOpen, hasNewActivity, toggleHub } = useHubPanel();
-  return <button type="button" className={`znav-control znav-hub hub-disclosure pdx-glass-rebind${textOnly ? " znav-control--text" : ""}${isOpen ? " is-active" : ""}`} data-accent="cyan" data-hub-trigger title="Hub" aria-controls="hub-panel" aria-expanded={isOpen} aria-haspopup="dialog" aria-label={hasNewActivity ? "Hub, new activity" : "Hub"} onClick={event => { onNavigate(); toggleHub(event.currentTarget); }}>
+  const { isOpen, hasNewActivity, openHub, closeHub } = useHubPanel();
+  const [, navigate] = useLocation();
+  const timer = useRef<number | undefined>(undefined);
+  const origin = useRef<{ x: number; y: number } | null>(null);
+  const ignoreClick = useRef(false);
+  const cancelHold = () => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    origin.current = null;
+  };
+  useEffect(() => {
+    window.addEventListener("blur", cancelHold);
+    return () => { window.removeEventListener("blur", cancelHold); cancelHold(); };
+  }, []);
+  const beginHold = () => {
+    cancelHold();
+    ignoreClick.current = false;
+    timer.current = window.setTimeout(() => {
+      ignoreClick.current = true;
+      onNavigate();
+      closeHub();
+      navigate("/hub");
+    }, 420);
+  };
+  const showPanel = (button: HTMLButtonElement) => {
+    if (isOpen) return;
+    onNavigate();
+    openHub(button);
+  };
+  return <button type="button" className={`znav-control znav-hub hub-disclosure pdx-glass-rebind${textOnly ? " znav-control--text" : ""}${isOpen ? " is-active" : ""}`} data-accent="cyan" data-hub-trigger
+    title="Hub · Press and hold for the full page" aria-controls="hub-panel" aria-expanded={isOpen} aria-haspopup="dialog" aria-label={hasNewActivity ? "Hub, new activity" : "Hub"}
+    onPointerEnter={e => { if (e.pointerType === "mouse" && e.buttons === 0) showPanel(e.currentTarget); }}
+    onPointerDown={e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      beginHold();
+      origin.current = {x:e.clientX, y:e.clientY};
+    }}
+    onPointerMove={e => {
+      if (origin.current && Math.hypot(e.clientX-origin.current.x,e.clientY-origin.current.y)>10) {
+        cancelHold(); ignoreClick.current = true;
+      }
+    }}
+    onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+    onContextMenu={e => { if (timer.current !== undefined || ignoreClick.current) e.preventDefault(); }}
+    onKeyDown={e => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      if (!e.repeat) beginHold();
+    }}
+    onKeyUp={e => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault(); cancelHold();
+      if (!ignoreClick.current) showPanel(e.currentTarget);
+    }}
+    onClick={e => { if (!ignoreClick.current) showPanel(e.currentTarget); }}>
     <HubTriggerContent hasNewActivity={hasNewActivity} />
   </button>;
 }

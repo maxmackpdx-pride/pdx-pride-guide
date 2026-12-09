@@ -2,6 +2,7 @@ import { AVATAR_EMOJI_OPTIONS } from "@shared/avatarRings";
 import outzMapCatalog from '@shared/outzMapCatalog';
 import { sqlite, storage } from "./storage";
 import { getOutzWallPosts } from "./outzSocial";
+import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { beachCheckinDateOptions, formatRiverBratsHour } from "@shared/riverBrats";
 import { outzPlaceHref, type OutzSnapshot } from "@shared/outz";
 import type { OutzFeedItem } from "@shared/outzFeed";
@@ -19,7 +20,7 @@ export function getOutzCommunityFeed(snapshot: OutzSnapshot, viewerUserId?: numb
   const items: OutzFeedItem[] = [];
   const posts = sqlite.prepare(`SELECT p.*, u.display_name AS displayName, u.username
     FROM outz_wall_posts p JOIN users u ON u.id=p.user_id
-    WHERE p.created_at >= ? ORDER BY p.created_at DESC`).all(new Date(now - 30 * 86400_000).toISOString()) as Array<{
+    WHERE p.created_at >= ? AND ${PUBLIC_OUTZ_WALL_POST} ORDER BY p.created_at DESC`).all(new Date(now - 30 * 86400_000).toISOString()) as Array<{
       id: number; place_id: string; user_id: number; post_kind: string; body: string; trip_date: string | null;
       created_at: string; displayName: string | null; username: string;
     }>;
@@ -52,7 +53,7 @@ export function getOutzCommunityFeed(snapshot: OutzSnapshot, viewerUserId?: numb
     body: "Open the destination to see the plan or add your check-in.", placeName: name(g.placeId)!, href: href(g.placeId), createdAt: g.createdAt, tripDate: g.date });
   for (const beach of beaches) for (const date of dates) {
     for (const p of storage.getBeachCarpoolPosts(beach.id, date, viewerUserId)) {
-      items.push({ id: `beach-carpool:${p.id}`, kind: "carpool", title: p.post_type === "OFFERING_RIDE" ? "Offering a ride" : "Looking for a ride",
+      items.push({ id: `beach-carpool:${p.id}`, placeId: beach.id, kind: "carpool", title: p.post_type === "OFFERING_RIDE" ? "Offering a ride" : "Looking for a ride",
         body: [p.direction === "FROM_BEACH" ? "From the beach" : "To the beach", p.departure_area, formatRiverBratsHour(p.leave_hour), p.note].filter(Boolean).join(" · "),
         author: p.displayName || p.username, authorAvatarUrl:avatarUrl(p), placeName: beach.name, href: href(beach.id), tripDate: date, dateStart: `${date}T${String(p.leave_hour).padStart(2,"0")}:00:00`, createdAt: p.created_at });
     }

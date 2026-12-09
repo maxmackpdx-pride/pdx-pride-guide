@@ -8,6 +8,7 @@ import type Database from "better-sqlite3";
 export class BetterSqliteSessionStore extends Store {
   private readonly getStmt;
   private readonly setStmt;
+  private readonly touchStmt;
   private readonly destroyStmt;
   private readonly pruneStmt;
   private readonly pruneTimer: ReturnType<typeof setInterval>;
@@ -27,6 +28,9 @@ export class BetterSqliteSessionStore extends Store {
     );
     this.setStmt = db.prepare(
       `INSERT OR REPLACE INTO express_sessions (sid, sess, expired) VALUES (?, ?, ?)`,
+    );
+    this.touchStmt = db.prepare(
+      "UPDATE express_sessions SET expired=?, sess=json_set(sess,'$.cookie.expires',?) WHERE sid=? AND expired>?",
     );
     this.destroyStmt = db.prepare(`DELETE FROM express_sessions WHERE sid = ?`);
     this.pruneStmt = db.prepare(`DELETE FROM express_sessions WHERE expired <= ?`);
@@ -74,6 +78,14 @@ export class BetterSqliteSessionStore extends Store {
   }
 
   touch(sid: string, session: SessionData, callback?: (err?: unknown) => void) {
-    this.set(sid, session, callback);
+    // Parallel reads may have started before an adult consent change or logout.
+    try {
+      const now = Date.now();
+      const expires = now + (session.cookie?.maxAge ?? 7 * 24 * 60 * 60 * 1000);
+      this.touchStmt.run(expires, new Date(expires).toISOString(), sid, now);
+      callback?.();
+    } catch (err) {
+      callback?.(err);
+    }
   }
 }

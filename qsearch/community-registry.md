@@ -864,3 +864,91 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
 - Last verified: 2026-11-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only. Distinct from Lighthouse Community Yoga PDX's Queer + Trans Community Yoga series, already in this registry.
+
+### Swan Dive
+- Type: residency nod
+- Why on Zaylist: Community-friendly — they've hosted our community and are worth reaching out to if you're looking to host. Regular queer residencies at 727 SE Grand Ave, Portland: Diva Drag Brunch (weekly Sundays), BRONCO queer line dancing, House of Danger queer wrestling, Landline Dance — catalog ids 2361, 2396, 2398/2399.
+- How we know: Travel Portland drag guide (Diva Drag Brunch, weekly Sundays); EverOut (House of Danger, recurring); QSC listing for Dec 1–2, 2026; Zaylist catalog records at the address. Proposed by the weekly hunter Nov 30, 2026; verified and added by Muse the same day. No ownership evidence — hosting is not identity.
+- Found: 2026-11-30 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: Queer Social Club Portland listings and EverOut Portland for the residencies; catalog check for Swan Dive events
+- Search recipe: QSC /events-portland/<slug> detail pages for Swan Dive listings first, then EverOut Portland, then Instagram @PDXSWANDIVE, then a catalog check. Detail-page route: the QSC/Eventbrite detail page for each event — the venue has no known per-event pages of its own. Trap: regular residencies only — a one-off queer event here earns no nod by itself, and the venue is never labeled LGBTQ.
+- Change log: 2026-11-30 — added by Muse on the weekly hunter's proposal (residency nod; Diva Drag Brunch / BRONCO / House of Danger / Landline Dance residencies).
+- Last verified: 2026-11-30 · Status: verified
+- Notes: Never labeled LGBTQ — residency nod only.
+
+### Rune & Board
+- Type: residency nod
+- Why on Zaylist: Community-friendly — they've hosted our community and are worth reaching out to if you're looking to host. Regular residency: Queer Game Night, monthly on first Saturdays, run by the Westside Queer Resource Center (a registered organization in this registry), at 1700 NW 167th Pl Ste 240, Beaverton.
+- How we know: WQRC's own calendar — Queer Game Night editions Sep and Nov 2026 at Rune & Board (its new Beaverton location). Proposed by the weekly hunter Nov 30, 2026; verified and added by Muse the same day. No ownership evidence — hosting is not identity.
+- Found: 2026-11-30 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: the WQRC calendar (see the Westside Queer Resource Center entry in this registry)
+- Search recipe: WQRC calendar first (Queer Game Night, first Saturdays), then a catalog check. Detail-page route: the WQRC calendar listing — the venue has no known per-event pages of its own.
+- Change log: 2026-11-30 — added by Muse on the weekly hunter's proposal (residency nod; WQRC Queer Game Night residency).
+- Last verified: 2026-11-30 · Status: verified
+- Notes: Never labeled LGBTQ — residency nod only. Beaverton location — outside Portland proper; the residency is the reason it's listed.
+
+### The Vortex
+- Type: venue
+- Why on Zaylist: Hosted The Big Gay Midway (Dec 18, 2026, published id 2593) — a queer vendor market + carnival games + winter dominatrix tasting fundraiser. New venue surfaced by the Dec 3, 2026 discovery sweep via the QSC detail page + Humanitix ticket page.
+- How we know: QSC detail page https://queersocialclub.com/events-portland/the-big-gay-midway + Humanitix event page https://events.humanitix.com/the-big-gay-midway (21+, 4–11pm). Address: 1625 SE Woodward St, Portland, OR 97202.
+- Found: 2026-12-03 · Found by: discovery sweep (QSC lane)
+- Verify at: https://events.humanitix.com/the-big-gay-midway ; QSC detail page https://queersocialclub.com/events-portland/the-big-gay-midway
+- Search recipe: No venue website identified yet — search via QSC detail pages + Humanitix host/event pages; check for the venue's own site and IG handle on the next run. Detail-page route: the Humanitix event page is the detail route until a venue site is found. Traps: first sighting only — do not assume a recurring series; verify the venue's own programming before treating it as a trusted venue.
+- Last verified: 2026-12-03 · Status: needs verification
+- Notes: INTAKE INCOMPLETE (per the Intake Gate): no verified real logo in the existing slot and no front-of-location shot yet — both outstanding. Not in the 161-record directory as of Dec 3, 2026.
+- Change log: 2026-12-03 — added by the Dec 3, 2026 discovery sweep (The Big Gay Midway, id 2593); intake incomplete — logo + front-of-location shot outstanding.
+
+### Hypnos Coffee
+- Type: venue
+- Why on Zaylist: Proudly Hispanic and queer-owned café — owners Michael Taylor and Andres Echeverria, in their own words. Two locations: 3761 N Williams Ave, Portland, OR 97227, and 807 NW 21st Ave, Portland (Nob Hill, opened Sep 2026).
+- How we know: Sprudge Build-Outs of Coffee (June 2026) — the owners describe Hypnos as proudly Hispanic and queer-owned; Daily Coffee News (Oct 13, 2026) corroborates the ownership and the second location. Proposed by the venue hunter Dec 7, 2026; verified and added by Muse the same day.
+- Found: 2026-12-07 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: https://hypnos.coffee (their live site) and Instagram @hypnos.coffee; Daily Coffee News https://dailycoffeenews.com/2026/10/13/hypnos-coffee-reawakens-with-second-multiroaster-cafe-in-portland/
+- Search recipe: hypnos.coffee first (Squarespace; no events calendar and NO per-event detail pages — announcements are site posts and IG), then Instagram @hypnos.coffee. Detail-page route: none — the place has no per-event pages; an event find is read on the site post / IG post itself. Traps: the IG handle is @hypnos.coffee, NOT @hypnoscoffee (that handle resolves to no account — confirmed Dec 7, 2026); hypnoscoffee.com returns a Cloudflare challenge to automated fetches — hypnos.coffee is the readable site. Events are rare (openings, pop-ups).
+- Change log: 2026-12-07 — added by Muse on the venue hunter's proposal (queer-owned café, two locations); full intake completed same day (logo + front shot, below).
+- Last verified: 2026-12-07 · Status: verified
+- Notes: Logo: the HYPNOS header wordmark from hypnos.coffee ("HYPNOS marks-04"); finished white version in the directory slot as directory-logos/hypnoscoffee-white.svg (standalone copy: qsearch-new/intake-2026-12-07/hypnos-coffee-logo.svg). Front-of-location shot: SAVED — their own site's Nob Hill opening photo showing the storefront with HYPNOS in the window (intake-2026-12-07/hypnos-coffee-front.jpg).
+
+### J&A (Jan's & Arcade Book Exchange)
+- Type: shop
+- Why on Zaylist: "An independent, queer woman-owned bookstore" (their own About page). 4838 SW Scholls Ferry Rd, Portland, OR 97225. Runs signings, readings, and book events.
+- How we know: The store's own About page, https://janspaperbacks.com/about, states it is an independent, queer woman-owned bookstore; their Instagram bio (@jansbeaverton) carries the same Scholls Ferry Rd address. Proposed by the venue hunter Dec 7, 2026; verified and added by Muse the same day.
+- Found: 2026-12-07 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: https://janspaperbacks.com/about ; Instagram @jansbeaverton
+- Search recipe: janspaperbacks.com/events first (Wix — JS-rendered, read it in a rendered browser; per-event detail pages are the Wix event pages linked from the events page — confirm the exact slug pattern on first publish), then Instagram @jansbeaverton, then a catalog check. Traps: the @jansbeaverton handle is historical — the store's address is Portland 97225, not Beaverton; the site logo is the full-color dragon "J&A" illustration (white treatment is its silhouette).
+- Change log: 2026-12-07 — added by Muse on the venue hunter's proposal (queer woman-owned bookstore); full intake completed same day (logo below; front shot outstanding).
+- Last verified: 2026-12-07 · Status: verified
+- Notes: Logo: the site header logo from janspaperbacks.com (the dragon-on-books "J&A" mark); finished white version in the directory slot as directory-logos/jansandarcade-white.svg (standalone copy: qsearch-new/intake-2026-12-07/j-and-a-logo.svg). Front-of-location shot: OUTSTANDING — their own site carries interior photos only (checked Dec 7, 2026).
+
+### Jade Rabbit
+- Type: venue
+- Why on Zaylist: Queer-run, worker-owned vegan Pan-Asian restaurant. 3632 SE Hawthorne Blvd, Portland, OR 97214; reopened Aug 27, 2026.
+- How we know: Bridgetown Bites (Aug 24, 2026), from a direct interview with founder Cyrus Ichiza, describes Jade Rabbit as queer-run and worker-owned; corroborated by its own listings, and its Instagram bio (@jaderabbitpdx) states "Worker Owned… Queer Run". Proposed by the venue hunter Dec 7, 2026; verified and added by Muse the same day.
+- Found: 2026-12-07 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: https://jaderabbitpdx.com ; Instagram @jaderabbitpdx
+- Search recipe: jaderabbitpdx.com first (Squarespace; NO events calendar and no per-event detail pages — /private-events is a bookings page, not listings), then Instagram @jaderabbitpdx, then a catalog check. Detail-page route: none — the place has no per-event pages; events are rare (special dinners, pop-ups) and are announced on IG.
+- Change log: 2026-12-07 — added by Muse on the venue hunter's proposal (queer-run worker-owned restaurant); full intake completed same day (logo below; front shot outstanding).
+- Last verified: 2026-12-07 · Status: verified
+- Notes: Logo: the black rabbit silhouette carried as their own site's favicon asset on jaderabbitpdx.com; finished white version in the directory slot as directory-logos/jaderabbit-white.svg (standalone copy: qsearch-new/intake-2026-12-07/jade-rabbit-logo.svg). Front-of-location shot: OUTSTANDING — their own site carries food/interior photography only (checked Dec 7, 2026).
+
+### Bishop & Wilde
+- Type: shop
+- Why on Zaylist: Queer-owned bookstore (books, records, etc.) at 2601 NW Thurman St, Portland, OR 97210. Runs readings and book clubs.
+- How we know: Prose City bookseller directory ownership listing and Travel Portland list Bishop & Wilde as queer-owned; it also appears in Gay Cities' top-10 LGBTQ+ bookstores, and its Instagram bio (@bishopandwilde) reads "Queer, feminist, & radical". Proposed by the venue hunter Dec 7, 2026; verified and added by Muse the same day.
+- Found: 2026-12-07 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: https://bishopandwilde.com ; Instagram @bishopandwilde
+- Search recipe: bishopandwilde.com/events first — Squarespace events WITH per-event detail pages at /events/<slug>; read each event on its own detail page (start/end, description, admission) per the detail-page rule — then Instagram @bishopandwilde, then a catalog check. Trap: the site's og:image is an interior/art photograph, not event art — never attach it as a poster.
+- Change log: 2026-12-07 — added by Muse on the venue hunter's proposal (queer-owned bookstore); full intake completed same day (logo below; front shot outstanding).
+- Last verified: 2026-12-07 · Status: verified
+- Notes: Logo: the site header logo (logo_with_tagline — "BISHOP & WILDE / BOOKS — RECORDS — ETCETERA") from bishopandwilde.com; finished white version in the directory slot as directory-logos/bishopandwilde-white.svg (standalone copy: qsearch-new/intake-2026-12-07/bishop-and-wilde-logo.svg). Front-of-location shot: OUTSTANDING — their own site carries artwork/portrait photography only (checked Dec 7, 2026).
+
+### Chronos Games & Gifts
+- Type: residency nod
+- Why on Zaylist: Community-friendly — they've hosted our community and are worth reaching out to if you're looking to host. Regular residency: the Westside Queer Resource Center (a registered organization in this registry) runs Tabletop RPG nights there on 2nd + 4th Mondays, at 11943 SW Canyon Rd, Beaverton, OR 97005 — published from WQRC detail pages as catalog ids 2648/2661 (Dec 14 + Dec 28, 2026).
+- How we know: WQRC's own calendar detail pages for the Dec 14 and Dec 28, 2026 Tabletop RPG nights at Chronos (poster hunt Dec 7, 2026 filled both records' art from those same occurrence pages). First proposed by the venue hunter Nov 30, 2026 and HELD (no community connection evidenced); the Dec 7, 2026 sweep's WQRC residency superseded that hold — the same pattern as Rune & Board. Verified and added by Muse Dec 7, 2026. No ownership evidence — hosting is not identity.
+- Found: 2026-12-07 · Found by: weekly hunter (proposal), Muse (verify + add)
+- Verify at: the WQRC calendar (see the Westside Queer Resource Center entry in this registry); the store's own site https://chronosgg.com and Instagram @chronosgg
+- Search recipe: WQRC calendar detail pages first (Tabletop RPG nights, 2nd + 4th Mondays — the WQRC occurrence page is the detail route, and it carries the event image as a plain <img>, not og:image), then chronosgg.com (WordPress; /weekly-locals/ lists the store's own weekly programming; the store has NO per-event detail pages of its own), then Instagram @chronosgg, then a catalog check. Traps: the store also hosts non-registry game nights via Meetup groups — only the WQRC residency earns the nod; never labeled LGBTQ.
+- Change log: 2026-12-07 — added by Muse (residency nod; WQRC Tabletop RPG nights, 2nd + 4th Mondays), superseding the Nov 30, 2026 hold; full intake completed same day (logo below; front shot outstanding).
+- Last verified: 2026-12-07 · Status: verified
+- Notes: Never labeled LGBTQ — residency nod only. Beaverton location — outside Portland proper; the residency is the reason it's listed. Logo: the site header logo from chronosgg.com (orange "CHRONOS GAMES & GIFTS" wordmark with gear + hourglass); finished white version in the directory slot as directory-logos/chronosgamesandgifts-white.svg (standalone copy: qsearch-new/intake-2026-12-07/chronos-games-and-gifts-logo.svg). Front-of-location shot: OUTSTANDING — their own site carries interior play-space photos only (checked Dec 7, 2026).

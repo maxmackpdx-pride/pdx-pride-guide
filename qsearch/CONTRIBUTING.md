@@ -29,7 +29,7 @@ same rules. Read this whole page before your first run.
 ## What you MAY do
 
 - **Publish a missed event** — public events, through the founder gate:
-  an event goes live with a title, a venue name, a start date, and an
+  an event goes live with a title, a venue name, a start date/time, and an
   exact address, and one current official source is enough. When in
   doubt about a field, flag it for Muse instead. **How events are added: through
   the paired event-research API into the database — never through site

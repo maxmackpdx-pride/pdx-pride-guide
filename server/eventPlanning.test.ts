@@ -124,8 +124,11 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
   assert.equal(
     (await request(second + "/rides", 1, "POST", { area: "North", seats: 1 }))
       .status,
-    201,
+    400,
   );
+  assert.equal((await request(second + "/rides", 1, "POST", { area: "North", seats: 2 })).status, 201);
+  // Already-published single-seat offers still enforce their original capacity.
+  db.prepare("UPDATE event_ride_offers SET seats=1 WHERE id=1").run();
   const ride = second + "/rides/1";
   assert.equal(
     (await request(first + "/rides/1/requests", 2, "POST")).status,
@@ -167,7 +170,17 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
   assert.equal((await request(ride, 2, "DELETE")).status, 403);
   assert.equal((await request(ride + "/requests/me", 2, "DELETE")).status, 200);
   assert.equal((await request(ride + "/requests/3", 1, "PUT")).status, 200);
+  await request(ride+"/requests/me",3,"DELETE");
+  assert.equal((await request(ride+"/requests",2,"POST")).status,201);
+  assert.equal((await request(ride+"/requests/2",1,"DELETE")).status,200);
+  assert.equal((await (await request(second,2)).json()).rides[0].declined,true);
+  assert.equal((await (await request(second,3)).json()).rides[0].declined,false);
+  const outcomes = "/api/events/mine/ride-requests";
+  assert.equal((await request(outcomes)).status, 401);
+  assert.equal((await (await request(outcomes, 2)).json())[0].status, "declined");
+  assert.deepEqual(await (await request(outcomes, 3)).json(), []);
   db.prepare("INSERT INTO member_blocks VALUES(?,?)").run(1, 2);
+  assert.deepEqual(await (await request(outcomes, 2)).json(), []);
   assert.deepEqual((await (await request(second, 2)).json()).rides, []);
   assert.equal((await request(ride + "/requests", 2, "POST")).status, 404);
   assert.equal((await request("/api/organizer/events/metrics")).status, 401);
