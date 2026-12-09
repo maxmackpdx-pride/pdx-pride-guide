@@ -61,7 +61,7 @@ export default function AdManager() {
     <div className="ad-mgr">
       <div className="ad-mgr__crumb">
         <div>
-          Home · Admin · <span style={{ color: "#f4f1ea" }}>Ad Manager</span>
+          Home · Admin · <span style={{ color: "var(--text-mid)" }}>Ad Manager</span>
         </div>
         <div className="ad-mgr__owner-pill">Owner only</div>
       </div>

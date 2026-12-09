@@ -3,7 +3,7 @@
 :root {
   --hub-ink: #050505;
   --hub-bg: #0a0a0a;
-  --hub-panel: #0c0c0f;
+  --hub-panel: var(--panel-card);
   --hub-border: #1c1c22;
   --hub-cyan: #00ffff;
   --hub-pink: #FF1FA0;
@@ -1273,7 +1273,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   right: 12px;
   max-height: min(60vh, 460px);
   padding: 14px;
-  background: radial-gradient(120% 140% at 50% 0%, #12121a 0%, #0c0c0f 70%);
+  background: radial-gradient(120% 140% at 50% 0%, #12121a 0%, var(--panel-card) 70%);
   border: 1px solid #000;
   border-radius: 18px 18px 12px 12px;
   box-shadow:
@@ -1353,7 +1353,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  background: radial-gradient(120% 140% at 50% 0%, #12121a 0%, #0c0c0f 70%);
+  background: radial-gradient(120% 140% at 50% 0%, #12121a 0%, var(--panel-card) 70%);
   border: 1px solid #000;
   border-radius: 18px 18px 12px 12px;
   box-shadow:
@@ -1378,7 +1378,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   gap: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #0c0c0f;
+  background: var(--panel-card);
   text-decoration: none;
 }
 

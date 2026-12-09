@@ -72,7 +72,7 @@ async function resetPassword(token: string, password: string) {
 }
 
 const pageStyle: React.CSSProperties = { minHeight: "70vh", display: "grid", placeItems: "center", padding: "48px 20px", background: "#050505", color: "#f4eee1" };
-const cardStyle: React.CSSProperties = { width: "100%", maxWidth: 520, padding: 32, background: "#0c0c0f", border: "1px solid #2b2b2b", boxShadow: "0 0 0 2px #000" };
+const cardStyle: React.CSSProperties = { width: "100%", maxWidth: 520, padding: 32, background: "var(--panel-card)", border: "1px solid #2b2b2b", boxShadow: "0 0 0 2px #000" };
 const kickerStyle: React.CSSProperties = { color: "#00ffff", fontFamily: "var(--font-display)", fontWeight: 900, letterSpacing: ".12em", fontSize: 12 };
 const titleStyle: React.CSSProperties = { margin: "8px 0 24px", fontFamily: "var(--font-display)", fontWeight: 900, fontSize: "clamp(2.5rem, 8vw, 4.5rem)", lineHeight: .9 };
 const labelStyle: React.CSSProperties = { display: "block", margin: "18px 0 6px", fontFamily: "var(--font-display)", fontWeight: 900, textTransform: "uppercase", letterSpacing: ".08em" };

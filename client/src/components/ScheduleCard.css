@@ -1,5 +1,5 @@
 .sc-card {
-  background: #0c0c0f;
+  background: var(--panel-card);
   border: 2px solid #1c1c22;
   border-radius: 8px;
   overflow: hidden;

@@ -1074,7 +1074,7 @@ function clearGoogleOAuthStateCookie(res: any) {
 function googleOAuthErrorPage(message: string): string {
   const safe = message.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Google sign-in</title>
-<style>body{font-family:system-ui,sans-serif;background:#06060a;color:#f4f1ea;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}
+<style>body{font-family:system-ui,sans-serif;background:#000000;color:#e6e3da;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}
 .card{max-width:420px;background:#0c0c0f;border:1.5px solid #1c1c22;border-radius:14px;padding:28px}
 h1{font-size:1.25rem;margin:0 0 10px}p{color:#c8c4bb;line-height:1.5;margin:0 0 18px}
 a{display:inline-block;background:#D4FF00;color:#06060a;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:8px;margin-right:10px;margin-top:6px}

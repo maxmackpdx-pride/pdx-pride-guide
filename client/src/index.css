@@ -688,7 +688,7 @@ html[data-hero-mark-visible] .glitch-logo:not(.glitch-logo--hero) .glitch-logo__
   flex-direction: column;
   border: 1px solid #2a2a2a;
   border-radius: 10px;
-  background: #0c0c0f;
+  background: var(--panel-card);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
@@ -805,7 +805,7 @@ html[data-hero-mark-visible] .glitch-logo:not(.glitch-logo--hero) .glitch-logo__
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.07), transparent 46%),
     rgba(8, 8, 10, 0.94);
-  color: #f4f1ea;
+  color: var(--text-heading);
   cursor: pointer;
   font-family: var(--font-display);
   font-weight: 900;
@@ -2925,7 +2925,7 @@ html.calm-mode .floating-inbox--attention .floating-inbox__halo {
   flex: 1;
   min-height: 0;
   min-width: 0;
-  background: var(--surface-card, #0c0c0f);
+  background: var(--surface-card);
 }
 
 .inbox-group-chat__head {
@@ -4245,7 +4245,7 @@ button.event-type-filter {
 .gifting-page .board-how--makeover .board-step--makeover,
 .missed-page .board-how--makeover .board-step--makeover,
 .sellz-page .board-how--makeover .board-step--makeover {
-  background: #0c0c0f !important;
+  background: var(--panel-card) !important;
   color: #e8e4da !important;
   border-color: #1c1c22 !important;
   box-shadow: none !important;
@@ -15710,7 +15710,7 @@ html.calm-mode .board-stats-band,
 .gifting-page .board-how--makeover .board-step--makeover,
 .board-step--makeover {
   display: block !important;
-  background: #0c0c0f !important;
+  background: var(--panel-card) !important;
   border: 2px solid #1c1c22 !important;
   border-radius: 6px !important;
   border-left: 2px solid #1c1c22 !important;
@@ -15799,7 +15799,7 @@ html.calm-mode .board-stats-band,
   border: 2px solid #D4FF00;
   border-radius: 10px;
   box-shadow: 0 0 30px -14px #D4FF00;
-  background: #0c0c0f;
+  background: var(--panel-card);
   padding: clamp(22px, 3vw, 32px);
   /* board-fade-in applied above */
 }
@@ -15853,7 +15853,7 @@ html.calm-mode .board-stats-band,
   padding: 0;
   /* Edge chrome comes from glass.css (neon rim + black ring / dashed ISO) */
   border-radius: 14px;
-  background: #0c0c0f;
+  background: var(--panel-card);
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, filter 0.15s ease;
 }
@@ -16262,7 +16262,7 @@ html.calm-mode .board-stats-band,
   max-width: 1180px;
 }
 .board-path-card {
-  background: #0c0c0f;
+  background: var(--panel-card);
   border: 2px solid #1c1c22;
   border-radius: 8px;
   padding: 22px 22px 24px;
@@ -16552,7 +16552,7 @@ html.calm-mode .board-stats-band,
   text-transform: uppercase;
   margin-top: 5px;
   padding: 0 8px;
-  color: #f4f1ea;
+  color: var(--text-faint);
 }
 
 .category-constellation__hub {
@@ -16795,7 +16795,7 @@ html.calm-mode .category-constellation__orb {
   display: flex;
   flex-direction: column;
   min-height: 210px;
-  background: #0c0c0f;
+  background: var(--panel-card);
   /* Neon edge from glass.css; left bar optional via glass rules */
   border-radius: 14px;
   padding: 22px 22px 19px;
@@ -16914,7 +16914,7 @@ html.calm-mode .category-constellation__orb {
 
 .board-detail-modal {
   position: relative;
-  background: #0c0c0f;
+  background: var(--panel-card);
   border: 2px solid var(--listing-accent, #ff1fa0);
   border-radius: 14px;
   width: 100%;
@@ -17115,7 +17115,7 @@ html.calm-mode .board-detail-modal,
   border-radius: 10px;
   padding: 16px 18px;
   margin-bottom: 8px;
-  background: var(--panel-card, #0c0c0f);
+  background: var(--panel-card);
 }
 
 .submit-banner--verified {
@@ -17216,7 +17216,7 @@ html.calm-mode .board-detail-modal,
   align-items: center;
   text-align: left;
   width: 100%;
-  background: var(--panel-card, #0c0c0f);
+  background: var(--panel-card);
   border: 1.5px solid var(--panel-border, #1c1c22);
   border-left: 4px solid var(--panel-border, #1c1c22);
   border-radius: 12px;
@@ -17281,7 +17281,7 @@ html.calm-mode .board-detail-modal,
 
 .submit-clarifier {
   margin-top: 14px;
-  background: var(--panel-card, #0c0c0f);
+  background: var(--panel-card);
   border: 1px solid var(--panel-border, #1c1c22);
   border-radius: 12px;
   padding: 20px 22px;
@@ -17354,7 +17354,7 @@ html.calm-mode .board-detail-modal,
 }
 
 .submit-success {
-  background: var(--panel-card, #0c0c0f);
+  background: var(--panel-card);
   border: 1.5px solid var(--panel-border, #1c1c22);
   border-radius: 14px;
   padding: 34px;

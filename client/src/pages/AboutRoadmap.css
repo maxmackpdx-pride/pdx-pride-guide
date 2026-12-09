@@ -1796,7 +1796,7 @@
         --c: var(--product);
         border: 1px solid #000;
         border-radius: 9px;
-        background: linear-gradient(180deg, #ff8a3d, var(--product));
+        background: linear-gradient(180deg, var(--panel-orange), var(--product));
         color: var(--z-black);
         padding: 14px 20px;
         box-shadow:

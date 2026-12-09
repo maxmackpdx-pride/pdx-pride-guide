@@ -2374,7 +2374,7 @@ a.home-boards__utility--cyan:focus .home-boards__utility-name {
 
 a.home-boards__utility:hover .home-boards__utility-desc,
 a.home-boards__utility:focus .home-boards__utility-desc {
-  color: #f4f1ea !important;
+  color: var(--board-text) !important;
 }
 
 a.home-boards__utility:hover .home-boards__utility-mantra,
@@ -2438,7 +2438,7 @@ a.home-boards__utility:focus .home-boards__utility-mantra {
   position: relative;
   z-index: 3;
   font-size: 14px;
-  color: #f4f1ea; /* --board-text */
+  color: var(--board-text);
   margin: 0 0 14px;
   line-height: 1.45;
 }

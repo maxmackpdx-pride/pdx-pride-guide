@@ -981,7 +981,7 @@ html.calm-mode .rb-dm-panel {
 }
 
 .rb-on-site__n {
-  color: #f4f1ea;
+  color: var(--text-mid);
   min-width: 0.6em;
 }
 
@@ -1709,7 +1709,7 @@ html.calm-mode .rb-dm-panel {
 
 .rb-checkin__going-avatar {
   border-radius: 50%;
-  box-shadow: 0 0 0 2px #0c0c0f;
+  box-shadow: 0 0 0 2px var(--panel-card);
 }
 
 .rb-checkin__going-count {

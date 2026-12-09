@@ -508,7 +508,7 @@ function PlaceModalInner({
                       border: "1px solid color-mix(in srgb, var(--c, #19e3ff) 28%, #1c1c22)",
                       borderRadius: 10,
                       padding: "10px 12px",
-                      background: "color-mix(in srgb, #0c0c0f 88%, transparent)",
+                      background: "color-mix(in srgb, var(--panel-card) 88%, transparent)",
                     }}
                   >
                     <div

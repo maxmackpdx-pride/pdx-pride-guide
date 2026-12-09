@@ -4,7 +4,7 @@
   --dash-magenta: #FF1FA0;
   --dash-orange: #FF8C00;
   --dash-violet: #750787;
-  --dash-cream: #f4f1ea;
+  --dash-cream: var(--text-mid);
   --dash-muted: #8c8980;
   background: #000;
   color: var(--dash-cream);

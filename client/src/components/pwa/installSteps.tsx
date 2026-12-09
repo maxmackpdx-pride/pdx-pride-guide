@@ -85,7 +85,7 @@ export function InstallSteps({ steps, compact = false }: { steps: Step[]; compac
             alignItems: "center",
             gap: compact ? 11 : 13,
             padding: compact ? "9px 11px" : "11px 13px",
-            background: "#0c0c0f",
+            background: "var(--panel-card)",
             border: "1px solid rgba(25,227,255,0.28)",
             borderRadius: 12,
           }}
