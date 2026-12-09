@@ -2121,7 +2121,7 @@ export default function Admin() {
             ) : eventsLoading ? (
               <div className="space-y-3">{[1,2,3,4,5].map(i => <div key={i} className="h-16 bg-white/5 animate-pulse border border-white/10" />)}</div>
             ) : events.length === 0 ? (
-              <p className="text-white/30 text-center py-12">No events found.</p>
+              <p className="text-white/30 text-center py-12">No events to review yet. New submissions will land here.</p>
             ) : filteredEvents.length === 0 ? (
               <p className="text-white/30 text-center py-12">No events match the current search and filters.</p>
             ) : (

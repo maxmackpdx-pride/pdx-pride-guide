@@ -176,7 +176,7 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
       <div id={listId} className="site-search__body" role="listbox" aria-label="Search results">
         {query.trim().length < 2 && <p className="site-search__hint">Search NEEDZ, EVENTZ, PLACEZ, Our BoardZ, people, and pages.</p>}
         {loading && <p className="site-search__hint" role="status">Searching…</p>}
-        {query.trim().length >= 2 && !loading && !failed && flat.length === 0 && <p className="site-search__hint">No matches for “{query.trim()}”.</p>}
+        {query.trim().length >= 2 && !loading && !failed && flat.length === 0 && <p className="site-search__hint">Nothing on Zaylist matches “{query.trim()}” yet. Try a different spelling or fewer words.</p>}
         {groups.map((group) => <section className="site-search__group" key={group.label}>
           <h3 className="site-search__group-title">{group.label}</h3>
           <ul className="site-search__list">{group.hits.map((hit) => {
