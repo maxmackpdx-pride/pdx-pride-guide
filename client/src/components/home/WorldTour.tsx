@@ -1,29 +1,180 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { CarFront, ChevronLeft, ChevronRight, House, Users } from "lucide-react";
+import {
+  ArrowUpRight, BriefcaseBusiness, CalendarDays, CarFront, ChevronLeft, ChevronRight,
+  Clock3, Coffee, DoorOpen, HandHeart, Heart, House, KeyRound, Lightbulb, Link2,
+  MapPin, Martini, MessageCircle, Mountain, Search, ShieldCheck,
+  ShoppingBag, ShoppingBasket, Sofa, Sun, Ticket, UserRound, UserRoundCheck,
+  Users, Utensils, Waves, type LucideIcon,
+} from "lucide-react";
+import { Link } from "wouter";
 import { worlds } from "./WorldSlider2";
 import "./WorldTour.css";
 
-const tour = {
-  hub: ["Your night in one place", "See what’s next. Keep gifted covers, comps and everything you heart in your Deck.", "--neon-cyan", House],
-  placez: ["Find your spot", "Explore local bars, cafés and businesses. Follow your favorites and see what they’re hosting.", "--room-placez", "our-placez.svg"],
-  afterz: ["Keep the night going", "Host a private gathering, share invites and manage your guest list.", "--yellow", "afterz.svg"],
-  outzide: ["Head outdoors", "Pick a destination, check conditions and coordinate a ride with others heading out.", "--room-outz", "outz.svg"],
-  zaydark: ["Meet after dark", "Join City Chat or go Live. Connect when you both like each other.", "--room-zaydark", "zaydark.svg"],
-  mizzed: ["Cross paths again", "Post a missed connection or look for a familiar story from last night.", "--room-mizzed", "mizzed-connection-mobile.webp"],
-  ridez: ["Share a ride", "Offer a lift or find one for now or later. Work out the details in your inbox.", "--neon-orange", CarFront],
-  houz: ["Find the right fit", "Browse rooms, list an opening or meet people looking to start a household.", "--room-hauz", "my-houz.svg"],
-  needz: ["Find support nearby", "Browse local resources by need and get help figuring out what to ask for.", "--green-acid", "needz-mobile.webp"],
-  gigz: ["Put your skills to work", "Find local gigs, post a talent card or hire someone for your next event.", "--room-gigz-ink", "gigz-mobile.webp"],
-  boardz: ["See what’s up for grabs", "Browse community posts, give things away and save finds for later.", "--neon-cyan", "our-boardz-mobile.webp"],
-  scenez: ["Find your people", "Explore groups, request to join and keep up with community chats and updates.", "--neon-cyan", Users],
-  eventz: ["Make plans", "Browse the flyer wall, check the forecast and add events to your schedule.", "--room-eventz", "eventz.png"],
-} as const;
+type World = typeof worlds[number][0];
+type Feature = [icon: LucideIcon, label: string, href?: string];
+type Slide = {
+  art: string;
+  accent: string;
+  headline: string;
+  intro: string;
+  features: Feature[];
+  benefit: string;
+};
+
+// These are the twelve owner-supplied rev4 headers. Hub uses the home wordmark.
+// World IDs and their order stay in sync with the dock, including Glitz on Boardz.
+const tour: Record<World, Slide> = {
+  hub: {
+    art: "zaylist", accent: "--neon-cyan",
+    headline: "Skip the screenshot hunt.",
+    intro: "Your plans, passes and favorites live together in your Hub.",
+    features: [
+      [CalendarDays, "See what’s next on your schedule"],
+      [Ticket, "Pull up your pass at the door"],
+      [Heart, "Find everything you saved in your Deck"],
+    ],
+    benefit: "One account connects all your worlds.",
+  },
+  placez: {
+    art: "placez", accent: "--room-placez",
+    headline: "Where do we go first?",
+    intro: "Get to know queer Portland, from a first date over coffee to the last stop of the night.",
+    features: [
+      [Coffee, "Meet for coffee", "/directory?type=cafe"],
+      [Utensils, "Pick a dinner spot", "/directory?type=restaurant"],
+      [Martini, "Find a bar or club", "/directory?type=bar"],
+    ],
+    benefit: "Follow your favorite spots and see what’s on.",
+  },
+  afterz: {
+    art: "afterz", accent: "--yellow",
+    headline: "Who’s coming over?",
+    intro: "Take the afterparty out of the group chat. You decide who gets an invite.",
+    features: [
+      [Link2, "Text a private invite link"],
+      [UserRoundCheck, "Review each guest request"],
+      [Users, "Keep track of who’s coming"],
+    ],
+    benefit: "Sign up to host your own Afterz.",
+  },
+  outzide: {
+    art: "outzide", accent: "--room-outz",
+    headline: "Who’s up for a day trip?",
+    intro: "Check conditions, find a buddy and sort out a ride before you head out.",
+    features: [
+      [Mountain, "Pick a hiking trail", "/directory?type=outzide&sub=trail"],
+      [Waves, "Find a beach", "/directory?type=outzide&sub=beach"],
+      [Sun, "Explore hot springs", "/directory?type=outzide&sub=spring"],
+    ],
+    benefit: "Save the spots you want to come back to.",
+  },
+  zaydark: {
+    art: "zaydark", accent: "--room-zaydark",
+    headline: "Still up?",
+    intro: "See who else is awake. Start in City Chat or go Live when you’re ready to meet.",
+    features: [
+      [MessageCircle, "Join the citywide conversation"],
+      [UserRound, "Swipe through live profiles"],
+      [Heart, "Connect when the feeling’s mutual"],
+    ],
+    benefit: "Create your own ZayDark profile.",
+  },
+  mizzed: {
+    art: "mizzed", accent: "--room-mizzed",
+    headline: "Should’ve said hi?",
+    intro: "You locked eyes across the dance floor. Give them a way to find you.",
+    features: [
+      [MapPin, "Describe where you crossed paths"],
+      [ShieldCheck, "Post without sharing your name"],
+      [MessageCircle, "Keep the replies private"],
+    ],
+    benefit: "Sign up to post your missed connection.",
+  },
+  ridez: {
+    art: "ridez", accent: "--neon-orange",
+    headline: "Need a lift? Got a seat?",
+    intro: "Find someone headed the same way, whether it’s the coast or the club.",
+    features: [
+      [CarFront, "Ask for a ride or offer a seat"],
+      [Clock3, "Leave now or plan ahead"],
+      [MessageCircle, "Agree on pickup in your inbox"],
+    ],
+    benefit: "Sign up to arrange a ride.",
+  },
+  houz: {
+    art: "our-hauz", accent: "--room-hauz",
+    headline: "Who’s moving in?",
+    intro: "Have a room, need one or want to start fresh with a new crew?",
+    features: [
+      [KeyRound, "Browse available rooms", "/boardz?board=housing&intent=offering"],
+      [UserRound, "Meet people looking for a room", "/boardz?board=housing&intent=looking"],
+      [House, "Find a group starting a household", "/boardz?board=housing&intent=forming"],
+    ],
+    benefit: "Post your budget and what feels like home.",
+  },
+  needz: {
+    art: "needz", accent: "--green-acid",
+    headline: "Know who to call.",
+    intro: "Find help with food, rent or bills. Get local numbers and the words to start the call.",
+    features: [
+      [ShoppingBasket, "I need groceries", "/needz?q=groceries"],
+      [House, "I’m behind on rent", "/needz?q=rent"],
+      [Lightbulb, "My utility bill is overdue", "/needz?q=utilities"],
+    ],
+    benefit: "Join to save resources. Anyone can browse.",
+  },
+  gigz: {
+    art: "gigz", accent: "--room-gigz-ink",
+    headline: "Who’s hiring? Who’s free?",
+    intro: "Need a DJ for Friday, or have a gap in your calendar? Start with local talent.",
+    features: [
+      [BriefcaseBusiness, "See who’s hiring", "/boardz?board=gigz&intent=hiring"],
+      [Users, "Find talent for your event", "/boardz?board=gigz&intent=available"],
+      [Search, "Browse all gigs", "/boardz?board=gigz"],
+    ],
+    benefit: "Put your photo and skills on the flyer wall.",
+  },
+  boardz: {
+    art: "glitz", accent: "--yellow",
+    headline: "Give it a second life.",
+    intro: "Furnishing your first place or clearing out the garage? Try the community boards.",
+    features: [
+      [HandHeart, "Find free stuff on Giftz", "/boardz?board=giftz&intent=giving"],
+      [ShoppingBag, "Shop secondhand on Sellz", "/boardz?board=sellz"],
+      [Sofa, "See what people need", "/boardz?board=giftz&intent=iso"],
+    ],
+    benefit: "Save a find or list something of your own.",
+  },
+  scenez: {
+    art: "scenez", accent: "--neon-cyan",
+    headline: "Find your regular crowd.",
+    intro: "Turn a shared interest into people you’ll see again next week.",
+    features: [
+      [Users, "Explore local groups"],
+      [DoorOpen, "See how to join"],
+      [MessageCircle, "Keep up with group chats and updates"],
+    ],
+    benefit: "Follow the groups you want to hear from.",
+  },
+  eventz: {
+    art: "eventz", accent: "--room-eventz",
+    headline: "What’s on tonight?",
+    intro: "Pick a day, check the cover and see who’s playing across Portland.",
+    features: [
+      [CalendarDays, "Browse the lineup by date", "/?drawer=eventz"],
+      [Ticket, "Flip through the Flyer Wall", "/events"],
+      [MessageCircle, "Find a missed connection", "/boardz?board=mizzed"],
+    ],
+    benefit: "Save events to build your own schedule.",
+  },
+};
 
 type Props = { index: number; select: (index: number) => void; join: () => void };
 
 export default function WorldTour({ index, select, join }: Props) {
   const rail = useRef<HTMLDivElement>(null);
   const [key, name] = worlds[index];
+  const slide = tour[key];
   useLayoutEffect(() => {
     const node = rail.current!;
     const sync = () => { node.scrollLeft = node.clientWidth * index; };
@@ -34,28 +185,45 @@ export default function WorldTour({ index, select, join }: Props) {
   }, [index]);
 
   return <section className="world-tour" aria-label="Explore worlds" aria-roledescription="carousel"
-    style={{ "--tour-color": "var(" + tour[key][2] + ", var(--neon-cyan))" } as CSSProperties}>
+    style={{ "--tour-color": "var(" + slide.accent + ", var(--neon-cyan))" } as CSSProperties}>
     <div className="world-tour__nav">
       <button type="button" aria-label="Previous world" onClick={() => select((index + worlds.length - 1) % worlds.length)}><ChevronLeft /></button>
-      <span aria-live="polite">{name} <small>{index + 1} / {worlds.length}</small></span>
       <button type="button" aria-label="Next world" onClick={() => select((index + 1) % worlds.length)}><ChevronRight /></button>
     </div>
     <div className="world-tour__rail" ref={rail}
       onScroll={event => {
         const node = event.currentTarget;
+        if (!node.clientWidth) return;
         const offset = node.scrollLeft / node.clientWidth;
         const next = Math.round(offset);
         if (Math.abs(offset - next) < .005 && next !== index && worlds[next]) select(next);
       }}>
       {worlds.map(([id, title], i) => {
-        const [headline, description, , Mark] = tour[id];
-        return <article key={id} aria-label={title} aria-hidden={index !== i}>
-          {typeof Mark === "string" ? <img loading="lazy" src={"/brand/family/" + Mark} alt="" /> : <Mark aria-hidden="true" />}
-          <h2>{headline}</h2>
-          <p>{description}</p>
+        const { art, headline, intro, features } = tour[id];
+        return <article key={id} aria-label={title} aria-hidden={index !== i} inert={index !== i}>
+          <img className="world-tour__art" alt={id === "hub" ? "Zaylist" : id === "boardz" ? "Glitz Market" : id === "houz" ? "Our Haüz" : title}
+            src={id === "hub" ? "/brand/family/zaylist-primary.svg" : "/brand/tour/rev4/" + art + ".webp"}
+            draggable={false} loading={i === index ? "eager" : "lazy"} />
+          <div className="world-tour__copy">
+            <h2>{headline}</h2>
+            <p>{intro}</p>
+            <ul>
+              {features.map(([Icon, text, href]) => <li key={text}>
+                {href ? <Link href={href}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
+                  : <span><Icon aria-hidden />{text}</span>}
+              </li>)}
+            </ul>
+          </div>
         </article>;
       })}
     </div>
-    <button type="button" className="world-tour__join" onClick={join}>Sign up for Zaylist</button>
+    <div className="world-tour__foot">
+      <button type="button" className="world-tour__join" onClick={join}>Sign up for Zaylist<ArrowUpRight aria-hidden /></button>
+      <p>{slide.benefit}</p>
+      <div className="world-tour__position" aria-live="polite" aria-atomic="true">
+        <span className="sr-only">{name}, {index + 1} of {worlds.length}</span>
+        {worlds.map(([id], i) => <i key={id} aria-hidden data-current={index === i || undefined} />)}
+      </div>
+    </div>
   </section>;
 }

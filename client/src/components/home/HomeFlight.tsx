@@ -18,10 +18,10 @@ export default function HomeFlight({ enabled = true, paused = false }: { enabled
     const sync = () => {
       const style = header ? getComputedStyle(header) : null;
       const top = (header?.getBoundingClientRect().height ?? 0) + (parseFloat(style?.marginTop ?? '0') || 0) + (parseFloat(style?.marginBottom ?? '0') || 0);
-      const bottom = (counter?.getBoundingClientRect().height ?? 96) + 12;
-      element.style.setProperty('--home-flight-bottom',`${bottom}px`);
-      front?.style.setProperty('--home-foreground-bottom',`${bottom}px`);
-      front?.style.setProperty('--home-header-height',`${top}px`);
+      // The nav offsets the page. Both nav and live counts reserve room above the logo.
+      const counts = counter?.getBoundingClientRect().height ?? 0;
+      front?.style.setProperty('--home-nav-height', `${top}px`);
+      front?.style.setProperty('--home-header-height', `${top + counts}px`);
       setStill(calmMode || prefersStillMotion());
       setActive(enabled && visible && !document.hidden && !paused);
     };

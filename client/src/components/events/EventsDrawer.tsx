@@ -11,6 +11,7 @@ type Snap = "half" | "full";
  */
 export default function EventsDrawer({
   open,
+  initialSnap = "half",
   onClose,
   title,
   meta,
@@ -19,6 +20,7 @@ export default function EventsDrawer({
   footer,
 }: {
   open: boolean;
+  initialSnap?: Snap;
   onClose: () => void;
   title: string;
   meta?: ReactNode;
@@ -26,7 +28,7 @@ export default function EventsDrawer({
   children: ReactNode;
   footer?: ReactNode;
 }) {
-  const [snap, setSnap] = useState<Snap>("half");
+  const [snap, setSnap] = useState<Snap>(initialSnap);
   const [drag, setDrag] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startY = useRef(0);
@@ -35,9 +37,13 @@ export default function EventsDrawer({
 
   useEffect(() => {
     if (!open) return;
-    setSnap("half");
+    setSnap(initialSnap);
     setDrag(0);
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.target instanceof Element && !panelRef.current?.contains(event.target)) return;
+      onClose();
+    };
     window.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -47,7 +53,7 @@ export default function EventsDrawer({
       document.body.style.overflow = previous;
       window.clearTimeout(focusTimer);
     };
-  }, [open, onClose]);
+  }, [open, onClose, initialSnap]);
 
   if (!open || typeof document === "undefined") return null;
 

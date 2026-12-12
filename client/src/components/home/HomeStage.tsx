@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import HomeFlight from "@/components/home/HomeFlight";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
@@ -12,6 +12,10 @@ import {
 } from "@/lib/homeStageSamples";
 import "./HomeStage.css";
 import WorldSlider2 from "./WorldSlider2";
+import { useHomeEventz } from "./useHomeEventz";
+
+const EventsDrawer = lazy(() => import("../events/EventsDrawer"));
+const EventzContent = lazy(() => import("../events/GuestEventzDrawer"));
 
 export type { HomeStageBoardKey, HomeStageCardData, HomeStageSamples };
 export { useHomeStageSamples, HomeStageCard };
@@ -33,6 +37,7 @@ type Props = {
 };
 
 export default function HomeStage({ afterWelcome }: Props) {
+  const { eventz, closeEventz } = useHomeEventz();
   const { calmMode } = useTheme();
   const logoRef = useRef<HTMLImageElement>(null);
   const [logoReady, setLogoReady] = useState(false);
@@ -72,7 +77,7 @@ export default function HomeStage({ afterWelcome }: Props) {
   return (
     <div className="home-front" id="top">
       <div className="home-front__welcome home-front__welcome--worlds">
-        <HomeFlight enabled={logoReady} />
+        <HomeFlight enabled={logoReady} paused={eventz} />
         <div className="home-front__hero">
           <div className="home-front__brand-group">
             <h1 className="sr-only">Zaylist</h1>
@@ -95,9 +100,15 @@ export default function HomeStage({ afterWelcome }: Props) {
               </span>
             </p>
           </div>
-          <WorldSlider2 />
+          <WorldSlider2 initialWorld={eventz ? "eventz" : "hub"} />
         </div>
         {afterWelcome}
+        {eventz && <Suspense fallback={<p role="status">Opening Eventz…</p>}>
+          <EventsDrawer open initialSnap="full" title="Eventz" onClose={closeEventz}
+            meta={<button type="button" onClick={closeEventz}>Close</button>}>
+            <EventzContent />
+          </EventsDrawer>
+        </Suspense>}
       </div>
     </div>
   );

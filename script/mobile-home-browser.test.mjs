@@ -23,6 +23,9 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
     const name = url.pathname;
     if (name.startsWith("/api/")) {
       api.add(name);
+      if (name === "/api/events" && url.searchParams.get("visibility") === "public") {
+        return route.fulfill({ json: [] });
+      }
       if (name === "/api/auth/session") return route.fulfill({ status: 401, json: {} });
       if (name === "/api/home/stats") return route.fulfill({ json: { eventCount: 11, placesCount: 22, newUsers90Days: 33 } });
       return route.fulfill({ status: 404, json: {} });
@@ -36,6 +39,9 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
   await page.getByRole("button", { name: "Explore worlds" }).waitFor();
   const globe = await page.locator(".mobile-home__globe canvas").elementHandle();
   assert.equal(await page.locator(".site-header,.site-footer,.site-hub-mobile-bar,.home-front").count(), 0);
+  const stats = await page.locator(".home-stat-strip").boundingBox();
+  const wordmark = await page.locator(".mobile-home__globe h1").boundingBox();
+  assert.ok(stats.y + stats.height <= wordmark.y, "Stats stay above the globe wordmark");
   await grip.press("ArrowUp");
   await page.locator('[data-stop="half"] .world-tour').waitFor();
   for (const [width, height] of [[320,568],[375,667],[390,844],[430,932]]) {
@@ -45,6 +51,8 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
     });
     const cta = await page.locator(".world-tour__join").boundingBox();
     const dock = await page.locator(".mobile-world-dock").boundingBox();
+    const art = page.locator('.world-tour article[aria-hidden="false"] img');
+    assert.ok(await art.isVisible(), "Tour art is visible on short phones");
     assert.ok(cta.y + cta.height <= dock.y, "Registration fits above dock at " + width);
   }
   await grip.press("ArrowUp");
@@ -54,6 +62,15 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
   for (let i = 0; i < 13; i++) {
     const title = await slider.getAttribute("aria-valuetext");
     seen.add(title);
+    const active = page.locator('.world-tour article[aria-hidden="false"]');
+    const src = await active.locator("img").getAttribute("src");
+    if (title !== "Hub") assert.match(src, /^\/brand\/tour\/rev4\/.+\.webp$/);
+    await active.locator("img").evaluate(image => image.decode());
+    if (title === "Needz") {
+      assert.equal(src, "/brand/tour/rev4/needz.webp");
+      assert.deepEqual(await active.locator("a").evaluateAll(links => links.map(a => a.search)),
+        ["?q=groceries", "?q=rent", "?q=utilities"]);
+    }
     assert.equal(await page.locator('.world-tour article[aria-hidden="false"]').getAttribute("aria-label"), title);
     assert.ok(await page.getByRole("button", { name: "Sign up for Zaylist" }).isVisible());
     await page.getByRole("button", { name: "Next world", exact: true }).tap();
@@ -64,6 +81,14 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
   await page.getByRole("button", { name: "Sign up for Zaylist" }).tap();
   await page.getByRole("dialog").getByText("Your account", {exact: true}).waitFor();
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).tap();
+  await slider.press("End");
+  assert.equal(await page.getByRole("link", {name:"Eventz flyer wall"}).getAttribute("href"), "/events");
+  await page.getByRole("link", {name:"Open Eventz"}).tap();
+  await page.getByRole("region", {name:"Eventz directory"}).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("drawer"), "eventz");
+  await page.getByRole("button", {name:/This weekend/i}).tap();
+  await page.getByRole("link", {name:"Close Eventz"}).tap();
+  await page.locator('.world-tour article[aria-label="Eventz"][aria-hidden="false"]').waitFor();
   await grip.tap();
   await page.locator('[data-stop="peek"]').waitFor();
   assert.ok(await globe.evaluate(node => node.isConnected));

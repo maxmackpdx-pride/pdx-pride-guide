@@ -43,7 +43,7 @@ function StatValue({
 }
 
 /**
- * Three-column stat band under the home hero:
+ * Top of the home screen on mobile and desktop:
  * events in the next 7 days · directory places · new users within 90 days.
  */
 export default function HomeStatStrip({ eventCount, placesCount, newUsers90Days, pending, error = false }: Props) {
@@ -59,8 +59,8 @@ export default function HomeStatStrip({ eventCount, placesCount, newUsers90Days,
         >
           <CountUpValue value={eventCount} duration={1400} />
         </StatValue>
-        <div className="home-stat-strip__label home-stat-strip__grad home-stat-strip__grad--events">
-          EVENTZ · next 7 days
+        <div className="home-stat-strip__label">
+          <strong>Eventz</strong> Next 7 days
         </div>
       </div>
       <div className="home-stat-strip__cell home-stat-strip__cell--places">
@@ -72,8 +72,8 @@ export default function HomeStatStrip({ eventCount, placesCount, newUsers90Days,
         >
           {placesCount}
         </StatValue>
-        <div className="home-stat-strip__label home-stat-strip__grad home-stat-strip__grad--places">
-          PLACEZ to back
+        <div className="home-stat-strip__label">
+          <strong>Placez</strong> To back
         </div>
       </div>
       <div className="home-stat-strip__cell home-stat-strip__cell--last home-stat-strip__cell--going">
@@ -85,8 +85,8 @@ export default function HomeStatStrip({ eventCount, placesCount, newUsers90Days,
         >
           {newUsers90Days}
         </StatValue>
-        <div className="home-stat-strip__label home-stat-strip__grad home-stat-strip__grad--going">
-          New users within 90 days
+        <div className="home-stat-strip__label">
+          <strong>New users</strong> Last 90 days
         </div>
       </div>
     </div>

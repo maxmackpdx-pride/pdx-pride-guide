@@ -1,5 +1,5 @@
 /* The navbar stays in its existing stacking layer; the flight bleeds beneath it. */
-.home-front { margin-top:calc(-1 * var(--home-header-height, var(--site-header-height,0px))); background:var(--ink-900,#050506); color:var(--text-body,#d6d6dc); overflow:clip; }
+.home-front { --home-foreground-bottom:24px; --home-flight-bottom:12px; margin-top:calc(-1 * var(--home-nav-height, var(--site-header-height,0px))); background:var(--ink-900,#050506); color:var(--text-body,#d6d6dc); overflow:clip; }
 .home-front__welcome { position:relative; height:100svh; min-height:100svh; isolation:isolate; overflow:hidden; background:#020509; }
 .home-front__flight { position:absolute; inset:0; z-index:0; background:#020509; }
 .home-front__flight-credit { position:absolute; right:14px; bottom:var(--home-flight-bottom,116px); z-index:1; color:#9eb0c1; font-size:10px; text-shadow:0 1px 3px #000; }
@@ -56,20 +56,12 @@
 .home-front__identity-line { position:relative; display:flex; align-items:center; justify-content:center; width:100%; min-height:1.6em; margin:0; color:#fff; font-size:clamp(22px,3vw,34px); line-height:1; }
 .home-front__identity-script { max-width:100%; font-family:var(--font-body); filter:drop-shadow(0 2px 2px #000) drop-shadow(0 3px 7px #000); }
 .home-front__hero-actions { display:flex; justify-content:center; margin-top:clamp(18px,3svh,28px); }
-.home-front__welcome > .home-hero-stats-boundary { position:absolute; inset:auto 0 0; z-index:3; }
-@media(min-width:960px) {
-  .home-front { --home-desktop-counter-height:clamp(132px,16svh,168px); }
-  .home-main-stage .home-front__welcome .home-stat-strip__cell {
-    min-height:var(--home-desktop-counter-height); padding:24px 32px;
-    display:flex; flex-direction:column; justify-content:center;
-  }
-  .home-main-stage .home-front__welcome .home-stat-strip__value { font-size:clamp(60px,5vw,76px); }
-  .home-main-stage .home-front__welcome .home-stat-strip__label { font-size:14px; margin-top:12px; }
+.home-front__welcome > .home-hero-stats-boundary {
+  position:absolute;
+  inset:var(--home-nav-height, var(--site-header-height, 0px)) 0 auto;
+  z-index:3;
 }
-@media(max-width:959px) {
-  /* Reserve the existing mobile dock without shortening the map panel. */
-  .home-front__welcome > .home-hero-stats-boundary { padding-bottom:calc(var(--site-mobile-nav-height,72px) + var(--site-mobile-nav-offset,8px) + env(safe-area-inset-bottom,0px)); }
-}
+.home-front__flight--globe .home-front__metro-globe { top:clamp(-28px,-2.5svh,-12px); }
 @media(prefers-reduced-motion:reduce) {
   .home-front__backdrop-dim { transition:none; }
   .home-front__flight-frame { transition:none; }

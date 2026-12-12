@@ -1913,29 +1913,75 @@ html.calm-mode .home-boards__card {
 
 /* Hero styles live on .home-hero* above - no stage overrides that kill aurora/grain */
 
-/* Stat strip */
+/* The live counts sit above the globe in both home layouts. */
 .home-stat-strip {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-top: 2px solid var(--border-default);
-  border-bottom: 2px solid var(--border-default);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 1100px);
+  margin-inline: auto;
+  padding: clamp(10px, 1.8svh, 20px) 0;
+  background: linear-gradient(to bottom, var(--z-oled), rgb(0 0 0 / .9));
+}
+
+.home-stat-strip::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-cyan) 12%, var(--green-acid) 38%,
+    var(--yellow) 55%, var(--neon-orange) 72%, var(--neon-magenta) 90%, transparent);
+  opacity: .68;
 }
 
 .home-stat-strip__cell {
-  padding: 22px 32px;
-  border-right: 2px solid var(--border-default);
+  position: relative;
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 18px);
 }
 
-.home-stat-strip__cell--last {
-  border-right: none;
+.home-stat-strip__cell + .home-stat-strip__cell::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: linear-gradient(transparent, rgb(255 255 255 / .36), transparent);
 }
 
 .home-stat-strip__value {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 46px;
-  line-height: 0.85;
+  font: 800 clamp(36px, 4vw, 58px)/1 var(--font-display);
   font-variant-numeric: tabular-nums;
+}
+
+.home-stat-strip__label {
+  color: var(--text-body);
+  font: 500 clamp(12px, 1.1vw, 15px)/1.25 var(--font-body);
+}
+
+.home-stat-strip__label strong {
+  display: block;
+  color: var(--text-hi);
+  font: 700 clamp(15px, 1.45vw, 20px)/1.15 var(--font-display);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.home-stat-strip__grad--events { --stat-fill: linear-gradient(110deg, var(--neon-cyan) 18%, #67ffba); }
+.home-stat-strip__grad--places { --stat-fill: linear-gradient(110deg, var(--green-acid), var(--yellow) 80%); }
+.home-stat-strip__grad--going { --stat-fill: linear-gradient(110deg, var(--neon-orange) 15%, var(--neon-magenta) 85%); }
+
+@media not all and (forced-colors: active) {
+  .home-stat-strip__grad,
+  .home-stat-strip__grad .pdxCountUp__num {
+    background-image: var(--stat-fill);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .home-stat-strip__grad .pdxCountUp__delta { -webkit-text-fill-color: var(--neon-cyan); }
 }
 
 .home-stat-strip__pending {
@@ -1958,49 +2004,6 @@ html.calm-mode .home-boards__card {
 }
 
 .calm-mode .home-stat-strip__pending { animation: none; }
-
-.home-stat-strip__label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-top: 8px;
-  overflow-wrap: anywhere;
-}
-
-/* L→R text gradients on number + label */
-.home-stat-strip__grad {
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-.home-stat-strip__grad--events {
-  background-image: none;
-  color: var(--neon-cyan);
-  -webkit-text-fill-color: var(--neon-cyan);
-}
-
-.home-stat-strip__grad--places {
-  background-image: linear-gradient(90deg, var(--yellow) 0%, var(--green-acid) 100%);
-}
-
-.home-stat-strip__grad--going {
-  background-image: linear-gradient(90deg, var(--neon-cyan) 0%, #0033aa 100%);
-}
-
-.home-stat-strip__grad .pdxCountUp,
-.home-stat-strip__grad .pdxCountUp__num {
-  background-image: inherit;
-  background-size: 100% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
 
 html.calm-mode .home-main-stage .home-world,
 :root[data-calm="true"] .home-main-stage .home-world {
@@ -2785,19 +2788,6 @@ html.calm-mode .home-beach-widget,
     padding-right: 20px;
   }
 
-  .home-stat-strip {
-    grid-template-columns: 1fr;
-  }
-
-  .home-stat-strip__cell {
-    border-right: none;
-    border-bottom: 2px solid var(--border-default);
-  }
-
-  .home-stat-strip__cell--last {
-    border-bottom: none;
-  }
-
   .home-boards__utility-grid {
     grid-template-columns: 1fr;
   }
@@ -2836,22 +2826,6 @@ html.calm-mode .home-main-stage .home-hero__grain {
   opacity: 0;
 }
 
-/* Hero footer: counters terminate the welcome field; the spectrum seam below
-   is the boundary into the destination rail. */
-.home-hero-stats-boundary { position:relative; z-index:3; margin:0; background:transparent; }
-.home-main-stage .home-hero-stats-boundary .home-stat-strip {
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  width:min(var(--zl-col,1180px),calc(100% - (2 * var(--zl-gutter,clamp(28px,3.4vw,48px)))));
-  margin-inline:auto;
-  border:0;
-  background:linear-gradient(to top,rgba(5,5,6,.8) 0%,transparent 100%);
-}
-.home-main-stage .home-hero-stats-boundary .home-stat-strip__cell {
-  min-width:0;
-  border-right:1px solid rgba(255,255,255,.14);
-  border-bottom:0;
-}
-.home-main-stage .home-hero-stats-boundary .home-stat-strip__cell--last { border-right:0; }
 .home-hero-stats-boundary .home-rainbow-seam,.home-rainbow-seam--before-next {
   position:relative;
   z-index:4;
@@ -2944,30 +2918,6 @@ html[data-calm="true"] #home-worlds-title > span:not(.home-front__content-word) 
   #home-worlds-title > span:not(.home-front__content-word) { animation:none; background-position:22% 50%; }
 }
 
-@media (max-width:900px) {
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__cell {
-    min-height:88px;
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    padding:16px 8px 14px;
-    border-right:1px solid rgba(255,255,255,.14);
-    border-bottom:0;
-    text-align:center;
-  }
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__cell--last { border-right:0; }
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__value { min-width:0; font-size:clamp(30px,9vw,42px); line-height:.9; }
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__label {
-    max-width:13ch;
-    margin:8px auto 0;
-    font-size:clamp(9px,2.25vw,10px);
-    line-height:1.25;
-    letter-spacing:.08em;
-    overflow-wrap:anywhere;
-  }
-}
-
 /* NEXT owns a cooler blueprint field than the near-black destination rail. */
 .home-main-stage #next-preview {
   margin-top:0;
@@ -3013,12 +2963,6 @@ html[data-calm="true"] #home-worlds-title > span:not(.home-front__content-word) 
   .home-next-preview__ghost--a3,
   .home-next-preview__ghost--b1,
   .home-next-preview__ghost--b3 { display:none; }
-}
-
-@media (max-width:380px) {
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__cell { min-height:82px; padding-inline:6px; }
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__value { font-size:29px; }
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__label { font-size:9px; letter-spacing:.06em; }
 }
 
 /* Depth belongs to the NEXT room, never to the card objects. */
@@ -3160,49 +3104,6 @@ html.calm-mode .home-next-preview__orb,
   transform:none;
   will-change:auto;
   opacity:.12;
-}
-
-/* Counter transparency lock: no surface fill beyond the requested fade. */
-.home-main-stage .home-hero-stats-boundary {
-  margin-top:0;
-  background-color:transparent;
-  background-image:none;
-  background-attachment:scroll;
-  box-shadow:none;
-}
-
-.home-main-stage .home-hero-stats-boundary .home-stat-strip {
-  background-color:transparent;
-  background-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.8) 100%);
-  box-shadow:none;
-}
-
-.home-main-stage .home-hero-stats-boundary .home-stat-strip__cell,
-.home-main-stage .home-hero-stats-boundary .home-stat-strip__cell::before,
-.home-main-stage .home-hero-stats-boundary .home-stat-strip__cell::after {
-  background-color:transparent;
-  background-image:none;
-}
-
-@media (max-width:900px) {
-  .home-main-stage .home-hero-stats-boundary,
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip,
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip__cell {
-    background-color:transparent;
-  }
-
-  .home-main-stage .home-hero-stats-boundary { margin-top:0; }
-
-  .home-main-stage .home-hero-stats-boundary .home-stat-strip {
-    background-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.8) 100%);
-  }
-}
-
-/* Phones: the hero now hugs its content (no big bottom void), so the -88px pull
-   above would drag the stat strip up over the CTA buttons. Cancel it so the
-   stats sit cleanly just below the buttons. */
-@media (max-width:620px) {
-  .home-main-stage .home-hero-stats-boundary { margin-top:0; }
 }
 
 .home-next-preview__link {
@@ -3393,15 +3294,4 @@ html.calm-mode .home-next-preview__orb,
     top: 5px; right: 48px; padding: 2px 6px 1px; font-size: 8.5px;
   }
   .home-next-preview__card:last-child .home-next-preview__beta { right: 5px; }
-}
-
-/* The events counter uses the Eventz cyan for number and label. */
-.home-stat-strip__grad--events,
-.home-stat-strip__grad--events .pdxCountUp,
-.home-stat-strip__grad--events .pdxCountUp__num {
-  background-image:none; color:var(--neon-cyan); -webkit-text-fill-color:var(--neon-cyan);
-}
-
-.home-stat-strip .home-stat-strip__grad--going {
-  background:none; color:var(--neon-magenta); -webkit-text-fill-color:var(--neon-magenta);
 }

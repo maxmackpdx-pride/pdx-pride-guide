@@ -20,13 +20,14 @@ export const worlds = [
   ["gigz", "Gigz", "/boardz?board=gigz"],
   ["boardz", "Boardz", "/boardz"],
   ["scenez", "Scenez", "/scenez"],
-  ["eventz", "Eventz", "/events"],
+  ["eventz", "Eventz", "/?drawer=eventz"],
 ] as const;
 const loadWorldGel = () => import("./worldGel2");
 const wrap = (n: number) => (Math.round(n) % worlds.length + worlds.length) % worlds.length;
 const alias: Record<string, string> = { mapz: "placez", housing: "houz", hauz: "houz", glitz: "boardz", events: "eventz" };
 export type WorldDockProps = {
   onHub: () => void;
+  onCloseEventz?: () => void;
   worldIndex?: number;
   onWorldChange?: (index: number) => void;
 };
@@ -48,7 +49,7 @@ function tone(context: AudioContext | null, hz: number, duration: number, volume
   wave.stop(time + duration);
 }
 
-export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, worldIndex, onWorldChange }: Props) {
+export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, onCloseEventz, worldIndex, onWorldChange }: Props) {
   const { calmMode } = useTheme();
   const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
@@ -256,14 +257,17 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, worldInd
       </button>
       <span className="world-slider2__count" aria-hidden>{String(index + 1).padStart(2, "0")}<span>/{worlds.length}</span></span>
       <Link className="world-slider2__link" ref={destination} href={href} onClick={event => {
-        if (href === "/hub" && onHub) {
+        if (onCloseEventz && worlds[index][0] === "eventz") {
+          event.preventDefault();
+          onCloseEventz();
+        } else if (href === "/hub" && onHub) {
           event.preventDefault();
           onHub();
         } else {
           onNavigate?.();
         }
       }} aria-live="polite" aria-atomic="true">
-        Open {name}<ArrowUpRight size={17} aria-hidden/>
+        {onCloseEventz && worlds[index][0] === "eventz" ? "Close Eventz" : <>Open {name}<ArrowUpRight size={17} aria-hidden/></>}
       </Link>
       {typeof AudioContext !== "undefined" && <button type="button" aria-label="World sounds" aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 size={18} aria-hidden/> : <VolumeX size={18} aria-hidden/>}
