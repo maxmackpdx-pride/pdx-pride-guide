@@ -132,10 +132,11 @@ export default function NightAfterz() {
   "use memo";
   const { user } = useAuth();
   const { openSheet } = useInboxSheet();
-  const selectedEvent = linkedEventId(useSearch());
+  const search = useSearch();
+  const selectedEvent = linkedEventId(search);
   const { open } = afterzWindowState(useDrawerClock());
   const cache = useQueryClient();
-  const [tab, setTab] = useState<Tab>("Host");
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(search).get("tab") === "invites" ? "Invites" : "Host");
   const [login, setLogin] = useState(false);
   const [lists, setLists] = useState(false);
   const [room, setRoom] = useState<string | null>(null);

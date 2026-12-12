@@ -4,7 +4,8 @@ import { readBuilder, readRoom, roomPath, type DiscoveryRoom } from "@shared/dis
 
 export function useHomeDrawer() {
   const [path, navigate] = useLocation();
-  const discovery = path === "/" || path === "/b" || path === "/b/" || path === "/inbox";
+  const eventLink = path.startsWith("/events/");
+  const discovery = eventLink || path === "/" || path === "/b" || path === "/b/" || path === "/inbox";
   const destination = (room: DiscoveryRoom, values?: URLSearchParams) => {
     const url = roomPath(room, values);
     return path === "/" ? url.replace(/^\/b\?/, "/?") : url;
@@ -12,8 +13,8 @@ export function useHomeDrawer() {
   const query = useSearch();
   const params = new URLSearchParams(query);
   const name = params.get("drawer");
-  const drawer = discovery ? readRoom(name) : name === "eventz" ? "eventz" : null;
-  const builder = discovery ? readBuilder(drawer, params.get("builder")) : null;
+  const drawer = eventLink ? "eventz" : discovery ? readRoom(name) : name === "eventz" ? "eventz" : null;
+  const builder = discovery && !eventLink ? readBuilder(drawer, params.get("builder")) : null;
   const previous = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (!discovery) previous.current = null;
@@ -28,9 +29,10 @@ export function useHomeDrawer() {
   const initialType = drawer === "placez" ? params.get("type") ?? undefined : undefined;
   function closeDrawer() {
     if (!drawer) return;
+    if (eventLink) return navigate("/b", {replace:true});
     const url = new URL(window.location.href);
     url.searchParams.delete("drawer");
-    if (discovery) for (const key of ["builder", "view", "event", "type", "tab", "q", "cat", "intent", "board", "sub"]) {
+    if (discovery) for (const key of ["builder", "view", "event", "type", "tab", "q", "cat", "intent", "board", "sub", "date", "day", "night", "chat", "rate", "period", "window", "sort", "tags", "past"]) {
       url.searchParams.delete(key);
     }
     navigate(url.pathname + url.search + url.hash, { replace: true });

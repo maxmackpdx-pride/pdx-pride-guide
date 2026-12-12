@@ -13,7 +13,8 @@ export function readRoom(value: string | null): DiscoveryRoom | null {
 }
 
 const selectors: Partial<Record<DiscoveryRoom, Record<string, string[]>>> = {
-  eventz: { view: ["posters"] },
+  eventz: { view: ["posters", "schedule"] },
+  afterz: { tab: ["invites"] },
   hub: { tab: ["deck", "updates", "admin", "work"] },
   placez: { type: ["cafe", "restaurant", "bar"] },
   outzide: { sub: ["trail", "beach", "spring"], tab: ["mates", "saved"] },

@@ -521,3 +521,48 @@ html.calm-mode .events-page > .events-day-dock { animation: none; }
     padding-inline: 0;
   }
 }
+
+/* Keep the posters front and center on the standalone wall. */
+.flyer-wall__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  position: relative;
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 14px clamp(14px, 3vw, 34px) 8px;
+}
+.flyer-wall__head h1 {
+  color: var(--evz-mist-f4f8fa);
+  font: 900 clamp(32px, 7vw, 54px)/1 var(--font-display), sans-serif;
+  letter-spacing: -.035em;
+  text-transform: uppercase;
+  margin: 0 auto 0 0;
+}
+.flyer-wall__head a, .flyer-wall__head label {
+  display: flex;
+  min-height: 44px;
+  gap: 7px;
+  align-items: center;
+  color: var(--room-eventz);
+  font: 700 14px/1.2 "Barlow", sans-serif;
+}
+.flyer-wall__head label {
+  width: min(280px, 100%);
+  border-bottom: 1px solid color-mix(in srgb, var(--room-eventz) 35%, transparent);
+}
+.flyer-wall__head label:focus-within { border-color: var(--room-eventz); }
+.flyer-wall__head input {
+  background: transparent;
+  border: 0;
+  color: var(--evz-mist-f4f8fa);
+  font: 500 16px/1.4 "Barlow", sans-serif;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+}
+@media (max-width: 740px) {
+  .flyer-wall__head label { width: 100%; }
+  .flyer-wall__head a { font-size: 13px; }
+}

@@ -15,8 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { listingKey, type EventListing } from "@shared/multiDayEvents";
 import {
-getMissedConnectionWindow,pacificTodayDate,
-parsePacificDateTime
+getMissedConnectionWindow, pacificTodayDate
 } from "@shared/missedConnections";
 import { listingPosterUrl } from "@/lib/dsEvent";
 import type { EventModalOriginRect } from "../EventModal";
@@ -63,10 +62,6 @@ const PILE_SPOTS: Array<[number, number, number]> = [
   [60, -6, 48],
   [79, 9, 55],
 ];
-function endMs(e: EventListing): number {
-  return parsePacificDateTime(e.dateEnd) ?? startMs(e);
-}
-
 function serialOf(dateStr: string): number {
   const [y, m, d] = dateStr.split("-").map(Number);
   return Math.floor(Date.UTC(y || 1970, (m || 1) - 1, d || 1) / DAY_MS);
@@ -209,8 +204,11 @@ export default function FlyerBoard({
   now, query, setQuery, fday, setFday, tags, setTags, onClear, onVisibleCount,
 }: FlyerBoardProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [tick, setTick] = useState(now);
-  const [budgetRows, setBudgetRows] = useState(4);
+  const tick = now;
+  const [budgetRows, setBudgetRows] = useState(() => {
+    const rows = window.history.state?.flyerRows;
+    return typeof rows === "number" && Number.isInteger(rows) && rows >= 4 ? rows : 4;
+  });
   const [cols, setCols] = useState(() =>
     typeof window !== "undefined" && window.matchMedia("(min-width: 1100px)").matches ? 5 : 3,
   );
@@ -226,13 +224,6 @@ export default function FlyerBoard({
   const pileWheelCool = useRef(false);
 
 
-  useEffect(() => {
-    setTick(now);
-  }, [now]);
-  useEffect(() => {
-    const t = setInterval(() => setTick(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1100px)");
     const fn = () => setCols(mq.matches ? 5 : 3);
@@ -294,7 +285,8 @@ export default function FlyerBoard({
     for (const e of events) {
       const ds = dateStrOf(e);
       const s = startMs(e);
-      const running = s <= tick && (endMs(e) > tick || (!e.dateEnd && ds === todayStr));
+      // The wall and calendar use the same schedule cutoff, including overnight listings.
+      const running = s <= tick;
       if (running) nowList.push(e);
       else if (ds === todayStr && s > tick) laterList.push(e);
       if (!running && s > tick && weekendSet.has(ds)) weekendList.push(e);
@@ -358,7 +350,7 @@ export default function FlyerBoard({
   const pastList = useMemo(
     () =>
       pastEvents
-        .filter(e => startMs(e) > tick - 7 * DAY_MS)
+        .filter(e => getMissedConnectionWindow(e.dateStart, e.dateEnd, tick)?.canPost)
         .sort((a, b) => startMs(b) - startMs(a)),
     [pastEvents, tick],
   );
@@ -379,6 +371,8 @@ export default function FlyerBoard({
 
   const openCard = (listing: EventListing, element: HTMLElement | null) => {
     setFan(null);
+    // Restore loaded rows before BrowseScrollRestoration restores the wall.
+    window.history.replaceState({ ...window.history.state, flyerRows: budgetRows }, "");
     onOpen(listing, element?.getBoundingClientRect() ?? null);
   };
 
@@ -683,7 +677,7 @@ export default function FlyerBoard({
               <div className="lboard">{flowCells}</div>
               <div className={`empty${flowData.eligible.length === 0 ? " on" : ""}`}>
                 <h4>NOTHING ON THE BOARD MATCHES</h4>
-                <p>Check your filters or your spelling — or clear everything and start over.</p>
+                <p>Try another search or clear the filters.</p>
                 <button type="button" onClick={clearFilters}>
                   CLEAR FILTERS
                 </button>

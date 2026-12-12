@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearch } from "wouter";
+import { useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
 import { useSavedEvents } from "@/hooks/useSavedEvents";
 import { useEventRsvp } from "@/hooks/useEventRsvp";
 import { useHearts } from "@/hooks/useHearts";
+import { usePageSeo } from "@/hooks/usePageSeo";
+import { roomTitle } from "@/lib/rooms";
 import { apiRequest } from "@/lib/queryClient";
 import { listingPosterUrl } from "@/lib/dsEvent";
 import { eventAge, eventPrice } from "@/lib/eventFacts";
@@ -15,8 +17,9 @@ import { EVENT_TYPE_FILTERS, EVENT_TYPE_PICKER_LABELS, getEventTypeTagsForEvent,
 import { createEventSearch } from "@shared/eventSearch";
 import { listingKey, type EventListing } from "@shared/multiDayEvents";
 import { getMissedConnectionWindow, isEventSchedulePast, pacificCalendarDate, pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
-import { hasPublicEventFlags } from "@shared/publicEventVisibility";
-import EventzCalendar from "./EventzCalendar";
+import { canSharePublicEvent, hasPublicEventFlags } from "@shared/publicEventVisibility";
+import { eventPath, eventShareImagePath } from "@shared/eventSlug";
+import EventzCalendar, { type CalendarItem } from "./EventzCalendar";
 import { DemoBEventDetail } from "./DemoBEventCards";
 
 const Expanded = lazy(() => import("./EventzExpanded"));
@@ -30,6 +33,81 @@ function tags(raw: string) {
   } catch { return []; }
 }
 
+function relatedEvents(items: CalendarItem[], selected: CalendarItem, trail: string[] = []) {
+  return items.filter(row => !row.past && row.event.id !== selected.event.id && !trail.includes(row.key))
+    .sort((a,b) => Number(b.event.venueName === selected.event.venueName) - Number(a.event.venueName === selected.event.venueName)
+      || Math.abs(a.start - selected.start) - Math.abs(b.start - selected.start)).slice(0,4);
+}
+
+/** Resolve a shared occurrence without ever adding a private or archived record to the public calendar. */
+function LinkedEvent({ rawId, params, items, loading, reload }: {
+  rawId: string; params: URLSearchParams; items: CalendarItem[]; loading: boolean; reload: () => void;
+}) {
+  const { user } = useAuth();
+  const [path, navigate] = useLocation();
+  const [tool, setTool] = useState<"chat" | "tools" | null>(null);
+  const id = Number(rawId);
+  const date = params.get("date") || "";
+  const day = date ? "" : params.get("day")?.toUpperCase() || "";
+  // Negative IDs identify hosted archive listings, served by the same permission-checked endpoint.
+  const valid = /^-?\d+$/.test(rawId) && Number.isSafeInteger(id) && id !== 0 &&
+    (!date || /^\d{4}-\d{2}-\d{2}$/.test(date)) && (!day || /^(SUN|MON|TUE|WED|THU|FRI|SAT)$/.test(day));
+  const matches = items.filter(row => row.event.id === id);
+  const match = date ? matches.find(row => row.day === date) : day ? matches.find(row => row.event.dayOfWeek === day)
+    : matches.length === 1 ? matches[0] : undefined;
+  const scope = date ? "?date=" + date : day ? "?day=" + day : "";
+  const detail = useQuery<EventListing>({
+    queryKey: ["/api/events", id, day, date, user?.id ?? null],
+    queryFn: () => apiRequest("GET", "/api/events/" + id + scope).then(r => r.json()),
+    enabled: valid && !match && !loading, retry: false, gcTime: 0,
+  });
+  const resolved = !valid ? undefined : match?.event ?? (detail.isError ? undefined : detail.data);
+  const event = resolved?.id === id && (!date || pacificCalendarDate(resolved.dateStart) === date) &&
+    (!day || resolved.dayOfWeek === day) ? resolved : undefined;
+  const row = match ?? (event && canSharePublicEvent(event)
+    ? matches.find(item => item.day === pacificCalendarDate(event.dateStart)) : undefined);
+  const share = event && canSharePublicEvent(event) ? event : null;
+  usePageSeo(roomTitle("eventz", share?.title),
+    (share?.description || share?.venueName || "Browse Eventz in Portland.").replace(/\s+/g," ").trim().slice(0,160),
+    share ? {
+      url: "https://www.zaylist.com" + eventPath(share.id,share.title,share.dayOfWeek,pacificCalendarDate(share.dateStart)),
+      image: "https://www.zaylist.com" + eventShareImagePath(share.id), imageAlt: share.title, type: "article",
+    } : {skip:true});
+
+  function back() {
+    if (window.history.state?.eventFromBrowse && window.history.length > 1) return window.history.back();
+    const view = params.get("view");
+    const suffix = view === "posters" || view === "schedule" ? "&view=" + view : "";
+    navigate((path === "/" ? "/" : "/b") + "?drawer=eventz" + suffix, {replace:true});
+  }
+  function related(next: EventListing) {
+    navigate(eventPath(next.id,next.title,next.dayOfWeek,pacificCalendarDate(next.dateStart)), {state:{eventFromBrowse:true}});
+  }
+  if (!event) {
+    if (valid && (loading || detail.isPending)) return <p role="status">Opening event…</p>;
+    const retryable = valid && detail.isError && !/^(400|401|403|404|410):/.test(detail.error.message);
+    return <section className="ez-home" aria-label="Eventz">
+      <p role="alert">{retryable ? "Couldn’t load this event." : "This event is unavailable."}</p>
+      <div className="ez-modes">
+        {retryable && <button type="button" onClick={() => void detail.refetch()}>Try again</button>}
+        <button type="button" onClick={back}>Back to Eventz</button>
+      </div>
+    </section>;
+  }
+  const chat = params.get("chat") === "1";
+  const planning = ["rides", "safety"].includes(params.get("night") || "");
+  const primary = !chat && !planning && row;
+  return <>
+    {primary && <DemoBEventDetail row={primary} related={relatedEvents(items, primary)} onBack={back}
+      onRelated={related} onTools={() => setTool("tools")} onChat={() => setTool("chat")} />}
+    {(!primary || tool) && <Suspense fallback={<p role="status">Opening event…</p>}>
+      <Expanded event={event} openChat={chat || tool === "chat"} openPlanning={planning} documentMeta={false}
+        onClose={primary ? () => setTool(null) : back} onOpenEvent={related}
+        onEventUpdated={match ? reload : () => void detail.refetch()} />
+    </Suspense>}
+  </>;
+}
+
 /** Keep the calendar mounted while reading a listing so Back restores the exact filters and scroll position. */
 function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
   "use memo";
@@ -39,9 +117,7 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
   const [trail, setTrail] = useState<string[]>([]);
   const key = trail.at(-1);
   const selected = items.find(row => row.key === key);
-  const related = selected ? items.filter(row => !row.past && row.event.id !== selected.event.id && !trail.includes(row.key))
-    .sort((a,b) => Number(b.event.venueName === selected.event.venueName) - Number(a.event.venueName === selected.event.venueName)
-      || Math.abs(a.start - selected.start) - Math.abs(b.start - selected.start)).slice(0,4) : [];
+  const related = selected ? relatedEvents(items, selected, trail) : [];
   const origin = useRef<{button: HTMLButtonElement; scroll: HTMLElement | null; top: number} | null>(null);
   const open = (event: EventListing, button?: HTMLButtonElement) => {
     if (button) {
@@ -79,7 +155,11 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   const [selected, setSelected] = useState<EventListing | null>(null);
   const [chat, setChat] = useState(false);
   const search = useSearch();
-  const posters = demoB && new URLSearchParams(search).get("view") === "posters";
+  const [canonical, route] = useRoute("/events/:id/:slug?");
+  const params = new URLSearchParams(search);
+  const linkedId = canonical ? route.id : demoB && params.get("drawer") === "eventz" ? params.get("event") : null;
+  const posters = demoB && params.get("view") === "posters";
+  const schedule = demoB && params.get("view") === "schedule";
   const [visit, setVisit] = useState(0);
   // A second ticket tap is a fresh visit, even when Wouter's URL is unchanged.
   useEffect(() => {
@@ -131,9 +211,13 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
     }];
   }), [feed.data, now, saved.savedIds, going.myEventIds, demoB]);
 
+  if (linkedId != null) return <LinkedEvent key={linkedId + ":" + search + ":" + user?.id}
+    rawId={linkedId} params={params} items={items} loading={feed.isLoading} reload={() => void feed.refetch()} />;
+
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
-    <Calendar key={posters ? "posters-" + visit : "discover"} posters={posters} items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
+    <Calendar key={posters ? "posters-" + visit : schedule ? "schedule" : "discover"} posters={posters} schedule={schedule}
+      items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
       onChat={event => {setChat(true); setSelected(event);}}
       signedIn={!!user} onSignIn={() => setAuth(true)} onOpen={setSelected}
       loading={feed.isLoading} error={feed.isError} retry={() => void feed.refetch()}

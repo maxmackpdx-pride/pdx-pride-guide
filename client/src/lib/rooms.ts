@@ -16,7 +16,7 @@ export type Room = {
 };
 
 export const ROOMS: Record<RoomKey, Room> = {
-  eventz: { name: "EVENTZ", nav: "Eventz", accent: "var(--room-eventz)", route: "/events" },
+  eventz: { name: "EVENTZ", nav: "Eventz", accent: "var(--room-eventz)", route: "/b?drawer=eventz" },
   placez: { name: "OUR PLACEZ", nav: "Placez", accent: "var(--room-placez)", route: "/directory" },
   hauz: { name: "My Hoüz", nav: "My Hoüz", accent: "var(--room-hauz)", route: "/my-houz" },
   giftz: { name: "GIFTZ", nav: "Giftz", accent: "var(--room-giftz)", route: "/giftz" },

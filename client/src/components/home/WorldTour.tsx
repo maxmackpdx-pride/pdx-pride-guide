@@ -162,7 +162,7 @@ const tour: Record<World, Slide> = {
     intro: "Pick a day, check the cover and see who’s playing across Portland.",
     features: [
       [CalendarDays, "Browse the lineup by date", "/?drawer=eventz"],
-      [Ticket, "Flip through the Flyer Wall", "/events"],
+      [Ticket, "Flip through the Flyer Wall", "/flyer-wall"],
       [MessageCircle, "Find a missed connection", "/boardz?board=mizzed"],
     ],
     benefit: "Save events to build your own schedule.",

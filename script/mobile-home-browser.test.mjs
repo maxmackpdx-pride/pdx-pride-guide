@@ -17,6 +17,15 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   const errors = [], api = new Set();
   page.on("pageerror", error => errors.push(error.message));
   const origin = "https://home.test";
+  // A future date outside the weekend rail gives the wall one unambiguous poster.
+  const eventDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const listing = {
+    id: 70001, title: "Test Night", venueName: "Test Venue", status: "LIVE",
+    isPublic: true, isPrivate: false, admission: "FREE", eventTypes: "[]",
+    dateStart: eventDate + "T19:00:00", dateEnd: eventDate + "T22:00:00",
+    dayOfWeek: new Date(eventDate).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }).toUpperCase(),
+  };
+  const eventPath = "/events/70001/test-night";
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
@@ -24,8 +33,9 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     if (name.startsWith("/api/")) {
       api.add(name);
       if (name === "/api/events" && url.searchParams.get("visibility") === "public") {
-        return route.fulfill({ json: [] });
+        return route.fulfill({ json: [listing] });
       }
+      if (name === "/api/events/70001") return route.fulfill({ json: listing });
       if (name === "/api/directory") return route.fulfill({ json: [
         { id: 10001, type: "cafe", status: "OPEN", name: "Test Coffee", lat: 45.53, lng: -122.66, neighborhood: "West", address: "Test location", description: "Roaster", upcomingEvents: [] },
         { id: 10002, type: "bar", status: "CLOSED", name: "Closed Bar", neighborhood: "East", address: "Test location", description: "Nightlife", upcomingEvents: [] },
@@ -34,7 +44,8 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
       if (name === "/api/home/stats") return route.fulfill({ json: { eventCount: 11, placesCount: 22, newUsers90Days: 33 } });
       return route.fulfill({ status: 404, json: {} });
     }
-    const file = path.resolve(root, (name === "/" || name === "/b") ? "index.html" : decodeURIComponent(name.slice(1)));
+    const appRoute = ["/", "/b", "/events", eventPath, "/flyer-wall"].includes(name);
+    const file = path.resolve(root, appRoute ? "index.html" : decodeURIComponent(name.slice(1)));
     if (!file.startsWith(root + path.sep) || !(await stat(file).catch(() => null))?.isFile()) return route.abort();
     return route.fulfill({ path: file });
   });
@@ -86,7 +97,8 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await page.getByRole("dialog").getByText("Your account", {exact: true}).waitFor();
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).tap();
   await slider.press("End");
-  assert.equal(await page.getByRole("link", {name:"Eventz flyer wall"}).getAttribute("href"), "/events");
+  const tickets = page.locator(".mobile-lip").getByRole("link", { name: "Flyer Wall", exact: true });
+  assert.equal(await tickets.getAttribute("href"), "/flyer-wall");
   await page.getByRole("link", {name:"Open Eventz"}).tap();
   await page.getByRole("region", {name:"Eventz directory"}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("drawer"), "eventz");
@@ -108,15 +120,25 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await actions.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("dialog", { name: "Log in" }).getByPlaceholder("Username or email").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-    const tickets = page.getByRole("link", { name: "Eventz posters" });
     await tickets.click();
-    await page.getByRole("region", { name: "Eventz directory" }).waitFor();
-    assert.equal(page.url(), origin + "/b?drawer=eventz&view=posters");
-    await page.getByRole("link", { name: "Close Eventz" }).click();
+    const poster = page.getByRole("button", { name: "Open Test Night", exact: true });
+    await poster.waitFor();
+    assert.equal(page.url(), origin + "/flyer-wall");
+    await poster.click();
+    const detail = page.getByRole("region", { name: listing.title, exact: true });
+    await detail.waitFor();
+    assert.equal(new URL(page.url()).pathname, eventPath);
+    assert.equal(new URL(page.url()).searchParams.get("date"), eventDate);
+    await detail.getByRole("button", { name: "Back", exact: true }).click();
+    await poster.waitFor();
+    assert.equal(page.url(), origin + "/flyer-wall");
+    await page.goBack();
     await actions.waitFor();
     assert.equal(page.url(), origin + "/b");
     await actions.getByRole("link", { name: "Eventz" }).click();
-    await page.getByRole("region", { name: "Eventz directory" }).waitFor();
+    const directory = page.getByRole("region", { name: "Eventz directory" });
+    await directory.waitFor();
+    assert.equal(await directory.getByRole("link", {name: "Flyer Wall"}).getAttribute("href"), "/flyer-wall");
     assert.equal(page.url(), origin + "/b?drawer=eventz");
     await page.goBack();
     await actions.getByRole("link", { name: "Placez" }).click();
@@ -178,6 +200,15 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", timestamp: start + .12, touchPoints: [] });
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  // A fresh shared link has no wall history. Back should open the Eventz calendar.
+  await page.goto(origin + eventPath + "?date=" + eventDate);
+  const shared = page.getByRole("region", { name: listing.title, exact: true });
+  await shared.getByRole("button", { name: "Back", exact: true }).tap();
+  await page.getByRole("region", { name: "Eventz directory" }).waitFor();
+  assert.equal(page.url(), origin + "/b?drawer=eventz");
+  await page.goto(origin + "/events");
+  await page.getByRole("region", { name: "Eventz directory" }).waitFor();
+  assert.equal(page.url(), origin + "/b?drawer=eventz");
   await page.goto(origin + "/?drawer=needz");
   await page.locator('.mobile-home[data-room="needz"] .mobile-home__band[style]').waitFor();
   const band = page.locator(".mobile-home__band");

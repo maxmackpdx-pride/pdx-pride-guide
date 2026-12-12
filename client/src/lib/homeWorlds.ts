@@ -169,7 +169,7 @@ export const WORLDS: WorldSpec[] = [
     eyebrow: "Flyers · Portland",
     body: "Portland queer nightlife without digging through six different social feeds.",
     action: "Find an event",
-    href: "/events",
+    href: "/b?drawer=eventz",
     accent: "var(--room-eventz)",
     mark: "/brand/family/eventz.png",
     slot: "promo",

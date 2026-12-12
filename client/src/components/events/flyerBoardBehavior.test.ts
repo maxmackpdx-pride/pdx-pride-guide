@@ -108,8 +108,8 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
   }
   const posterIds = (page:Page) => page.locator(".lboard .poster[data-event-id]").evaluateAll(nodes=>nodes.map(node=>Number((node as HTMLElement).dataset.eventId)));
 
-  test("full board spans multiple fixed-size posters and opens Share from the expanded card",async t=>{
-    const page=await boardPage("/events");t.after(()=>page.close());
+  test("full board spans multiple fixed-size posters and opens the shareable Eventz detail",async t=>{
+    const page=await boardPage("/flyer-wall");t.after(()=>page.close());
     const poster=page.locator(".lboard .poster.torn").first();
     const art=poster.locator(".pc img");
     await poster.scrollIntoViewIfNeeded();
@@ -128,13 +128,16 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
     assert.equal(await poster.getByRole("button", { name: /^Share / }).count(), 0);
     await poster.getByRole("button", { name: /interest/i }).click({trial:true});
     await poster.click();
-    const expanded = page.getByTestId("event-modal");
-    await expanded.getByRole("button", { name: /^Share / }).click();
-    await page.getByRole("dialog", { name: "Share this event" }).waitFor();
+    const expanded = page.locator(".ezb-detail");
+    await expanded.getByRole("button", { name: "Share", exact: true }).waitFor();
+    assert.ok(new URL(page.url()).pathname.startsWith("/events/"));
+    await expanded.getByRole("button", { name: "Back", exact: true }).click();
+    await poster.waitFor();
+    assert.equal(new URL(page.url()).pathname, "/flyer-wall");
   });
 
   test("a feed refresh preserves loaded rows and the caller’s descending title order",async t=>{
-    const page=await boardPage("/events?sort=title_za");t.after(()=>page.close());
+    const page=await boardPage("/flyer-wall?sort=title_za");t.after(()=>page.close());
     await page.locator(".lboard .poster[data-event-id]").first().waitFor();
     const before=await posterIds(page);
     await page.getByRole("button",{name:/LOAD MORE/}).click();
@@ -153,7 +156,7 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
   });
 
   test("fan traps focus, restores the opener on Escape and keeps expired post text readable",async t=>{
-    const page=await boardPage("/events?past=1&window=ALL");t.after(()=>page.close());
+    const page=await boardPage("/flyer-wall?past=1&window=ALL");t.after(()=>page.close());
     const opener=page.getByRole("button",{name:"Fan out mizzed connections for Poster 100"});
     await opener.focus();await page.keyboard.press("Enter");
     const fan=page.getByRole("dialog",{name:"Mizzed connections for Fixture Hall"});

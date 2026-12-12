@@ -67,7 +67,7 @@ export function mapWorldNeedsReload(currentPath: string, destination: string) {
  */
 export const PRIMARY_NAV: NavEntry[] = [
   { type: "link", href: "/", label: "Home", accent: "lime" },
-  { type: "link", href: "/events", label: "Eventz", accent: "cyan" },
+  { type: "link", href: "/b?drawer=eventz", label: "Eventz", accent: "cyan" },
   { type: "dropdown", id: "places", label: "Placez", accent: "cyan", items: PLACES_NAV },
   { type: "dropdown", id: "maps", label: "PlaceZ map", accent: "blue", items: MAPS_NAV },
   { type: "link", href: "/boardz", label: "Boardz", accent: "magenta" },
@@ -89,6 +89,7 @@ export type PageHeaderMeta = {
 /** Breadcrumb section + H1 title for interior pages. */
 export const PAGE_HEADERS: Record<string, PageHeaderMeta> = {
   "/boardz": { section: "Our BoardZ", title: "OUR BOARDZ" },
+  "/flyer-wall": { section: "EVENTZ", title: "Flyer Wall" },
   "/events": { section: "EVENTZ", title: "EVENTZ" },
   "/schedule": { section: "EVENTZ", title: "My Schedule" },
   "/gigz": { section: "Our BoardZ", title: "GIGZ" },
@@ -131,7 +132,7 @@ export const OUTZ_INDEX = "/outzide";
 
 /** Destinations behind the mobile footer "Events" tab sheet. */
 export const EVENTS_NAV: NavLinkItem[] = [
-  { href: "/events", label: "Eventz" },
+  { href: "/b?drawer=eventz", label: "Eventz" },
   { href: "/schedule", label: "My Schedule" },
   { href: "/submit", label: "Submit an Event" },
 ];

@@ -1,6 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Bookmark, Plus, Search, Ticket } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
+import { matchesEventTypeFilters, readEventTypeFilters } from "@/lib/eventBrowseFilters";
+import { DRAWER_TAG_FILTERS, eventMatchesTags } from "@shared/drawerFilters";
+import { DAY_SORT_ORDER } from "@shared/eventWeek";
+import { parsePacificDateTime } from "@shared/missedConnections";
 import { roomPath } from "@shared/discoveryRooms";
 import { builderHref } from "../demo-b/builders";
 import type { EventListing } from "@shared/multiDayEvents";
@@ -16,6 +20,7 @@ type Item = CalendarItem;
 type Props = {
   demoB?: boolean;
   posters?: boolean;
+  schedule?: boolean;
   onChat: (event: EventListing) => void;
   items: Item[]; categories: string[]; today: string; makeSearch: (text: string) => (event: EventListing) => boolean;
   signedIn: boolean; onSignIn: () => void; onOpen: (event: EventListing, button?: HTMLButtonElement) => void;
@@ -29,6 +34,10 @@ const periods = [
   ["This week", "var(--neon-cyan)"], ["Coming up", "var(--green-acid)"],
 ] as const;
 type Period = typeof periods[number][0];
+const sorts = [
+  ["start_time","Soonest"], ["reverse","Latest"], ["title_az","A–Z"], ["title_za","Z–A"],
+  ["venue_az","Venue A–Z"], ["end_time","End time"], ["day_start","Weekday"],
+] as const;
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const month = new Intl.DateTimeFormat("en-US", {month: "short", timeZone: "UTC"});
 const fullMonth = new Intl.DateTimeFormat("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
@@ -43,16 +52,47 @@ function dateInfo(day: string, offset = 0) {
     color: "var(--day-" + name.toLowerCase() + ",var(--neon-cyan))" };
 }
 
+// Resolve old board links against the same Pacific dates represented on the rail.
+function linkedRange(params: URLSearchParams, today: string) {
+  const windowKey = params.get("window")?.toUpperCase();
+  const range = windowKey && windowKey !== "ALL" ? windowKey : params.get("period")?.toUpperCase();
+  const raw = params.get("date") || (range?.startsWith("D:") ? range.slice(2) : "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && Number.isFinite(Date.parse(raw)) && dateInfo(raw).key === raw) return raw;
+  const weekday = days.findIndex(d => d.toUpperCase() === params.get("day")?.toUpperCase());
+  if (weekday >= 0) return dateInfo(today, (weekday - days.indexOf(dateInfo(today).name) + 7) % 7).key;
+  if (range === "TODAY") return today;
+  if (range === "TOMORROW") return dateInfo(today, 1).key;
+  if (range === "TONIGHT") return "Tonight";
+  if (range === "WEEKEND" || range === "THIS_WEEKEND") return "This weekend";
+  if (range === "THIS_WEEK") return "This week";
+  if (range === "NEXT_WEEK") return "Next week";
+  if (range === "WEEK") return "Next 7 days";
+  if (range === "LATER") return "Later";
+  return range && /^\d{4}-(0[1-9]|1[0-2])$/.test(range) ? range : "Coming up";
+}
+
 export default function EventzCalendar(props: Props) {
+  const search = useSearch();
+  return <Calendar key={search} {...props} params={new URLSearchParams(search)} />;
+}
+
+function Calendar(props: Props & {params: URLSearchParams}) {
   "use memo";
-  const {items, today, onOpen, onSave, saving, signedIn, onSignIn} = props;
-  const [mine, setMine] = useState(false);
-  const [cardView, setCardView] = useState<EventCardView>(props.posters ? "Posters" : "Mini");
-  const [period, setPeriod] = useState<Period>("Coming up");
-  const [day, setDay] = useState("");
-  const [query, setQuery] = useState("");
+  const {items, today, onOpen, onSave, saving, signedIn, onSignIn, params} = props;
+  const [path, navigate] = useLocation();
+  const [mine, setMine] = useState(!!props.schedule);
+  const [cardView, setCardView] = useState<EventCardView>(props.schedule ? "Wide" : props.posters ? "Posters" : "Mini");
+  const [range, setRange] = useState(() => props.schedule ? "Coming up" : linkedRange(params, today));
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(range) ? range : "";
+  const [archive, setArchive] = useState(() => !props.schedule && (params.get("past") === "1" || (!!day && day < today)));
+  const [query, setQuery] = useState(() => params.get("q") || "");
+  const types = useMemo(() => readEventTypeFilters(params.get("type") || ""), [params]);
+  const tags = useMemo(() => {
+    const requested = (params.get("tags") || "").toLowerCase().split(",");
+    return DRAWER_TAG_FILTERS.filter(tag => tag.id !== "public" && requested.includes(tag.id)).map(tag => tag.id);
+  }, [params]);
   const [kind, setKind] = useState("");
-  const [sort, setSort] = useState("time");
+  const [sort, setSort] = useState(() => sorts.find(([id]) => id === params.get("sort"))?.[0] ?? (archive ? "reverse" : "start_time"));
   const [limit, setLimit] = useState(10);
   const [pastLimit, setPastLimit] = useState(10);
   const [monthIndex, setMonthIndex] = useState(0);
@@ -68,32 +108,52 @@ export default function EventzCalendar(props: Props) {
     return () => cancelAnimationFrame(frame);
   }, [ready,props.posters]);
   const calendar = useMemo(() => Array.from({length: 63}, (_, i) => dateInfo(today, i)), [today]);
+  const rail = useMemo(() => archive ? Array.from({length: 8}, (_, i) => dateInfo(today, i - 7)) : calendar, [archive, today, calendar]);
+  useLayoutEffect(() => {
+    const node = strip.current;
+    const index = rail.findIndex(d => d.key === day);
+    const button = node?.children[index] as HTMLElement | undefined;
+    if (node && button && (button.offsetLeft < node.scrollLeft || button.offsetLeft + button.offsetWidth > node.scrollLeft + node.clientWidth)) {
+      node.scrollLeft = button.offsetLeft;
+    }
+  }, [day, rail]);
   const sunday = calendar.findIndex(d => d.name === "Sun");
   const friday = Math.max(0, sunday - 2);
   const categories = useMemo(() => props.categories.filter(k => k === kind || items.some(row => row.tags.includes(k))), [items, props.categories, kind]);
   const filtered = useMemo(() => {
     const matches = props.makeSearch(query.trim());
     return items.filter(row => (!mine || row.saved || row.going || row.interested) &&
+      (!types.length || matchesEventTypeFilters(row.event,types)) && eventMatchesTags(row.event,tags) &&
       (!kind || row.tags.includes(kind)) && matches(row.event));
-  }, [items, mine, kind, query, props.makeSearch]);
-  const future = filtered.filter(row => !row.past);
+  }, [items, mine, kind, query, types, tags, props.makeSearch]);
+  const pool = filtered.filter(row => row.past === archive);
   const counts = new Map<string, number>();
-  for (const row of future) counts.set(row.day, (counts.get(row.day) ?? 0) + 1);
-  const inRange = (row: Item, range: Period) => {
+  for (const row of pool) counts.set(row.day, (counts.get(row.day) ?? 0) + 1);
+  const inRange = (row: Item, range: string) => {
     const date = row.day;
     if (range === "Coming up") return true;
     if (range === "Tonight") return row.tonight;
+    if (range === "Next week") return date > calendar[sunday].key && date <= calendar[sunday + 7].key;
+    if (range === "Next 7 days") return date >= today && date <= calendar[6].key;
+    if (range === "Later") return date > calendar[6].key;
+    if (/^\d{4}-/.test(range)) return date.startsWith(range);
     return date <= calendar[sunday].key && (range !== "This weekend" || date >= calendar[friday].key);
   };
-  const results = future.filter(row => mine || (day ? row.day === day : inRange(row, period)));
-  results.sort((a,b) => sort === "az" ? a.event.title.localeCompare(b.event.title) :
-    sort === "reverse" ? b.start - a.start : a.start - b.start);
+  const results = pool.filter(row => mine || inRange(row, range));
+  results.sort((a,b) => {
+    if (sort === "title_az") return a.event.title.localeCompare(b.event.title);
+    if (sort === "title_za") return b.event.title.localeCompare(a.event.title);
+    if (sort === "venue_az") return (a.event.venueName || "").localeCompare(b.event.venueName || "");
+    if (sort === "end_time") return (parsePacificDateTime(a.event.dateEnd) ?? Infinity) - (parsePacificDateTime(b.event.dateEnd) ?? Infinity);
+    if (sort === "day_start") return (DAY_SORT_ORDER[a.event.dayOfWeek ?? ""] ?? 99) - (DAY_SORT_ORDER[b.event.dayOfWeek ?? ""] ?? 99) || a.start - b.start;
+    return sort === "reverse" ? b.start - a.start : a.start - b.start;
+  });
   const past = filtered.filter(row => row.past).sort((a,b) => b.start - a.start);
   const labels = ["6 PM – 2 AM", calendar[friday].short + " – " + calendar[sunday].short,
     "Through " + calendar[sunday].short, "All dates"];
 
   function choose(range: Period) {
-    setPeriod(range); setDay(""); setLimit(10);
+    setRange(range); setLimit(10);
     const index = range === "This weekend" ? friday : 0;
     const node = strip.current;
     if (node) node.scrollLeft = (node.children[index] as HTMLElement).offsetLeft;
@@ -101,7 +161,12 @@ export default function EventzCalendar(props: Props) {
   function reset(saved = false) {
     if (saved && !signedIn) { onSignIn(); return; }
     if (props.demoB) setCardView(saved ? "Wide" : "Mini");
-    setMine(saved); setQuery(""); setKind(""); setSort("time"); setPastLimit(10); setMonthIndex(0); choose("Coming up");
+    setMine(saved); setArchive(false); setQuery(""); setKind(""); setSort("start_time"); setPastLimit(10); setMonthIndex(0); choose("Coming up");
+    const clean = new URLSearchParams(params);
+    for (const field of ["date","day","q","window","type","sort","period","tags","past"]) clean.delete(field);
+    if (saved) clean.set("view","schedule");
+    else if (clean.get("view") === "schedule") clean.delete("view");
+    if (clean.toString() !== params.toString()) navigate(path + "?" + clean, {replace:true});
   }
 
   const loading = props.loading || (mine && props.scheduleLoading);
@@ -113,7 +178,7 @@ export default function EventzCalendar(props: Props) {
       <button type="button" onClick={() => reset(true)} aria-pressed={mine}>My schedule</button>
     </div>
     <nav className="ez-links" aria-label="Eventz shortcuts">
-      <Link href="/events">Flyer Wall</Link><Link href={props.demoB ? roomPath("mizzed") : "/boardz?board=mizzed"}>Mizzed</Link>
+      <Link href="/flyer-wall">Flyer Wall</Link><Link href={props.demoB ? roomPath("mizzed") : "/boardz?board=mizzed"}>Mizzed</Link>
     </nav>
     <div className="ez-title">
       <h2>{mine ? "My schedule" : "What’s happening?"}</h2>
@@ -128,50 +193,61 @@ export default function EventzCalendar(props: Props) {
         <option value="">All categories</option>
         {categories.map(k => <option key={k}>{k}</option>)}
       </select>
-      <select value={sort} aria-label="Sort events" onChange={e => {setSort(e.currentTarget.value); setLimit(10);}}>
-        <option value="time">Soonest</option><option value="reverse">Latest</option><option value="az">A–Z</option>
+      <select value={sort} aria-label="Sort events" onChange={e => {setSort(e.currentTarget.value as typeof sort); setLimit(10);}}>
+        {sorts.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
       </select>
     </div>
+    {(query || kind || types.length > 0 || tags.length > 0 || sort !== "start_time" || range !== "Coming up" || archive) &&
+      <div className="ez-month">
+        <span>{[...types, ...tags.map(id => id === "21plus" ? "21+" : id.replaceAll("-"," ")),
+          day ? dateInfo(day).short : range === "Coming up" ? "" : range].filter(Boolean).join(" · ")}</span>
+        <button type="button" style={{flexShrink:0}} onClick={() => reset(mine)}>Reset filters</button>
+      </div>}
     {!mine && <>
-      <div className="ez-month">{calendar[monthIndex].month}
-        <button type="button" onClick={() => { choose("Coming up"); setDay(today); }}>Today</button>
+      <div className="ez-month">{(rail[monthIndex] ?? rail[0]).month}
+        <button type="button" aria-pressed={archive} onClick={() => {
+          setArchive(!archive); setSort(archive ? "start_time" : "reverse"); setMonthIndex(0); choose("Coming up");
+        }}>{archive ? "Upcoming" : "Past 7 days"}</button>
+        <button type="button" onClick={() => { choose("Coming up"); setRange(today); }}>Today</button>
       </div>
       <div ref={strip} className="ez-days" role="group" aria-label="Pick a day"
         onScroll={e => {
           const node = e.currentTarget;
           const step = (node.children[1] as HTMLElement).offsetLeft;
-          if (step) setMonthIndex(Math.max(0, Math.min(calendar.length - 1, Math.round(node.scrollLeft / step))));
+          if (step) setMonthIndex(Math.max(0, Math.min(rail.length - 1, Math.round(node.scrollLeft / step))));
         }}>
-        {calendar.map((d,i) => {
+        {rail.map(d => {
           const count = counts.get(d.key) ?? 0;
           return <button type="button" key={d.key} style={{"--ez-accent":d.color} as CSSProperties}
             aria-pressed={d.key === day} aria-label={d.name + " " + d.short + ", " + count + (count === 1 ? " event" : " events")}
-            onClick={() => {setDay(day === d.key ? "" : d.key);setLimit(10);}}>
-            {i ? d.name : "Today"}<strong>{d.number}</strong><span aria-hidden>{"•".repeat(Math.min(count,3))}</span>
+            onClick={() => {setRange(day === d.key ? "Coming up" : d.key);setLimit(10);}}>
+            {d.key === today ? "Today" : d.name}<strong>{d.number}</strong><span aria-hidden>{"•".repeat(Math.min(count,3))}</span>
           </button>;
         })}
       </div>
-      <div className="ez-periods" role="group" aria-label="When">
+      {!archive && <div className="ez-periods" role="group" aria-label="When">
         {periods.map(([label,color],i) => <button type="button" key={label}
-          aria-pressed={!day && period === label} style={{"--ez-accent":color} as CSSProperties}
+          aria-pressed={range === label} style={{"--ez-accent":color} as CSSProperties}
           onClick={() => choose(label)}>
-          {label}<b>{loading || error ? "…" : future.filter(row => inRange(row,label)).length}</b>
+          {label}<b>{loading || error ? "…" : pool.filter(row => inRange(row,label)).length}</b>
           <small>{labels[i]}</small>
         </button>)}
-      </div>
+      </div>}
     </>}
-    {loading ? <p role="status">Loading events…</p> : error ? <p role="alert">Events couldn’t load.{" "}
+    {mine && !signedIn ? <button type="button" className="ez-more" onClick={onSignIn}>Sign in to see your schedule</button> :
+     loading ? <p role="status">Loading events…</p> : error ? <p role="alert">Events couldn’t load.{" "}
       <button type="button" onClick={props.error ? props.retry : props.retrySchedule}>Try again</button></p> : <>
-      {props.demoB && !props.posters && !mine && !query && !kind && !day && period === "Coming up" &&
+      {props.demoB && !props.posters && !mine && !archive && !query && !kind && !types.length && !tags.length && range === "Coming up" &&
         <EventSpotlight rows={results.filter(row => row.poster).slice(0,5)} onOpen={onOpen} />}
-      <h3 ref={heading} tabIndex={props.posters ? -1 : undefined} aria-live="polite">{mine ? "On your schedule" : day ? dateInfo(day).short : "Upcoming events"} <span>{results.length}</span></h3>
-      {!results.length ? <p role="status">{mine && !query && !kind ? "No upcoming events saved." : "No upcoming events match."}{" "}
+      <h3 ref={heading} tabIndex={props.posters ? -1 : undefined} aria-live="polite">{mine ? "On your schedule" : archive ? "Last 7 days" : day ? dateInfo(day).short : "Upcoming events"} <span>{results.length}</span></h3>
+      {archive && props.demoB && <p className="ezb-archive-note">Post a Mizzed connection up to seven days after an event ends.</p>}
+      {!results.length ? <p role="status">{archive ? "No past events match." : mine && !query && !kind ? "No upcoming events saved." : "No upcoming events match."}{" "}
         <button type="button" onClick={() => reset()}>All events</button></p> :
         props.demoB ? <DemoBEventCards rows={results.slice(0,limit)} view={cardView} onView={setCardView} onOpen={onOpen}/> :
         <div className="ez-flyers">{results.slice(0, limit).map(row =>
           <Flyer key={row.key} row={row} open={onOpen} save={onSave} saving={saving} />)}</div>}
       {limit < results.length && <button type="button" className="ez-more" onClick={() => setLimit(limit + 10)}>Load more</button>}
-      {!mine && !day && period === "Coming up" && past.length > 0 &&
+      {!mine && !archive && range === "Coming up" && past.length > 0 &&
         <><h3>Last 7 days</h3>{props.demoB ? <><p className="ezb-archive-note">Post a Mizzed connection up to seven days after an event ends.</p>
           <DemoBEventCards rows={past.slice(0,pastLimit)} view="Mini" onOpen={onOpen}/></> :
           <div className="ez-flyers">{past.slice(0,pastLimit).map(row =>

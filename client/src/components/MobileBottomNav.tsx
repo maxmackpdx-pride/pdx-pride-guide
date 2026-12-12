@@ -89,7 +89,7 @@ export default function MobileBottomNav() {
     <>
       <MobileDockShell activeIndex={activeIndex} overlayOpen={overlayOpen} location={location}>
           <Link
-            href="/events"
+            href="/b?drawer=eventz"
             className={tabClass(eventsActive, "cyan")}
             data-accent="cyan"
             aria-current={eventsActive ? "page" : undefined}

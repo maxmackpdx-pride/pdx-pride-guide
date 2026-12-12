@@ -3,7 +3,7 @@ import { boardBrowseHref } from "@/lib/boardBrowseHref";
 import type { BoardCategory } from "@/lib/allBoards";
 import MapWorldRedirect from "@/components/MapWorldRedirect";
 import { homeBootLogoHtml } from "@shared/homeBoot";
-import { Switch, Route, Router, Redirect, useLocation } from "wouter";
+import { Switch, Route, Router, Redirect, useLocation, useSearch } from "wouter";
 import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
@@ -81,7 +81,7 @@ const CommunityStandardsGate = lazyWithReload(() => import("./components/Communi
 const SuspendedAccountGate = lazyWithReload(() => import("./components/SuspendedAccountGate"));
 const ResetPassword = lazyWithReload(() => import("./pages/ResetPassword"));
 
-const Events = lazyWithReload(() => import("./pages/Events"));
+const FlyerWall = lazyWithReload(() => import("./pages/Events"));
 const Home = lazyWithReload(() => import("./pages/Home"));
 const Submit = lazyWithReload(() => import("./pages/Submit"));
 const Boards = lazyWithReload(() => import("./pages/Boards"));
@@ -123,6 +123,24 @@ function BoardComposeEntrance({ board }: { board: BoardCategory }) {
  return <Redirect to={boardBrowseHref(board, params.toString())} replace />;
 }
 
+// Keep old bookmarks usable without mounting the retired Events landing page.
+function EventsDoor() {
+  const source = new URLSearchParams(useSearch());
+  const id = source.get("event");
+  const gathering = source.get("gathering");
+  if (gathering) return <Redirect replace to={"/map?mode=afterz&gathering=" + encodeURIComponent(gathering)} />;
+  if (source.get("invites") === "1") return <Redirect replace to="/b?drawer=afterz&tab=invites" />;
+  const target = new URLSearchParams({drawer:"eventz"});
+  if (id && /^-?\d+$/.test(id)) target.set("event",id);
+  if (source.get("schedule") === "1" || source.get("tab") === "schedule") target.set("view","schedule");
+  else if (source.get("view") === "posters") target.set("view","posters");
+  for (const field of ["date", "day", "chat", "night", "rate", "q", "window", "type", "sort", "period", "tags", "past"]) {
+    const value = source.get(field);
+    if (value) target.set(field,value);
+  }
+  return <Redirect replace to={"/b?" + target.toString()} />;
+}
+
 function isHubPath(path: string) {
   const bare = path.split("?")[0];
   return bare === "/dashboard" || bare === "/admin";
@@ -157,13 +175,13 @@ function AppLayout() {
   }, [pathname]);
   const profile = isProfilePath(location);
   const routePath = pathname.replace(/\/+$/, "") || "/";
-  const roomShaderRoute = ["/directory", "/events", "/scenez", "/outzide/places"].includes(routePath);
+  const roomShaderRoute = ["/directory", "/flyer-wall", "/scenez", "/outzide/places"].includes(routePath);
   const livingMap = ["/placez/map", "/map", "/map-demo", "/mapz"].includes(routePath);
   const unifiedMap = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/share/");
   const mapSurface = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
   // /b uses the same drawer shell at every width, within the live providers.
-  const mobileHome = routePath === "/b" || (mobile && (routePath === "/" || routePath === "/inbox"));
+  const mobileHome = routePath === "/b" || routePath === "/events" || routePath.startsWith("/events/") || (mobile && (routePath === "/" || routePath === "/inbox"));
   const hideFooter = mobileHome || livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobileFooter = routePath === "/" || routePath === "/about";
   return (
@@ -213,8 +231,9 @@ function AppLayout() {
             <Route path="/z/:communitySlug" component={Community} />
             <Route path="/"><Home mobile={mobileHome} /></Route>
             <Route path="/b"><Home mobile /></Route>
-            <Route path="/events/:id/:slug?" component={Events} />
-            <Route path="/events" component={Events} />
+            <Route path="/flyer-wall" component={FlyerWall} />
+            <Route path="/events/:id/:slug?"><Home mobile /></Route>
+            <Route path="/events" component={EventsDoor} />
             <Route path="/boardz" component={Boards} />
             <Route path="/boards">{() => <Redirect to={`/boardz${window.location.search}${window.location.hash}`} replace />}</Route>
             <Route path="/all-boards">{() => <Redirect to={`/boardz${window.location.search}${window.location.hash}`} replace />}</Route>
@@ -225,7 +244,7 @@ function AppLayout() {
             <Route path="/mapz" component={LegacyMapEntrance} />
             {/* My Schedule is the Events drawer's full-screen layer now:
                 /schedule lands on Events with that stage already open. */}
-            <Route path="/schedule">{() => <Redirect to="/events?schedule=1" replace />}</Route>
+            <Route path="/schedule">{() => <Redirect to="/b?drawer=eventz&view=schedule" replace />}</Route>
             <Route path="/submit/claim/:eventId" component={Submit} />
             <Route path="/submit" component={Submit} />
             <Route path="/gigz/new">{() => <BoardComposeEntrance board="gigz" />}</Route>
