@@ -162,7 +162,8 @@ function AppLayout() {
   const unifiedMap = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/share/");
   const mapSurface = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
-  const mobileHome = mobile && (routePath === "/" || routePath === "/inbox");
+  // /b uses the same drawer shell at every width, within the live providers.
+  const mobileHome = routePath === "/b" || (mobile && (routePath === "/" || routePath === "/inbox"));
   const hideFooter = mobileHome || livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobileFooter = routePath === "/" || routePath === "/about";
   return (
@@ -211,6 +212,7 @@ function AppLayout() {
             ))}
             <Route path="/z/:communitySlug" component={Community} />
             <Route path="/"><Home mobile={mobileHome} /></Route>
+            <Route path="/b"><Home mobile /></Route>
             <Route path="/events/:id/:slug?" component={Events} />
             <Route path="/events" component={Events} />
             <Route path="/boardz" component={Boards} />

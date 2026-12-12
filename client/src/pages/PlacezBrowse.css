@@ -115,3 +115,42 @@
   .pl-find .pl-vibes { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .pl-find .pl-vibes button { flex-direction: row; gap: 4px; min-height: 44px; }
 }
+
+/* The home drawer owns vertical scrolling, navigation and safe-area insets. */
+.pl-page.pl-production.pl-embedded {
+  --paper: var(--text-hi);
+  --ink: var(--z-oled);
+  --pl-edge: var(--ink-border-strong);
+  --pl-glass: var(--ink-850);
+  width: 100%; min-width: 0; min-height: 0; overflow: visible; padding-bottom: 0 !important;
+  background: var(--z-oled); color-scheme: dark;
+}
+.pl-embedded-logo { display: block; width: 100%; height: clamp(112px,36vw,168px); object-fit: contain; margin: 0 auto 8px; }
+.pl-page.pl-production.pl-embedded .pl-body { min-width: 0; padding: 6px clamp(12px,4vw,22px) 28px; }
+.pl-embedded.pl-find .pl-content-switch { gap: 8px; border: 0; margin-bottom: 12px; }
+.pl-embedded.pl-find .pl-content-tabs {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex: 1; min-width: 0; gap: 8px;
+}
+.pl-embedded.pl-find .pl-content-tabs button[role=tab] {
+  min-height: 44px; border-radius: 100px; border: 1px solid color-mix(in srgb, var(--pl-edge) 90%, var(--paper));
+  font: 700 16px/1 var(--font-display); letter-spacing: .05em; color: var(--paper);
+}
+.pl-embedded.pl-find .pl-content-tabs button[aria-selected=true] {
+  border: 2px solid var(--cyan); box-shadow: 0 0 13px -6px var(--cyan), inset 0 0 10px -7px var(--cyan);
+}
+.pl-embedded.pl-find .pl-catalog { min-width: 44px; color: var(--cyan); font: 700 16px var(--font-display); }
+.pl-page.pl-production.pl-embedded .pl-body .pl-search button { background: transparent; }
+.pl-page.pl-production.pl-embedded .pl-body .pl-search button svg { color: var(--cyan); }
+.pl-embedded.pl-find .pl-search input::placeholder { color: var(--pl-dim); }
+.pl-embedded.pl-find .pl-refine { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.pl-embedded.pl-find .pl-refine label:first-child { grid-column: 1 / -1; }
+.pl-embedded.pl-find .drawer-top { margin: 0; padding: 12px 0 0; }
+.pl-embedded.pl-find .pl-results-top h2 { scroll-margin-top: 10px; }
+.pl-embedded.pl-find .pl-vibes { gap: 4px; }
+.pl-embedded.pl-find .pl-vibes button { font-size: 14px; }
+.pl-embedded.pl-find .pl-listing-actions button { margin-right: 0; }
+.pl-embedded.pl-find .pl-wide-slot { flex-basis: min(100%,360px); width: min(100%,360px); max-width: 100%; }
+.pl-embedded.pl-find .places-card-grid[data-card-view=wide] { grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),360px)); }
+@media(min-width: 360px) {
+  .pl-embedded.pl-find .pl-vibes button { flex-direction: column; gap: 6px; }
+}

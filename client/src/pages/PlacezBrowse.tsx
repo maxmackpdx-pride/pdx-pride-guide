@@ -19,7 +19,7 @@ import PlacezBoardFeed from '@/components/places/PlacezBoardFeed';
 import PlacezDrawer from '@/components/places/PlacezDrawer';
 import { pacificCalendarDate } from '@shared/missedConnections';
 import { DrawerTop } from '@/components/drawers';
-import { EMPTY_DRAWER_FILTERS, eventMatchesAnyTime, eventMatchesTags, placeMatchesCategories, type DrawerFilterState } from '@shared/drawerFilters';
+import { DRAWER_TIME_FILTERS, EMPTY_DRAWER_FILTERS, eventMatchesAnyTime, eventMatchesTags, placeMatchesCategories, type DrawerFilterState } from '@shared/drawerFilters';
 import {RailHeader,SmallRail} from '@/components/places/RailBrowse';
 import '@/components/places/PlacezLanding.css';
 import '@/components/places/PlacezReferenceHeader.css';
@@ -53,9 +53,15 @@ const rank = (p:Business) => {
   return pos < 0 ? DISCOVER_ORDER.length : pos;
 };
 
-export default function PlacezBrowse(){
+type PlacezBrowseProps = {
+  embedded?: boolean;
+  initialType?: string;
+  params?: Record<string, string | undefined>;
+};
+
+export default function PlacezBrowse({embedded=false, initialType=''}: PlacezBrowseProps = {}){
   "use memo";
-  usePageSeo('Our PlaceZ | Zaylist','Discover and follow Portland venues, businesses, and community places.');
+  usePageSeo('Our PlaceZ | Zaylist','Discover and follow Portland venues, businesses, and community places.',{skip:embedded});
   const {user}=useAuth();
   const {toast}=useToast();
   const now=usePlacezClock();
@@ -72,7 +78,7 @@ export default function PlacezBrowse(){
   const [selectedDate,setSelectedDate]=useState<string|null>(null);
   const [options,setOptions]=useState(false);
   const [area,setArea]=useState('');
-  const [kind,setKind]=useState('');
+  const [kind,setKind]=useState(()=>embedded && isPlacezType(initialType) && initialType!=='campground' ? initialType : '');
   const [owned,setOwned]=useState(false);
   const [following,setFollowing]=useState(false);
   const [hours,setHours]=useState(false);
@@ -177,13 +183,17 @@ export default function PlacezBrowse(){
       </div>
     </div>;
   const groups=FILTERS.map(g=>({...g,items:candidates.filter(p=>inFilter(p,g.id))}));
-  return <main className="pl-page pl-native pl-production room-shader-page pl-find">
-    <RoomBackground room="placez"/>
-    <header className="pl-hero pl-centered-hero">
-      <h1 className="sr-only">Our PlaceZ. Your city. Your people.</h1>
-      <img className="pl-centered-hero__art" src="/brand/family/our-placez.svg" alt="Our PlaceZ" width={1672} height={941} fetchPriority="high" decoding="async"/>
-      <PlacesPageSwitch active="placez"/>
-    </header>
+  const Root=embedded?'section':'main';
+  return <Root className={embedded?'pl-page pl-native pl-production pl-find pl-embedded':'pl-page pl-native pl-production room-shader-page pl-find'}
+    aria-label={embedded?'Placez':undefined}>
+    {embedded ? <img className="pl-embedded-logo" src="/brand/tour/rev4/placez.webp" alt="Placez" width={1096} height={720} decoding="async"/> : <>
+      <RoomBackground room="placez"/>
+      <header className="pl-hero pl-centered-hero">
+        <h1 className="sr-only">Our PlaceZ. Your city. Your people.</h1>
+        <img className="pl-centered-hero__art" src="/brand/family/our-placez.svg" alt="Our PlaceZ" width={1672} height={941} fetchPriority="high" decoding="async"/>
+        <PlacesPageSwitch active="placez"/>
+      </header>
+    </>}
     <div className="pl-body">
       <div className="pl-content-switch">
         <div className="pl-content-tabs" role="tablist" aria-label="Choose PlaceZ content">
@@ -220,7 +230,7 @@ export default function PlacezBrowse(){
             <label>Neighborhood<select value={area} onChange={e=>setArea(e.target.value)}>
               <option value="">All areas</option>{areas.map(a=><option key={a}>{a}</option>)}
             </select></label>
-            <label>Type<select value={kind} onChange={e=>setKind(e.target.value)}>
+            <label>Type<select value={kind} onChange={e=>{if(embedded)setFilter('');setKind(e.target.value);}}>
               <option value="">All places</option>{kinds.map(k=><option key={k} value={k}>{DIRECTORY_TYPE_LABELS[k]||k}</option>)}
             </select></label>
             <label>Sort by<select value={order} onChange={e=>setOrder(e.target.value)}>
@@ -232,10 +242,16 @@ export default function PlacezBrowse(){
             <label><input type="checkbox" checked={owned} onChange={e=>setOwned(e.target.checked)}/>Queer-owned</label>
           </div>
           {hours&&<p className="pl-hint">Based on weekly hours in Portland. Special hours can vary.</p>}
+          {embedded && options && <>
+            <CardSizeSlider value={cardSize} onChange={setCardSize} accent="var(--neon-cyan)"/>
+            <DrawerTop events={drawerEvents} selectedDate={selectedDate} onSelectDate={date=>setSelectedDate(date||null)}
+              filters={drawerFilters} onFiltersChange={setDrawerFilters} filterGroups={['time']}
+              upcomingTitle={null} countdown={false} filtersTitle="Events at these places"/>
+          </>}
         </div>
         <div className="pl-vibes" role="group" aria-label="What are you in the mood for?">
           {groups.map(g=><button key={g.id} title={g.name} aria-label={g.name} style={{'--category':g.color} as CSSProperties}
-            aria-pressed={filter===g.id} onClick={()=>setFilter(filter===g.id?'':g.id)}>
+            aria-pressed={filter===g.id} onClick={()=>{if(embedded)setKind('');setFilter(filter===g.id?'':g.id);}}>
             <g.Icon size={20} aria-hidden="true"/>{g.short}
           </button>)}
           <button aria-pressed={following} aria-label="Saved places" onClick={()=>user?setFollowing(!following):setAuth(true)}>
@@ -245,14 +261,15 @@ export default function PlacezBrowse(){
         {result.isLoading&&<p role="status">Loading your places…</p>}
         {result.isError&&<p role="alert">Places could not load. <button onClick={()=>result.refetch()}>Try again</button></p>}
         <div className="pl-results-top">
-          <h2 ref={resultHeading} tabIndex={-1}>{selected?.short||(following?'Saved':grid?'Explore':'Discover')}</h2>
+          <h2 ref={resultHeading} tabIndex={-1}>{selected?.short||(following?'Saved':grid?'Explore':embedded?'Featured':'Discover')}</h2>
           <span aria-live="polite">{shown.length} {shown.length===1?'place':'places'}</span>
           {filtered?<button onClick={reset}>Clear all <X size={14}/></button>:null}
           {shown.length>0&&<button className="pl-surprise" onClick={openMatch}><Sparkles size={16}/>Surprise me</button>}
         </div>
         {refined&&<button className="pl-summary" onClick={()=>setOptions(!options)} aria-expanded={options} aria-controls="pl-more-options">
           {[area,kind&&DIRECTORY_TYPE_LABELS[kind],hours&&'Posted hours',owned&&'Queer-owned',
-            following&&'Saved',selectedDate,!!(tags.length||times.length||drawerFilters.categories.length)&&'Drawer filters',
+            following&&'Saved',selectedDate,embedded ? DRAWER_TIME_FILTERS.filter(t=>times.includes(t.id)).map(t=>t.label).join(', ')
+              : !!(tags.length||times.length||drawerFilters.categories.length)&&'Drawer filters',
             order==='az'?'A–Z':order==='upcoming'?'Next event':''].filter(Boolean).join(' · ')}
         </button>}
         {result.isSuccess&&!shown.length&&<div className="pl-none">
@@ -290,12 +307,12 @@ export default function PlacezBrowse(){
             </section>
           </>)}
       </div>}
-      <footer className="pl-footer">
+      {!embedded && <footer className="pl-footer">
         <small className="pl-az-link"><a href="/directory/a-z">Every place, A–Z</a> · </small>
         <small className="pl-photo-credit">Skyline: <a href="https://commons.wikimedia.org/wiki/File:Portland_Skyline_glow_July_2017_pan_-_Oregon.jpg">M.O. Stevens (2017)</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: Xerox/blueprint treatment, also CC BY-SA 4.0.</small>
-      </footer>
+      </footer>}
     </div>
-    <PlacezDrawer accent="var(--neon-cyan)"
+    {!embedded && <PlacezDrawer accent="var(--neon-cyan)"
       top={<DrawerTop events={drawerEvents} selectedDate={selectedDate} onSelectDate={date=>setSelectedDate(date||null)}
         filters={drawerFilters} onFiltersChange={setDrawerFilters}/>}
       filters={<CardSizeSlider value={cardSize} onChange={setCardSize} accent="var(--text-hi)"/>}
@@ -308,8 +325,8 @@ export default function PlacezBrowse(){
             <h4>{g.name}</h4>
             <div className="pz-drawer-saved__cards">{saved.filter(p=>group(p)===g.id).map(p=>nativeCard(p,'small'))}</div>
           </div>)}
-      </div>:<p className="pz-drawer-empty">Use a card’s heart to follow your places.</p>}/>
+      </div>:<p className="pz-drawer-empty">Use a card’s heart to follow your places.</p>}/>}
     {active&&<PlaceModal place={detail.data?.id===active.id?detail.data:active} onClose={()=>setActive(null)} onRequireAuth={()=>setAuth(true)}/>}
     {auth&&<AuthModal portalTargetSelector=".placez-fullscreen[open]" onClose={()=>setAuth(false)} defaultTab="register"/>}
-  </main>;
+  </Root>;
 }

@@ -19,7 +19,18 @@ export function publicItemPath(value: string): string | undefined {
   if (!value.startsWith("/") || value.startsWith("//") || /[\r\n\\]/.test(value)) return;
   const url = new URL(value, origin);
   const path = url.pathname;
-  if (url.origin !== origin || !/^\/(?:(?:events|directory|outzide)(?:\/[\w%-]+){0,2}|boardz|needz|scenez|z\/[\w-]+)\/?$/.test(path)) return;
+  if (url.origin !== origin) return;
+  // The preview can resume a drawer, but never a search, invite or return URL.
+  if (path === "/b" || path === "/b/") {
+    const drawer = url.searchParams.get("drawer");
+    if (drawer === "eventz") return "/b?drawer=eventz";
+    if (drawer !== "placez") return "/b";
+    const type = url.searchParams.get("type");
+    return type === "cafe" || type === "bar" || type === "restaurant"
+      ? `/b?drawer=placez&type=${type}`
+      : "/b?drawer=placez";
+  }
+  if (!/^\/(?:(?:events|directory|outzide)(?:\/[\w%-]+){0,2}|boardz|needz|scenez|z\/[\w-]+)\/?$/.test(path)) return;
   const query = new URLSearchParams();
   for (const name of ["event", "chat", "night", "schedule", "place", "resource", "community", "board", "post", "intent", "compose", "type", "beach", "day", "date", "tab", "layout"]) {
     const raw = url.searchParams.get(name);

@@ -1,0 +1,62 @@
+/* /b keeps the globe, tour and controls of the production drawer. */
+.mobile-home[data-discovery] {
+  --shortcuts: clamp(60px, 9dvh, 86px);
+}
+.mobile-home[data-discovery] .mobile-home__stage {
+  bottom: calc(var(--peek) + var(--shortcuts));
+}
+.discovery-links {
+  position: absolute;
+  inset: auto 0 var(--peek);
+  margin-inline: auto;
+  width: min(100%, 590px);
+  height: var(--shortcuts);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+}
+.discovery-links :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 10px);
+  color: var(--text-hi);
+  font: 800 clamp(16px, 4.6vw, 22px)/1 var(--font-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  min-height: 46px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  --ink: var(--neon-cyan);
+}
+.discovery-links a + a { --ink: var(--green-acid); }
+.discovery-links button { --ink: var(--neon-orange); }
+.discovery-links svg { width: 20px; height: 20px; color: var(--ink); }
+.discovery-links :is(a, button):is(:focus-visible, :active, :hover) { color: var(--ink); }
+.discovery-links :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.mobile-home[data-discovery] .mobile-home__globe h1 a { display: block; }
+@media (min-width: 720px) {
+  .mobile-home[data-discovery] .mobile-lip,
+  .mobile-home[data-discovery] > .mobile-world-dock {
+    width: min(100%, 680px);
+    margin-inline: auto;
+    inset-inline: 0;
+  }
+  .mobile-home[data-discovery] .mobile-home__body {
+    width: min(100%, 1100px);
+    margin-inline: auto;
+  }
+  .mobile-home[data-discovery] .mobile-world-dock .world-slider2 { display: grid; }
+  .mobile-home[data-discovery] .mobile-world-dock .world-slider2 .world-slider2__link { right: 54px; }
+  .mobile-home[data-discovery] .mobile-world-dock .world-slider2 > button:not([aria-pressed]) {
+    display: grid;
+    place-items: center;
+    z-index: 1;
+  }
+}
+@media (max-height: 645px) {
+  .mobile-home[data-discovery] .mobile-home__globe p { display: none; }
+}

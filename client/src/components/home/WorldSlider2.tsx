@@ -22,12 +22,24 @@ export const worlds = [
   ["scenez", "Scenez", "/scenez"],
   ["eventz", "Eventz", "/?drawer=eventz"],
 ] as const;
+// Keep the tour shortcuts and the dock on the same surface. Other worlds
+// continue to use their existing production routes, including the map.
+export function worldHref(path: string, discovery = false) {
+  if (!discovery) return path;
+  if (path === "/?drawer=eventz") return "/b?drawer=eventz";
+  if (path === "/directory") return "/b?drawer=placez";
+  const preset = path.match(/^\/directory\?type=(cafe|bar|restaurant)$/);
+  if (preset) return "/b?drawer=placez&type=" + preset[1];
+  return path;
+}
+
 const loadWorldGel = () => import("./worldGel2");
 const wrap = (n: number) => (Math.round(n) % worlds.length + worlds.length) % worlds.length;
 const alias: Record<string, string> = { mapz: "placez", housing: "houz", hauz: "houz", glitz: "boardz", events: "eventz" };
 export type WorldDockProps = {
   onHub: () => void;
-  onCloseEventz?: () => void;
+  discovery?: boolean;
+  onCloseDrawer?: () => void;
   worldIndex?: number;
   onWorldChange?: (index: number) => void;
 };
@@ -49,12 +61,13 @@ function tone(context: AudioContext | null, hz: number, duration: number, volume
   wave.stop(time + duration);
 }
 
-export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, onCloseEventz, worldIndex, onWorldChange }: Props) {
+export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, worldIndex, onWorldChange }: Props) {
   const { calmMode } = useTheme();
   const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
   const index = worldIndex === undefined ? localIndex : wrap(worldIndex);
-  const [, name, href] = worlds[index];
+  const [, name, path] = worlds[index];
+  const href = worldHref(path, discovery);
   const canvas = useRef<HTMLCanvasElement>(null);
   const destination = useRef<HTMLAnchorElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -257,9 +270,9 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, onCloseE
       </button>
       <span className="world-slider2__count" aria-hidden>{String(index + 1).padStart(2, "0")}<span>/{worlds.length}</span></span>
       <Link className="world-slider2__link" ref={destination} href={href} onClick={event => {
-        if (onCloseEventz && worlds[index][0] === "eventz") {
+        if (onCloseDrawer) {
           event.preventDefault();
-          onCloseEventz();
+          onCloseDrawer();
         } else if (href === "/hub" && onHub) {
           event.preventDefault();
           onHub();
@@ -267,7 +280,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, onCloseE
           onNavigate?.();
         }
       }} aria-live="polite" aria-atomic="true">
-        {onCloseEventz && worlds[index][0] === "eventz" ? "Close Eventz" : <>Open {name}<ArrowUpRight size={17} aria-hidden/></>}
+        {onCloseDrawer ? "Close " + name : <>Open {name}<ArrowUpRight size={17} aria-hidden/></>}
       </Link>
       {typeof AudioContext !== "undefined" && <button type="button" aria-label="World sounds" aria-pressed={sound} onClick={toggleSound}>
         {sound ? <Volume2 size={18} aria-hidden/> : <VolumeX size={18} aria-hidden/>}

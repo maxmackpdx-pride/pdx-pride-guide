@@ -7,7 +7,7 @@ import {
   Users, Utensils, Waves, type LucideIcon,
 } from "lucide-react";
 import { Link } from "wouter";
-import { worlds } from "./WorldSlider2";
+import { worldHref, worlds } from "./WorldSlider2";
 import "./WorldTour.css";
 
 type World = typeof worlds[number][0];
@@ -169,9 +169,9 @@ const tour: Record<World, Slide> = {
   },
 };
 
-type Props = { index: number; select: (index: number) => void; join: () => void };
+type Props = { discovery?: boolean; index: number; select: (index: number) => void; join: () => void };
 
-export default function WorldTour({ index, select, join }: Props) {
+export default function WorldTour({ discovery, index, select, join }: Props) {
   const rail = useRef<HTMLDivElement>(null);
   const [key, name] = worlds[index];
   const slide = tour[key];
@@ -209,7 +209,7 @@ export default function WorldTour({ index, select, join }: Props) {
             <p>{intro}</p>
             <ul>
               {features.map(([Icon, text, href]) => <li key={text}>
-                {href ? <Link href={href}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
+                {href ? <Link href={worldHref(href, discovery)}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
                   : <span><Icon aria-hidden />{text}</span>}
               </li>)}
             </ul>

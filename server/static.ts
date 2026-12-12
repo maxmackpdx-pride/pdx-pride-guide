@@ -8,6 +8,7 @@ import { injectSeoIntoHtml } from "./seo";
 import { homeBootLogoHtml } from "../shared/homeBoot";
 
 const APP_PATHS = new Set([
+  "/b",
   "/", "/placez/map", "/mapz", "/map-demo", "/index.html", "/z", "/events", "/map", "/boardz", "/boards", "/all-boards", "/our-boardz", "/all-boards", "/schedule", "/submit", "/gigz", "/giftz", "/sellz",
   "/gigz/new", "/giftz/new", "/sellz/new", "/mizzed/new",
   "/my-houz", "/my-houz/new", "/houz", "/the-hauz", "/the-hauz/new", "/about", "/aboutz", "/resources", "/rezources", "/needz", "/resume", "/contact", "/sponsors", "/access", "/legal",
@@ -29,13 +30,14 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
   const indexPath = path.resolve(distPath, "index.html");
   const sendSeoIndex = (req: express.Request, res: express.Response) => {
     const requestPath = (req.originalUrl || req.url || req.path || "/").split("?")[0] || "/";
-    if (requestPath === "/" || requestPath === "/index.html") {
+    const home = requestPath === "/" || requestPath === "/index.html" || /^\/b\/?$/i.test(requestPath);
+    if (home) {
       res.set("Link", '</brand/family/zaylist-primary.svg>; rel=preload; as=image; fetchpriority=high');
     }
     // Read from disk each request so a deploy never serves a stale bundle hash
     // from an in-memory snapshot taken at process startup.
     let baseIndexHtml = fs.readFileSync(indexPath, "utf8");
-    if (requestPath === "/" || requestPath === "/index.html") {
+    if (home) {
       baseIndexHtml = baseIndexHtml.replace('<div id="root"></div>', `<div id="root">${homeBootLogoHtml}</div>`);
     }
     const mapEntry=["/placez/map","/map","/map-demo","/outzide"].includes(requestPath)||requestPath.startsWith("/outzide/share/")?"src/pages/UnifiedMap.tsx":null;
@@ -43,8 +45,8 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
     if (hubPath === "/hub/help") {
       baseIndexHtml = baseIndexHtml.replace("</head>", '<link rel="preload" as="image" type="image/webp" href="/guides/zaylist-walkthrough-cover.webp" fetchpriority="high"></head>');
     }
-    if (requestPath !== "/" && requestPath !== "/index.html") {
-      // Only the homepage displays the globe. Never preload its 271KB PNG on
+    if (!home) {
+      // Only the home screens display the globe. Never preload its 271KB PNG on
       // any other route, where it competes with the route's own first paint.
       baseIndexHtml=baseIndexHtml.replace(/<link[^>]*href="\/home-globe\/portland-city-beam-density\.png"[^>]*>/g, "");
     }

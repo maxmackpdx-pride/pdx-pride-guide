@@ -6,7 +6,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
-test("mobile Home keeps its globe and pairs guest world slides with the dock", { timeout: 90000 }, async t => {
+test("Home pairs guest world slides with the dock and /b opens live discovery drawers", { timeout: 90000 }, async t => {
   const root = path.resolve(import.meta.dirname, "../dist/public");
   await stat(path.join(root, "index.html"));
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -26,11 +26,15 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
       if (name === "/api/events" && url.searchParams.get("visibility") === "public") {
         return route.fulfill({ json: [] });
       }
+      if (name === "/api/directory") return route.fulfill({ json: [
+        { id: 10001, type: "cafe", status: "OPEN", name: "Test Coffee", neighborhood: "West", address: "Test location", description: "Roaster", upcomingEvents: [] },
+        { id: 10002, type: "bar", status: "CLOSED", name: "Closed Bar", neighborhood: "East", address: "Test location", description: "Nightlife", upcomingEvents: [] },
+      ] });
       if (name === "/api/auth/session") return route.fulfill({ status: 401, json: {} });
       if (name === "/api/home/stats") return route.fulfill({ json: { eventCount: 11, placesCount: 22, newUsers90Days: 33 } });
       return route.fulfill({ status: 404, json: {} });
     }
-    const file = path.resolve(root, name === "/" ? "index.html" : decodeURIComponent(name.slice(1)));
+    const file = path.resolve(root, (name === "/" || name === "/b") ? "index.html" : decodeURIComponent(name.slice(1)));
     if (!file.startsWith(root + path.sep) || !(await stat(file).catch(() => null))?.isFile()) return route.abort();
     return route.fulfill({ path: file });
   });
@@ -96,5 +100,27 @@ test("mobile Home keeps its globe and pairs guest world slides with the dock", {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator(".home-front").waitFor();
   assert.equal(await page.locator(".mobile-home").count(), 0);
+  // /b shares the real drawer components and session. It never opens the demo site.
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(origin + "/b");
+    const actions = page.getByRole("navigation", { name: "Explore Portland" });
+    await actions.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("dialog", { name: "Log in" }).getByPlaceholder("Username or email").waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    await actions.getByRole("link", { name: "Eventz" }).click();
+    await page.getByRole("region", { name: "Eventz directory" }).waitFor();
+    assert.equal(page.url(), origin + "/b?drawer=eventz");
+    await page.goBack();
+    await actions.getByRole("link", { name: "Placez" }).click();
+    await page.getByRole("button", { name: "Coffee & conversation", exact: true }).click();
+    await page.getByRole("button", { name: "View details for Test Coffee" }).waitFor();
+    assert.equal(page.url(), origin + "/b?drawer=placez");
+    assert.equal(await page.getByText("Closed Bar").count(), 0);
+    await page.getByRole("link", { name: "Close Placez" }).click();
+    await actions.waitFor();
+    assert.equal(page.url(), origin + "/b");
+    assert.ok(api.has("/api/directory") && api.has("/api/events"));
+  }
   assert.deepEqual(errors, []);
 });

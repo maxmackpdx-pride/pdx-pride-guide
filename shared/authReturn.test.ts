@@ -33,3 +33,23 @@ test("Only known item paths can be resumed, and signed map returns keep gatherin
   assert.equal(safeMapReturnTo("/map?mode=afterz&gathering=42"), "/map?mode=afterz&gathering=42");
   assert.equal(safeMapReturnTo("/?authResume=https://evil.example"), undefined);
 });
+
+test("Home B resumes only its public drawer and Placez type through a one-time marker", () => {
+  const data = new Map<string, string>();
+  const storage = { getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k) } as Storage;
+  for (const path of ["/b", "/b?drawer=eventz", "/b?drawer=placez",
+    "/b?drawer=placez&type=cafe", "/b?drawer=placez&type=bar", "/b?drawer=placez&type=restaurant"]) {
+    const callback = rememberItem(path + (path.includes("?") ? "&" : "?") + "q=private&token=secret#hidden", storage)!;
+    assert.match(callback, /^\/\?authResume=[0-9a-f]{32}$/);
+    assert.equal(safeMapReturnTo(callback), callback);
+    assert.equal(safeMapReturnTo(path), undefined);
+    assert.doesNotMatch(JSON.stringify([...data]), /private|secret|hidden/);
+    assert.equal(takeItem(callback, storage), path);
+    assert.equal(takeItem(callback, storage), undefined);
+  }
+  assert.equal(publicItemPath("/b/?drawer=eventz&type=bar&event=3"), "/b?drawer=eventz");
+  assert.equal(publicItemPath("/b?drawer=placez&type=bar%26next%3Dadmin"), "/b?drawer=placez");
+  assert.equal(publicItemPath("/b?drawer=unknown&type=bar"), "/b");
+  for (const path of ["/b/private", "//evil.example/b", "/b/../admin"]) assert.equal(publicItemPath(path), undefined);
+});

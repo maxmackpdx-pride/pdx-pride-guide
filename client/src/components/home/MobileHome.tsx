@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
@@ -7,17 +8,19 @@ import MobileLip from "./MobileLip";
 import MobileWorldDock from "./MobileWorldDock";
 import WorldTour from "./WorldTour";
 import { worlds } from "./WorldSlider2";
-import { useHomeEventz } from "./useHomeEventz";
+import { useHomeDrawer } from "./useHomeEventz";
+import DiscoveryLinks from "./DiscoveryLinks";
 import "./MobileHome.css";
 
 const EventzDrawer = lazy(() => import("../events/GuestEventzDrawer"));
-const eventzIndex = worlds.findIndex(([id]) => id === "eventz");
+const PlacezDrawer = lazy(() => import("@/pages/PlacezBrowse"));
 
 const MobileHubBody = lazy(() => import("./MobileHubBody"));
 type Stop = "peek" | "half" | "full";
 type Tab = "hub" | "deck";
 
-function HomeGlobe({ paused, counts }: { paused: boolean; counts: ReactNode }) {
+function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: ReactNode; discovery: boolean }) {
+  const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
   const { calmMode } = useTheme();
   const [still, setStill] = useState(prefersStillMotion);
   useEffect(() => {
@@ -30,7 +33,7 @@ function HomeGlobe({ paused, counts }: { paused: boolean; counts: ReactNode }) {
     <div className="mobile-home__stage" inert={paused}>
       <div className="mobile-home__globe">
         <PortlandMetroGlobe active={!paused} still={calmMode || still} backdrop />
-        <h1><img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" /></h1>
+        <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
         <p>Not your daddies Craigslist</p>
         <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a></small>
       </div>
@@ -41,10 +44,11 @@ function HomeGlobe({ paused, counts }: { paused: boolean; counts: ReactNode }) {
 
 export default function MobileHome({ counts }: { counts: ReactNode }) {
   const { user, loading } = useAuth();
-  const { eventz, closeEventz } = useHomeEventz();
+  const { drawer, discovery, initialType, closeDrawer } = useHomeDrawer();
+  const drawerIndex = worlds.findIndex(([id]) => id === drawer);
   const [homeStop, setHomeStop] = useState<Stop>("peek");
-  const [eventStop, setEventStop] = useState<Stop>("full");
-  const stop = eventz ? eventStop : homeStop;
+  const [drawerStop, setDrawerStop] = useState<Stop>("full");
+  const stop = drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
   const [tab, setTab] = useState<Tab>("hub");
   const [world, setWorld] = useState(0);
@@ -55,22 +59,22 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
 
   useLayoutEffect(() => {
     body.current?.scrollTo(0, 0);
-    if (eventz) {
-      setWorld(eventzIndex);
-      setEventStop("full");
+    if (drawer) {
+      setWorld(drawerIndex);
+      setDrawerStop("full");
       body.current?.focus({ preventScroll: true });
     }
-  }, [eventz]);
+  }, [drawerIndex, drawer, initialType]);
 
   function setStop(next: Stop) {
-    if (eventz && next !== "peek") setEventStop(next);
+    if (drawer && next !== "peek") setDrawerStop(next);
     else {
-      if (eventz) closeEventz();
+      if (drawer) closeDrawer();
       setHomeStop(next);
     }
   }
   function open(next: Tab) {
-    closeEventz();
+    closeDrawer();
     setTab(next);
     setHomeStop("full");
     body.current?.scrollTo(0, 0);
@@ -118,15 +122,16 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
   }
   function selectWorld(index: number) {
     setWorld(index);
-    if (eventz && index !== eventzIndex) closeEventz();
-    if (!user && (stop === "peek" || eventz)) setHomeStop(stop === "peek" ? "half" : stop);
+    if (drawer && index !== drawerIndex) closeDrawer();
+    if (!user && (stop === "peek" || drawer)) setHomeStop(stop === "peek" ? "half" : stop);
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
   const guest = !loading && !user;
   return (
-    <div className="mobile-home" data-no-pull-to-refresh>
-      <HomeGlobe paused={stop === "full"} counts={counts} />
-      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={eventz ? "Eventz" : guest ? "Explore Zaylist" : "Hub"}
+    <div className="mobile-home" data-discovery={discovery || undefined} data-no-pull-to-refresh>
+      <HomeGlobe discovery={discovery} paused={stop === "full"} counts={counts} />
+      {discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
+      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? worlds[drawerIndex][1] : guest ? "Explore Zaylist" : "Hub"}
         onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
           <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
@@ -140,19 +145,19 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
             <span />Drag
           </button>
         </MobileLip>
-        <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={eventz ? -1 : undefined} inert={stop === "peek"}>
-          {eventz ? <Suspense fallback={<p role="status">Opening Eventz…</p>}>
-            <EventzDrawer />
+        <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>
+          {drawer ? <Suspense fallback={<p role="status">Opening {worlds[drawerIndex][1]}…</p>}>
+            {drawer === "eventz" ? <EventzDrawer /> : <PlacezDrawer embedded key={initialType} initialType={initialType} />}
           </Suspense> : (pulling || stop !== "peek") && (guest
-            ? <WorldTour index={world} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
+            ? <WorldTour discovery={discovery} index={world} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
                 <MobileHubBody tab={tab} onTab={open} />
               </Suspense>)}
         </div>
       </section>
       <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
-        worldIndex={eventz ? eventzIndex : world} onWorldChange={selectWorld}
-        onCloseEventz={eventz ? closeEventz : undefined} />
+        discovery={discovery} worldIndex={drawer ? drawerIndex : world} onWorldChange={selectWorld}
+        onCloseDrawer={drawer ? closeDrawer : undefined} />
     </div>
   );
 }
