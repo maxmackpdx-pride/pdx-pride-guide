@@ -1832,7 +1832,7 @@ function AdminWorkspace() {
       >
         <div className="admin-panel-body">
           <div className="reveal" style={{ marginBottom: 18 }}>
-            <h1 className="h1">{activeTab === "overview" ? "Review desk" : activeTab === "push" ? "Push notifications" : viewMeta.title}</h1>
+            <h1 className="h1">{activeTab === "overview" ? "Review desk" : activeTab === "push" ? (isPrimaryOwner ? "Broadcast" : "Device status") : viewMeta.title}</h1>
             {activeTab === "overview" && <>
             <div className="flex gap-2 flex-wrap mt-4 items-center">
               <input

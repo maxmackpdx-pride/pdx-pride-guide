@@ -97,16 +97,14 @@ function BroadcastPanel({ reach }: { reach: number }) {
   const [body, setBody] = useState(DEFAULT_BROADCAST_BODY);
   const [url, setUrl] = useState("/events");
   const [sending, setSending] = useState(false);
+  const [preview, setPreview] = useState(false);
 
   const send = async () => {
     if (!title.trim()) {
       toast({ title: "Add a title", description: "The notification needs a title.", variant: "destructive" });
       return;
     }
-    const ok = window.confirm(
-      `Send this push to EVERYONE?\n\n“${title.trim()}”\n${body.trim()}\n\nThis goes to all ${reach} subscribed device${reach === 1 ? "" : "s"} (minus anyone who muted announcements). This cannot be unsent.`,
-    );
-    if (!ok) return;
+    if (!preview || sending || !body.trim() || !reach) return;
     setSending(true);
     try {
       const res = await apiRequest("POST", "/api/admin/push/broadcast", {
@@ -115,6 +113,10 @@ function BroadcastPanel({ reach }: { reach: number }) {
         url: url.trim() || "/events",
       });
       const data = await res.json();
+      setPreview(false);
+      setTitle("");
+      setBody("");
+      setUrl("/events");
       toast({
         title: "Broadcast sent",
         description: `Delivered to ${data.sent} device${data.sent === 1 ? "" : "s"} across ${data.usersTargeted} member${data.usersTargeted === 1 ? "" : "s"}${data.usersOptedOut ? ` · ${data.usersOptedOut} muted` : ""}${data.failed ? ` · ${data.failed} failed` : ""}.`,
@@ -130,15 +132,24 @@ function BroadcastPanel({ reach }: { reach: number }) {
   const bodyLeft = 180 - body.length;
 
   return (
-    <section className="admin-push-panel admin-broadcast">
-      <div className="admin-shell__section-head">
-        <h3 className="admin-shell__section-label">Broadcast to everyone</h3>
-        <span className="admin-broadcast__owner">Owner only</span>
-      </div>
-      <p className="admin-push-panel__meta" style={{ marginBottom: 12 }}>
-        Sends one push to all {reach} subscribed device{reach === 1 ? "" : "s"} (people who muted announcements are skipped).
-      </p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 520 }}>
+    <section className="staff-broadcast" aria-label="Community broadcast">
+      <p className="staff-reach">All subscribers · Up to {reach} device{reach === 1 ? "" : "s"}<br/>
+        Members who muted announcements are skipped.</p>
+      {preview ? <div className="staff-compose">
+        <div className="staff-preview" aria-live="polite">
+          <small>Zaylist · Notification preview</small>
+          <strong>{title.trim()}</strong>
+          <p>{body.trim()}</p>
+          <small>Opens {url.trim() || "/events"}</small>
+        </div>
+        <p>This sends a live push to all subscribers. You can’t undo it.</p>
+        <div className="staff-send-actions">
+          <button type="button" disabled={sending} onClick={()=>setPreview(false)}>Edit</button>
+          <button type="button" className="staff-send" disabled={sending || !reach} onClick={()=>void send()}>
+            {sending ? "Sending…" : "Confirm and send"}
+          </button>
+        </div>
+      </div> : <div className="staff-compose">
         <label style={{ display: "block" }}>
           <span className="admin-broadcast__label">
             Title · {titleLeft} left
@@ -165,7 +176,7 @@ function BroadcastPanel({ reach }: { reach: number }) {
         </label>
         <label style={{ display: "block" }}>
           <span className="admin-broadcast__label">
-            Opens (path, e.g. /events)
+            Open this page
           </span>
           <input
             type="text"
@@ -177,13 +188,13 @@ function BroadcastPanel({ reach }: { reach: number }) {
         </label>
         <button
           type="button"
-          onClick={() => void send()}
-          disabled={sending || reach === 0 || !title.trim() || !body.trim()}
-          className="admin-broadcast__send"
+          onClick={() => setPreview(true)}
+          disabled={sending || !reach || !title.trim() || !body.trim()}
+          className="staff-send"
         >
-          {sending ? "Sending…" : `Send to ${reach} device${reach === 1 ? "" : "s"}`}
+          Preview notification
         </button>
-      </div>
+      </div>}
     </section>
   );
 }
@@ -375,37 +386,20 @@ export function AdminPushPanel({
   pushStatus, onRefreshPush, onSendTestPush, testPushPending, isPrimaryOwner,
 }: Pick<Props, "pushStatus" | "onRefreshPush" | "onSendTestPush" | "testPushPending" | "isPrimaryOwner">) {
   return (
-    <div className="admin-overview staff-reading">
-      {pushStatus != null && (
-        <section className="admin-push-panel">
-          <div className="admin-shell__section-head">
-            <h2 className="admin-shell__section-label">Push notifications</h2>
-            {onRefreshPush && (
-              <button type="button" className="admin-shell__ghost-btn" onClick={onRefreshPush}>
-                Refresh
-              </button>
-            )}
+    <div className="staff-delivery">
+      {pushStatus && <>
+        {isPrimaryOwner && pushStatus.configured && <BroadcastPanel reach={pushStatus.totalActiveSubscriptions}/>}
+        {!pushStatus.configured && <p>Push is not configured for this environment.</p>}
+        <details className="admin-inline-row" open={!isPrimaryOwner || !pushStatus.configured}>
+          <summary>Device status &amp; test push</summary>
+          <p>{pushStatus.totalActiveSubscriptions} subscribed sitewide · {pushStatus.myDeviceSubscriptions} on your account</p>
+          <div className="staff-send-actions">
+            {onRefreshPush && <button type="button" onClick={onRefreshPush}>Refresh</button>}
+            {onSendTestPush && <button type="button" disabled={!pushStatus.configured || !pushStatus.myDeviceSubscriptions || testPushPending}
+              onClick={onSendTestPush}>{testPushPending ? "Sending…" : "Send test push"}</button>}
           </div>
-          <p className="admin-push-panel__meta">
-            {pushStatus.configured
-              ? `${pushStatus.totalActiveSubscriptions} device subscription${pushStatus.totalActiveSubscriptions === 1 ? "" : "s"} site-wide · ${pushStatus.myDeviceSubscriptions} on this account`
-              : "Push is not configured for this environment."}
-          </p>
-          {onSendTestPush && (
-            <button
-              type="button"
-              className="admin-shell__ghost-btn"
-              disabled={!pushStatus.configured || !pushStatus.myDeviceSubscriptions || testPushPending}
-              onClick={onSendTestPush}
-            >
-              {testPushPending ? "Sending…" : "Send test push"}
-            </button>
-          )}
-          {isPrimaryOwner && pushStatus.configured && (
-            <BroadcastPanel reach={pushStatus.totalActiveSubscriptions} />
-          )}
-        </section>
-      )}
+        </details>
+      </>}
     </div>
   );
 }
