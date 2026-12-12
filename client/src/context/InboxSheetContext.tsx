@@ -71,6 +71,20 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
   const lastPathRef = useRef<string | null>(null);
 
   const openSheet = useCallback((opts?: InboxSheetOpenOpts, element?: HTMLElement) => {
+    if (!user && !isLocalDemo()) {
+      // Anonymous callers used to set open=true on an unmounted overlay.
+      // Resume only personal views. Group access is checked by the server.
+      writeDoor({
+        view: opts?.group ? "chats" : opts?.view === "posts" ? "posts" : opts?.view === "chats" ? "chats" : "inbox",
+        account: "personal",
+        threadId: opts?.account && opts.account !== "personal" ? null : opts?.threadId,
+        group: opts?.group && opts.group.kind !== "AFTERZ" ? {
+          kind: opts.group.kind, id: opts.group.id, title: opts.group.title, calendarDate: opts.group.calendarDate,
+        } : undefined,
+      });
+      setAuthOpen(true);
+      return;
+    }
     const focus = element ?? document.activeElement;
     trigger.current = focus instanceof HTMLElement && focus !== document.body ? focus : null;
     setCardPortal(focus instanceof HTMLElement ? focus.closest<HTMLElement>(".zay-card-stage") : null);
@@ -78,7 +92,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
     setOverlayActivated(true);
     setOpenOpts(opts ?? null);
     setOpen(true);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (pathname === "/inbox") {
@@ -99,7 +113,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
     lastPathRef.current = pathname;
     // A guest who walks away from the door drops it; the door's own redirect keeps it.
     if (guestRedirectRef.current) guestRedirectRef.current = false;
-    else if (prevPath !== null) writeDoor(null);
+    else if (prevPath !== null) { writeDoor(null); setAuthOpen(false); }
     const arrival = arrivalRef.current;
     arrivalRef.current = null;
     if (arrival) {
@@ -168,7 +182,10 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
       )}
       {authOpen && !user && (
         <Suspense fallback={null}>
-          <AuthModal onClose={() => setAuthOpen(false)} />
+          <AuthModal onClose={(reason) => {
+            if (reason !== "success") writeDoor(null);
+            setAuthOpen(false);
+          }} />
         </Suspense>
       )}
     </InboxSheetContext.Provider>

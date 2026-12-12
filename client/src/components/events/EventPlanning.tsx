@@ -66,11 +66,13 @@ export default function EventPlanning({
   occurrenceDate,
   section = "all",
   initialDirection = "arriving",
+  initialIntent = "offer",
 }: {
   eventId: number;
   occurrenceDate: string;
   section?: PlanningSection;
   initialDirection?: RideDirection;
+  initialIntent?: "offer" | "need";
 }) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate)
     ? occurrenceDate
@@ -83,6 +85,7 @@ export default function EventPlanning({
       eventId={eventId}
       section={section}
       initialDirection={initialDirection}
+      initialIntent={initialIntent}
       date={date}
       userId={user?.id}
     />
@@ -133,6 +136,7 @@ function PlanningPanel({
   date,
   userId,
   initialDirection,
+  initialIntent,
   section,
 }: {
   eventId: number;
@@ -140,6 +144,7 @@ function PlanningPanel({
   userId?: number;
   section: PlanningSection;
   initialDirection: RideDirection;
+  initialIntent: "offer" | "need";
 }) {
   const base = `/api/events/${eventId}/occurrences/${date}/planning`;
   const key = [base, userId ?? null];
@@ -154,7 +159,7 @@ function PlanningPanel({
   const [checkFor, setCheckFor] = useState<number | null>(null);
   const [checkSent, setCheckSent] = useState<Record<number, string>>({});
   const [checkErr, setCheckErr] = useState<string | null>(null);
-  const [intent, setIntent] = useState<"offer" | "need">("offer");
+  const [intent, setIntent] = useState<"offer" | "need">(initialIntent);
   const [direction, setDirection] = useState<RideDirection>(initialDirection);
   const [suggestedArea, setSuggestedArea] = useState("");
   const [compose, setCompose] = useState(false);

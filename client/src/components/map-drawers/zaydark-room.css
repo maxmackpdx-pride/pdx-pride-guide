@@ -1,0 +1,46 @@
+/* Scoped to the ZayDark drawer. The room owns its red accent. */
+.md-sheet .zd-live-room {
+  --zd-line: color-mix(in srgb, var(--text-hi) 18%, transparent);
+  --zd-surface: color-mix(in srgb, var(--text-hi) 7%, var(--z-black));
+  --zd-signal: color-mix(in srgb, var(--md-accent) 65%, var(--text-hi));
+  gap: 12px;
+  color: var(--text-hi);
+  font: 500 15px/1.4 var(--font-body);
+}
+.zd-live-room :is(h2, p) { margin: 0; overflow-wrap: anywhere; }
+.zd-live-room h2 {
+  display: flex; align-items: center; gap: 9px;
+  font: 700 23px/1.05 var(--font-display);
+  text-transform: uppercase;
+}
+.zd-live-room h2 svg { color: var(--zd-signal); flex-shrink: 0; }
+.zd-live-room .zd-tools { display: flex; gap: 8px; }
+.zd-live-room .zd-tools > * { flex: 1; }
+.zd-live-room .zd-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; background: var(--zd-surface); color: var(--text-hi);
+  border: 1px solid var(--zd-line); border-radius: 12px; padding: 8px;
+  font: 650 15px/1.25 var(--font-body); cursor: pointer; text-decoration: none;
+}
+.zd-live-room :is(.zd-button, input):focus-visible { outline: 2px solid var(--text-hi); outline-offset: 1px; }
+.zd-live-room .zd-button:disabled { cursor: default; opacity: .6; }
+.zd-live-room .zd-primary, .zd-live-room .md-room-chat form button:enabled {
+  background: var(--zd-signal); color: var(--z-black); border: 0;
+}
+.zd-live-room .md-room-chat { border: 0; padding: 0; gap: 10px; }
+.zd-live-room .zd-byline { color: var(--text-mid); font-size: 14px; }
+.zd-live-room .zd-byline b { color: var(--text-hi); }
+.zd-live-room .md-city-history {
+  max-height: clamp(92px, 17dvh, 184px);
+  background: var(--zd-surface); border-radius: 12px; padding: 10px;
+}
+.zd-live-room .md-city-history .md-room-chat__msg { font-size: 15px; padding: 5px 10px; }
+.zd-live-room .md-room-chat__msg strong { color: var(--zd-signal); }
+.zd-live-room .md-room-chat form { margin: 0; }
+.zd-live-room .md-room-chat form :is(input,button) { border-radius: 12px; min-height: 44px; }
+.zd-live-room .md-room-chat form input { font-size: 16px; }
+.zd-live-room [role=alert] { color: var(--zd-signal); }
+@media(max-width:360px) {
+  .zd-live-room .zd-tools .zd-button { padding-inline: 4px; }
+  .zd-live-room .zd-tools svg { display: none; }
+}

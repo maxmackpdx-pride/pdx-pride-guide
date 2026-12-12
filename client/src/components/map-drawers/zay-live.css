@@ -1,0 +1,33 @@
+.zd-live-room .zl, .zd-live-room .zl-matches {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.zd-live-room .zl {
+  overflow: hidden;
+  padding: 14px;
+  background: radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--md-accent) 17%,transparent),transparent 74%),var(--zd-surface);
+  border: 1px solid var(--zd-line);
+  border-radius: 16px;
+}
+.zl .zl-head {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.zl .zl-head button {flex-shrink:0; padding-inline:14px}
+.zl .zl-card {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  text-align:center;
+  gap:10px;
+  min-height:128px;
+  padding:14px;
+  background:linear-gradient(145deg,var(--zd-surface),var(--z-black));
+  border:1px solid var(--zd-line);
+  border-radius:14px;
+  touch-action:pan-y;
+  user-select:none;
+  cursor:grab;
+}
+.zl .zl-card strong {font:700 32px/1.06 var(--font-display);max-width:100%}
+.zl small {color:var(--text-mid);font:500 14px/1.3 var(--font-body)}
+@media (prefers-reduced-motion:reduce){.zl .zl-card{transform:none!important}}

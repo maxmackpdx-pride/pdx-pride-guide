@@ -33,6 +33,8 @@ const MappedDestinationCard = lazyWithReload(() => import("./pages/OutzidePlaces
 const PullToRefresh = lazyWithReload(() => import("./components/PullToRefresh"));
 const Footer = lazyWithReload(() => import("./components/Footer"));
 const SiteWallpaper = lazyWithReload(() => import("./components/wallpaper/SiteWallpaper"));
+const WhatsNew2 = lazyWithReload(() => import("./components/WhatsNew2"));
+const SharedJoin = lazyWithReload(() => import("./components/SharedJoin"));
 const RiverBratsIntroPopup = lazyWithReload(() => import("./components/river-brats/RiverBratsIntroPopup"));
 const PushNotificationPrompt = lazyWithReload(() => import("./components/PushNotificationPrompt"));
 const PrideGlowNudge = lazyWithReload(() => import("./components/PrideGlowNudge"));
@@ -400,6 +402,8 @@ export default function App() {
                 <Toaster />
               </Suspense>
               <InvitePopupHost />
+              <DeferredMount><Suspense fallback={null}><WhatsNew2 /></Suspense></DeferredMount>
+              {new URLSearchParams(window.location.search).get("via") === "share" && <Suspense fallback={null}><SharedJoin /></Suspense>}
               </HubPanelProvider>
             </InboxSheetProvider>
           </Router>

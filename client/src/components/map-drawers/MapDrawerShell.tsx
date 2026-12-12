@@ -38,6 +38,8 @@ export function MapDrawerShell({
   const [page, setPage] = useState(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const last = pages.length - 1;
+  const riding = sub?.id === "RIDEZ" || sub?.id === "RIDES";
+  const accent = riding ? "var(--neon-orange)" : room.accentVar;
 
   const go = useCallback(
     (next: number) => setPage(Math.max(0, Math.min(last, next))),
@@ -45,7 +47,7 @@ export function MapDrawerShell({
   );
 
   return (
-    <DockDrawer accent={room.accentVar} ariaLabel={room.name+' drawer'} lipLabel={page > 0 ? room.name + ' · ' + pages[page].label : room.name}
+    <DockDrawer accent={accent} ariaLabel={room.name+' drawer'} lipLabel={riding ? 'RIDEZ' : page > 0 ? room.name + ' · ' + pages[page].label : room.name}
       pageControls={!sub && last > 0 && <nav className="md-lips" aria-label="Drawer pages">
         {page > 0 && page < last && <button type="button" className="md-lip" onClick={() => go(page - 1)}
           aria-label={'Previous drawer page: ' + pages[page - 1].label}><ChevronLeft size={14}/> Back</button>}
@@ -58,7 +60,8 @@ export function MapDrawerShell({
     <section
       className="md-sheet"
       data-room={room.id}
-      style={{ ["--md-accent" as string]: room.accentVar }}
+      data-ridez={riding}
+      style={{ ["--md-accent" as string]: accent }}
       onKeyDown={e=>{if(e.key==='Escape'&&sub){e.preventDefault();e.stopPropagation();onCloseSub();}}}
     >
       <div

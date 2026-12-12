@@ -10,6 +10,10 @@ import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { placeUrl } from "@shared/placeSlug";
 import { expandMultiDayEvents } from "@shared/multiDayEvents";
 import type { Event } from "@shared/schema";
+import { RESOURCE_CATEGORIES } from "../client/src/lib/resourcesData";
+import { FOOD_RESOURCE } from "../client/src/lib/foodPantries";
+const needzPublic = new Map([...RESOURCE_CATEGORIES.flatMap(c => c.orgs), FOOD_RESOURCE].map(org =>
+  [org.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), org] as const));
 import { resolveDirectoryLogo } from "@shared/directoryLogos";
 import { defaultShareCardUrl, shareCardDimensions, shareCardKeyForPath, shareCardUrl } from "@shared/shareCards";
 import { eventsIndexInlineCatalog } from "./eventsIndexCatalog";
@@ -548,10 +552,11 @@ function applySocialMeta(
   return out;
 }
 
-export function injectSeoIntoHtml(html: string, requestPath = "/") {
+export function injectSeoIntoHtml(html: string, requestPath = "/", resourceId?: string) {
   const events = getLiveEventsForSeo();
   const canonical = buildCanonicalUrl(requestPath);
   const pathKey = (requestPath.split("?")[0] || "/").replace(/\/$/, "") || "/";
+  const resource = pathKey === "/needz" && resourceId ? needzPublic.get(resourceId) : undefined;
   const sharedOutz = getOutzSharePlace(outzShareId(pathKey));
   const eventId = parseEventIdFromPath(requestPath);
   const dbEvent = eventId != null ? storage.getEvent(eventId) : null;
@@ -579,14 +584,14 @@ export function injectSeoIntoHtml(html: string, requestPath = "/") {
               : pathKey;
   const routeSeo = ROUTE_SEO[routeKey] || ROUTE_SEO["/"];
 
-  const pageTitle = sharedOutz ? sharedOutz.name + " | Outzide by Zaylist" : liveEvent
+  const pageTitle = resource ? resource.name + " | Needz on ZayList" : sharedOutz ? sharedOutz.name + " | Outzide by Zaylist" : liveEvent
     ? `${liveEvent.title} | Portland Queer Events | Zaylist`
     : livePlace
       ? `${livePlace.name} | Queer Portland Directory | Zaylist`
       : liveProfile
         ? `${liveProfile.displayName || liveProfile.username} (@${liveProfile.username}) | Zaylist`
         : routeSeo.title;
-  const pageDescription = sharedOutz ? "Explore " + sharedOutz.name + " · " + sharedOutz.region + ". View this destination on Outzide by Zaylist. No account needed to open this shared location." : liveEvent
+  const pageDescription = resource ? truncateText(resource.sub || resource.scope,160) : sharedOutz ? "Explore " + sharedOutz.name + " · " + sharedOutz.region + ". View this destination on Outzide by Zaylist. No account needed to open this shared location." : liveEvent
     ? truncateText(
         `${liveEvent.venueName || "Portland"}${liveEvent.neighborhood ? ` · ${liveEvent.neighborhood}` : ""}. ${liveEvent.description || ""}`,
         160,
@@ -604,7 +609,7 @@ export function injectSeoIntoHtml(html: string, requestPath = "/") {
             160,
           )
         : routeSeo.description;
-  const pageUrl = liveEvent
+  const pageUrl = resource ? SITE_URL + "/needz?resource=" + encodeURIComponent(resourceId!) : liveEvent
     ? eventUrl(liveEvent.id, liveEvent.title, SITE_URL)
     : livePlace
       ? placeUrl(livePlace.id, livePlace.name, SITE_URL)

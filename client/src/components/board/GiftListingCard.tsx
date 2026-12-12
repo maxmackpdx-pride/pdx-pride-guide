@@ -242,6 +242,7 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
   };
 
   const handleShare = async () => {
+    if ((window as any).ZayShare) return (window as any).ZayShare.open({world:"glitz",board:"giftz",id:post.id,title:post.title,image:post.photoUrls?.[0],detail:"Giftz"});
     const url = `${window.location.origin}/giftz?post=${post.id}`;
     const canShare = typeof navigator.share === "function";
     try {

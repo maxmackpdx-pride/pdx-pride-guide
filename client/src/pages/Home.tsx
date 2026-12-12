@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { apiRequest } from "@/lib/queryClient";
 
+import { useAuth } from "@/context/AuthContext";
 import HomeStage from "@/components/home/HomeStage";
 import HomeStatStrip from "@/components/HomeStatStrip";
 import HomeConstructionNudge from "@/components/HomeConstructionNudge";
@@ -22,6 +23,7 @@ type HomeStats = {
  * type-safe on all six.
  */
 export default function Home() {
+  const { user, loading } = useAuth();
   usePageSeo(
     "Zaylist | Queer Portland, all in one place",
     "Queer Portland, connected. Explore events, local places, outdoor escapes, and communities on Zaylist.",
@@ -44,7 +46,7 @@ export default function Home() {
 
   return (
     <div className="home-main-stage">
-      <HomeConstructionNudge />
+      {!loading && !user && <HomeConstructionNudge />}
       <HomeStage
         afterWelcome={(
           <div className="home-hero-stats-boundary">

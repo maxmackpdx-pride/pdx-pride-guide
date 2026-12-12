@@ -5,6 +5,7 @@ import "./AuthModal.css";
 import { ArrowLeft, ArrowRight, AtSign, Lock, Mail, User, X } from "lucide-react";
 import { EyeToggleIcon } from "@/components/ui/animated-state-icons";
 import { MultiStepProgress } from "@/components/ui/multistep-form";
+import { rememberItem } from "@shared/authReturn";
 import { useAuth } from "@/context/AuthContext";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { prefersStillMotion } from "@/lib/motion";
@@ -342,7 +343,12 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                   onClick={(e) => {
                     // Full top-level navigation (not SPA), so OAuth completes in Custom Tabs.
                     e.preventDefault();
-                    window.location.assign(googleAuthUrl);
+                    let destination = googleAuthUrl;
+                    try {
+                      const callback = rememberItem(window.location.pathname + window.location.search, sessionStorage);
+                      if (callback) destination = "/api/auth/google?" + new URLSearchParams({ returnTo: callback });
+                    } catch { /* Storage can be disabled. Sign-in must still work. */ }
+                    window.location.assign(destination);
                   }}
                   className="zay-action pdx-glass-rebind flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] text-[0.82rem] uppercase text-white/80 no-underline transition-all duration-200 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
                   style={{ fontFamily: "var(--font-display)", fontWeight: 700, letterSpacing: "0.05em" }}

@@ -1,111 +1,94 @@
-/**
- * Five Map Drawers — ZAYDARK room.
- *
- * ZayDark law: NO board, NO page 0. One page. The buttons are ZAYDARK /
- * ACTION / CHECK IN / NEEDZ — THE LIST DECIDES and NEARBY NOW are removed
- * and must never come back. The city chat is text-only and always there.
- * The room is visible only once a profile exists (permissions tree).
- * Check-in visibility line: checked-in members in the room only, and it
- * clears at 6 AM.
- *
- */
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { ArrowUpRight, Inbox, MessagesSquare, Radio, UserRound } from "lucide-react";
 import { MAP_DRAWER_ROOMS } from "./config";
-import { MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
+import { MapDrawerState, MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
+import ZayLive from "./ZayLive";
 import CityChat from "./CityChat";
 import { useDrawerDirectory } from "./hooks";
 import { useAuth } from "@/context/AuthContext";
-
-type Section = "zaydark" | "action" | "checkin" | "needz";
+import { useInboxSheet } from "@/context/InboxSheetContext";
+import AuthModal from "@/components/AuthModal";
+import "./zaydark-room.css";
 
 function NeedzPage() {
   const directory = useDrawerDirectory();
-  if (directory.isPending) return <p className="md-status" role="status">Loading resources…</p>;
   const rows = (directory.data ?? []).filter(b =>
     /resource|nonprofit|mutual|pantry|shelter|clinic|support|health/i.test(`${b.type} ${b.description ?? ""}`),
   );
-  if (!rows.length) return <p className="md-status">No resources listed right now.</p>;
   return (
-    <div className="md-stack">
-      {rows.map(b => (
-        <a key={b.id} className="md-needz-row" href={`/directory/${b.id}`}>
-          <strong>{b.name}</strong>
-          <span>{[b.neighborhood, b.address].filter(Boolean).join(" · ")}</span>
-        </a>
-      ))}
+    <div className="md-stack zd-live-room">
+      <a className="zd-button" href="/needz">All Needz resources <ArrowUpRight size={17} aria-hidden /></a>
+      {directory.isPending ? <p className="md-status" role="status">Loading resources…</p>
+        : directory.isError ? (
+          <button type="button" className="zd-button" onClick={() => void directory.refetch()}>
+            Try the directory again
+          </button>
+        ) : rows.map(b => (
+          <a key={b.id} className="md-needz-row" href={`/directory/${b.id}`}>
+            <strong>{b.name}</strong>
+            <span>{[b.neighborhood, b.address].filter(Boolean).join(" · ")}</span>
+          </a>
+        ))}
     </div>
   );
 }
 
+// Only the city stream lives on the map. Personal and group conversations
+// reuse the existing Inbox sheet, which restores focus to the opening button.
 export default function ZayDarkRoom() {
-  const room = MAP_DRAWER_ROOMS.zaydark;
-  const { user } = useAuth();
-  const [section, setSection] = useState<Section>("zaydark");
-  const hasProfile = !!user && (!!(user as any).profile || !!(user as any).displayName);
-
-  const sub: DrawerSubPage = section === "needz"
+  const { user, loading } = useAuth();
+  const { openSheet, open: inboxOpen } = useInboxSheet();
+  const drawer = useContext(MapDrawerState);
+  const [auth, setAuth] = useState<"login" | "register" | null>(null);
+  const [needz, setNeedz] = useState(false);
+  const name = user?.displayName?.trim();
+  const sub: DrawerSubPage = needz && name
     ? { id: "needz", title: "NEEDZ", node: <NeedzPage /> }
-    : section === "action"
-      ? {
-          id: "action",
-          title: "ACTION",
-          node: (
-            <div className="md-action-page">
-              <p>Put yourself on the map for the room — visible to checked-in members in this room only.</p>
-              <p className="md-status">
-                The on-the-map timer has no production endpoint yet; it is flagged in the handoff
-                rather than faked here.
-              </p>
-            </div>
-          ),
-        }
-      : section === "checkin"
-        ? {
-            id: "checkin",
-            title: "CHECK IN",
-            node: (
-              <div className="md-action-page">
-                <p>Checked-in members in the room only. The list clears at 6 AM.</p>
-                <p className="md-status">
-                  Check-ins ride the existing event check-in surfaces; a room-wide check-in
-                  endpoint is a flagged gap in the handoff.
-                </p>
-              </div>
-            ),
-          }
-        : null;
-
+    : null;
   return (
     <MapDrawerShell
-      room={room}
+      room={MAP_DRAWER_ROOMS.zaydark}
       sub={sub}
-      onCloseSub={() => setSection("zaydark")}
-      pages={[
-        {
-          id: "room",
-          label: "ZAYDARK",
-          node: (
-            <div className="md-room">
-              {!hasProfile
-                ? <p className="md-status">ZayDark opens once your profile exists. Finish your profile and the room is here.</p>
-                : (
-                  <>
-                    <div className="md-zd-buttons" role="group" aria-label="ZayDark sections">
-                      <button type="button" className="md-tile" aria-pressed={section === "zaydark"} onClick={() => setSection("zaydark")}>ZAYDARK</button>
-                      <button type="button" className="md-tile" aria-pressed={section === "action"} onClick={() => setSection("action")}>ACTION</button>
-                      <button type="button" className="md-tile" aria-pressed={section === "checkin"} onClick={() => setSection("checkin")}>CHECK IN</button>
-                      <button type="button" className="md-tile" aria-pressed={section === "needz"} onClick={() => setSection("needz")}>NEEDZ</button>
-                    </div>
-                    <section aria-label="City chat">
-                      <h3 className="md-section">CITY CHAT</h3>
-                      <CityChat key={user!.id} userId={user!.id} />
-                    </section>
-                  </>
-                )}
-            </div>
-          ),
-        },
-      ]}
+      onCloseSub={() => setNeedz(false)}
+      pages={[{
+        id: "room",
+        label: "ZAYDARK",
+        node: (
+          <section className="md-room zd-live-room" aria-label="ZayDark">
+            {loading ? <p role="status">Opening ZayDark…</p> : !user ? (
+              <>
+                <h2><Radio aria-hidden /> City Chat</h2>
+                <p>Join City Chat or go live in Portland with your Zaylist display name. 18+ only.</p>
+                <div className="zd-tools">
+                  <button type="button" className="zd-button zd-primary" onClick={() => setAuth("register")}>Sign up</button>
+                  <button type="button" className="zd-button" onClick={() => setAuth("login")}>Sign in</button>
+                </div>
+                {auth && <AuthModal defaultTab={auth} onClose={() => setAuth(null)} />}
+              </>
+            ) : !name ? (
+              <>
+                <h2><UserRound aria-hidden /> Choose a display name</h2>
+                <p>City Chat shows this name with every message.</p>
+                <a className="zd-button zd-primary" href="/dashboard?edit=profile">Edit profile <ArrowUpRight size={18} aria-hidden /></a>
+              </>
+            ) : (
+              <>
+                <div className="zd-tools" role="group" aria-label="ZayDark tools">
+                  <button type="button" className="zd-button" onClick={e => openSheet({ view: "inbox", account: "personal" }, e.currentTarget)}>
+                    <Inbox size={17} aria-hidden /> Inbox
+                  </button>
+                  <button type="button" className="zd-button" onClick={e => openSheet({ view: "chats", account: "personal" }, e.currentTarget)}>
+                    <MessagesSquare size={17} aria-hidden /> Chats
+                  </button>
+                  <button type="button" className="zd-button" onClick={() => setNeedz(true)}>Needz</button>
+                </div>
+                {drawer?.open && !inboxOpen && !needz && <ZayLive key={user.id + ":" + name} account={user.id} name={name} />}
+                <CityChat key={user.id} userId={user.id} displayName={name} />
+              </>
+            )}
+          </section>
+        ),
+      }]}
     />
   );
 }

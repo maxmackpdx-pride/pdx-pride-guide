@@ -1,4 +1,7 @@
-import { useMyGroupChats, type GroupChatRow } from "@/hooks/useMyGroupChats";
+import { useMyGroupChats, type GroupChatRow as SharedGroupChatRow } from "@/hooks/useMyGroupChats";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/context/AuthContext";
+import type { Gathering } from "@/components/afterz/AfterzInvitations";
 import {visibleThreads} from "../visibleThreads";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
@@ -28,7 +31,8 @@ function tagFor(cat: string) {
   return inboxRoomTag(cat, CAT_TAG[cat] || { label: "MESSAGE", color: C.limeSoft });
 }
 
-export type { GroupChatRow } from "@/hooks/useMyGroupChats";
+// Private parties are listed only in Inbox. Never project these names onto the public event feed.
+export type GroupChatRow = SharedGroupChatRow | (Omit<SharedGroupChatRow,"kind"> & { kind:"AFTERZ" });
 
 function groupSub(row: GroupChatRow, now: number): string {
   if (row.kind === 'COMMUNITY') return `${row.muted ? 'Muted · ' : ''}${row.unreadCount || 0} unread`;
@@ -58,7 +62,24 @@ export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
   const [now, setNow] = useState(() => Date.now());
 
   // Tick while any group chat is waiting to open so the countdown stays fun.
-  const { data: groupChats = [], isPending: groupsLoading, isError: groupsFailed, refetch: retryGroups } = useMyGroupChats();
+  const { data: shared = [], isPending: groupsLoading, isError: groupsFailed, refetch: retryGroups } = useMyGroupChats();
+  const { user } = useAuth();
+  const parties = useQuery<Gathering[]>({
+    queryKey: ["/api/afterz/gatherings", "mine", user?.id],
+    queryFn: async ({ signal }) => {
+      const { privateRead, base } = await import("@/components/afterz/AfterzInvitations");
+      return privateRead<Gathering[]>(base, signal);
+    },
+    enabled: !!user, retry: false, refetchInterval: 15_000, gcTime: 0, refetchOnMount: "always",
+  });
+  const rooms = user && parties.isFetchedAfterMount && !parties.isError ? parties.data || [] : [];
+  const privateRows = rooms
+    .filter(room => (room.role === "host" || room.role === "accepted") && room.closesAt > Date.now())
+    .map<GroupChatRow>(room => ({
+      kind: "AFTERZ", id: room.id, title: room.title, state: "OPEN", opensAt: null,
+      closesAt: new Date(room.closesAt).toISOString(), href: "/map?mode=afterz&gathering=" + encodeURIComponent(room.id),
+    }));
+  const groupChats = [...privateRows, ...shared];
 
   const hasPreOpen = groupChats.some((g) => g.state === "BEFORE" && g.opensAt);
   useEffect(() => {
@@ -67,11 +88,13 @@ export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
     return () => window.clearInterval(id);
   }, [hasPreOpen]);
 
-  if (groupsFailed) return <p role="alert">Chats unavailable. <button onClick={()=>void retryGroups()}>Retry</button></p>;
-  if (groupsLoading) return <p role="status">Loading chats…</p>;
-  if (!groupChats.length) return <div className="inbox-exp-empty">No joined chats.</div>;
+  const waitingForRooms = groupsLoading || (!!user && parties.isPending);
   return (
     <div className="inbox-exp-list inbox-exp-list--spaced">
+      {groupsFailed && <p role="alert">Chats unavailable. <button type="button" onClick={()=>void retryGroups()}>Retry</button></p>}
+      {parties.isError && <p role="alert">Afterz unavailable. <button type="button" onClick={()=>void parties.refetch()}>Retry</button></p>}
+      {waitingForRooms && !groupChats.length && <p role="status">Loading chats…</p>}
+      {!waitingForRooms && !groupsFailed && !parties.isError && !groupChats.length && <div className="inbox-exp-empty">No joined chats.</div>}
       {groupChats.map((row) => {
         const waiting = row.state === "BEFORE";
         return (
@@ -81,7 +104,7 @@ export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
             onClick={() => onOpen(row)}
             {...openRow(() => onOpen(row))}
           >
-            <span className="inbox-exp-group-avatar">{row.kind === "BEACH" ? "RB" : row.kind === "OUTZ" ? "OZ" : row.kind === "COMMUNITY" ? "SZ" : "GC"}</span>
+            <span className="inbox-exp-group-avatar">{row.kind === "AFTERZ" ? "AZ" : row.kind === "BEACH" ? "RB" : row.kind === "OUTZ" ? "OZ" : row.kind === "COMMUNITY" ? "SZ" : "GC"}</span>
             <div className="inbox-exp-row__body">
               <div className="inbox-exp-row__top">
                 <div className="inbox-exp-row__id">
@@ -97,9 +120,9 @@ export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
               <div className="inbox-exp-row__foot">
                 <span
                   className="inbox-exp-tag"
-                  style={{ background: waiting ? C.cyan : C.limeSoft }}
+                  style={{ background: row.kind === "AFTERZ" ? "var(--day-wed)" : waiting ? C.cyan : C.limeSoft }}
                 >
-                  {waiting ? "SOON" : "GROUP"}
+                  {row.kind === "AFTERZ" ? "AFTERZ" : waiting ? "SOON" : "GROUP"}
                 </span>
                 <span className="inbox-exp-row__preview">{groupSub(row, now)}</span>
               </div>

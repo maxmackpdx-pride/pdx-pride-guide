@@ -86,6 +86,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
     mutate.mutate({ path, body, method });
   };
   const share = async () => {
+    if ((window as any).ZayShare) return (window as any).ZayShare.open({world:"glitz",board:"sellz",id:post.id,title:post.title,image:post.photoUrls?.[0],detail:"Sellz"});
     const url = `${window.location.origin}/map?layer=sellz&sell=${post.id}`;
     if (navigator.share) await navigator.share({ title: post.title, url }).catch(() => {});
     else { await navigator.clipboard.writeText(url); toast({ title: "Link copied" }); }

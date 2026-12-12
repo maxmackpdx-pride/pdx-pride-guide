@@ -1,5 +1,7 @@
+import AfterzTextInvite from "./AfterzTextInvite";
+import { useInboxSheet } from "@/context/InboxSheetContext";
 import AfterzPrivateLocation from "./AfterzPrivateLocation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
@@ -132,6 +134,63 @@ export function GatheringReport({ id }: { id: string }) {
   );
 }
 
+// Render only within Inbox. Re-key on identity and room changes so a draft
+// can never move to another party. The private endpoint enforces membership.
+export function AfterzChat({id}:{id:string}) {
+  const {user} = useAuth();
+  return user ? <PartyChat key={id+":"+user.id} id={id} userId={user.id}/> : null;
+}
+
+function PartyChat({id,userId}:{id:string;userId:number}) {
+  const endpoint = base + "/" + encodeURIComponent(id) + "/chat";
+  const chat = useQuery<ChatMessage[]>({
+    queryKey:[endpoint,userId],
+    queryFn:({signal}) => privateRead(endpoint,signal),
+    refetchInterval:5_000, retry:false, gcTime:0, refetchOnMount:"always",
+  });
+  const [message,setMessage] = useState("");
+  const [requestId,setRequestId] = useState(()=>crypto.randomUUID());
+  const [sending,setSending] = useState(false);
+  const [failure,setFailure] = useState("");
+  const log = useRef<HTMLOListElement>(null);
+  const follow = useRef(true);
+  useEffect(() => {
+    if (log.current && follow.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [chat.data?.at(-1)?.id, chat.isFetchedAfterMount]);
+  if(chat.isError)return <p role="alert">Chat unavailable. Only the host and accepted guests can enter an open gathering. <button type="button" onClick={()=>void chat.refetch()}>Retry</button></p>;
+  if(chat.isPending || !chat.isFetchedAfterMount)return <p role="status">Opening party chat…</p>;
+  return <section className="az-inbox-party" aria-label="Afterz group chat">
+    {chat.data.length ? <ol ref={log} className="afterz-chat" aria-label="Messages" onScroll={event => {
+        const el = event.currentTarget;
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      }}>
+      {chat.data.map(m=><li key={m.id}><strong>{m.name}</strong> {m.body}</li>)}
+    </ol> : <p>No messages yet.</p>}
+    <form onSubmit={async e=>{
+      e.preventDefault();
+      if(sending || !message.trim())return;
+      setSending(true);
+      setFailure("");
+      try {
+        await apiRequest("POST",endpoint,{body:message.trim(),requestId});
+        follow.current = true;
+        setMessage("");setRequestId(crypto.randomUUID());
+        await chat.refetch();
+      } catch (err) {
+        setFailure(err instanceof Error ? err.message.replace(/^\d+:\s*/, "") : "Message failed. Try again.");
+        void chat.refetch();
+      } finally {
+        setSending(false);
+      }
+    }}>
+      <textarea aria-label="Message the group" placeholder="Message the group" maxLength={1000} value={message} disabled={sending} required
+        onChange={e=>{setMessage(e.target.value);setRequestId(crypto.randomUUID());}} />
+      <button type="submit" className="az-action az-primary" disabled={!message.trim()||sending}>{sending?"Sending…":"Send"}</button>
+    </form>
+    {failure && <p role="alert">{failure}</p>}
+  </section>;
+}
+
 export function GatheringRoom({
   id,
   signIn,
@@ -139,13 +198,14 @@ export function GatheringRoom({
   sharePath = "/map",
 }: {
   id: string;
-  signIn: () => void;
+  signIn: (tab: "register" | "login") => void;
   done: () => void;
   sharePath?: string;
 }) {
   const { user } = useAuth(),
     client = useQueryClient(),
     path = base + "/" + encodeURIComponent(id);
+  const { openSheet } = useInboxSheet();
   const roomKey = [base, id, user?.id],
     chatKey = [path + "/chat", user?.id];
   const room = useQuery<Details>({
@@ -155,21 +215,10 @@ export function GatheringRoom({
     retry: false,
   });
   const role = room.data?.role;
-  const inside = !room.isError && (role === "accepted" || role === "host");
-  const chat = useQuery<ChatMessage[]>({
-    queryKey: chatKey,
-    enabled: inside,
-    queryFn: ({ signal }) => privateRead(path + "/chat", signal),
-    refetchInterval: inside ? 5_000 : false,
-    retry: false,
-    gcTime: 0,
-  });
-  const [confirmed, setConfirmed] = useState(false),
-    [message, setMessage] = useState(""),
-    [messageKey, setMessageKey] = useState(() => crypto.randomUUID());
+  const inside = !!user && !room.isError && (role === "accepted" || role === "host");
+  const [confirmed, setConfirmed] = useState(false);
   const [working, setWorking] = useState(false),
     [failure, setFailure] = useState(""),
-    [notice, setNotice] = useState(""),
     [confirmClose, setConfirmClose] = useState(false),
     [around, setAround] = useState(false);
   useEffect(() => {
@@ -179,16 +228,11 @@ export function GatheringRoom({
     if (working) return;
     setWorking(true);
     setFailure("");
-    setNotice("");
     try {
       await apiRequest("POST", path + suffix, payload);
       if (suffix === "/close") {
         client.removeQueries({ queryKey: [base, id] });
         done();
-      }
-      if (suffix === "/chat") {
-        setMessage("");
-        setMessageKey(crypto.randomUUID());
       }
       await Promise.all([
         client.invalidateQueries({ queryKey: [base] }),
@@ -200,26 +244,6 @@ export function GatheringRoom({
       void room.refetch();
     }
     setWorking(false);
-  };
-  const [shareLink, setShareLink] = useState("");
-  const share = async () => {
-    const url = new URL(sharePath, window.location.origin);
-    url.search = new URLSearchParams({
-      mode: "afterz",
-      gathering: id,
-    }).toString();
-    const title = room.data?.title;
-    try {
-      if (navigator.share)
-        await navigator.share({ title, url: url.href });
-      else {
-        await navigator.clipboard.writeText(url.href);
-        setNotice("Invite link copied.");
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError"))
-        setShareLink(url.href);
-    }
   };
   if (room.isPending) return <p role="status">Opening invitation…</p>;
   if (room.isError || !room.data)
@@ -235,7 +259,7 @@ export function GatheringRoom({
       {details.night?.poster && (
         <img className="afterz-room-poster" src={details.night.poster} alt="" />
       )}
-      <h3>{details.title}</h3>
+      <h3 className="az-room-title">{details.title}</h3>
       {details.night && (
         <p>
           {[
@@ -284,12 +308,16 @@ export function GatheringRoom({
                 onChange={(e) => setConfirmed(e.target.checked)}
                 required
               />{" "}
-              I am 18 or older. The host will see my request.
+              I’m 18+. The host will see my request.
             </label>
-            <button disabled={!confirmed || working}>Request an invite</button>
+            <button className="az-action az-primary" disabled={!confirmed || working}>Request a spot</button>
           </form>
         ) : (
-          <button onClick={signIn}>Sign in to request an invite</button>
+          <div className="az-guest-entry">
+            <p>Request a spot after joining. The host approves access to chat and directions.</p>
+            <button className="az-action az-primary" type="button" onClick={()=>signIn("register")}>Join Zaylist</button>
+            <button className="az-action" type="button" onClick={()=>signIn("login")}>Sign in</button>
+          </div>
         ))}
       {role === "pending" && (
         <p role="status">
@@ -308,23 +336,11 @@ export function GatheringRoom({
       )}
       {role === "host" && (
         <>
-          <button type="button" onClick={() => void share()}>
-            Share invite link
-          </button>
+          <AfterzTextInvite id={id} title={details.title} sharePath={sharePath}/>
           {details.night && (
-            <button type="button" onClick={() => setAround(true)}>
+            <button type="button" className="az-action" onClick={() => setAround(true)}>
               Invite people around you
             </button>
-          )}
-          {shareLink && (
-            <label>
-              Invite link
-              <input
-                value={shareLink}
-                readOnly
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            </label>
           )}
           {details.night && (
             <form
@@ -392,56 +408,11 @@ export function GatheringRoom({
       )}
       {inside && (
         <>
-          <h4>Private group chat</h4>
+          <h4>Inside the room</h4>
+          <button type="button" className="az-action az-primary" onClick={(event)=>openSheet({
+            view:"chats",account:"personal",group:{kind:"AFTERZ",id,title:details.title},
+          }, event.currentTarget)}>Party chat in Inbox</button>
           <AfterzPrivateLocation path={path} host={role==="host"} userId={user!.id}/>
-          <p>
-            Visible to the host and accepted guests until the gathering closes.
-          </p>
-          {chat.isError ? (
-            <p role="alert">
-              Conversation unavailable.{" "}
-              <button
-                onClick={() => void room.refetch().then(() => chat.refetch())}
-              >
-                Retry
-              </button>
-            </p>
-          ) : chat.isPending ? (
-            <p role="status">Loading messages…</p>
-          ) : chat.data?.length ? (
-            <ol className="afterz-chat">
-              {chat.data.map((m) => (
-                <li key={m.id}>
-                  <strong>{m.name}</strong> {m.body}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>No messages yet.</p>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void action("/chat", { body: message, requestId: messageKey });
-            }}
-          >
-            <label>
-              Message
-              <textarea
-                maxLength={1000}
-                value={message}
-                disabled={working}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  setMessageKey(crypto.randomUUID());
-                }}
-                required
-              />
-            </label>
-            <button disabled={!message.trim() || working || chat.isError}>
-              Send to group
-            </button>
-          </form>
           {role === "accepted" && (
             <button
               disabled={working}
@@ -466,14 +437,13 @@ export function GatheringRoom({
               </div>
             ) : (
               <button onClick={() => setConfirmClose(true)}>
-                Not hosting this night…
+                End gathering…
               </button>
             ))}
         </>
       )}
       {user && <GatheringReport id={id} />}
       {failure && <p role="alert">{failure.replace(/^\d+:\s*/, "")}</p>}
-      {notice && <p role="status">{notice}</p>}
       {around && details.night && (
         <AroundInvitePopup
           gatheringId={id}
@@ -529,7 +499,7 @@ function GatheringForm({ select, event }: { select: (id: string) => void; event?
         >
           <label>
             Gathering title
-            <input
+            <input placeholder="Name your Afterz"
               value={title}
               maxLength={80}
               required
@@ -547,9 +517,7 @@ function GatheringForm({ select, event }: { select: (id: string) => void; event?
           />
           {!options.eventId && (
             <p>
-              People with your invite link can see the title and your name. Keep
-              addresses out of the title. Guest requests and chat close at 6 AM
-              Pacific.
+              The link shows your name and title. Keep the address private. Closes at 6 AM Pacific.
             </p>
           )}
           <label>
@@ -559,10 +527,10 @@ function GatheringForm({ select, event }: { select: (id: string) => void; event?
               onChange={(e) => setConfirmed(e.target.checked)}
               required
             />{" "}
-            I am 18 or older.
+            I’m 18 or older.
           </label>
           <button disabled={busy || uploading || !confirmed || !title.trim()}>
-            {busy ? "Creating…" : "Create invite link"}
+            {busy ? "Creating…" : "Create Afterz & invite"}
           </button>
           {error && <p role="alert">{error}</p>}
         </form>

@@ -70,7 +70,7 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
         '<head><script>window.__PDX_LOCAL_PREVIEW__=1</script>',
       );
     }
-    res.status(isAppPath(requestPath) ? 200 : 404).set(isAppPath(requestPath) ? { "Cache-Control": "no-cache" } : { "Cache-Control": "no-store", "CDN-Cache-Control": "no-store", "Cloudflare-CDN-Cache-Control": "no-store" }).type("html").send(injectSeoIntoHtml(baseIndexHtml, requestPath));
+    res.status(isAppPath(requestPath) ? 200 : 404).set(isAppPath(requestPath) ? { "Cache-Control": "no-cache" } : { "Cache-Control": "no-store", "CDN-Cache-Control": "no-store", "Cloudflare-CDN-Cache-Control": "no-store" }).type("html").send(injectSeoIntoHtml(baseIndexHtml, requestPath, requestPath === "/needz" && typeof req.query.resource === "string" ? req.query.resource : undefined));
   };
 
   // Short vanity URLs → their canonical page. 302 (not 301) so the target can

@@ -1,0 +1,86 @@
+/* Use the mounted room's accent for both map engines and the drawer.
+   Controls only. Markers, terrain, photos and the camera are independent. */
+.zaylist-unified-map[data-live-mode] {
+  --map-key:var(--world-control);
+  --map-stroke:color-mix(in srgb,var(--map-key) 53%,var(--border-strong));
+  --map-face:color-mix(in srgb,var(--map-key) 12%,var(--z-black));
+}
+.zaylist-unified-map[data-drawer-open=true]:has(.map-room-drawer[data-open=true] .md-sheet[data-ridez=true]){
+  --map-key:var(--neon-orange);
+}
+.zaylist-unified-map[data-live-mode] :is(.mode-selector.mode-switcher,.map-controls:not(.maplibregl-ctrl-group),.map-room-drawer .map-grip-row){
+  background:var(--z-black);
+  border-color:var(--map-stroke);
+  box-shadow:none;
+}
+.zaylist-unified-map[data-live-mode] :is(.mode-switcher,.map-controls){border-radius:16px}
+.zaylist-unified-map[data-live-mode] .mode-selector.mode-switcher button[data-mode]{
+  border-radius:12px;
+  color:var(--text-body);
+  background:transparent;
+  box-shadow:none;
+  border:1px solid transparent;
+  transition:color .18s,background-color .18s,border-color .18s;
+}
+.zaylist-unified-map[data-live-mode] .mode-selector.mode-switcher button[data-mode][aria-checked=true],
+.zaylist-unified-map[data-live-mode] :is(.map-controls button[aria-pressed=true],.map-controls button[aria-expanded=true],.outz-map-gear:active,.map-room-drawer .md-tile:active){
+  background:var(--map-face);
+  color:var(--text-hi);
+  border:1px solid var(--map-key);
+  box-shadow:none;
+}
+.zaylist-unified-map[data-live-mode] .mode-switcher button[aria-checked=true] svg,
+.zaylist-unified-map[data-live-mode] .map-room-drawer :is(.map-grip-name,.md-lip svg,.map-grip-action svg,.md-sub__back),
+.zaylist-unified-map[data-live-mode] .map-controls .map-tools-toggle svg{
+  color:var(--map-key);
+}
+.zaylist-unified-map[data-live-mode] .mode-selector.mode-switcher button.active>span.mode-switcher-label{
+  font:700 16px/1 var(--font-display,var(--font-body));
+  letter-spacing:.015em;
+}
+.zaylist-unified-map[data-live-mode] :is(.outz-map-gear,.map-controls button,.outz-leave-group,.production-chrome .site-search-trigger,.production-chrome .site-nav-toggle) {
+  color:var(--text-hi);
+  border:1px solid var(--map-stroke);
+  border-radius:12px;
+  background:var(--z-black);
+  box-shadow:none;
+}
+.zaylist-unified-map[data-live-mode] :is(.mode-switcher button,.map-controls button,.outz-map-gear,.md-lip,.md-tile,.dock-drawer__grip):focus-visible{
+  outline:2px solid var(--map-key);outline-offset:-3px;
+}
+.zaylist-unified-map[data-live-mode] .map-room-drawer .md-lip{color:var(--text-hi);font:600 14px/1 var(--font-body)}
+.zaylist-unified-map[data-live-mode] .map-room-drawer .md-tile{background:var(--map-face);border-color:var(--map-stroke);border-radius:12px}
+@media(max-width:420px){
+  .zaylist-unified-map[data-live-mode] .mode-selector.mode-switcher button.active>span.mode-switcher-label{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .zaylist-unified-map[data-live-mode] .mode-selector.mode-switcher button[data-mode]{transition:none}
+}
+/* The phone dock is portalled to body, outside of the map host. */
+body:has(.zaylist-unified-map[data-drawer-open=true] .map-room-drawer[data-open=true] .md-sheet[data-ridez=true]) nav.z-mobile-dock[data-map-material] {
+  --map-dock-override:var(--neon-orange);
+}
+.zaylist-unified-map[data-live-mode] :is(.map-controls button,.mode-switcher button) {
+  min-height:44px;
+}
+.zaylist-unified-map[data-live-mode] :is(.map-controls button,.outz-new-canvas .maplibregl-ctrl-group button) {
+  min-width:44px;
+}
+.zaylist-unified-map[data-live-mode] :is(.outz-new-canvas .maplibregl-ctrl-group,#outz-map-settings) {
+  background:var(--z-black);
+  border:1px solid var(--map-stroke);
+  border-radius:16px;
+  box-shadow:none;
+}
+.zaylist-unified-map[data-live-mode] .outz-new-canvas .maplibregl-ctrl-group button {
+  border-radius:12px;
+}
+.zaylist-unified-map[data-live-mode] :is(.outz-map-gear svg,.production-chrome .site-search-trigger svg,.production-chrome .site-nav-toggle svg,.map-controls button[aria-pressed=true] svg){
+  color:var(--map-key);
+}
+.zaylist-unified-map[data-live-mode=boardz] .app.mode-boardz .drawer-toggle {
+  font:700 16px/1 var(--font-display,var(--font-body));
+  letter-spacing:.015em;
+  color:var(--map-key);
+  border-color:var(--map-stroke);
+}

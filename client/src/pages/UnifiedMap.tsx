@@ -10,7 +10,9 @@ import type {Business} from '@/pages/Directory';
 import {canonicalBoardBookmark,mapBookmark,outzDestinationSelection,outzDestinationClosedUrl} from '@/lib/mapBookmarks';
 const AfterzMapDrawer = lazy(() => import("@/components/afterz/NightDrawer").then(module => ({default: module.AfterzMapDrawer})));
 const MapDrawers = lazy(() => import("@/components/map-drawers/MapDrawers"));
-import { MAP_DRAWERS_V2_ENABLED } from "@/components/map-drawers/config";
+import "./MapControls2.css";
+import type { CSSProperties } from "react";
+import { MAP_DRAWER_ROOMS, ROOM_BY_MODE, MAP_DRAWERS_V2_ENABLED } from "@/components/map-drawers/config";
 const OutzideTerrain = lazy(() => import("@/components/outz/terrain/StudyMap"));
 const MobileBottomNav = lazy(() => import("@/components/MobileBottomNav"));
 const PlacezMapDrawer = lazy(() => import("@/components/places/PlacezMapDrawer"));
@@ -42,9 +44,9 @@ export default function UnifiedMap(){
  const [legacyDetail,setLegacyDetail]=useState<{kind:'event';record:Event}|{kind:'place';record:Business}|null>(null);
  const [expandedPlace,setExpandedPlace]=useState(false);
  const [legacyError,setLegacyError]=useState('');
- const [authOpen,setAuthOpen]=useState(()=>new URLSearchParams(window.location.search).get('auth')==='login');
+ const [authOpen,setAuthOpen]=useState(()=>['login','register'].includes(new URLSearchParams(window.location.search).get('auth')||''));
  usePageSeo(`${({mapz:'PlaceZ',outzide:'OutZide',boardz:'Boardz',afterz:'Afterz',zaydark:'ZayDark'})[initialMode()]} · Zaylist`,'Events, places, outdoor destinations, community boards, Afterz and adult-gated ZayDark.');
- useEffect(()=>{if(new URLSearchParams(search).get('auth')==='login')setAuthOpen(true);},[search]);
+ useEffect(()=>{if(['login','register'].includes(new URLSearchParams(search).get('auth')||''))setAuthOpen(true);},[search]);
  const params=new URLSearchParams(search);
  const selectedBookmark=mapBookmark(params,initialMode());
  const mode=selectedBookmark.mode;
@@ -52,6 +54,15 @@ export default function UnifiedMap(){
  const DestinationCard=useContext(DestinationCardRenderer);
  const outdoor=mode==='outzide';
  const [drawerOpen,setDrawerOpen]=useState(true);
+ const controlAccent=MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]]?.accentVar ?? 'var(--neon-cyan)';
+ const previousMode=useRef(mode);
+ useEffect(()=>{
+   if(previousMode.current===mode)return;
+   previousMode.current=mode;
+   setDrawerOpen(true);
+   setLegacyDetail(null);
+   setLegacyError('');
+ },[mode]);
  const destinationId=outzDestinationSelection(window.location.pathname,params,mode);
  const closeDestination=()=>{
    window.history.replaceState(window.history.state,'',outzDestinationClosedUrl(new URL(window.location.href)));
@@ -91,9 +102,10 @@ export default function UnifiedMap(){
  useEffect(() => {
    const applyMaterial = () => {
      const dock = document.querySelector<HTMLElement>('nav.z-mobile-dock');
-     if (!dock || dock.dataset.glassPiece) return;
+     if (!dock || (dock.dataset.glassPiece && !dock.dataset.mapMaterial)) return;
      dock.dataset.glassPiece = 'dock';
-     dock.style.setProperty('--piece', 'var(--neon-cyan)');
+     dock.dataset.mapMaterial = 'true';
+     dock.style.setProperty('--piece', 'var(--map-dock-override, '+controlAccent+')');
    };
    applyMaterial();
    const observer = new MutationObserver(records => {
@@ -101,8 +113,16 @@ export default function UnifiedMap(){
        (node.matches('nav.z-mobile-dock') || node.querySelector('nav.z-mobile-dock'))))) applyMaterial();
    });
    observer.observe(document.body, {childList:true,subtree:true});
-   return () => observer.disconnect();
- }, []);
+   return () => {
+     observer.disconnect();
+     const dock=document.querySelector<HTMLElement>('nav.z-mobile-dock[data-map-material]');
+     if (dock) {
+       delete dock.dataset.glassPiece;
+       delete dock.dataset.mapMaterial;
+       dock.style.removeProperty('--piece');
+     }
+   };
+ }, [controlAccent]);
  const closeLegacy=()=>{setLegacyDetail(null);setLegacyError('');const url=new URL(window.location.href);url.searchParams.delete('event');url.searchParams.delete('place');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);};
  useEffect(()=>{
   let disposed=false;let cleanup:(()=>void)|undefined;let releaseStyles:(()=>void)|undefined;
@@ -118,18 +138,27 @@ export default function UnifiedMap(){
     const url=new URL(window.location.href);url.search=canonicalBoardBookmark(params,bookmark.selectedId).toString();
     window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
    }else if(bookmark.mode!==initialMode()){const url=new URL(window.location.href);url.searchParams.set('mode',bookmark.mode);window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}
-   const result=module.mount(node.current,{initialMode:bookmark.mode,selectedId:bookmark.mode==='outzide'?outzDestinationSelection(window.location.pathname,params,bookmark.mode):bookmark.selectedId,loginHref:'/map?mode=zaydark&auth=login',placezRenderer});
+   const result=module.mount(node.current,{initialMode:bookmark.mode,selectedId:bookmark.mode==='outzide'?outzDestinationSelection(window.location.pathname,params,bookmark.mode):bookmark.selectedId,loginHref:(bookmark.mode==='mapz'?'/placez/map':'/map')+'?mode='+bookmark.mode+'&auth=login',placezRenderer});
    cleanup=()=>result.unmount();
    window.dispatchEvent(new CustomEvent('zaylist:map-ready',{detail:{map:'unified',release:release.tag}}));
   };
   void load().catch(reason=>{if(!disposed)setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;cleanup?.();releaseStyles?.();};
  },[attempt,user?.id,placezRenderer,outdoor]);
- return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)'}}>
+ return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
     <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
     <MobileBottomNav/>
   </Suspense> : <div ref={node} onClickCapture={event=>{
+    const destination=(event.target as Element).closest<HTMLElement>('[data-mode-switcher] button[data-mode]')?.dataset.mode;
+    if(destination && destination!==mode){
+   // The native switcher retains its camera. Do not carry an invitation,
+   // a subpage or a sign-up selector into a different room.
+   const url=new URL(window.location.href);
+   const before=url.search;
+   for(const key of ['drawer','gathering','auth','via','event','place','guestPlace','wallPost','tab'])url.searchParams.delete(key);
+   if(before!==url.search)window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+    }
     if(mode!=='boardz' && (event.target as Element).closest('.production-chrome .site-search-trigger')) setDrawerOpen(true);
   }} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>}
   {mode==='zaydark'&&!MAP_DRAWERS_V2_ENABLED&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
@@ -138,7 +167,7 @@ export default function UnifiedMap(){
     <DestinationCard key={destinationId} placeId={destinationId} onClose={closeDestination}
       initial={initialSection} wallPostId={params.get('wallPost')??undefined}/>
   </Suspense>}
-  {!error && !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && <Suspense fallback={null}>
+  {(!error || (mode==='afterz' && params.has('gathering'))) && !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && <Suspense fallback={null}>
     {(outdoor || MAP_DRAWERS_V2_ENABLED)
       ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination}/></div>
       : <>
@@ -149,6 +178,6 @@ export default function UnifiedMap(){
   {error&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map unavailable</h1><p>{error}</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/events">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
   {legacyError&&<div role="alert" style={{position:'absolute',top:80,left:16,right:16,padding:16,background:'var(--z-black)',color:'white',zIndex:300}}>{legacyError} <button onClick={closeLegacy}>Dismiss</button></div>}
   {legacyDetail&&<Suspense fallback={<p role="status">Loading bookmarked details…</p>}>{legacyDetail.kind==='event'?<EventCard event={legacyDetail.record} onClose={closeLegacy}/>:!expandedPlace?<MapPlacePreview place={legacyDetail.record} onExpand={()=>setExpandedPlace(true)} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>:<PlaceModal place={legacyDetail.record} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>}</Suspense>}
-  {authOpen&&!user&&<AuthModal onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}
+  {authOpen&&!user&&<AuthModal defaultTab={params.get("auth")==="register"?"register":"login"} onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}
  </section>;
 }

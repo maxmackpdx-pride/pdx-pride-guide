@@ -796,11 +796,11 @@ function insertGigPostCompat(payload: InsertGigPost & { status: string; createdA
       INSERT INTO gig_posts (
         type, role, post_type, title, name, contact_email, description,
         skills, compensation, location, is_remote, status, created_at, user_id,
-        gig_date, gig_time, business_id
+        gig_date, gig_time, business_id, image_url
       ) VALUES (
         @postType, @role, @postType, @title, @name, @contactEmail, @description,
         @skills, @compensation, @location, @isRemote, @status, @createdAt, @userId,
-        @gigDate, @gigTime, @businessId
+        @gigDate, @gigTime, @businessId, @imageUrl
       )
     `).run({
       postType: payload.postType,
@@ -819,6 +819,7 @@ function insertGigPostCompat(payload: InsertGigPost & { status: string; createdA
       gigDate: payload.gigDate ?? null,
       gigTime: payload.gigTime ?? null,
       businessId: payload.businessId ?? null,
+      imageUrl: payload.imageUrl ?? null,
     });
     const row = sqlite.prepare(`SELECT * FROM gig_posts WHERE id = ?`).get(result.lastInsertRowid) as Record<string, unknown>;
     return mapGigPostRow(row);

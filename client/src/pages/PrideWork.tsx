@@ -1,3 +1,4 @@
+import { TalentFlyerTools } from "@/components/board/TalentFlyers";
 import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import BoardPostFace from "@/components/board/BoardPostFace";
@@ -219,6 +220,7 @@ export function GigListingCard({
     mutationFn: (changes: Record<string, unknown>) => apiRequest("PUT", `/api/gigs/${gig.id}`, changes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gig-flyers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/gigs/mine"] });
       setEditing(false);
       toast({ title: "Post updated", description: "Completed posts remain in My posts. You can reopen them there." });
@@ -230,6 +232,7 @@ export function GigListingCard({
     mutationFn: () => apiRequest("DELETE", `/api/gigs/${gig.id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gig-flyers"] });
       toast({ title: "GIGZ post deleted" });
     },
     onError: (error: Error) => toast({ title: "Could not delete post", description: error.message, variant: "destructive" }),
@@ -267,6 +270,7 @@ export function GigListingCard({
   };
 
   const handleShare = async () => {
+    if ((window as any).ZayShare) return (window as any).ZayShare.open({world:"gigz",id:gig.id,title:gig.title,image:gig.imageUrl,detail:gig.skills || "Gigz"});
     const url = `${window.location.origin}/map?layer=gigz&gig=${gig.id}`;
     const canShare = typeof navigator.share === "function";
     try {
@@ -436,6 +440,7 @@ export function GigListingCard({
               </button>
             ) : null}
           </div>
+          {user && gig.isMine && isLooking && gig.status === "LIVE" && !editing && <TalentFlyerTools key={gig.id} gigId={gig.id} accountId={user.id}/>}
           {editing && gig.isMine && <form className="gifting-form-grid" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); updateMutation.mutate(draft); }}>
             {(["title", "description", "skills", "compensation", "location", "gigDate", "gigTime"] as const).map(key => <label key={key}>
               {{ title: "Title", description: "Description", skills: "Skills", compensation: "Pay or rate", location: "Location", gigDate: "Date", gigTime: "Time" }[key]}

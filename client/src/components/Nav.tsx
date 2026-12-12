@@ -223,6 +223,7 @@ function ProfileMenuPanel({
           {actionQueue > 0 && <span className="site-profile-menu__messages-badge">{actionQueue}</span>}
         </Link>
       )}
+      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); window.dispatchEvent(new Event("zaylist:whats-new")); }}>What’s new in 2.0</button>
       <Link href="/schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
         <CalendarDays size={17} aria-hidden="true" />My schedule
       </Link>

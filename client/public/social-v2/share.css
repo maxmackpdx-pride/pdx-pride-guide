@@ -1,0 +1,26 @@
+#zsDialog{margin:auto;box-sizing:border-box;width:min(390px,calc(100vw - 26px));max-height:calc(100dvh - 32px);padding:0;overflow:auto;overscroll-behavior:contain;border-radius:22px;border:1px solid #ffffff30;color:white;background:#101015;font:16px/1.35 system-ui,sans-serif;box-shadow:0 24px 100px #000a;touch-action:pan-y}
+#zsDialog::backdrop{background:#000b;backdrop-filter:blur(9px)}
+#zsDialog section{padding:14px 18px 20px}
+#zsDialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#zsDialog h2{font:700 19px/1.2 system-ui,sans-serif;color:#fff;margin:0}
+#zsDialog .zs-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+#zsDialog button,#zsDialog a,#zsDialog input{display:flex;align-items:center;justify-content:center;font:650 14px/1.2 system-ui,sans-serif;min-height:46px;cursor:pointer;color:#fff;border:1px solid #ffffff26;border-radius:11px;background:#202027;text-decoration:none;margin:0;padding:8px;box-sizing:border-box}
+#zsDialog input{width:100%;margin-top:10px;cursor:text;user-select:text}
+#zsDialog :is(button,a):focus-visible{outline:2px solid var(--zs-tone);outline-offset:2px}
+#zsDialog [hidden]{display:none!important}
+#zsDialog [data-act="send"],#zsDialog [data-act="send"][hidden]+button{color:#0b0a10;background:var(--zs-tone)}
+#zsDialog header button{font-size:26px;width:44px;background:none;border:none}
+#zsDialog .zs-art{width:min(100%,35dvh);aspect-ratio:4/5;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:#070709;color:#bfc0ca;margin:auto;font:500 14px/1.2 system-ui,sans-serif}
+#zsDialog img{display:block;width:100%;height:auto}
+#zsDialog .zs-note,#zsDialog .zs-name{font:400 14px/1.32 system-ui,sans-serif;text-align:center;margin:13px 0 0;color:#c4c4cd;text-wrap:balance}
+#zsDialog .zs-name{font-weight:650;color:white;margin-bottom:15px;overflow-wrap:anywhere}
+button.zs-trigger,.gn-detail button.zs-trigger{background:none;border:0;display:inline-flex;align-items:center;gap:7px;color:#d0d0de;padding:0 8px;min-height:42px;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;width:auto}
+.zs-trigger svg{width:18px;height:18px}
+.zs-error{position:fixed;inset:20px 12px auto;max-width:380px;margin:auto;background:#202029;border-radius:14px;color:white;font:500 15px/1.4 system-ui;padding:14px;z-index:2147483647}
+
+#zsJoin{position:fixed;inset:auto 12px calc(76px + env(safe-area-inset-bottom)) 12px;margin:auto;max-width:370px;display:flex;align-items:center;padding:5px 7px 5px 16px;background:var(--z-black);border:1px solid var(--border-strong);border-radius:15px;color:var(--text-hi);z-index:1200;box-shadow:0 8px 34px #0007}
+#zsJoin a{display:flex;flex-direction:column;flex:1;text-decoration:none;gap:2px;line-height:1.2;color:inherit;padding:5px 0}
+#zsJoin span{font-size:13px;color:var(--text-body)}
+#zsJoin strong{font-size:16px;color:var(--neon-cyan)}
+#zsJoin button{border:0;background:none;color:inherit;cursor:pointer;font-size:23px;width:44px;height:44px}
+body:has(dialog[open], [role=dialog] input:focus) #zsJoin {display:none}

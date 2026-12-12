@@ -10,6 +10,7 @@ import { pickupPending, reservePickup } from "./pickupReservation";
 import {registerMemberInbox} from "./memberInbox";
 import {registerCardNotificationRoutes} from './cardNotifications';
 import mapRelease from "../shared/mapReleaseLock.json";
+import { registerZayLive } from "./zayLive";
 import {registerMapSocialRoutes} from "./mapSocialRoutes";
 import {registerFoodResources} from "./foodResources";
 import { registerPosterVariants } from "./posterVariants";
@@ -110,6 +111,7 @@ import { parsePacificDateTime } from "@shared/missedConnections";
 import { DIRECTORY_TYPES, isPlacezType } from "@shared/directoryTheme";
 import { getPlaceCore, listPlaceCores } from "./placesUmbrella";
 import { PRODUCT_EVENT_NAMES, recordPageView, recordProductEvent } from "./analytics";
+import { registerGigFlyers } from "./gigFlyers";
 import { registerAdRoutes } from "./adsRoutes";
 import { registerHousingRoutes } from "./housing/routes";
 import { getCommunityChatRoomsForUser } from './communityChat';
@@ -1366,6 +1368,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
   // users because req.session was undefined. express-session skips a second mount, so the later app.use is harmless.
   const sessionMiddleware = createSessionMiddleware(sqlite);
   app.use("/api", sessionMiddleware);
+  app.use("/api/maps/v1/zaydark/live", (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    res.vary("Cookie");
+    next();
+  }, requireAuth);
+  registerZayLive(app, storage);
   registerMapSocialRoutes(app,{db:sqlite,getUserById:id=>storage.getUserById(id)});
   registerDevicePushCheck(app,sqlite,requireAuth,storage);
   const afterzInvites=registerAfterzInvites(app,sqlite,requireAuth,Date.now,{
@@ -3694,6 +3702,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // ── Gigs ─────────────────────────────────────────────────────────────────
+  registerGigFlyers(app, sqlite, requireAuth);
   app.get("/api/gigs", (req, res) => {
     const viewerId = req.session?.userId;
     const rows = req.query.mine === "1" && viewerId ? storage.getGigPosts().filter(gig => gig.userId === viewerId) : storage.getGigPosts("LIVE");

@@ -795,6 +795,7 @@ function EventModalInner({
         <div className="event-modal__chrome">
           <DetailActions label="event" onClose={handleClose} onShare={canSharePublicEvent(event) ? async () => {
                 try {
+                  if ((window as any).ZayShare) return (window as any).ZayShare.open({world:"eventz",id:event.id,title:event.title,detail:event.venueName,image:event.posterImageUrl,url:eventPath(event.id,event.title,event.dayOfWeek,pacificCalendarDate(event.dateStart))});
                   const result = await shareEventLink(eventPath(event.id, event.title, event.dayOfWeek, pacificCalendarDate(event.dateStart)), event.title);
                   toast({ title: shareToastTitle(result, "event") });
                 } catch (err) {

@@ -11,6 +11,7 @@ import {
   type HomeStageSamples,
 } from "@/lib/homeStageSamples";
 import "./HomeStage.css";
+import WorldSlider2 from "./WorldSlider2";
 
 export type { HomeStageBoardKey, HomeStageCardData, HomeStageSamples };
 export { useHomeStageSamples, HomeStageCard };
@@ -70,9 +71,7 @@ export default function HomeStage({ afterWelcome }: Props) {
 
   return (
     <div className="home-front" id="top">
-      {/* The homepage hero is the globe alone: one globe canvas (HomeFlight), the wordmark, the cycling
-          identity line and the BETA badge, with the stat strip pinned to the bottom of the welcome panel. */}
-      <div className="home-front__welcome">
+      <div className="home-front__welcome home-front__welcome--worlds">
         <HomeFlight enabled={logoReady} />
         <div className="home-front__hero">
           <div className="home-front__brand-group">
@@ -96,6 +95,7 @@ export default function HomeStage({ afterWelcome }: Props) {
               </span>
             </p>
           </div>
+          <WorldSlider2 />
         </div>
         {afterWelcome}
       </div>

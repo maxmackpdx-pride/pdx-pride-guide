@@ -601,7 +601,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
         <div className="evz-x__pager">
           <button type="button" className="evz-x__arw" onClick={() => goTo(page - 1)} aria-label="Previous page"><ChevronLeft size={17} aria-hidden="true" /></button>
           <button type="button" className="evz-x__arw" onClick={() => goTo(page + 1)} aria-label="Next page"><ChevronRight size={17} aria-hidden="true" /></button>
-          {canSharePublicEvent(event) && <EventShare eventId={event.id} title={event.title} accent={accent} href={eventPath(event.id, event.title, event.dayOfWeek, pacificCalendarDate(event.dateStart))}/>}
+          {canSharePublicEvent(event) && <EventShare image={posterUrl} detail={event.venueName || "Eventz"} eventId={event.id} title={event.title} accent={accent} href={eventPath(event.id, event.title, event.dayOfWeek, pacificCalendarDate(event.dateStart))}/>}
           <EventGoingButton eventId={event.id} past={isPastEvent}/>
           <EventInterestedHeart
             eventId={event.id}

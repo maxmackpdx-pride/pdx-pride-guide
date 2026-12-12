@@ -8,7 +8,7 @@ import { shareEventLink } from "@/lib/shareEvent";
 
 type Following = { people: Array<{username: string; displayName?: string}> };
 
-export function EventShare({ eventId, title, href, accent }: { eventId: number; title: string; href: string; accent: string }) {
+export function EventShare({ eventId, title, href, accent, image, detail }: { image?: string | null; detail?: string; eventId: number; title: string; href: string; accent: string }) {
   const [open, setOpen] = useState(false);
   const [recipient, setRecipient] = useState("");
   const [status, setStatus] = useState("");
@@ -54,6 +54,7 @@ export function EventShare({ eventId, title, href, accent }: { eventId: number; 
           </select></label><button disabled={!recipient || invite.isPending}>{invite.isPending ? "Sending…" : "Send invite"}</button></> : null}
       </form>}
       <button type="button" onClick={() => void share()}>Share link</button>
+      {(window as any).ZayShare && <button type="button" onClick={() => (window as any).ZayShare.open({world:"eventz",id:eventId,title,detail,url:href,image})}>Share a QR card</button>}
       <label>Event link<input readOnly value={absolute} onFocus={e => e.currentTarget.select()}/></label>
       <span role="status">{status}</span>
     </dialog>}

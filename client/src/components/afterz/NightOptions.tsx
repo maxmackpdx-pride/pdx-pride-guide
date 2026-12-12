@@ -79,8 +79,7 @@ export default function NightOptions({
       {options.eventId && (
         <>
           <p>
-            Listed in the event drawer through 30 minutes after the main event
-            ends. Use the private chat for your address.
+            Visible through 30 minutes after the event. Add the private address once you create the room.
           </p>
           <label>
             Guest spots · {options.capacity}
@@ -157,10 +156,15 @@ export default function NightOptions({
                   setError((reason as Error).message);
                   input.value = "";
                 }
+                input.value = "";
                 onUploading(false);
               }}
             />
           </label>
+          {options.poster && <div className="az-poster-preview">
+            <img className="afterz-room-poster" src={options.poster} alt="Invite card preview" />
+            <button type="button" onClick={()=>onChange(current=>({...current, poster:undefined}))}>Remove image</button>
+          </div>}
           {error && <p role="alert">{error}</p>}
         </>
       )}

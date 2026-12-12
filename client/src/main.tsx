@@ -2,6 +2,15 @@ import { createRoot } from "react-dom/client";
 import ErrorBoundary from "./components/ErrorBoundary";
 import App from "./App";
 
+// No shared titles or URLs go to a third-party QR service.
+(window as any).encodeZayQr = async (url: string) => {
+  const { default: qr } = await import("qrcode");
+  const { size, data } = qr.create(url, {errorCorrectionLevel: "M"}).modules;
+  const bytes = new Uint8Array(Math.ceil(size * size / 8));
+  for (let i=0; i<data.length; i++) if(data[i]) bytes[i >> 3] |= 1 << (i % 8);
+  return [size, btoa(Array.from(bytes, v => String.fromCharCode(v)).join(""))];
+};
+
 import {
   installScrollRecenterListeners,
   scheduleScrollReset,

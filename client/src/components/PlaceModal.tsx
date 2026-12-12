@@ -10,7 +10,6 @@ import { PLACE_ACCENTS } from './discovery/placeTokens';
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight } from "lucide-react";
 import VenueClaimForm from "./placez/VenueClaimForm";
-import { mapBrowseHref } from "@/lib/mapBrowseHref";
 import DetailActions from "./DetailActions";
 import type React from "react";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
@@ -36,6 +35,7 @@ import {
 } from "@/pages/Directory";
 import { placeGoogleMapsUrl, placeAppleMapsUrl, telHref } from "@/lib/placeLinks";
 import { placePath } from "@shared/placeSlug";
+import { openPlaceShare } from "./placez/placezShare";
 import { placeHoursClauses } from "@/lib/placeHours";
 import { sharePageLink, shareToastTitle } from "@/lib/shareEvent";
 import VenueFollowButton from "@/components/VenueFollowButton";
@@ -386,6 +386,7 @@ function PlaceModalInner({
   const saveEdits = () => saveMutation.mutate(isOwner ? ownerForm : form);
 
   const handleShare = async () => {
+    if (openPlaceShare(place)) return;
     setSharing(true);
     try {
       const result = await sharePageLink(placePath(place.id, place.name), place.name);
@@ -771,14 +772,20 @@ function PlaceModalInner({
             />
           </div>
   );
-  const nativeDirections = (
-!editing && !multiLoc && (address || displayed.phone) && (
-                    <div className="place-modal-panel__quick-actions">
-                      <Link href={mapBrowseHref("places", place)}>View on PlaceZ</Link>
-                      {address && <a href={placeAppleMapsUrl({ address: place.address, name: place.name, lat: place.lat, lng: place.lng })} target="_blank" rel="noopener noreferrer">Directions</a>}
-                      {displayed.phone && <a href={telHref(displayed.phone)}>Call</a>}
-                    </div>
-                  )
+  const nativeDirections = !editing && (
+    <div className="place-modal-panel__quick-actions">
+      <Link href={`/placez/map?mode=mapz&place=${place.id}`}
+        onClick={event => {
+          // This same sheet can also be expanded over its own map bookmark.
+          if (window.location.pathname === "/placez/map" && new URLSearchParams(window.location.search).get("place") === String(place.id)
+              && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            handleClose();
+          }
+        }}>View on map</Link>
+      {!multiLoc && address && <a href={placeAppleMapsUrl({ address: place.address, name: place.name, lat: place.lat, lng: place.lng })} target="_blank" rel="noopener noreferrer">Directions</a>}
+      {!multiLoc && displayed.phone && <a href={telHref(displayed.phone)}>Call</a>}
+    </div>
   );
   const nativeUpcoming = (
 <details className="event-modal__disclosure place-upcoming" open={eventsOpen} onToggle={event => setEventsOpen(event.currentTarget.open)}>

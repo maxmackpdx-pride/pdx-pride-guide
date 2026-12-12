@@ -40,6 +40,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   ShieldAlert,
+  Share2,
   Map,
   Phone,
   X,
@@ -62,6 +63,7 @@ import "@fontsource/barlow/latin-700.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-600.css";
 import "./Resources.css";
+import { matchesService, ResourceGuides, resourceId, servesRegion } from "./ResourcesGuides";
 import "@/components/discovery/EventzDetail.css";
 import "@/components/discovery/OpenCardContinuity.css";
 import HeartButton from "@/components/HeartButton";
@@ -92,6 +94,33 @@ const ROWS = CATEGORIES.flatMap((category) =>
 );
 export type ResourceCardRow = (typeof ROWS)[number] & { community?: CommunitySummary; sectionCategory?: (typeof RESOURCE_CATEGORIES)[number] };
 type Row = ResourceCardRow;
+
+// Older links use the provider name or alias. Map cards pass their selection directly.
+function selectResource(rows: Row[], search: string, embedded?: EmbeddedResourceDetail) {
+  const selection = resourceDetailSelection(rows, search, embedded);
+  if (selection.row || embedded) return selection;
+  const params = new URLSearchParams(search);
+  const id = params.get("resource");
+  if (!id || params.get("community")) return selection;
+  const provider = ROWS.find(row => resourceId(row.org) === id);
+  return provider ? { ...selection, row: provider } : selection;
+}
+
+function ProviderShare({ row }: { row: Row }) {
+  const { org, community } = row;
+  const share = (window as any).ZayShare;
+  if (community || !share?.open) {
+    return <BoardShareButton title={org.name} path={resourceMapHref(org.name, community?.slug)} />;
+  }
+  return <button type="button" className="board-share-button pdx-glass-rebind" aria-label={`Share ${org.name}`}
+    onClick={() => share.open({
+      world: "needz", id: resourceId(org), title: org.name, detail: org.sub || org.scope,
+      image: serviceArtwork(org, org.logo, true) || "/brand/family/needz-mobile.webp",
+    })}>
+    <Share2 size={17} aria-hidden />
+  </button>;
+}
+
 function categoriesFor(row: Row) {
   return CATEGORIES.filter((category) =>
     category.id === row.category.id || row.org.categoryIds?.includes(category.id),
@@ -523,6 +552,10 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
   };
   const communities = useQuery<CommunitySummary[]>({ queryKey: ["/api/communities"] });
   const allRows = useMemo(() => mergeCommunityResources(ROWS, communities.data || [], CATEGORIES.find(c => c.id === "community")!), [communities.data]);
+  const [area, setArea] = useState("ALL");
+  const [showGuides, setShowGuides] = useState(false);
+  const areaRows = useMemo(() => allRows.filter(row => servesRegion(row.org, area)), [allRows, area]);
+  const guideRows = useMemo(() => ROWS.filter(row => servesRegion(row.org, area)), [area]);
   const [initial] = useState(readBrowseState);
   const [safetyPlacement] = useState(() => Math.random());
   const [safetyRank, setSafetyRank] = useState<number | null>(null);
@@ -567,9 +600,9 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }, [categoryIds, searchQuery, mode, browseView, embeddedDetail]);
   useEffect(() => {
-    const selection = resourceDetailSelection(allRows, window.location.search, embeddedDetail);
+    const selection = selectResource(allRows, window.location.search, embeddedDetail);
     const requestKey = `${embeddedDetail ? "embedded" : location}:${selection.key}`;
-    if ((selection.row || embeddedDetail) && openedRequest.current !== requestKey) { openedRequest.current = requestKey; setDetail(selection.row || null); setDetailOpen(true); }
+    if ((selection.requested || embeddedDetail) && openedRequest.current !== requestKey) { openedRequest.current = requestKey; setDetail(selection.row || null); setDetailOpen(true); }
     if (selection.row && detailOpen && openedRequest.current === requestKey) setDetail(selection.row);
     if (!selection.requested && openedRequest.current) {
       openedRequest.current = null; setDetailOpen(false); setDetail(null);
@@ -602,12 +635,12 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
   const rows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const inCategory = (row: typeof allRows[number]) => !categoryIds.length || categoriesFor(row).some(c => categoryIds.includes(c.id));
-    const plain = (row: typeof allRows[number]) => !query || rowText(row).toLowerCase().includes(query);
+    const plain = (row: typeof allRows[number]) => matchesService(row.org, query, rowText(row));
     // Crisis intent ("suicide", "988", "help now"): crisis/hotline services first, not whatever contains the word.
     if (isCrisisQuery(searchQuery)) return rankForCrisis(allRows.filter(inCategory), searchQuery, rowText, plain);
-    return allRows.filter(row => inCategory(row) && plain(row));
-  }, [categoryIds, searchQuery, allRows]);
-  const rowList = useProgressiveList(rows.length, { initial: 36, step: 36, resetKey: `${categoryIds.join(",")}|${searchQuery}` });
+    return areaRows.filter(row => inCategory(row) && plain(row));
+  }, [categoryIds, searchQuery, areaRows, allRows]);
+  const rowList = useProgressiveList(rows.length, { initial: 36, step: 36, resetKey: `${area}|${categoryIds.join(",")}|${searchQuery}` });
   const selectedCategories = CATEGORIES.filter(c => !categoryIds.length || categoryIds.includes(c.id));
   const renderCard = (row: Row) => <div key={row.community?.id || row.org.name} className="eb-original-card">
     <RoomDiscoveryCard room="needz" name={RESOURCE_CARD_CAPTIONS[row.org.name] ?? row.org.name} category={(row.sectionCategory ?? row.category).name}
@@ -645,15 +678,22 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
         <BoardFollowButton board="rezources" />
       </BrowseHeader>
       <PlacesPageSwitch active="needz" />
-      <NeedzDiscoveryIntro quiet={Boolean(quietMotion)} onChoose={id=>{setMode('directory');setBrowseView('grid');setSearchQuery('');setCategoryIds(id==='ALL'?[]:[id]);}} onTalk={()=>{setMode('talk');requestAnimationFrame(()=>document.getElementById('needz-results')?.scrollIntoView({behavior:quietMotion?'instant':'smooth'}));}} onSafety={()=>setSupportOpen(true)} />
+      <NeedzDiscoveryIntro quiet={Boolean(quietMotion)} onArea={setArea} onChoose={id=>{
+        setMode("directory"); setBrowseView("grid"); setSearchQuery(""); setShowGuides(id === "GUIDES");
+        setCategoryIds(id === "ALL" || id === "GUIDES" ? [] : [id]);
+      }} onTalk={()=>{setMode('talk');requestAnimationFrame(()=>document.getElementById('needz-results')?.scrollIntoView({behavior:quietMotion?'instant':'smooth'}));}} onSafety={()=>setSupportOpen(true)} />
       <div className="eb-frame" id="needz-results">
-        <BrowseControls title="NEEDZ" categories={[{id:"ALL",label:"All resources",color:"var(--neon-cyan)",count:allRows.length}, ...CATEGORIES.map((c, i) => ({id:c.id,label:LABELS[i],color:c.color,count:allRows.filter(row => categoriesFor(row).some(category => category.id === c.id)).length}))]}
+        <BrowseControls title="NEEDZ" categories={[{id:"ALL",label:"All resources",color:"var(--neon-cyan)",count:areaRows.length}, ...CATEGORIES.map((c, i) => ({id:c.id,label:LABELS[i],color:c.color,count:areaRows.filter(row => categoriesFor(row).some(category => category.id === c.id)).length}))]}
           selected={categoryIds.length ? categoryIds : ["ALL"]} onSelect={choose} query={searchQuery} onSearch={value => {setSearchQuery(value); setMode("directory");}} view={browseView} onView={value => {setBrowseView(value); setMode("directory");}} actions={<div className="needz-support-actions">
             <button type="button" className="eb-tool needz-support-action needz-support-action--talk" aria-pressed={mode === "talk"} onClick={() => setMode(mode === "talk" ? "directory" : "talk")}><Phone size={18} aria-hidden="true" /><span>Talk to someone</span></button>
             <button type="button" className="eb-tool needz-support-action needz-support-action--safety" onClick={event => {supportTrigger.current = event.currentTarget; setSupportOpen(true);}}><ShieldAlert size={19} aria-hidden="true" /><span>ARE YOU SAFE?</span></button>
           </div>}>
           <a className="eb-tool pdx-glass-rebind" href={mapBrowseHref("rezources")} aria-label="Explore resources on Mapz"><Map size={19} /><span>Map</span></a>
         </BrowseControls>
+        {mode === "directory" && !crisisIntent && <ResourceGuides
+          key={JSON.stringify([area, categoryIds, searchQuery, showGuides])}
+          rows={guideRows} categories={categoryIds} search={searchQuery}
+          expand={showGuides && !categoryIds.length && !searchQuery} fallback={!rows.length} onOpen={openDetail} />}
         {mode === "directory" && (!categoryIds.length || categoryIds.includes("community")) && communities.isPending && <p role="status">Loading community groups…</p>}
         {mode === "directory" && (!categoryIds.length || categoryIds.includes("community")) && communities.isError && <p role="alert">Community groups could not refresh. Other resources remain available. <button type="button" className="eb-clear" onClick={()=>void communities.refetch()}>Try again</button></p>}
         {mode === "directory" && <div className="eb-result-head"><p role="status">{rows.length} resource{rows.length === 1 ? "" : "s"}</p>{(categoryIds.length > 0 || searchQuery) && <button type="button" className="eb-clear" onClick={clear}>Clear filters</button>}</div>}
@@ -724,10 +764,16 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
           >
             <div className="event-modal__chrome">
               <div className="detail-actions">
-                {detail && <BoardShareButton title={detail.org.name} path={resourceMapHref(detail.org.name, detail.community?.slug)} />}
+                {detail && <ProviderShare row={detail} />}
                 <Dialog.Close className="detail-actions__close" aria-label="Close resource"><X size={20} aria-hidden="true" /></Dialog.Close>
               </div>
             </div>
+            {!detail && !embeddedDetail && <div className="rg-drawer-body event-modal__scroll">
+              <Dialog.Title className="event-modal__title">Needz</Dialog.Title>
+              <Dialog.Description>{communities.isLoading ? "Looking for this resource…" : "This listing is unavailable. Find another service in the directory."}</Dialog.Description>
+              {communities.isError && <button type="button" className="pdxBtn" onClick={() => void communities.refetch()}>Try again</button>}
+              <Dialog.Close className="pdxBtn">Browse services</Dialog.Close>
+            </div>}
             {!detail && embeddedDetail && <div className="rg-drawer-body event-modal__scroll"><Dialog.Title className="event-modal__title">{embeddedDetail.name}</Dialog.Title><Dialog.Description>{communities.isLoading ? "Opening card…" : "This resource is unavailable."}</Dialog.Description>{communities.isError && <button className="pdxBtn" onClick={() => {void communities.refetch();}}>Try again</button>}</div>}
             {detail && (
               <div className="rg-drawer-body event-modal__scroll">

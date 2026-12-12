@@ -59,6 +59,7 @@ function Expanded({place,entry,initial,draft,wallPostId,onClose,onMarkRead,follo
  const {dialogRef:dialog,requestClose}=useOpenCardClose(onClose);
  const {toast}=useToast();
  const share=async()=>{
+   if((window as any).ZayShare)return (window as any).ZayShare.open({world:"outzide",id:place.id,title:entry.name,detail:entry.location,image:entry.image});
    try{const result=await sharePageLink(`/outzide/share/${encodeURIComponent(place.id)}`,entry.name);toast({title:shareToastTitle(result)});}
    catch(reason){if((reason as DOMException)?.name!=='AbortError')toast({title:'Could not share this destination',variant:'destructive'});}
  };

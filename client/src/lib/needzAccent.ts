@@ -4,12 +4,13 @@
  * the red token; Needz primary uses the Progress Pride gradient, like the avatar ring.
  */
 export type NeedzCategoryId =
-  | "health" | "safety" | "legal" | "youth" | "community"
+  | "health" | "safety" | "food" | "legal" | "youth" | "community"
   | "family" | "money" | "arts" | "mental-health" | "harm-reduction";
 
 export const NEEDZ_ACCENT: Record<NeedzCategoryId, string> = {
   health: "var(--neon-red)",
   safety: "var(--neon-red)",
+  food: "var(--neon-yellow)",
   legal: "var(--neon-blue)",
   youth: "var(--text-hi)",
   community: "var(--yellow)",

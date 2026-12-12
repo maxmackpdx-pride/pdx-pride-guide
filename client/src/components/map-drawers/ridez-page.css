@@ -1,0 +1,31 @@
+.md-ridez .rz-live {
+  --rz-line: color-mix(in srgb, var(--text-hi) 17%, transparent);
+  --rz-tint: color-mix(in srgb, var(--neon-orange) 9%, var(--z-black));
+  margin-bottom: 18px;
+}
+.rz-live,.rz-live .rz-fields,.rz-live label {
+  display: grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+.rz-live .rz-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rz-live button,.rz-live a,.rz-live input,.rz-live select {
+  min-width:0;min-height:46px;padding:10px;
+  border:1px solid var(--rz-line);
+  border-radius:12px;
+  background:color-mix(in srgb,var(--text-hi) 6%,var(--z-black));
+  color:var(--text-hi);font:600 16px/1.22 var(--font-body);
+}
+.rz-live button,.rz-live a {display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;text-decoration:none;overflow-wrap:anywhere}
+.rz-live .rz-pair:first-child button {min-height:64px;font:700 19px/1.05 var(--font-display);background:var(--rz-tint);border-color:color-mix(in srgb,var(--neon-orange) 40%,transparent)}
+.rz-live svg{color:var(--neon-orange);flex-shrink:0}
+.rz-live button.rz-cta,.rz-live button[aria-pressed=true],.rz-live .rz-pair:first-child button[aria-pressed=true]{background:var(--neon-orange);color:var(--z-black)}
+.rz-live button[aria-pressed=true] svg{color:inherit}
+.rz-live button:disabled{opacity:.6;cursor:default}
+.rz-live :is(input,select,button,a):focus-visible{outline:2px solid var(--text-hi);outline-offset:1px}
+.rz-live label{gap:6px;font:650 16px/1.25 var(--font-body)}
+.rz-live p,.rz-live small{font:500 14px/1.4 var(--font-body);color:var(--text-mid);margin:0;overflow-wrap:anywhere}
+.rz-live h3{color:var(--neon-orange);font:700 17px/1.1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;margin:8px 0 0}
+.rz-live .rz-result{flex-direction:column;gap:3px;align-items:flex-start;text-align:left}
+.rz-live [role=alert]{color:var(--neon-orange)}
+@media(max-width:375px){.rz-live .rz-pair button{padding-inline:6px}.rz-live .rz-pair:first-child button{flex-direction:column;font-size:17px}}

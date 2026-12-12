@@ -1,6 +1,6 @@
 import { useEventChatHistory } from "@/hooks/useEventChatHistory";
 import CommunityInboxChat from './CommunityInboxChat';
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -15,8 +15,10 @@ import {
 import { isValidBeachId, pacificTodayDate } from "@shared/riverBrats";
 import type { NudeBeachTab } from "@shared/nudeBeaches";
 
+const AfterzChat = lazy(() => import("@/components/afterz/AfterzInvitations").then(m => ({ default: m.AfterzChat })));
+
 export type InboxGroupChatTarget = {
-  kind: "EVENT" | "BEACH" | "OUTZ" | "COMMUNITY";
+  kind: "EVENT" | "BEACH" | "OUTZ" | "COMMUNITY" | "AFTERZ";
   id: number | string;
   title: string;
   state?: "BEFORE" | "OPEN" | "CLOSED";
@@ -66,6 +68,28 @@ type Props = {
  * (same chrome as ThreadDetail - no full-page navigation, no off-screen drawer).
  */
 export default function InboxGroupChat(props: Props) {
+  if (props.target.kind === "AFTERZ") {
+    return (
+      <section className="inbox-group-chat afterz-drawer" data-testid="inbox-afterz-chat">
+        <header className="inbox-group-chat__head">
+          <button type="button" className="inbox-exp-icon-btn" onClick={props.onBack} aria-label="Back to inbox">
+            <ChevronLeft size={18} />
+          </button>
+          <div className="inbox-group-chat__titles">
+            <div className="inbox-group-chat__title-row"><span className="inbox-group-chat__title">{props.target.title}</span></div>
+            <div className="inbox-group-chat__meta">Afterz · Private group</div>
+          </div>
+        </header>
+        <div className="inbox-group-chat__messages">
+          <AdultContentGate onDecline={props.onBack}>
+            <Suspense fallback={<p role="status">Opening party chat…</p>}>
+              <AfterzChat id={String(props.target.id)} />
+            </Suspense>
+          </AdultContentGate>
+        </div>
+      </section>
+    );
+  }
   return props.target.kind === 'COMMUNITY' ? <CommunityInboxChat slug={String(props.target.id)} onBack={props.onBack}/> : <TimedInboxGroupChat {...props}/>;
 }
 function TimedInboxGroupChat({ target, onBack }: Props) {

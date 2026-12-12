@@ -88,7 +88,15 @@ function DirectoryPage({ match, empty }: { match: (type: string) => boolean; emp
 
 export default function PlacezRoom() {
   const room = MAP_DRAWER_ROOMS.placez;
-  const [tile, setTile] = useState<Tile | null>(null);
+  const [tile, setTile] = useState<Tile | null>(() => new URLSearchParams(location.search).get("drawer") === "ridez" ? "RIDEZ" : null);
+  function closeTile(){
+    setTile(null);
+    const url = new URL(location.href);
+    if(url.searchParams.get("drawer")==="ridez"){
+      url.searchParams.delete("drawer");
+      history.replaceState(history.state, "", url.pathname+url.search+url.hash);
+    }
+  }
   const [chip, setChip] = useState<(typeof CHIPS)[number]>("ALL");
   const events = useDrawerEvents();
   const plans = useDrawerPlans();
@@ -112,7 +120,7 @@ export default function PlacezRoom() {
           tile === "FAVORITES" ? <FavoritesPage />
           : tile === "RIDEZ" ? <RidezPage />
           : tile === "RESTAURANTS" ? <DirectoryPage match={t => /restaurant|food|cafe|kitchen|bar & grill/.test(t)} empty="No restaurants in the directory yet." />
-          : tile === "NEEDZ" ? <DirectoryPage match={t => /resource|nonprofit|mutual|pantry|shelter|clinic|support/.test(t)} empty="No resources in the directory yet." />
+          : tile === "NEEDZ" ? <><a className="md-action" href="/needz">Find help by situation</a><DirectoryPage match={t => /resource|nonprofit|mutual|pantry|shelter|clinic|support/.test(t)} empty="Open Needz for services and step-by-step guides." /></>
           : <DirectoryPage match={t => /shop|store|salon|service|repair|studio/.test(t)} empty="No services or shops in the directory yet." />,
       }
     : null;
@@ -121,7 +129,7 @@ export default function PlacezRoom() {
     <MapDrawerShell
       room={room}
       sub={sub}
-      onCloseSub={() => setTile(null)}
+      onCloseSub={closeTile}
       pages={[
         {
           id: "room",

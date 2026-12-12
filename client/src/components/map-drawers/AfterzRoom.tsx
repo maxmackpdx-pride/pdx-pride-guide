@@ -21,7 +21,7 @@ function InviteCard({
   open: () => void;
 }) {
   const deciding = night.role === "guest" || night.role === "passed";
-  const action = night.role === "host" ? "Manage guests" : "View invitation";
+  const action = night.role === "host" ? "Invite & manage" : night.role === "accepted" ? "Open room" : "View invitation";
   return (
     <article
       className="md-invite md-night-card pdx-glass-rebind"
@@ -56,8 +56,9 @@ function InviteCard({
         </span>
         <div className="md-night-actions">
           <Button
-            as="span"
-            aria-hidden="true"
+            type="button"
+            className="az-card-action"
+            onClick={open}
             variant="solid"
             accent="yellow"
             style={{ "--c": "var(--md-accent)" }}

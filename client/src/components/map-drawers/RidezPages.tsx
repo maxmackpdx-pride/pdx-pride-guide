@@ -1,3 +1,10 @@
+import AuthModal from "@/components/AuthModal";
+import { useInboxSheet } from "@/context/InboxSheetContext";
+import { ChevronLeft, ArrowUpRight, Car, Clock, MapPin, Zap } from "lucide-react";
+import type { DrawerTopEvent } from "@shared/drawerTop";
+import { hasPublicEventFlags } from "@shared/publicEventVisibility";
+import { parsePacificDateTime } from "@shared/missedConnections";
+import "./ridez-page.css";
 import { useAuth } from "@/context/AuthContext";
 import EventPlanning from "@/components/events/EventPlanning";
 import { invalidateOutzideFeatured } from "@/lib/outzideDrawerApi";
@@ -6,7 +13,7 @@ import { invalidateOutzideFeatured } from "@/lib/outzideDrawerApi";
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { formatPacificDateTime } from "@/lib/countdown";
 import {
   beachCheckinDateOptions,
@@ -50,8 +57,8 @@ function RideDetails({
     <div className="md-verify">
       <h3>{item.venueName || item.title}</h3>
       <p>This offer is on the destination wall.</p>
-      {item.href && (
-        <a className="md-action" href={item.href}>
+      {(item.placeId || item.href) && (
+        <a className="md-action" href={item.placeId ? wallLink(item.placeId,item.wallPostId,item.beachRide) : item.href}>
           View destination
         </a>
       )}
@@ -67,91 +74,210 @@ function RideDetails({
   );
 }
 
-function OfferForm() {
-  const catalog = useOutzideCatalog();
+type Intent = "need" | "offer";
+type Timing = "now" | "later";
+
+function wallLink(id: string, post?: string, beach = false) {
+  const params = new URLSearchParams({ item:id, tab:beach ? "Beach community" : "Carpool" });
+  if (post) params.set("wallPost",post);
+  return "/outzide?" + params;
+}
+
+/** A public destination post is always explicit. Never prefill from a private request. */
+function DestinationPost({ id, intent, timing }: { id: string; intent: Intent; timing: Timing }) {
   const client = useQueryClient();
-  const [placeId, setPlaceId] = useState("");
-  const [tripDate, setTripDate] = useState(() => beachCheckinDateOptions()[0]);
+  const [day, setDay] = useState(() => beachCheckinDateOptions()[0]);
+  const [time, setTime] = useState("");
   const [note, setNote] = useState("");
-  const [sent, setSent] = useState(false);
-  const offer = useMutation({
-    mutationFn: () =>
-      apiRequest("POST", "/api/outz/wall", {
-        placeId,
-        postKind: "CARPOOL_OFFER",
-        body: note || "Offering a ride",
-        tripDate,
-      }),
-    onSuccess: () => {
-      setSent(true);
-      void invalidateOutzideFeatured(client);
-      for (const key of [
-        "/api/outz/board",
-        "/api/outz/board/counts",
-        "/api/outz/wall",
-      ]) {
-        void client.invalidateQueries({ queryKey: [key] });
-      }
+  const offer = intent === "offer";
+  const save = useMutation({
+    mutationFn: async () => {
+      const tripDate = timing === "now" ? beachCheckinDateOptions()[0] : day;
+      if (timing === "later" && (parsePacificDateTime(tripDate + "T" + time + ":00") ?? 0) <= Date.now())
+        throw new Error("Choose a later departure.");
+      const when = timing === "now"
+        ? formatPacificDateTime(new Date().toISOString(), {hour:"numeric",minute:"2-digit"})
+        : time;
+      const body = [offer ? "Offering a ride" : "Looking for a ride", when + " PT", note.trim()].filter(Boolean).join(" · ");
+      const res = await apiRequest("POST", "/api/outz/wall", {
+        placeId: id, postKind: offer ? "CARPOOL_OFFER" : "CARPOOL_REQUEST", body, tripDate,
+      });
+      return res.json() as Promise<{id:number}>;
     },
+    onSuccess: () => {
+      void invalidateOutzideFeatured(client);
+      for (const key of ["/api/outz/board","/api/outz/board/counts","/api/outz/wall"])
+        void client.invalidateQueries({queryKey:[key]});
+    }
   });
-  if (sent) return <p className="md-verify__state">PUBLIC OFFER POSTED</p>;
+  if (save.isSuccess) return <div role="status">Posted to the destination wall. <a href={wallLink(id,String(save.data.id))}>View post</a></div>;
   return (
-    <form
-      className="md-offer"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (placeId) offer.mutate();
-      }}
-    >
-      <label>
-        Going to
-        <select
-          value={placeId}
-          onChange={(e) => setPlaceId(e.target.value)}
-          required
-        >
-          <option value="">Choose a destination…</option>
-          {(catalog.data?.places ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Trip day
-        <select
-          value={tripDate}
-          onChange={(e) => setTripDate(e.target.value)}
-          required
-        >
-          {beachCheckinDateOptions().map((day) => (
-            <option key={day} value={day}>
-              {formatBeachCheckinDateLabel(day)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Note (optional)
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={500}
-          placeholder="e.g. 2 seats, leaving from SE Portland"
-        />
-      </label>
+    <form className="rz-fields" onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate()}}>
+      {timing === "later" && <div className="rz-pair">
+        <label>Trip day<select required value={day} onChange={e=>setDay(e.target.value)}>
+          {beachCheckinDateOptions().map(d=><option key={d} value={d}>{formatBeachCheckinDateLabel(d)}</option>)}
+        </select></label>
+        <label>Departure · PT<input type="time" value={time} onChange={e=>setTime(e.target.value)} required/></label>
+      </div>}
+      <label>Public note · optional<input value={note} onChange={e=>setNote(e.target.value)} placeholder={offer ? "Two seats from SE Portland" : "Pickup neighborhood"} maxLength={450}/></label>
       <p>{RIDEZ_PUBLIC_POST_NOTICE}</p>
-      <button
-        type="submit"
-        className="md-action"
-        disabled={offer.isPending || !placeId}
-      >
-        {offer.isPending ? "Posting…" : "Post public offer"}
-      </button>
-      {offer.isError && <p role="alert">The ride could not post. Try again.</p>}
+      <button className="rz-cta" disabled={save.isPending}>{save.isPending ? "Posting…" : offer ? "Post public offer" : "Post public ride need"}</button>
+      {save.isError && <p role="alert">{parseApiError(save.error,"Couldn’t post. Try again.")}</p>}
+      <a href={wallLink(id)}>Browse destination rides <ArrowUpRight size={16} aria-hidden/></a>
     </form>
   );
+}
+
+type Area = { lat:number; lng:number };
+type Need = { id:number; mine:boolean; user:string; area:string; direction:string; distanceMi:number|null };
+type Pickup = { needId:number; eventId:number|null; area:string; drivers:{user:string;arrived:boolean}[] };
+const nearbyUrl = "/api/ridez/needs";
+const pickupKey = nearbyUrl + "/mine/coming";
+
+// The user requests a single reading. Round before state, cache or transport.
+function readArea(): Promise<Area> {
+  return new Promise((resolve,reject)=>{
+    const unavailable = () => reject(new Error("Location unavailable. Pick an event or Outzide destination instead."));
+    if (!navigator.geolocation) return unavailable();
+    navigator.geolocation.getCurrentPosition(({coords})=>resolve({
+      lat:Number(coords.latitude.toFixed(2)), lng:Number(coords.longitude.toFixed(2)),
+    }), unavailable, {enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+  });
+}
+
+function Nearby({ intent, destination }: {intent: Intent; destination: string}) {
+  const client = useQueryClient();
+  const [pickup, setPickup] = useState("");
+  const [coming, setComing] = useState(new Set<number>());
+  const [arrived, setArrived] = useState(new Set<number>());
+  const region = useMutation({mutationFn:readArea, gcTime:0});
+  const near = useMutation({
+    mutationFn: async () => {
+      const {lat,lng} = await readArea();
+      const response = await apiRequest("GET", nearbyUrl + "?" + new URLSearchParams({lat:String(lat),lng:String(lng)}));
+      return response.json() as Promise<{needs:Need[]}>;
+    }, gcTime:0,
+  });
+  const publish = useMutation({
+    mutationFn: async () => {
+      if (!region.data) throw new Error("Choose your approximate location first.");
+      if (!destination.trim() || !pickup.trim()) throw new Error("Add both neighborhoods.");
+      return apiRequest("POST",nearbyUrl,{...region.data,area:pickup.trim()+" → "+destination.trim()});
+    },
+    onSuccess: () => {region.reset();setPickup("");void client.invalidateQueries({queryKey:[pickupKey]})},
+  });
+  const respond = useMutation({
+    mutationFn: ({id,action}:{id:number;action:"coming"|"withdraw"|"arrived"}) =>
+      apiRequest(action==="withdraw"?"DELETE":"POST",nearbyUrl+"/"+id+"/coming"+(action==="arrived"?"/arrived":""),{}),
+    onSuccess: (_, {id,action}) => {
+      if(action==="arrived")setArrived(prev=>new Set(prev).add(id));
+      setComing(prev=>{const next=new Set(prev);if(action==="withdraw")next.delete(id);else next.add(id);return next});
+    }
+  });
+  if (intent === "need") return publish.isSuccess ? <p role="status">Posted for three hours. Track responses under Your pickup.</p> : (
+    <form className="rz-fields" onSubmit={e=>{e.preventDefault();if(!publish.isPending)publish.mutate()}}>
+      <label>From<input value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="Pickup neighborhood" required maxLength={36}/></label>
+      <p>Nearby members see your profile and both neighborhoods for up to three hours. Leave out street addresses.</p>
+      {!region.data ? <button type="button" className="rz-cta" disabled={region.isPending} onClick={()=>region.mutate()}>{region.isPending?"Locating…":"Use approximate location"}</button>
+        : <button type="submit" className="rz-cta" disabled={publish.isPending}>{publish.isPending?"Posting…":"Post nearby request"}</button>}
+      {region.isError && <p role="alert">{region.error.message}</p>}
+      {publish.isError && <p role="alert">{parseApiError(publish.error,"Couldn’t post. Try again.")}</p>}
+    </form>
+  );
+  const rows=(near.data?.needs??[]).filter(n=>!n.mine && n.direction==="now");
+  return <div className="rz-fields">
+    <p>Check requests within two miles. Only the rider gets your reply.</p>
+    <button className="rz-cta" type="button" disabled={near.isPending} onClick={()=>near.mutate()}>
+      {near.isPending?"Checking…":near.data?"Refresh nearby requests":"Search with approximate location"}
+    </button>
+    {near.isError && <p role="alert">{parseApiError(near.error,"Couldn’t find requests. Try again.")}</p>}
+    {near.isSuccess&&!rows.length&&<p>No nearby requests right now.</p>}
+    {rows.map(n=><div key={n.id} className="rz-fields">
+      <strong>@{n.user} · {n.area}</strong>
+      {n.distanceMi!=null&&<p>About {n.distanceMi} mi away</p>}
+      {arrived.has(n.id)?<p>Arrival sent</p>:coming.has(n.id)?<div className="rz-pair">
+        <button disabled={respond.isPending} onClick={()=>respond.mutate({id:n.id,action:"arrived"})}>I’m here</button>
+        <button disabled={respond.isPending} onClick={()=>respond.mutate({id:n.id,action:"withdraw"})}>Withdraw</button>
+      </div>:<button disabled={respond.isPending} onClick={()=>respond.mutate({id:n.id,action:"coming"})}>Tell @{n.user} I’m coming</button>}
+    </div>)}
+    {respond.isError&&<p role="alert">{parseApiError(respond.error,"Couldn’t update. Try again.")}</p>}
+  </div>;
+}
+
+function useMyPickup(userId?:number) {
+  return useQuery<{needs:Pickup[]}>({
+    enabled:!!userId,
+    queryKey:[pickupKey,userId],
+    queryFn:()=>apiRequest("GET",pickupKey).then(r=>r.json()),
+    gcTime:0, refetchInterval:query=>query.state.data?.needs.some(n=>n.eventId===null)?15000:false,
+  });
+}
+
+function MyPickup({mine}:{mine:ReturnType<typeof useMyPickup>}) {
+  const {openSheet}=useInboxSheet();
+  const cancel=useMutation({mutationFn:()=>apiRequest("DELETE",nearbyUrl+"/me"),onSuccess:()=>mine.refetch()});
+  const current=mine.data?.needs.find(n=>n.eventId===null);
+  if(mine.isError)return <button type="button" onClick={()=>void mine.refetch()}>Retry pickup status</button>;
+  if(!current)return null;
+  return <section className="rz-fields">
+    <h3>Your pickup</h3>
+    <strong>{current.area}</strong>
+    {current.drivers.map(d=><p key={d.user}>@{d.user} · {d.arrived?"Arrived":"On the way"}</p>)}
+    <div className="rz-pair">
+      <button type="button" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>Inbox</button>
+      <button type="button" disabled={cancel.isPending} onClick={()=>cancel.mutate()}>Withdraw request</button>
+    </div>
+    {cancel.isError&&<p role="alert">Couldn’t withdraw. Try again.</p>}
+  </section>
+}
+
+function StartRide({intent,timing,select,pickupReady}:{
+  pickupReady:boolean;
+  intent:Intent;timing:Timing;select:(o:RideSelection)=>void;
+}){
+  const {user}=useAuth();
+  const catalog=useOutzideCatalog();
+  const events=useQuery<(DrawerTopEvent & Parameters<typeof hasPublicEventFlags>[0])[]>({
+    queryKey:["/api/events","public-browse"],
+    select: rows=>rows.filter(hasPublicEventFlags),
+    queryFn:()=>apiRequest("GET","/api/events?visibility=public").then(r=>r.json()),
+  });
+  const [term,setTerm]=useState("");
+  const [place,setPlace]=useState("");
+  const [local,setLocal]=useState(false);
+  const [auth,setAuth]=useState(false);
+  const target=term.trim().toLowerCase();
+  const now=Date.now();
+  const eventList=(events.data??[]).filter(e=>{
+    const start=parsePacificDateTime(e.dateStart), end=parsePacificDateTime(e.dateEnd||e.dateStart);
+    return e.id>0&&start!=null&&end!=null&&end>=now&&
+      (timing==="now"?start<=now+3*3600000:start>now)&&
+      (e.title+" "+(e.venueName||"")).toLowerCase().includes(target);
+  }).slice(0,12);
+  const outz=(catalog.data?.places??[]).filter(o=>o.name.toLowerCase().includes(target)).slice(0,12);
+  const selectedPlace=catalog.data?.places.find(o=>o.id===place);
+  if(local||place)return <section className="rz-fields">
+    <button type="button" onClick={()=>{setLocal(false);setPlace("")}}><ChevronLeft size={16}/>Change destination</button>
+    <strong>{local?(intent==="need"?"To "+term:"Nearby riders"):selectedPlace?.name}</strong>
+    {!user?<button type="button" className="rz-cta" onClick={()=>setAuth(true)}>Sign in to coordinate</button>:
+      local?(intent==="need"&&!pickupReady?<p>Check your pickup below before you post a new request.</p>:<Nearby intent={intent} destination={term}/>):<DestinationPost id={place} intent={intent} timing={timing}/>}
+    {auth&&!user&&<AuthModal onClose={()=>setAuth(false)}/>}
+  </section>;
+  return <section className="rz-fields">
+    <label>Where to?<input type="search" autoComplete="off" value={term} placeholder={timing==="now"?"Event, Outzide or neighborhood":"Event or Outzide destination"} maxLength={40} onChange={e=>setTerm(e.target.value)}/></label>
+    {timing==="now"&&(intent==="offer"||target.length>=2)&&<button type="button" className="rz-cta" onClick={()=>setLocal(true)}>
+      {intent==="need"?"Ride to "+term.trim():"Find riders near me"}
+    </button>}
+    {events.isError&&<button type="button" onClick={()=>void events.refetch()}>Retry events</button>}
+    {catalog.isError&&<button type="button" onClick={()=>void catalog.refetch()}>Retry Outzide</button>}
+    {events.isPending||catalog.isPending?<p role="status">Finding destinations…</p>:!outz.length&&!eventList.length&&<p>No event or Outzide match. Try another name.</p>}
+    {eventList.length>0&&<h3>Events</h3>}
+    {eventList.map(e=><button type="button" className="rz-result" key={e.id+"-"+e.dateStart} onClick={()=>select({eventId:e.id,title:e.title,occurrence:e.dateStart,kind:"carpool",intent})}>
+      <strong>{e.title}</strong><small>{formatPacificDateTime(e.dateStart,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · {e.venueName}</small>
+    </button>)}
+    {outz.length>0&&<h3>Outzide</h3>}
+    {outz.map(o=><button type="button" className="rz-result" key={o.id} onClick={()=>setPlace(o.id)}>{o.name}</button>)}
+  </section>;
 }
 
 type EventOffer = {
@@ -167,12 +293,17 @@ type SeatRequest = Pick<
   EventOffer,
   "id" | "eventId" | "occurrence" | "title" | "kind" | "poster"
 > & { status: "pending" | "declined" };
+type RideSelection = Pick<EventOffer,"eventId"|"occurrence"|"title"|"kind"> & {intent?:Intent};
 export function RidezPage() {
   const { user } = useAuth();
-  const [selected, setSelected] = useState<Pick<
-    EventOffer,
-    "eventId" | "occurrence" | "title" | "kind"
-  > | null>(null);
+  return <RideBoard key={user?.id??"guest"}/>;
+}
+function RideBoard() {
+  const { user } = useAuth();
+  const mine=useMyPickup(user?.id);
+  const [intent,setIntent]=useState<Intent|null>(null);
+  const [timing,setTiming]=useState<Timing|null>(null);
+  const [selected,setSelected]=useState<RideSelection|null>(null);
   const requests = useQuery<SeatRequest[]>({
     queryKey: ["/api/events/mine/ride-requests", user?.id],
     enabled: !!user,
@@ -197,7 +328,7 @@ export function RidezPage() {
       meta={
         o.remaining + " " + (o.remaining === 1 ? "seat" : "seats") + " left"
       }
-      onOpen={() => setSelected(o)}
+      onOpen={() => setSelected({...o,intent:"need"})}
     />
   );
   const featured = useOutzideFeatured();
@@ -249,6 +380,7 @@ export function RidezPage() {
             eventId={selected.eventId}
             occurrenceDate={selected.occurrence}
             section="rides"
+            initialIntent={selected.intent}
             initialDirection={
               selected.kind === "carpool" ? "arriving" : "departing"
             }
@@ -263,13 +395,25 @@ export function RidezPage() {
         ref={list}
         onClickCapture={(e) => {
           const card = (e.target as HTMLElement).closest<HTMLElement>(
-            ".md-wide-short",
+            ".md-wide-short,.rz-result",
           );
           const scroll = card?.closest<HTMLElement>(".md-scroll");
           if (card && scroll)
             previous.current = { card, scroll: scroll.scrollTop };
         }}
       >
+        <div className="rz-live">
+          <div className="rz-pair" role="group" aria-label="Ride type">
+            <button type="button" aria-pressed={intent==="need"} onClick={()=>{if(intent!=="need"){setIntent("need");setTiming(null)}}}><MapPin size={20} aria-hidden/>I need a ride</button>
+            <button type="button" aria-pressed={intent==="offer"} onClick={()=>{if(intent!=="offer"){setIntent("offer");setTiming(null)}}}><Car size={20} aria-hidden/>I’m offering a ride</button>
+          </div>
+          {intent&&<div className="rz-pair" role="group" aria-label="When">
+            <button type="button" aria-pressed={timing==="now"} onClick={()=>setTiming("now")}><Zap size={18} aria-hidden/>Now</button>
+            <button type="button" aria-pressed={timing==="later"} onClick={()=>setTiming("later")}><Clock size={18} aria-hidden/>Later</button>
+          </div>}
+          {intent&&timing&&<StartRide key={intent+timing} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
+          {user&&<MyPickup mine={mine}/>}
+        </div>
         <div className="md-ridez__panels">
           <section aria-label="Going">
             <h3>GOING</h3>
@@ -279,9 +423,7 @@ export function RidezPage() {
               </p>
             )}
             {featured.isError && (
-              <p className="md-status" role="alert">
-                Rides could not load.
-              </p>
+              <button type="button" className="md-tile" onClick={()=>void featured.refetch()}>Retry destination rides</button>
             )}
             {featured.isSuccess &&
               (!user || offers.isSuccess) &&
@@ -296,18 +438,12 @@ export function RidezPage() {
               <RideCard key={item.id} item={item} onView={setViewing} />
             ))}
           </section>
-          <section aria-label="Departing">
+          {!!offers.data?.some(o=>o.kind!=="carpool")&&<section aria-label="Departing">
             <h3>DEPARTING</h3>
             {(offers.data ?? [])
               .filter((o) => o.kind !== "carpool")
               .map(offerCard)}
-            {user && (
-              <>
-                <p>Post a public destination offer.</p>
-                <OfferForm />
-              </>
-            )}
-          </section>
+          </section>}
         </div>
         {!!requests.data?.length && (
           <section aria-label="Seat requests">
@@ -322,24 +458,24 @@ export function RidezPage() {
                     ? "Seat request declined"
                     : "Seat requested"
                 }
-                onOpen={() => setSelected(r)}
+                onOpen={() => setSelected({...r,intent:"need"})}
               />
             ))}
           </section>
         )}
         {(requests.isError || offers.isError) && (
-          <p role="alert">Event rides could not load.</p>
+          <button type="button" className="md-tile" onClick={()=>{void offers.refetch();void requests.refetch()}}>Retry event rides</button>
         )}
         {!!accepted.length && (
           <section aria-label="Your rides">
             <h3>YOUR RIDES</h3>
             {accepted.map((p, i) => (
-              <p className="md-verify__state" key={i}>
+              <button type="button" className="md-tile" key={i} onClick={()=>setSelected({title:p.event.title,eventId:p.event.id,occurrence:p.event.dateStart,kind:p.plans?.carpools[0]?.direction==="Departing"?"home":"carpool",intent:p.plans?.carpools[0]?.role==="driver"?"offer":"need"})}>
                 {p.plans?.carpools.some((r) => r.role === "driver")
                   ? "DRIVING"
                   : "SEAT CONFIRMED"}{" "}
                 · {p.event.title}
-              </p>
+              </button>
             ))}
           </section>
         )}

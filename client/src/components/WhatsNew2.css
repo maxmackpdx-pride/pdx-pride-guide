@@ -1,0 +1,180 @@
+/* ZayList 2.0 release note and first-visit guides */
+#wnWelcome, #wnTip {
+  color-scheme: dark;
+  font: 400 16px/1.38 var(--font-body);
+  color: var(--text-hi);
+  background: var(--ink-900);
+  border: 1px solid rgb(255 255 255 / .19);
+  box-shadow: 0 24px 84px color-mix(in srgb,var(--z-black) 73%,transparent), inset 0 1px color-mix(in srgb,var(--text-hi) 5%,transparent);
+  padding: 0;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  text-align: left;
+}
+#wnWelcome {
+  width: min(402px,calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)));
+  border-radius: 24px;
+  margin: auto;
+  overflow-y: auto;
+}
+#wnWelcome::backdrop {
+  background: rgb(2 2 4 / .72);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+#wnWelcome .wn-art {
+  position: relative;
+  height: clamp(82px,13dvh,116px);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 85% 45%, color-mix(in srgb,var(--neon-violet) 13%,transparent),transparent 50%),
+              radial-gradient(ellipse at 16% 70%, color-mix(in srgb,var(--neon-magenta) 13%,transparent), transparent 46%),
+              radial-gradient(ellipse at 50% 95%, color-mix(in srgb,var(--neon-cyan) 7%,transparent), transparent 52%);
+}
+#wnWelcome .wn-art > img { width: 58%; height: auto; max-height: 70%; object-fit: contain; }
+#wnWelcome .wn-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#wnWelcome .wn-art > button, #wnTip [data-wn="dismiss"] {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--text-body);
+  font-size: 24px;
+}
+#wnWelcome .wn-body { padding: 10px clamp(17px,5vw,24px) 20px; }
+#wnWelcome :is(h1,p), #wnTip :is(h2,p) { margin: 0; text-wrap: pretty; }
+#wnWelcome #wnHeading {
+  font: 900 clamp(33px,10vw,44px)/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .01em;
+  margin-bottom: 10px;
+}
+#wnHeading span { color: var(--neon-cyan); }
+#wnNote { color: var(--text-body); }
+#wnWelcome .wn-sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: italic 800 23px/1 var(--font-display);
+  padding-block: 8px 15px;
+}
+#wnWelcome footer { text-align: center; margin: 6px 0 -10px; }
+#wnWelcome .wn-coffee {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  font: 600 14px/1.1 var(--font-body);
+  text-decoration: none;
+  color: var(--day-wed);
+}
+#wnWelcome .wn-coffee span {
+  font: 500 11px/1.1 var(--font-mono);
+  color: var(--text-lo,var(--text-body));
+}
+#wnWelcome .wn-list,#wnWelcome .wn-guide { display: grid; gap: 9px; }
+#wnWelcome .wn-list {
+  border-block: 1px solid color-mix(in srgb,var(--text-hi) 13%,transparent);
+  padding-block: 13px;
+}
+#wnWelcome :is(.wn-list,.wn-guide) p {
+  color: var(--text-body);
+  font-size: 15px;
+  line-height: 1.28;
+}
+#wnWelcome p b {
+  font: 800 16px/1 var(--font-display);
+  letter-spacing: .035em;
+  color: color-mix(in srgb, var(--wn-tint, var(--neon-cyan)) 70%, white);
+  margin-right: .32em;
+  text-transform: uppercase;
+}
+#wnWelcome .wn-list p:nth-child(2) { --wn-tint: var(--day-wed); }
+#wnWelcome .wn-list p:nth-child(3) { --wn-tint: var(--room-gigz); }
+#wnWelcome summary, #wnWelcome .wn-pref {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+#wnWelcome summary {
+  font: 800 17px/1.1 var(--font-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  list-style: none;
+}
+#wnWelcome summary::-webkit-details-marker { display: none; }
+#wnWelcome summary::after { content: '+'; margin-left: auto; color: var(--neon-cyan); font: 500 20px/1 var(--font-mono); }
+#wnWelcome details[open] summary::after { content: '−'; }
+#wnWelcome .wn-guide { padding: 4px 0 14px; border-bottom: 1px solid color-mix(in srgb,var(--text-hi) 13%,transparent); }
+#wnWelcome .wn-pref {
+  color: var(--text-body);
+  font: 400 15px/1.3 var(--font-body);
+  margin-bottom: 8px;
+}
+#wnWelcome .wn-pref input { margin: 0; width: 19px; height: 19px; accent-color: var(--neon-cyan); flex: none; }
+#wnWelcome .wn-start {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 12px;
+  color: var(--z-black);
+  background: var(--text-hi);
+  font: 800 18px/1.05 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+#wnTip {
+  position: fixed;
+  z-index: 1900;
+  bottom: calc(var(--site-mobile-nav-height,0px) + var(--site-mobile-nav-offset,0px) + env(safe-area-inset-bottom) + 12px);
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: min(390px,calc(100% - 28px));
+  max-height: min(280px,55dvh);
+  overflow-y: auto;
+  padding: 15px 17px 1px;
+  background: radial-gradient(ellipse at left top, color-mix(in srgb,var(--wn-tint) 12%,transparent),transparent 75%),var(--ink-900);
+  border-color: color-mix(in srgb,var(--wn-tint) 44%,var(--border-strong));
+  border-radius: 16px;
+}
+#wnTip[hidden] { display: none; }
+#wnTip small {
+  font: 500 11px/1.1 var(--font-mono);
+  color: color-mix(in srgb,var(--wn-tint) 66%,white);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+#wnTip h2 { font: 800 23px/1.02 var(--font-display); text-transform: uppercase; margin: 5px 30px 6px 0; }
+#wnTip p { font-size: 15px; color: var(--text-body); }
+#wnTip [data-wn="skip"] {
+  padding: 0;
+  min-height: 44px;
+  font: 600 14px/1.2 var(--font-body);
+  color: var(--text-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-height:560px) {
+  #wnTip { bottom: max(env(safe-area-inset-bottom),10px); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #wnWelcome[open],#wnTip:not([hidden]) { animation: wnArrive 260ms var(--ease-out, ease-out) both; }
+  @keyframes wnArrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+}
+
+:is(#wnWelcome,#wnTip) button { cursor:pointer; color:inherit; border:none; background:transparent; }
+:is(#wnWelcome,#wnTip) :focus-visible { outline:2px solid var(--neon-cyan); outline-offset:2px; }
+html.calm-mode :is(#wnWelcome,#wnTip) { animation:none; box-shadow:none; }
+body:has(#wnWelcome[open]) { overflow:hidden; }
+body:has(#wnWelcome[open]) #push-prompt-banner { visibility:hidden; }

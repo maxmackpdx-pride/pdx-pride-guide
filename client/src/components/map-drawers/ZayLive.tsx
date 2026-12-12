@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Heart, Radio, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import "./zay-live.css";
+
+const base = "/api/maps/v1/zaydark";
+type Deck = {
+  next: {name:string; card:string} | null;
+  matches: {name:string; username:string}[];
+  remaining: number;
+};
+
+export default function ZayLive({account, name}: {account:number; name:string}) {
+  const consent = useQuery<{signedIn:boolean; adultOptIn:boolean}>({
+    queryKey:[base+"/consent",account],
+    queryFn:()=>apiRequest("GET",base+"/consent").then(r=>r.json()),
+    gcTime:0, staleTime:0, retry:false,
+  });
+  const [deck,setDeck] = useState<Deck|null>(null);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState(false);
+  const [dx,setDx] = useState(0);
+  const drag=useRef<{x:number;y:number;card:string}|null>(null);
+  const token=useRef("");
+  const pulse=useRef<number>(0);
+  const expiry=useRef<number>(0);
+  const active=consent.data?.adultOptIn && consent.data.signedIn && !consent.isError;
+
+  function stop() {
+    const key=token.current;
+    token.current="";
+    clearTimeout(pulse.current);
+    clearTimeout(expiry.current);
+    drag.current=null;
+    setDx(0);
+    setDeck(null);
+    setBusy(false);
+    if(key) void fetch(base+"/live",{
+      method:"POST",keepalive:true,credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"stop",token:key}),
+    }).catch(()=>{ /* A lost stop expires server-side in at most 20 seconds. */ });
+  }
+  useEffect(()=>{
+    if(!active) stop();
+    const hide=()=>{if(document.hidden)stop()};
+    document.addEventListener("visibilitychange",hide);
+    window.addEventListener("pagehide",stop);
+    return ()=>{
+      document.removeEventListener("visibilitychange",hide);
+      window.removeEventListener("pagehide",stop);
+      stop();
+    };
+  },[active]);
+
+  async function update(action:"start"|"pulse"|"pass"|"like",card?:string) {
+    if(document.hidden || !active) return stop();
+    if(action==="start"){
+      if(token.current)return;
+      token.current=crypto.randomUUID();
+    }
+    const key=token.current;
+    if(!key)return;
+    clearTimeout(pulse.current);
+    setError(false);
+    setBusy(true);
+    const started=Date.now();
+    try {
+      const response=await fetch(base+"/live",{
+        method:"POST",credentials:"same-origin",cache:"no-store",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action,token:key,card,account,name,shareDisplayName:action==="start"}),
+        signal:AbortSignal.timeout(9000),
+      });
+      if(!response.ok) throw Error();
+      const data:Deck=await response.json();
+      if(token.current!==key)return;
+      const left=data.remaining-(Date.now()-started);
+      if(!(left>0))throw Error();
+      clearTimeout(expiry.current);
+      expiry.current=window.setTimeout(stop,left);
+      if(left>7000)pulse.current=window.setTimeout(()=>void update("pulse"),6500);
+      setDeck(data);
+      setBusy(false);
+    } catch {
+      if(token.current!==key)return;
+      stop();
+      setError(true);
+      void consent.refetch();
+    }
+  }
+
+  if(!active)return null;
+  const candidate=deck?.next;
+  return <section className="zl" aria-label="Portland Live">
+    <div className="zl-head">
+      <h2><Radio size={21} aria-hidden/>{deck?"On air":"Portland Live"}</h2>
+      <button type="button" className={"zd-button"+(deck||busy?"":" zd-primary")}
+        onClick={()=>deck||busy?stop():void update("start")}>
+        {deck||busy?"Stop Live":"Go Live"}
+      </button>
+    </div>
+    {!deck ? <>
+      <p>Other adults live in the Portland room will see <b>{name}</b>. No GPS. Mutual likes reveal profile links and let you message through Inbox.</p>
+      <p className="zd-byline">Live ends when you leave the drawer or hide this tab. Matches last while you’re both live.</p>
+      {busy&&<p role="status">Connecting…</p>}
+      {error&&<p role="alert">Disconnected. Visibility expires within 20 seconds. Try again.</p>}
+    </> : <>
+      <p className="zd-byline">Live as <b>{name}</b> · Portland room</p>
+      {candidate ? <>
+        <div className="zl-card" key={candidate.card} style={{transform:"translateX("+dx+"px) rotate("+dx/16+"deg)"}}
+          onPointerDown={e=>{
+            e.stopPropagation();
+            if(busy||!e.isPrimary||e.button!==0)return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current={x:e.clientX,y:e.clientY,card:candidate.card};
+          }}
+          onPointerMove={e=>{if(e.isPrimary&&drag.current)setDx(Math.max(-88,Math.min(88,e.clientX-drag.current.x)))}}
+          onPointerCancel={()=>{drag.current=null;setDx(0)}}
+          onPointerUp={e=>{
+            e.stopPropagation();
+            const d=drag.current;
+            drag.current=null;setDx(0);
+            if(!d||busy||candidate.card!==d.card)return;
+            const delta=e.clientX-d.x;
+            if(Math.abs(delta)>Math.max(58,Math.abs(e.clientY-d.y)*1.6))
+              void update(delta>0?"like":"pass",d.card);
+          }}>
+          <strong>{candidate.name}</strong>
+          <small>{dx>55?"Like":dx< -55?"Pass":"Swipe left to pass, right to like"}</small>
+        </div>
+        <div className="zd-tools">
+          <button type="button" className="zd-button" disabled={busy} onClick={()=>void update("pass",candidate.card)}><X size={17} aria-hidden/>Pass</button>
+          <button type="button" className="zd-button zd-primary" disabled={busy} onClick={()=>void update("like",candidate.card)}><Heart size={17} aria-hidden/>Like</button>
+        </div>
+      </> : <p role="status">No new faces right now. We’ll check again while you’re live.</p>}
+      {deck.matches.length>0&&<div aria-live="polite" className="zl-matches">
+        <b>Mutual likes</b>
+        {deck.matches.map(match=><a key={match.username} className="zd-button" onClick={stop} href={"/u/"+encodeURIComponent(match.username)}>
+          {match.name} · View profile <ArrowUpRight size={15} aria-hidden/>
+        </a>)}
+        <small>Choose Message on a profile to start an Inbox conversation. Opening a profile ends Live.</small>
+      </div>}
+    </>}
+  </section>;
+}

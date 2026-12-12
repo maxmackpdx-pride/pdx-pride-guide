@@ -5,3 +5,31 @@ test("OAuth map return keeps filters and excludes external redirects", () => {
   assert.equal(safeMapReturnTo("/map?type=event"), "/map?type=event");
   for (const path of ["//evil.example/map", "https://evil.example/map", "/map/../admin", "/map\\evil", "/map\r\nLocation:evil", "/dashboard", null]) assert.equal(safeMapReturnTo(path), undefined);
 });
+
+import { publicItemPath, rememberItem, takeItem } from "./authReturn";
+
+test("Google receives an opaque marker for a shared card and only its tab can resume once", () => {
+  const data = new Map<string, string>();
+  const storage = { getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k) } as Storage;
+  const callback = rememberItem("/needz?resource=Community+Center&token=secret#private", storage, 100)!;
+  assert.match(callback, /^\/\?authResume=[0-9a-f]{32}$/);
+  assert.equal(safeMapReturnTo(callback), callback);
+  assert.ok(!JSON.stringify([...data]).includes("secret"));
+  assert.ok(!JSON.stringify([...data]).includes("private"));
+  assert.equal(takeItem(callback, storage, 200), "/needz?resource=Community+Center");
+  assert.equal(takeItem(callback, storage, 201), undefined);
+  const late = rememberItem("/boardz?board=gigz&post=9", storage, 300)!;
+  assert.equal(takeItem(late, storage, 300 + 16 * 60_000), undefined);
+});
+
+test("Only known item paths can be resumed, and signed map returns keep gathering IDs", () => {
+  for (const allowed of ["/directory/5/venue", "/events/55?chat=1", "/boardz?board=gigz&post=9", "/outzide/share/beach"]) {
+    assert.equal(publicItemPath(allowed), allowed);
+  }
+  for (const invalid of ["//evil.example/events", "https://evil.example/directory", "/admin", "/api/auth/google", "/events/../../admin", "/events\\evil"]) {
+    assert.equal(publicItemPath(invalid), undefined);
+  }
+  assert.equal(safeMapReturnTo("/map?mode=afterz&gathering=42"), "/map?mode=afterz&gathering=42");
+  assert.equal(safeMapReturnTo("/?authResume=https://evil.example"), undefined);
+});

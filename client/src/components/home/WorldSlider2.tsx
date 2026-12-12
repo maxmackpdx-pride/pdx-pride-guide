@@ -1,0 +1,245 @@
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Volume2, VolumeX } from "lucide-react";
+import { Link } from "wouter";
+import { useTheme } from "@/context/ThemeContext";
+import { prefersStillMotion } from "@/lib/motion";
+import type { GelState } from "./worldGel2";
+import "./WorldSlider2.css";
+
+// Indexed in the same order as the original arrival signatures in worldGel2.
+const worlds = [
+  ["hub", "Hub", "/hub"],
+  ["placez", "Placez", "/directory"],
+  ["afterz", "Afterz", "/map?mode=afterz"],
+  ["outzide", "Outzide", "/outzide"],
+  ["zaydark", "ZayDark", "/map?mode=zaydark"],
+  ["mizzed", "Mizzed", "/boardz?board=mizzed"],
+  ["ridez", "Ridez", "/placez/map?mode=mapz&drawer=ridez"],
+  ["houz", "My Hoüz", "/boardz?board=housing"],
+  ["needz", "Needz", "/needz"],
+  ["gigz", "Gigz", "/boardz?board=gigz"],
+  ["boardz", "Boardz", "/boardz"],
+  ["scenez", "Scenez", "/scenez"],
+  ["eventz", "Eventz", "/events"],
+] as const;
+const wrap = (n: number) => (Math.round(n) % worlds.length + worlds.length) % worlds.length;
+const alias: Record<string, string> = { mapz: "placez", housing: "houz", hauz: "houz", glitz: "boardz", events: "eventz" };
+type Props = { initialWorld?: string; onNavigate?: () => void };
+type Drag = { id: number; x: number; y: number; width: number; start: number; moved: boolean };
+
+function tone(context: AudioContext | null, hz: number, duration: number, volume: number) {
+  if (!context || context.state !== "running" || document.hidden) return;
+  const time = context.currentTime;
+  const wave = context.createOscillator();
+  const envelope = context.createGain();
+  wave.frequency.setValueAtTime(hz * 0.58, time);
+  wave.frequency.exponentialRampToValueAtTime(hz * 1.2, time + duration);
+  envelope.gain.setValueAtTime(0, time);
+  envelope.gain.linearRampToValueAtTime(volume, time + 0.008);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+  wave.connect(envelope).connect(context.destination);
+  wave.start(time);
+  wave.stop(time + duration);
+}
+
+export function WorldSlider2({ initialWorld = "hub", onNavigate }: Props) {
+  const { calmMode } = useTheme();
+  const [index, select] = useState(() =>
+    Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
+  const [, name, href] = worlds[index];
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const destination = useRef<HTMLAnchorElement>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const [sound, setSound] = useState(false);
+  const drag = useRef<Drag | null>(null);
+  const wake = useRef<() => void>(() => {});
+  const gel = useRef<GelState>({ target: index, disp: index, lag: index, vel: 0, press: 0, pulseAt: 0 });
+
+  useEffect(() => () => { void audio.current?.close(); audio.current = null; }, []);
+
+  useEffect(() => {
+    const node = canvas.current!;
+    const state = gel.current;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = calmMode || prefersStillMotion();
+    let visible = false, disposed = false, loading = false;
+    let frame = 0, last = 0, lagVelocity = 0, lastArrival = -1, idleAt = 0;
+    let draw: ReturnType<typeof import("./worldGel2").createWorldGel> | undefined;
+    const pop = (hz: number, duration: number, volume: number) => tone(audio.current, hz, duration, volume);
+
+    function tick(now: number) {
+      frame = 0;
+      if (!draw || disposed || !visible || document.hidden) return;
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+      last = now;
+      if (reduced) {
+        state.disp = state.lag = state.target;
+        state.vel = lagVelocity = state.press = 0;
+      } else {
+        // Separate springs keep the trailing color attached as the gel stretches.
+        state.vel += ((state.target - state.disp) * 135 - state.vel * 10.8) * dt;
+        state.disp += state.vel * dt;
+        lagVelocity += ((state.disp - state.lag) * 95 - lagVelocity * 9.6) * dt;
+        state.lag += lagVelocity * dt;
+        state.press += ((drag.current ? 1 : 0) - state.press) * (1 - Math.exp(-dt * (drag.current ? 11 : 5.5)));
+      }
+      const sliding = Math.abs(state.vel) > 0.35 || Math.abs(state.target - state.disp) > 0.03;
+      const moving = !!drag.current || sliding;
+      if (!moving && state.pulseAt !== lastArrival) {
+        lastArrival = state.pulseAt;
+        idleAt = now + 8100;
+      }
+      draw(node, now, state, moving, pop);
+      if (!reduced && (sliding || now < idleAt)) frame = requestAnimationFrame(tick);
+      else last = 0;
+    }
+
+    function sync() {
+      if (disposed || !visible || document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = last = 0;
+        return;
+      }
+      if (draw) {
+        if (!frame) frame = requestAnimationFrame(tick);
+      } else if (!loading) {
+        loading = true;
+        void import("./worldGel2").then(({ createWorldGel }) => {
+          if (disposed) return;
+          draw = createWorldGel(reduced);
+          sync();
+        }).catch(() => {
+          // The native link, buttons and keyboard control stay usable without canvas.
+          if (!disposed) node.dataset.fallback = "true";
+        });
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    const resize = new ResizeObserver(sync);
+    const updateMotion = () => {
+      reduced = calmMode || prefersStillMotion();
+      if (draw) {
+        draw = undefined;
+        loading = false;
+        lastArrival = -1;
+      }
+      sync();
+    };
+    wake.current = sync;
+    observer.observe(node.parentElement!);
+    resize.observe(node);
+    document.addEventListener("visibilitychange", sync);
+    motion.addEventListener("change", updateMotion);
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resize.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener("change", updateMotion);
+    };
+  }, [calmMode]);
+
+  function toggleSound() {
+    if (audio.current) {
+      void audio.current.close();
+      audio.current = null;
+      setSound(false);
+      return;
+    }
+    const context = new AudioContext();
+    audio.current = context;
+    void context.resume().then(() => {
+      if (context === audio.current) {
+        setSound(true);
+        tone(context, 420, 0.12, 0.06);
+      }
+    }).catch(() => {
+      if (context === audio.current) audio.current = null;
+      void context.close();
+    });
+  }
+
+  function move(target: number, land = true) {
+    const state = gel.current;
+    const next = wrap(target);
+    if (next !== wrap(state.target)) tone(audio.current, 300 + next * 19, 0.09, 0.05);
+    state.target = target;
+    if (land) state.pulseAt++;
+    select(next);
+    wake.current();
+  }
+  const step = (by: number) => move(Math.round(gel.current.target) + by);
+
+  function start(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button !== 0 || drag.current) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, width: e.currentTarget.clientWidth,
+      start: Math.round(gel.current.target), moved: false };
+    wake.current();
+  }
+
+  function track(e: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    e.stopPropagation();
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 7) return;
+    d.moved = true;
+    move(d.start - dx / (d.width * 0.2375), false);
+  }
+
+  function end(e: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    e.stopPropagation();
+    drag.current = null;
+    if (e.type !== "pointerup" || Math.abs(e.clientY - d.y) > 32 && !d.moved) return move(d.start);
+    if (d.moved) return move(Math.round(gel.current.target));
+    // Invert the renderer's curved stop positions for taps on side droplets.
+    const dx = (d.x - e.currentTarget.getBoundingClientRect().left) / d.width - 0.5;
+    const offset = Math.round(Math.sign(dx) * (0.475 - Math.sqrt(Math.max(0, 0.225625 - 0.2 * Math.abs(dx)))) / 0.05);
+    if (offset) move(d.start + Math.max(-2, Math.min(2, offset)));
+    else destination.current?.click();
+  }
+
+  return (
+    <div className="world-slider2" role="group" aria-label="Explore worlds"
+      onKeyDown={e => {
+        if (e.altKey || e.metaKey || e.ctrlKey) return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") step(-1);
+        else if (e.key === "ArrowRight" || e.key === "ArrowUp") step(1);
+        else if (e.key === "Home") move(gel.current.target - index);
+        else if (e.key === "End") move(gel.current.target - index + worlds.length - 1);
+        else if ((e.key === "Enter" || e.key === " ") && e.target === canvas.current?.parentElement) destination.current?.click();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}>
+      <button type="button" onClick={() => step(-1)} aria-label={"Previous world, " + worlds[wrap(index-1)][1]}>
+        <ChevronLeft size={23} aria-hidden/>
+      </button>
+      <div className="world-slider2__rail" role="slider" tabIndex={0} aria-label="Choose a world"
+        aria-valuemin={1} aria-valuemax={worlds.length} aria-valuenow={index + 1} aria-valuetext={name}
+        onPointerDown={start} onPointerMove={track} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
+        <canvas ref={canvas} aria-hidden/>
+      </div>
+      <button type="button" onClick={() => step(1)} aria-label={"Next world, " + worlds[wrap(index+1)][1]}>
+        <ChevronRight size={23} aria-hidden/>
+      </button>
+      <span className="world-slider2__count" aria-hidden>{String(index + 1).padStart(2, "0")}<span>/{worlds.length}</span></span>
+      <Link className="world-slider2__link" ref={destination} href={href} onClick={onNavigate} aria-live="polite" aria-atomic="true">
+        Open {name}<ArrowUpRight size={17} aria-hidden/>
+      </Link>
+      {typeof AudioContext !== "undefined" && <button type="button" aria-label="World sounds" aria-pressed={sound} onClick={toggleSound}>
+        {sound ? <Volume2 size={18} aria-hidden/> : <VolumeX size={18} aria-hidden/>}
+      </button>}
+    </div>
+  );
+}
+
+export default WorldSlider2;

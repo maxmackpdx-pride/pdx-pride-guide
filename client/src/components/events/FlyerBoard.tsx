@@ -1,3 +1,4 @@
+import { TalentFlyerWall } from "@/components/board/TalentFlyers";
 import { DOW_INDEX, MONTHS, ROT_CYCLE, weekdayCode, dayColorVar, startMs, dateStrOf, countdownParts, Tape, Hardware, type CellCommon, aspectByPosterUrl, usePosterLoad, PosterCell, DayFlag } from './EventFlyerFront';
 import { useModalA11y } from "@/hooks/useModalA11y";
 import type React from "react";
@@ -670,6 +671,7 @@ export default function FlyerBoard({
                 <div className="rail">{visibleWeekend.map(renderRailCell)}</div>
               </div>
             )}
+            {!query.trim() && fday === "all" && !tags.size && <TalentFlyerWall/>}
             <div className="futurezone" id="plan-ahead">
               <div className="board-h">
                 <span className="tick" />

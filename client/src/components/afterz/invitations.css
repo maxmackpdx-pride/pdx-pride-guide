@@ -66,3 +66,72 @@
   .afterz-host-form, .afterz-invite-sheet { animation: afterz-enter .2s ease-out; }
   @keyframes afterz-enter { from { transform: translateY(6px); opacity: 0; } }
 }
+
+/* Afterz has one public invite surface. Private chat stays in Inbox. */
+.az-inbox-party,.afterz-drawer{
+  --az-rule:1px solid color-mix(in srgb,var(--text-hi) 16%,transparent);
+  --afterz-accent:var(--day-wed);
+}
+.az-night-cover {
+  margin:0 0 14px;
+  padding:18px 15px 15px;
+  min-width:0;
+  border-radius:16px;
+  overflow:hidden;
+  background:linear-gradient(90deg,rgb(7 6 4/.95),rgb(9 7 2/.65) 40%,transparent 68%),
+    linear-gradient(0deg,rgb(6 6 8/.8),transparent 50%),url("./afterz-night.webp") right center/cover no-repeat,var(--ink-850);
+  border:var(--az-rule);
+  color:var(--text-hi);
+}
+.az-night-cover .az-night-time {
+  margin:0;
+  color:var(--afterz-accent);
+  font:700 11px/1.4 var(--font-mono);
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.az-night-cover .az-night-time::before {
+  content:""; display:inline-block; vertical-align:-2px; margin-right:8px;
+  width:14px;height:14px;border-radius:50%;box-shadow:inset -3px -2px var(--afterz-accent);
+}
+.az-night-cover h3,.afterz-invite-sheet .az-room-title{
+  font:800 clamp(30px,7vw,40px)/1 var(--font-display);
+  text-transform:uppercase;
+  margin:18px 0 6px;
+  max-width:62%;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.afterz-invite-sheet .az-room-title{max-width:100%}
+.az-night-cover h3+p {font:500 15px/1.35 var(--font-body);max-width:55%;margin:0 0 17px}
+.az-actions {display:flex;gap:9px;margin-top:10px}
+.az-actions>* {flex:1;min-width:0}
+.az-night-group>h3 {font:800 22px/1 var(--font-display);text-transform:uppercase;margin:18px 0 12px}
+.az-night-group>h3 span{color:var(--afterz-accent)}
+.az-night-group .md-night-card{margin-block:12px;border-radius:16px}
+.az-night-group .md-night-actions button.az-card-action {position:relative;z-index:2;pointer-events:auto}
+:is(.afterz-drawer,.az-inbox-party) .az-action {
+  display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:8px;
+  min-height:46px;padding:10px 12px;width:100%;border:var(--az-rule);cursor:pointer;
+  text-decoration:none;text-transform:uppercase;text-align:center;letter-spacing:.02em;
+  border-radius:12px;background:var(--ink-850);color:var(--text-hi);
+  font:800 17px/1.1 var(--font-display);
+}
+:is(.afterz-drawer,.az-inbox-party) .az-action.az-primary {background:var(--afterz-accent);color:var(--z-black);border-color:transparent}
+:is(.afterz-drawer,.az-inbox-party) .az-action:disabled{opacity:.55;cursor:default}
+.afterz-drawer .az-text-invite,.afterz-drawer .az-guest-entry {padding:14px;background:var(--ink-850);border:var(--az-rule);border-radius:16px;margin:16px 0}
+.afterz-drawer .az-text-invite label,.afterz-drawer .az-guest-entry p{margin:0 0 12px}
+.afterz-drawer .az-guest-entry .az-action+.az-action{margin-top:9px}
+.afterz-drawer .az-text-invite p {font:400 14px/1.35 var(--font-body);margin-block:11px}
+.afterz-drawer .az-text-invite textarea{font-size:16px;resize:vertical}
+.afterz-room details summary{cursor:pointer;color:var(--afterz-accent);padding:14px 0}
+.afterz-room .afterz-guest{border-bottom:var(--az-rule);padding:8px 0}
+.afterz-room .afterz-guest span{overflow-wrap:anywhere;min-width:5rem}
+.afterz-room .afterz-guest button{border:var(--az-rule);border-radius:10px;text-decoration:none}
+.az-inbox-party{box-sizing:border-box;max-width:100%;min-width:0;overflow:auto;color:var(--text-hi);padding:14px}
+.az-inbox-party ol{padding:0;list-style:none;overscroll-behavior:contain}
+.az-inbox-party li{padding:8px 0;overflow-wrap:anywhere;border-bottom:var(--az-rule)}
+.az-inbox-party strong{color:var(--afterz-accent);margin-right:5px}
+.az-inbox-party form {display:flex;align-items:flex-end;gap:8px}
+.az-inbox-party textarea{min-width:0;flex:1;resize:vertical;box-sizing:border-box;font-size:16px;color:var(--text-hi);background:var(--ink-850);border:var(--az-rule);border-radius:12px;padding:10px}
+.az-inbox-party form .az-action {width:auto}

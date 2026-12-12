@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef, Fragment, ReactNode } from "react";
+import { takeItem } from "@shared/authReturn";
 import { syncPushSubscriptionWithServer } from "@/lib/pushNotifications";
 
 import { queryClient } from "@/lib/queryClient";
@@ -75,6 +76,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try { sessionStorage.removeItem(`zay-profile-draft:${identity.current}`); } catch { /* Storage can be disabled. */ }
     }
     replaceAccountCache(queryClient, identity.current, next?.id ?? null);
+    // Restore the same item before the signed-in router remounts.
+    if (next && window.location.pathname === "/" && window.location.search.startsWith("?authResume=")) {
+      try {
+        const item = takeItem("/" + window.location.search, sessionStorage);
+        window.history.replaceState(window.history.state, "", item || "/");
+      } catch { window.history.replaceState(window.history.state, "", "/"); }
+    }
     identity.current = next?.id ?? null;
     setUser(next);
   };
