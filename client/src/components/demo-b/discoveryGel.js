@@ -1,4 +1,4 @@
-// Live ZayGel artwork (c5c83d44). React owns gestures, the spring, visibility
+// Live ZayGel artwork. React owns gestures, the spring, visibility
 // and the draw clock. All per-wheel animation state stays within this factory.
 export function createDiscoveryGel(reduced) {
 const roseGold='#e5b5a5',railWeight=1.18
@@ -391,50 +391,6 @@ function blueprint(t,m,B,H){
  c.fillText('98 px',0,-80);c.translate(-95,-27);c.rotate(-PI/2);c.fillText('98 px',0,0);c.restore()
  c.restore()
 }
-// The unobstructed upper limb from the Afterz clip is the surface map.
-// Complete its lower arc from the same terrain, behind the moving shadow.
-const lunarTexture=new Image()
-let lunarSurface,waitingForMoon
-lunarTexture.onload=()=>{
- lunarSurface=document.createElement('canvas')
- lunarSurface.width=lunarSurface.height=170
- const g=lunarSurface.getContext('2d')
- g.translate(85,85);g.drawImage(lunarTexture,-85,-85)
- const seam=g.createLinearGradient(0,3,0,26)
- seam.addColorStop(0,'transparent');seam.addColorStop(1,'#000')
- g.globalCompositeOperation='destination-out';g.fillStyle=seam;g.fillRect(-85,3,170,26)
- g.globalCompositeOperation='destination-over';g.rotate(-1.56)
- g.drawImage(lunarTexture,-85,-85)
- // Calm mode paints one frame. Refresh that frame if the texture arrived late.
- if(reduced && waitingForMoon?.isConnected && active && k===2){
-   const canvas=waitingForMoon
-   waitingForMoon=null
-   draw(canvas,last,{target:goal,disp:w.x,vel:w.v,lag:lag.x,press,pulseAt:stamp},false,pop)
- }
-}
-lunarTexture.src='/zaygel-lunar-rim.webp'
-
-// Composite the texture and shadow before fading into the gel. Reuse the
-// finished surface while the symbols play and while the wheel is at rest.
-const faceTile=document.createElement('canvas')
-faceTile.width=faceTile.height=282
-let lastShadowX,lastShadowY,lastSurface
-function moonFace(dx,dy){
- if(dx===lastShadowX&&dy===lastShadowY&&lunarSurface===lastSurface)return faceTile
- lastShadowX=dx;lastShadowY=dy;lastSurface=lunarSurface
- const g=faceTile.getContext('2d')
- g.setTransform(3,0,0,3,141,141)
- const surface=g.createLinearGradient(-41,-22,32,20)
- surface.addColorStop(0,'#fff2d4');surface.addColorStop(.38,'#e5ab86');surface.addColorStop(1,'#6b3122')
- g.fillStyle=surface;g.fillRect(-47,-47,94,94)
- if(lunarSurface)g.drawImage(lunarSurface,-47,-47,94,94)
- const x=dx*46,y=dy*46,shadow=g.createRadialGradient(x,y,47,x,y,54)
- shadow.addColorStop(0,'#030204');shadow.addColorStop(.18,'#070405f9')
- shadow.addColorStop(.55,'#1b0b0790');shadow.addColorStop(1,'#2d080000')
- g.fillStyle=shadow;g.fillRect(-47,-47,94,94)
- return faceTile
-}
-
 // A small prismatic reflection opposite the star. Build the soft spectral
 // falloff once, so the moving lens needs only a single composite per frame.
 function lensArc(){
@@ -449,11 +405,11 @@ function lensArc(){
  return tile
 }
 let afterzLens
-function lunarFlare(r,light){
+function eclipseFlare(r,light){
  c.save();c.globalCompositeOperation='lighter'
- // Lens ghosts lie on the ray passing through the center of the moon.
+ // Lens ghosts lie on the ray passing through the center of the disk.
  c.save();c.scale(1,.83);c.rotate(.34)
- c.globalAlpha*=.073+.45*light
+ c.globalAlpha*=.035+.28*light
  afterzLens??=lensArc()
  c.drawImage(afterzLens,(1.43+.14*light)*r,-2.24*r,2.24*r,4.48*r)
  for(const [x,size,color,a] of [[-1.98,.22,'#4434b9',.51],[-1.65,.14,'#f04010',.73],[.19,.083,'#ff7021',.32],[.87,.19,'#ff7044',.33],[1.72,.48,'#b53628',.35],[2.08,.12,'#ff927b',.75],[2.52,.096,'#ff6299',.87]]){
@@ -462,14 +418,14 @@ function lunarFlare(r,light){
  dot(1.95*r,0,.45*r,'#ff7a4d',.105,4,1.1)
  c.restore()
  c.translate(-.937*r,-.349*r)
- const intensity=.23+.77*light
- const glow=c.createRadialGradient(0,0,0,0,0,r*(.97+.99*light))
- for(const [s,col] of [[0,'#fffff6'],[.07,'#ffdf97'],[.16,'#ff9253b0'],[.35,'#ff77406a'],[.58,'#ee522932'],[1,'#ef461400']])glow.addColorStop(s,col)
+ const intensity=.12+.88*light
+ const glow=c.createRadialGradient(0,0,0,0,0,r*(.67+.76*light))
+ for(const [s,col] of [[0,'#fffff6'],[.07,'#fff5ae'],[.16,'#ffdd00a8'],[.35,'#ffce004a'],[.58,'#ffbf0024'],[1,'#ffb90000']])glow.addColorStop(s,col)
  dot(0,0,2*r,glow,.52+.45*light)
  // A horizontal anamorphic streak with faint secondary diffraction rays.
  function ray(angle,length,halfWidth,alpha){
    c.save();c.rotate(angle);c.scale(length,halfWidth)
-   haze(0,0,1,'#ff8359',alpha)
+   haze(0,0,1,'#ffdd00',alpha)
    c.restore()
  }
  ray(0,(2.35+1.96*light)*r,4.6,.25+.36*light)
@@ -481,8 +437,8 @@ function lunarFlare(r,light){
    ray(a,len,.72,.37+.34*light)
    ray(a+.035,len*.69,.59,.19+.11*light)
  }
- haze(0,0,r*(.24+.29*intensity),'#ffb266',.97)
- haze(0,0,r*(.15+.24*intensity),'#ffedcf',1)
+ haze(0,0,r*(.24+.29*intensity),'#ffe66b',.97)
+ haze(0,0,r*(.15+.24*intensity),'#fff7d8',1)
  dot(0,0,r*(.031+.109*light),'#fffefa',1,7)
  c.restore()
 }
@@ -506,24 +462,24 @@ function eclipse(t,state,tint){
  paint(disk,tint,1.6,1-open,5)
  if(open>0){
    c.globalAlpha*=open
-   haze(-16,-16,98,'#ff8041',.16+.13*light)
-   paint(disk,'#f39656',1.5,.17,10)
+   // Keep the reference eclipse's track and scale. Only the light flares,
+   // leaving the exposed crescent flat Afterz yellow throughout the pass.
+   const yellow=colors[2]
+   haze(-14,-16,88,yellow,.09+.07*light)
+   paint(disk,yellow,0,1,7)
    c.save();c.clip(disk)
-   const radius=57-10*open
-   c.drawImage(moonFace(dx,dy),-radius,-radius,2*radius,2*radius)
+   const radius=57-10*open,unit=radius/47
+   dot(dx*46*unit,dy*46*unit,radius,'#090909')
    c.restore()
-   const edge=c.createLinearGradient(-34,-26,31,26)
-   edge.addColorStop(0,'#fff7e3');edge.addColorStop(.37,'#ffc99ca8');edge.addColorStop(.65,'#421e13bf');edge.addColorStop(1,'#0f0a0bde')
-   paint(disk,edge,1.26,.94)
    c.globalAlpha*=S(.18,.86,open)
-   lunarFlare(46,light)
+   eclipseFlare(46,light)
  }
  c.restore()
  // Keep the first pass clear for the eclipse. Nightlife symbols appear on
  // the night side after the bright peak, then dissolve into the dark disk.
  const a=S(2.77,3.12,t)*(1-S(5.39,5.82,t))*open
  if(!a)return
- const clock=t-2.77,step=.72,gold='#ffda81'
+ const clock=t-2.77,step=.72,gold=colors[2]
  c.save();c.globalAlpha*=a;c.translate(.135*r,y+.12*r)
  c.scale(1.04,1.04)
  paint(sequence(nightlife,clock,step,.25),gold,0,1,6)
@@ -657,7 +613,6 @@ function draw(cv,now,state,moving,sound){
      t=metalTime
    }else metalTime=min(4.6,t)
  }
- if(reduced)waitingForMoon=k===2 && !lunarSurface?cv:null
 amount=reduced?+active:(k===1||k===2)&&active?1-exp(-8*t):rate(amount,+active,k===0?12.6:k===11?6.8:4.2,6.5,dt)
 const position=w.x+.28*max(-.38,min(.38,lag.x-w.x))
 drawBand(state.band,position)
@@ -706,8 +661,7 @@ let special=[0,0,0,.95,1.28,.75,.96,1.04,0,1.25,0,0,1][k]
 r*=1+central*(m*(special-1)+press*.22)
 let stretch=1+v*.5+central*j,rx=r*stretch*(1-coin*central*(1-max(.065,abs(flip.c)))),ry=r/(1+.24*v+central*j)
 let color=colors[wrap(n)],alpha=fade*(1-dim*(1-central))
-if(lunar&&central>.001)color=GEL.rgba(GEL.hexRgb(color).map((v,i)=>v+([255,151,83][i]-v)*lunar.open*central),alpha)
-else if(k===10&&central>.001)color=GEL.rgba(GEL.hexRgb(color).map((v,i)=>v+(metalAt(t)[i]-v)*m*central),alpha)
+if(k===10&&central>.001)color=GEL.rgba(GEL.hexRgb(color).map((v,i)=>v+(metalAt(t)[i]-v)*m*central),alpha)
 else if(hub>.01)color=mix(color,'#ffffff',hub)
 else color=GEL.rgba(GEL.hexRgb(color),alpha)
 grad.addColorStop(C(.5+x/span),color);dots.push({x,rx,ry,central})
