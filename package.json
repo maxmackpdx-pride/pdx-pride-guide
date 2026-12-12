@@ -31,6 +31,7 @@
     "db:push": "node script/prepare-local-db.mjs && DATABASE_PATH=.local/data.db drizzle-kit push",
     "git:worktree-prune": "bash script/prune-stale-worktrees.sh",
     "git:closeout": "bash script/check-git-closeout.sh",
+    "identity:live": "node script/print-production-identity.mjs",
     "build:profile-objects": "node --import tsx script/build-profile-objects.mjs"
   },
   "dependencies": {

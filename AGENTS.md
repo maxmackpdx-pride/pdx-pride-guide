@@ -53,7 +53,7 @@ This applies to Cursor, Claude, Codex, Grok, Muse and background agents alike.
 
 | Thing | Value |
 |---|---|
-| Checkout | `/Users/tuckercasey/pdx-pride-guide` |
+| Checkout | `/Users/tuckercasey/Projects/Zaylist/pdx-pride-guide` |
 | Repository | `maxmackpdx-pride/pdx-pride-guide` |
 | Production branch | `master` |
 | Railway project | `pdx-pride-guide` (`13064cbe-e2d7-41cd-a028-fa957d0c9167`) |
@@ -62,6 +62,34 @@ This applies to Cursor, Claude, Codex, Grok, Muse and background agents alike.
 | Production volume | `pdx-pride-guide-volume` (`d824af22-9a4b-4e1f-8f76-8be45f93886b`) at `/data` |
 | Live site | `https://www.zaylist.com` |
 | Health endpoint | `/api/health` |
+| Identity helper | `npm run identity:live` |
+
+The path `/Users/tuckercasey/pdx-pride-guide` is gone. Use
+`/Users/tuckercasey/Projects/Zaylist/pdx-pride-guide`.
+
+### Demo B / zaylist-2 is not this site
+
+- `maxmackpdx-pride/zaylist-2` (Demo B / 2.0 sandbox) is **not** live on zaylist.com.
+- Static sandbox preview only: `https://maxmackpdx-pride.github.io/zaylist-2/`.
+- Commit subjects that say "Connect ZayList 2.0 …" do **not** mean Demo B is production.
+- If the live UI looks mixed, say **partial Demo B copy overlaid on Pride Guide**, not
+  "Demo B is live."
+
+### Transfer rule (Tucker): copy Demo B in, wire production maps
+
+1. **Copy** approved Demo B / 2.0 UI, shell, and behavior into this repo.
+2. **Do not** "connect" production to the sandbox repo as a live dual runtime.
+3. Demo B ships with **fake / stub maps**. Live maps must use **this product's map
+   engine** already on zaylist.com: shared MapLibre stack under
+   `client/public/map-foundation/`, Mapz surfaces, and the production map APIs.
+4. When porting Demo B, **replace fake maps** by wiring the production map engine into
+   the copied Demo B shell. Do not keep sandbox map stubs on production.
+
+Probe identity any time an agent confuses the two:
+
+```bash
+npm run identity:live
+```
 
 Production deploys use GitHub `master` -> GitHub Actions -> Railway. Do not use
 `railway up`, `railway sandbox`, create a replacement Railway project, or upload the
@@ -208,6 +236,10 @@ metadata for already-missing worktree directories; it never deletes a live workt
 Mapz uses the shared MapLibre renderer exclusively. Its retired Leaflet/2D fallback must not be restored, imported, initialized, or loaded. Handle Mapz startup failures with the existing MapLibre retry and recovery UI, not a second renderer. The former 15-second Leaflet-switch rule is obsolete; follow current boot-timeout behavior in `MapzCanvas.tsx`. Independent embedded CARTO/Leaflet maps elsewhere in Zaylist remain in scope and must not be removed as part of Mapz work.
 
 Mapz and Outzide share `client/public/map-foundation/` for lifecycle, geographic style, camera, motion, source/layer/image registration and ordinary native pins. Portland and OutZide share the OpenFreeMap and Mapterhorn surface. Switching changes palette and objects only. Do not replace holograms, landmark models, building chrome, waypoint heads, waypoint height, or the zoom-out sparkle field with generic symbols or a new basemap. See `docs/MAP_RENDERING.md`.
+
+This map engine is the one Demo B must use after copy-in. Sandbox `MapView` stubs and
+fake map data from `zaylist-2` are not production maps. Port Demo B chrome here, then
+wire `map-foundation` / Mapz — do not leave Demo B fake maps on zaylist.com.
 
 ## Current design traps
 
