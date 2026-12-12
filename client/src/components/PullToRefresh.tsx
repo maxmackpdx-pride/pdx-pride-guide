@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { edgeStart, onTouchAbort, touchBusy } from "../lib/touchSafety";
 
 /**
  * Custom pull-to-refresh for the installed PWA. Standalone display mode hides
@@ -17,7 +18,6 @@ export default function PullToRefresh() {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const pullRef = useRef(0);
-  const startY = useRef<number | null>(null);
   const dragging = useRef(false);
   const busy = useRef(false);
 
@@ -32,27 +32,38 @@ export default function PullToRefresh() {
       setPull(v);
     };
 
+    let start: Touch | null = null;
+    const cancel = () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      start = null;
+      set(0);
+    };
+    const unsubscribe = onTouchAbort(cancel);
+
     const onStart = (e: TouchEvent) => {
-      // Embedded map drawers own their header gestures and scroll their content independently.
-      if (e.target instanceof Element && e.target.closest("[data-no-pull-to-refresh]")) {
-        dragging.current = false;
-        startY.current = null;
-        set(0);
-        return;
+      cancel();
+      if (busy.current || window.scrollY > 0 || e.touches.length !== 1 || touchBusy() ||
+          edgeStart(e.touches[0].clientX) || e.defaultPrevented) return;
+      // Embedded maps, drawers, editors and nested scrollers own their gestures.
+      if (e.target instanceof Element && e.target.closest(
+        '[data-no-pull-to-refresh],canvas,video,dialog,[role="dialog"],[role="slider"],input,textarea,select,[contenteditable],.maplibregl-map,.mapboxgl-map,.leaflet-container'
+      )) return;
+      for (let node = e.target instanceof Element ? e.target : null;
+           node && node !== document.body; node = node.parentElement) {
+        if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return;
       }
-      if (busy.current || window.scrollY > 0 || e.touches.length !== 1) return;
-      startY.current = e.touches[0].clientY;
+      start = e.touches[0];
       dragging.current = true;
     };
 
     const onMove = (e: TouchEvent) => {
-      if (!dragging.current || startY.current == null) return;
-      if (window.scrollY > 0) {
-        dragging.current = false;
-        set(0);
-        return;
-      }
-      const dy = e.touches[0].clientY - startY.current;
+      if (!start) return;
+      if (touchBusy() || e.touches.length !== 1 || e.touches[0].identifier !== start.identifier ||
+          window.scrollY > 0 || e.defaultPrevented) return cancel();
+      const dx = Math.abs(e.touches[0].clientX - start.clientX);
+      const dy = e.touches[0].clientY - start.clientY;
+      if (dy < -6 || (dx > 6 && dx >= dy)) return cancel();
       if (dy <= 0) {
         set(0);
         return;
@@ -62,10 +73,11 @@ export default function PullToRefresh() {
       if (pullRef.current > 2 && e.cancelable) e.preventDefault();
     };
 
-    const finish = () => {
-      if (!dragging.current) return;
+    const finish = (e: TouchEvent) => {
+      if (!start) return;
+      if (touchBusy() || e.touches.length !== 0 || e.changedTouches[0]?.identifier !== start.identifier) return cancel();
       dragging.current = false;
-      startY.current = null;
+      start = null;
       if (pullRef.current >= THRESHOLD && !busy.current) {
         busy.current = true;
         setRefreshing(true);
@@ -87,12 +99,11 @@ export default function PullToRefresh() {
     window.addEventListener("touchstart", onStart, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: false });
     window.addEventListener("touchend", finish, { passive: true });
-    window.addEventListener("touchcancel", finish, { passive: true });
     return () => {
+      unsubscribe();
       window.removeEventListener("touchstart", onStart);
       window.removeEventListener("touchmove", onMove);
       window.removeEventListener("touchend", finish);
-      window.removeEventListener("touchcancel", finish);
     };
   }, [queryClient]);
 

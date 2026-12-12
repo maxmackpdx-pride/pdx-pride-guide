@@ -1,15 +1,16 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "./AuthContext";
-import { MOBILE_NAV_DISMISS, dismissMobileNavOverlays, type MobileNavDismissDetail } from "@/lib/mobileNavDismiss";
+import { dismissMobileNavOverlays } from "@/lib/mobileNavDismiss";
 import type { HubFeedResponse } from "@shared/hubFeed";
-import { useLocation } from "wouter";
+import { roomPath } from "@shared/discoveryRooms";
+import { useLocation, useSearch } from "wouter";
 
-const HubPanel = lazy(() => import("@/components/hub/HubPanel"));
+const updatesPath = roomPath("hub", new URLSearchParams({ tab: "updates" }));
 const Context = createContext<{
   isOpen: boolean;
   hasNewActivity: boolean;
-  openHub: (trigger?: HTMLElement) => void;
+  openHub: (trigger?: HTMLElement, replace?: boolean) => void;
   toggleHub: (trigger?: HTMLElement) => void;
   closeHub: () => void;
   markHubSeen: () => void;
@@ -23,13 +24,11 @@ export function useHubPanel() {
 }
 
 export function HubPanelProvider({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const params = new URLSearchParams(useSearch());
   const { user } = useAuth();
-  const cache = useQueryClient();
-  const [isOpen, setOpen] = useState(false);
-  const [hasOpened, setHasOpened] = useState(false);
-  const trigger = useRef<HTMLElement | null>(null);
-  const openedRoute = useRef("");
+  const isOpen = (location === "/b" || location === "/b/" || location === "/")
+    && params.get("drawer") === "hub" && params.get("tab") === "updates";
   const [seen, setSeen] = useState("");
   const seenKey = `zaylist-hub-seen:${user?.id ?? "guest"}`;
   useEffect(() => {
@@ -50,39 +49,26 @@ export function HubPanelProvider({ children }: { children: ReactNode }) {
   });
   const newest = head.data?.items[0];
   const latest = newest ? `${newest.id}|${newest.createdAt}` : "";
-  const latestRef = useRef(latest);
-  latestRef.current = latest;
   const markHubSeen = useCallback(() => {
-    const value = latestRef.current;
-    if (!value) return;
-    setSeen(value);
-    try { localStorage.setItem(seenKey, value); } catch { /* Storage is optional. */ }
-  }, [seenKey]);
-  const closeHub = useCallback(() => setOpen(false), []);
-  const openHub = useCallback((element?: HTMLElement) => {
-    if (element) trigger.current = element;
-    openedRoute.current = window.location.pathname;
+    if (!latest) return;
+    setSeen(latest);
+    try { localStorage.setItem(seenKey, latest); } catch { /* Storage is optional. */ }
+  }, [latest, seenKey]);
+
+  // The feed lives in the same drawer as Hub and Deck. Opening it must not
+  // mount a second, independent sheet over the world slider.
+  const openHub = useCallback((_trigger?: HTMLElement, replace = false) => {
     dismissMobileNavOverlays("hub-panel");
-    void cache.invalidateQueries({ queryKey: ["/api/hub/feed/head"] });
-    setHasOpened(true);
-    setOpen(true);
-  }, [cache]);
-  useEffect(() => {
-    if (isOpen && openedRoute.current !== window.location.pathname) setOpen(false);
-  }, [location, isOpen]);
+    navigate(updatesPath, { replace });
+  }, [navigate]);
+  const closeHub = useCallback(() => {
+    if (isOpen) navigate(roomPath("hub"), { replace: true });
+  }, [isOpen, navigate]);
   const toggleHub = useCallback((element?: HTMLElement) => {
     if (isOpen) closeHub();
     else openHub(element);
   }, [isOpen, closeHub, openHub]);
-  useEffect(() => {
-    const dismiss = (event: Event) => {
-      if ((event as CustomEvent<MobileNavDismissDetail>).detail?.except !== "hub-panel") setOpen(false);
-    };
-    window.addEventListener(MOBILE_NAV_DISMISS, dismiss);
-    return () => window.removeEventListener(MOBILE_NAV_DISMISS, dismiss);
-  }, []);
   return <Context.Provider value={{ isOpen, openHub, toggleHub, closeHub, markHubSeen, latestActivityKey: latest, hasNewActivity: !!latest && latest !== seen }}>
     {children}
-    {hasOpened && <Suspense fallback={null}><HubPanel key={user?.id ?? "guest"} open={isOpen} onOpenChange={setOpen} trigger={trigger} /></Suspense>}
   </Context.Provider>;
 }

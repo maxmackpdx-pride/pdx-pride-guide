@@ -15,3 +15,14 @@ export function fullMapHref(room: MapRoom, destination = destinations[room]) {
   url.searchParams.set("mapRoom", room);
   return url.pathname + url.search + url.hash;
 }
+
+// A room swipe drops room-specific filters and keeps the map camera.
+export function adjacentMapHref(room: MapRoom) {
+  const target = new URL(fullMapHref(room), window.location.origin);
+  const source = new URLSearchParams(window.location.search);
+  for (const key of ["lat","lng","zoom","pitch","bearing"]) {
+    const value = source.get(key);
+    if (value !== null) target.searchParams.set(key,value);
+  }
+  return target.pathname + target.search;
+}

@@ -14,7 +14,7 @@ export function readRoom(value: string | null): DiscoveryRoom | null {
 
 const selectors: Partial<Record<DiscoveryRoom, Record<string, string[]>>> = {
   eventz: { view: ["posters"] },
-  hub: { tab: ["deck"] },
+  hub: { tab: ["deck", "updates", "admin", "work"] },
   placez: { type: ["cafe", "restaurant", "bar"] },
   outzide: { sub: ["trail", "beach", "spring"], tab: ["mates", "saved"] },
   houz: { intent: ["looking", "forming", "offering", "managed"] },
@@ -71,6 +71,8 @@ export function builderHref(name: BuilderName, intent?: string) {
 // Only replace destinations with a matching in-drawer experience. Public
 // profiles, tools without a B editor and account settings keep their URLs.
 const menuLinks = new Map([
+  ["/hub", roomPath("hub")],
+  ["/hub?tab=updates", "/b?drawer=hub&tab=updates"],
   ["/hub?tab=deck", "/b?drawer=hub&tab=deck"],
   ["/hub?tab=work", "/b?drawer=hub&tab=work"],
   ["/hub?tab=admin", "/b?drawer=hub&tab=admin"],
@@ -82,5 +84,5 @@ const menuLinks = new Map([
 ]);
 
 export function accountMenuHref(path: string, href: string) {
-  return path === "/b" || path === "/b/" ? menuLinks.get(href) ?? href : href;
+  return path === "/" || path === "/b" || path === "/b/" ? menuLinks.get(href) ?? href : href;
 }

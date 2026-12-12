@@ -644,11 +644,10 @@ function AccountDashboard() {
   );
 }
 
-/** Old feed bookmarks open the Hub over Home; account-management routes remain intact. */
+/** Old feed bookmarks open Updates in the Hub drawer; account-management routes remain intact. */
 function LegacyHubEntry() {
-  const [, navigate] = useLocation();
   const { openHub } = useHubPanel();
-  useEffect(() => { navigate("/", { replace: true }); openHub(); }, [navigate, openHub]);
+  useEffect(() => { openHub(undefined, true); }, [openHub]);
   return null;
 }
 

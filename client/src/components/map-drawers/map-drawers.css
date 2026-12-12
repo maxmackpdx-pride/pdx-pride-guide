@@ -13,14 +13,14 @@
 }
 .map-room-drawer .dock-drawer__grip {
   display:flex; position:relative; width:100%; min-height:44px; align-items:center; justify-content:space-between;
-  padding-inline:16px; color:var(--text-hi); touch-action:none; background:var(--z-black); border:0;
+  padding-inline:16px; color:var(--text-hi); touch-action:pinch-zoom; background:var(--z-black); border:0;
 }
 .map-grip-name{font:700 18px/1 "Barlow Condensed",sans-serif; color:var(--md-accent);}
 .map-grip-action{font:600 14px/1 var(--font-body);}
 .map-room-drawer .dock-drawer__lines{position:absolute;left:50%;transform:translateX(-50%);}
 .map-room-content[hidden]{display:none;}
 .md-sheet{display:flex;flex-direction:column;height:min(43dvh,390px);min-height:0;background:var(--z-black);color:var(--text-hi);}
-.md-viewport{position:relative;}
+.md-viewport{position:relative;touch-action:pan-y pinch-zoom;}
 .zaylist-unified-map[data-host-discovery] .zaylist-maps-root :is(#discovery-drawer,.drawer-toggle){display:none!important;}
 .zaylist-unified-map .app.mode-boardz :is(#discovery-drawer,.drawer-toggle){background:var(--z-black);}
 /* On a phone or tablet, seat the sheet just inside the dock's curved ends.

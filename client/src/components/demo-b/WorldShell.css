@@ -46,8 +46,12 @@
   isolation: isolate;
   border-color: color-mix(in srgb, var(--world-ink) 28%, transparent);
 }
-.mobile-home[data-discovery] .mobile-home__sheet::before {
-  inset-inline: 0;
+.mobile-home[data-discovery] .mobile-home__sheet::before { content: none; }
+.mobile-home__band {
+  position: absolute;
+  z-index: 3;
+  inset: -1px 0 auto;
+  pointer-events: none;
   height: 4px;
   clip-path: none;
   mask: linear-gradient(90deg, transparent, black 8% 92%, transparent);
@@ -143,7 +147,7 @@
     transition: transform .28s cubic-bezier(.23,1.8,.4,1);
   }
   .mobile-home[data-discovery] [data-dragging] .mobile-home__grip span { transform: scale(.88,1.2); }
-  .mobile-home[data-discovery] .mobile-home__sheet::before { transition: background .2s; }
+
 }
 .b-city {
   position: absolute;
@@ -190,3 +194,9 @@
 }
 .mobile-home[data-full-map] .mobile-home__sheet { pointer-events: auto; }
 .zaylist-unified-map:has(.mobile-home[data-full-map]) .zaylist-maps-root :is(#discovery-drawer,.drawer-toggle) { display: none; }
+
+.mobile-home[data-full-map] > .mobile-world-dock { pointer-events: auto; }
+.mobile-home[data-discovery] .mobile-home__grip { touch-action: pinch-zoom; }
+.mobile-home[data-discovery] :is(.mobile-home__body, .world-tour__rail, .mobile-lip) {
+  touch-action: pan-y pinch-zoom;
+}

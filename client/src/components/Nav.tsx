@@ -1,6 +1,7 @@
+import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useId, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "wouter";
-import { accountMenuHref } from "@shared/discoveryRooms";
+import { accountMenuHref, roomPath } from "@shared/discoveryRooms";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BriefcaseBusiness, Files, ShieldCheck, CalendarDays, ChevronDown, House, Inbox, Ticket, Search, Settings, Trash2, UserRound, UsersRound } from "lucide-react";
 import { MenuCloseIcon } from "@/components/ui/animated-state-icons";
@@ -8,7 +9,6 @@ import { CompactHubLink, CompactInboxLink, CompactNavigation } from "@/component
 import GlitchLogo from "@/components/GlitchLogo";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
-import { useHubPanel } from "@/context/HubPanelContext";
 import AuthModal from "./AuthModal";
 import StankTicketGate from "./StankTicketGate";
 import UserAvatar from "@/components/UserAvatar";
@@ -162,7 +162,7 @@ export function ProfileMenuPanel({
   logout: () => Promise<void>;
 }) {
   const { openSheet } = useInboxSheet();
-  const { openHub } = useHubPanel();
+  const [, goToHub] = useLocation();
   const { canWork, canAdmin } = useHubAccess();
   const { unread, adminQueue, ownerDesk, actionQueue } = useInboxAttentionCount();
   const [section, setSection] = useState<ProfileSection | null>(null);
@@ -270,7 +270,7 @@ export function ProfileMenuPanel({
         )}
         <NotifyMenu userId={user.id} unreadCount={unread} openSheet={openSheet} onClose={onClose} />
       </>)}
-      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={event => { onClose(); if (home) home.onHub(); else openHub(event.currentTarget); }}>
+      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); if (home) home.onHub(); else goToHub(roomPath("hub")); }}>
         <House size={17} aria-hidden="true" />Hub
       </button>
       <button
@@ -416,7 +416,8 @@ function NotifyMenu({
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipe = useRef<{ id: number; pointer: number; x: number; y: number } | null>(null);
+  useEffect(() => onTouchAbort(() => { swipe.current = null; }), []);
   const suppressClick = useRef(false);
   const queryClient = useQueryClient();
 
@@ -480,11 +481,12 @@ function NotifyMenu({
               const subject = row.subject?.trim() || "New message";
               return (
                 <div key={row.id} className="site-profile-notify__entry" onPointerDown={event => {
-                  if (event.pointerType === "touch") swipe.current = { id: row.id, x: event.clientX, y: event.clientY };
+                  if (event.pointerType === "touch" && event.isPrimary && !touchBusy() && !edgeStart(event.clientX))
+                    swipe.current = { id: row.id, pointer: event.pointerId, x: event.clientX, y: event.clientY };
                 }} onPointerUp={event => {
                   const start = swipe.current;
                   swipe.current = null;
-                  if (start?.id === row.id && start.x - event.clientX > 85 && Math.abs(start.y - event.clientY) < 65) {
+                  if (!touchBusy() && start?.id === row.id && start.pointer === event.pointerId && start.x - event.clientX > 85 && Math.abs(start.y - event.clientY) < 65) {
                     suppressClick.current = true;
                     window.setTimeout(() => { suppressClick.current = false; }, 250);
                     void remove(row.id);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type ReactNode, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -7,7 +7,10 @@ import { PortlandMetroGlobe } from "@/components/ui/portland-metro-globe";
 import MobileLip from "./MobileLip";
 import MobileWorldDock from "./MobileWorldDock";
 import WorldTour from "./WorldTour";
-import { worlds } from "./WorldSlider2";
+import { worlds, type WorldPreview } from "./WorldSlider2";
+import { useWorldSwipe } from "./useWorldSwipe";
+import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
+import { adjacentMapHref } from "../demo-b/fullMap";
 import { useHomeDrawer } from "./useHomeEventz";
 import DiscoveryLinks from "./DiscoveryLinks";
 import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
@@ -34,25 +37,7 @@ function lipStyle(index: number) {
 function entry(room: DiscoveryRoom | null): Stop {
   return room === "placez" || room === "ridez" || room === "zaydark" ? "half" : "full";
 }
-type Tab = "hub" | "deck";
-type Swipe = { x: number; y: number; time: number; index: number; tourRail: boolean };
-
-// Keep native scrolling, map panning, profile swipes and card carousels local.
-// Listening passively avoids disabling vertical scroll or browser back gestures.
-function worldSwipeStart(event: TouchEvent<HTMLDivElement>, index: number): Swipe | null {
-  const target = event.target;
-  if (event.touches.length !== 1 || !(target instanceof Element) || !event.currentTarget.contains(target) ||
-    target.closest('input,textarea,select,[contenteditable],dialog,[role="dialog"],[role="slider"],.mobile-world-dock,.b-map')) return null;
-  const {clientX: x, clientY: y} = event.touches[0];
-  if (x < 24 || x > window.innerWidth - 24 || (window.visualViewport?.scale ?? 1) > 1) return null;
-  for (let node: Element | null = target; node && node !== event.currentTarget; node = node.parentElement) {
-    if (node.classList.contains("world-tour__rail")) return { x, y, time: event.timeStamp, index, tourRail: true };
-    const { touchAction, overflowX } = getComputedStyle(node);
-    if (touchAction === "none" || touchAction.includes("pan-y") ||
-      (node.scrollWidth > node.clientWidth + 1 && /auto|scroll/.test(overflowX))) return null;
-  }
-  return { x, y, time: event.timeStamp, index, tourRail: false };
-}
+type Tab = "hub" | "deck" | "updates";
 
 function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: ReactNode; discovery: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
@@ -97,19 +82,21 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
   const sheet = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<Travel | null>(null);
-  const swipe = useRef<Swipe | null>(null);
-  const selected = drawer ? drawerIndex : world;
+  const previewWheel = useRef<WorldPreview | null>(null);
+  const keepFull = useRef(false);
+  const selected = drawer ? drawerIndex : user && homeStop !== "peek" ? 0 : world;
 
   useLayoutEffect(() => {
     if (builder) return;
     body.current?.scrollTo(0, 0);
     if (drawer) {
       setWorld(drawerIndex);
-      setDrawerStop(mapRoom ? "half" : entry(drawer));
+      setDrawerStop(keepFull.current ? "full" : mapRoom ? "half" : entry(drawer));
+      keepFull.current = false;
       body.current?.focus({ preventScroll: true });
     } else if (requested === "hub") {
       setWorld(0);
-      setTab(hubTab === "deck" ? "deck" : "hub");
+      setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
       setHomeStop("full");
     }
   }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom]);
@@ -118,6 +105,10 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
     if (next === "header") body.current?.scrollTo(0, 0);
     if (mapRoom) { setDrawerStop(next); return; }
     if (requested === "hub" && next === "peek") closeDrawer();
+    if (!drawer && !requested && user && next !== "peek") {
+      setWorld(0);
+      setTab("hub");
+    }
     if (drawer && next !== "peek") setDrawerStop(next);
     else {
       if (drawer) closeDrawer();
@@ -125,20 +116,29 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
     }
   }
   function open(next: Tab, reset = true) {
-    if (mapRoom) { navigate(roomPath("hub", new URLSearchParams({tab:next}))); return; }
-    closeDrawer();
-    if (discovery) {
-      setWorld(0);
-      if (reset) setHubVisit(n => n + 1);
-    }
+    const params = new URLSearchParams({ tab: next });
+    if (mapRoom) { navigate(roomPath("hub", params)); return; }
+    if (reset) setHubVisit(n => n + 1);
+    setWorld(0);
+    openRoom("hub", params);
     setTab(next);
     setHomeStop("full");
     body.current?.scrollTo(0, 0);
   }
 
+  function cancelGrip() {
+    if (!drag.current) return;
+    drag.current = null;
+    setPulling(false);
+    sheet.current?.removeAttribute("data-dragging");
+    sheet.current?.style.removeProperty("top");
+  }
+  useEffect(() => onTouchAbort(cancelGrip), []);
+
   function start(event: PointerEvent<HTMLButtonElement>) {
     const el = sheet.current;
-    if (!el || !event.isPrimary || event.button !== 0) return;
+    if (!el || !event.isPrimary || event.button !== 0 || touchBusy() ||
+      (event.pointerType === "touch" && edgeStart(event.clientX))) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, y: event.clientY, top: el.offsetTop,
       max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - 4,
@@ -167,7 +167,7 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
     const top = el.offsetTop;
     delete el.dataset.dragging;
     el.style.removeProperty("top");
-    if (event.type === "pointercancel") return;
+    if (event.type !== "pointerup" || touchBusy()) return;
     if (!d.moved) {
       setStop(stop === "peek" ? "full" : "peek");
       return;
@@ -189,7 +189,7 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
   }
   function selectWorld(index: number) {
     setWorld(index);
-    if (drawer && index !== drawerIndex) closeDrawer();
+    if (requested && index !== drawerIndex) closeDrawer();
     if (!user && (stop === "peek" || drawer)) setHomeStop(stop === "peek" ? "half" : stop);
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
@@ -197,25 +197,26 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
   function choose(index: number) {
     // A wheel swipe in an open guest tour previews the next slide. From the
     // collapsed lip or an open world it lands directly in the selected room.
-    if (!discovery || (guest && !drawer && stop !== "peek")) return selectWorld(index);
-    if (index === 0) return open("hub");
-    openRoom(worlds[index][0]);
+    if (guest && !drawer && stop !== "peek") return selectWorld(index);
+    const room = worlds[index][0];
+    if (room === "hub") return open("hub");
+    if (mapRoom) {
+      if (mapRoom !== room) navigate(adjacentMapHref(room), {replace:true});
+      return;
+    }
+    if (room === drawer) return;
+    keepFull.current = stop === "full";
+    openRoom(room);
   }
-  function endSwipe(event: TouchEvent<HTMLDivElement>) {
-    const start = swipe.current;
-    swipe.current = null;
-    if (!start || start.index !== selected || event.defaultPrevented || event.touches.length || event.changedTouches.length !== 1) return;
-    const dx = event.changedTouches[0].clientX - start.x;
-    const dy = event.changedTouches[0].clientY - start.y;
-    const duration = event.timeStamp - start.time;
-    if (duration > 360 || Math.abs(dx) < Math.max(56, 2 * Math.abs(dy), duration * .45)) return;
-    const next = selected - Math.sign(dx);
-    const destination = (next + worlds.length) % worlds.length;
-    if (!start.tourRail) return choose(destination);
-    // Native snap handles adjacent slides. Wrap only once the browser has
-    // released the rail, so residual momentum cannot skip a second slide.
-    if (!worlds[next]) requestAnimationFrame(() => choose(destination));
-  }
+  const closeRoom = () => {
+    if (mapRoom) return setStop("peek");
+    if (user) { setWorld(0); setHomeStop("peek"); }
+    closeDrawer();
+  };
+  const swipe = useWorldSwipe({
+    index: selected, select: choose, cancelGrip,
+    preview: offset => previewWheel.current?.(offset),
+  });
   if (builder) return <Suspense fallback={<p role="status">Opening form…</p>}>
     <BuilderHost key={builder + ":" + (user?.id ?? (loading ? "loading" : "guest"))}
       builder={builder} onClose={closeBuilder} />
@@ -225,9 +226,7 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
     <div className="mobile-home" data-discovery={discovery || undefined} data-full-map={mapRoom} data-no-pull-to-refresh
       data-guest={discovery && guest || undefined}
       data-tour={discovery && guest && !drawer && stop !== "peek" || undefined}
-      onTouchStart={discovery && !mapRoom ? event => { swipe.current = worldSwipeStart(event, selected); } : undefined}
-      onTouchEnd={discovery && !mapRoom ? endSwipe : undefined}
-      onTouchCancel={discovery ? () => { swipe.current = null; } : undefined}
+      {...swipe}
       data-room={discovery ? worlds[selected][0] : undefined} style={discovery ? lipStyle(selected) : undefined}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
       {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />}
@@ -239,10 +238,11 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
           }
         }}
         onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
+        <span aria-hidden="true" className="mobile-home__band" />
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
           <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
             aria-label={stop === "peek" && mapRoom ? "Open " + worlds[drawerIndex][1] + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
-            onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
+            onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
             onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? "full" : "peek"); }}
             onKeyDown={e => {
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
@@ -259,13 +259,19 @@ export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; map
           </Suspense> : (pulling || stop !== "peek") && (guest
             ? <WorldTour discovery={discovery} index={world} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
-                <MobileHubBody key={hubVisit} demoB={discovery} tab={tab} onTab={(next: Tab) => open(next, false)} />
+                <MobileHubBody key={hubVisit} tab={tab} onTab={(next: Tab) => open(next, false)} />
               </Suspense>)}
         </div>
       </section>
-      {!mapRoom && <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
+      <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
         discovery={discovery} worldIndex={selected} onWorldChange={choose}
-        onCloseDrawer={drawer ? closeDrawer : undefined} />}
+        previewWheel={previewWheel}
+        onOpenWorld={() => {
+          if (mapRoom) return setStop("half");
+          if (!selected) return open("hub");
+          openRoom(worlds[selected][0]);
+        }}
+        onCloseDrawer={drawer && stop !== "peek" ? closeRoom : undefined} />
     </div>
   );
 }

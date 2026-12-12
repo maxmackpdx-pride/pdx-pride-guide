@@ -1,5 +1,6 @@
+import { roomPath } from "@shared/discoveryRooms";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { ArrowLeft, ChevronRight, Inbox } from "lucide-react";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
@@ -61,6 +62,13 @@ export default function HostHub() {
     if (token) sessionStorage.setItem("guest-list-invitation", token);
   }, []);
 
+  // Keep invite redemption and specific staff tools on their original routes.
+  // A plain Hub bookmark opens the same drawer as the wheel and avatar menu.
+  if (!invited && !window.location.hash && !params.has("tool") && !params.has("event") &&
+      !params.has("from") && ["", "hub", "deck", "updates", "notifications", "admin", "work"].includes(params.get("tab") ?? "")) {
+    if (params.get("tab") === "notifications") params.set("tab", "updates");
+    return <Redirect replace to={roomPath("hub", params)} />;
+  }
   if (loading) return <div className="zl-root"><div className="zl-wrap"><p role="status">Loading your Hub…</p></div></div>;
   if (!user) return <div className="zl-root"><div className="zl-wrap"><header className="zl-hub-head"><h1>Your Zay’list</h1>
     <p>Guest spots, passes and the nights you host.</p>

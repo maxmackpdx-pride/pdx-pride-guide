@@ -1,3 +1,8 @@
+import { useLocation } from 'wouter';
+import { discoveryRooms, readRoom, roomPath } from '@shared/discoveryRooms';
+import { useWorldSwipe } from '../home/useWorldSwipe';
+import { adjacentMapHref } from '../demo-b/fullMap';
+import { edgeStart, onTouchAbort, touchBusy } from '@/lib/touchSafety';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import './DockDrawer.css';
@@ -24,9 +29,11 @@ export default function DockDrawer({
   fullChildren,
   mapRoom,
   pageControls,
+  onPageSwipe,
 }: {
   mapRoom?:string;
   pageControls?: ReactNode;
+  onPageSwipe?: (direction: number) => void;
   accent?: string;
   ariaLabel: string;
   lipLabel: string;
@@ -53,7 +60,7 @@ export default function DockDrawer({
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [bouncing, setBouncing] = useState(false);
-  const start = useRef<{ y: number; t: number; lastY: number; lastT: number; velocity: number } | null>(null);
+  const start = useRef<{ id: number; y: number; t: number; lastY: number; lastT: number; velocity: number } | null>(null);
 
   useEffect(() => {
     if (stop !== 2) return;
@@ -85,24 +92,46 @@ export default function DockDrawer({
     }
   };
 
+  const [, navigate] = useLocation();
+  const room = readRoom(mapRoom ?? null);
+  function cancelGrip() {
+    if (!start.current) return;
+    dragged.current = true;
+    start.current = null;
+    setDragging(false);
+    setDragY(0);
+  }
+  useEffect(() => onTouchAbort(cancelGrip), []);
+  const swipe = useWorldSwipe({
+    index: room ? discoveryRooms.indexOf(room) : 0,
+    cancelGrip,
+    page: onPageSwipe,
+    select: index => {
+      const next = discoveryRooms[index];
+      navigate(next === "hub" ? roomPath("hub") : adjacentMapHref(next), {replace:true});
+    },
+  });
+
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0 || touchBusy() ||
+      (event.pointerType === "touch" && edgeStart(event.clientX))) { dragged.current = true; return; }
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* older browsers */ }
     dragged.current=false;
-    start.current = { y: event.clientY, t: performance.now(), lastY: event.clientY, lastT: performance.now(), velocity: 0 };
+    start.current = { id: event.pointerId, y: event.clientY, t: performance.now(), lastY: event.clientY, lastT: performance.now(), velocity: 0 };
     setDragging(true);
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const s = start.current;
-    if (!s || !dragging) return;
+    if (!s || s.id !== event.pointerId || !dragging) return;
     const now = performance.now();
     const dt = now - s.lastT;
     if (dt > 0) s.velocity = (event.clientY - s.lastY) / dt;
     s.lastY = event.clientY; s.lastT = now;
     setDragY(event.clientY - s.y);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const s = start.current;
-    if (!s || !dragging) return;
+    if (!s || s.id !== event.pointerId || !dragging) return;
     setDragging(false);
     setDragY(0);
     start.current = null;
@@ -121,7 +150,7 @@ export default function DockDrawer({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={() => { start.current = null; setDragging(false); setDragY(0); }}
+      onPointerCancel={cancelGrip} onLostPointerCapture={cancelGrip}
       onClick={event => { if (event.detail === 0 || (mapRoom && !dragged.current)) settle(0, 0); }}
       onKeyDown={event => {
         if (event.key === 'ArrowUp') { event.preventDefault(); changeStop(Math.min(maxStops, stop + 1) as DockStop); }
@@ -135,7 +164,7 @@ export default function DockDrawer({
     </button>
   );
 
-  if(mapRoom)return <section className="map-room-drawer" data-room={mapRoom} data-open={stop>0}
+  if(mapRoom)return <section {...(room && stop ? swipe : {})} className="map-room-drawer" data-room={mapRoom} data-open={stop>0}
     aria-label={ariaLabel} style={{'--md-accent':accent} as CSSProperties}
     onKeyDown={e=>{if(e.key==='Escape'&&!e.defaultPrevented&&stop){e.preventDefault();e.stopPropagation();changeStop(0);}}}>
     <div className="map-grip-row">

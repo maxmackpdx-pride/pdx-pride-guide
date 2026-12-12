@@ -1,0 +1,31 @@
+/* Keep wheel and rail overscroll local without interfering with vertical
+   momentum, browser zoom or the gestures owned by map and crop surfaces. */
+html, body, #root, .mobile-home__sheet, .mobile-home__body,
+.md-scroll, .md-rail, .schedule-grid-wrapper, .world-tour__rail {
+  overscroll-behavior-x: none;
+}
+
+@media (any-pointer: coarse) {
+  /* Zero specificity so a draggable button keeps its own touch-action. */
+  :where(a[href], button, summary, [role="button"]) {
+    touch-action: manipulation;
+  }
+
+  .event-modal__scroll, .site-profile-notify__entry {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .schedule-grid-wrapper {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  /* Avoid Safari's focus magnification on compact form fields. Keep the
+     page's native zoom available, including when the keyboard is open. */
+  @supports (-webkit-touch-callout: none) {
+    :where(input:not([type]), input:is([type="text"], [type="email"],
+      [type="tel"], [type="url"], [type="number"], [type="password"],
+      [type="search"]), textarea, select) {
+      font-size: max(16px, 1rem) !important;
+    }
+  }
+}

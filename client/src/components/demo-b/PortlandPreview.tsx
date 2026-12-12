@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 
 // The unwarped OSM / OpenMapTiles crop used by portland-metro-globe.tsx.
 // Restore the original Mercator aspect ratio before projecting public pins.
@@ -34,25 +34,52 @@ type Props = {
 };
 
 export default function PortlandPreview({view, move, points}: Props) {
-  const drag = useRef<{id:number; left:number; top:number; ratio:number; start:View} | null>(null);
+  type Point = { x: number; y: number };
+  const fingers = useRef(new Map<number, Point>());
+  const activeView = useRef(view);
+  useEffect(() => { activeView.current = view; }, [view]);
+  useEffect(() => {
+    const reset = () => fingers.current.clear();
+    window.addEventListener("blur", reset);
+    window.addEventListener("pagehide", reset);
+    return () => { window.removeEventListener("blur", reset); window.removeEventListener("pagehide", reset); };
+  }, []);
   const {zoom, x, y} = view;
   const w = width / zoom, h = height / zoom;
+  function point(e: PointerEvent<SVGSVGElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    return {x:e.clientX - box.left - box.width / 2, y:e.clientY - box.top - box.height / 2};
+  }
   function start(e: PointerEvent<SVGSVGElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
-    const element = e.currentTarget;
-    element.setPointerCapture(e.pointerId);
-    drag.current = {id:e.pointerId, left:e.clientX, top:e.clientY,
-      ratio: Math.min(w / element.clientWidth, h / element.clientHeight), start:view};
+    if (e.button !== 0 || fingers.current.size >= 2) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fingers.current.set(e.pointerId, point(e));
+  }
+  function lift(e: PointerEvent<SVGSVGElement>) { fingers.current.delete(e.pointerId); }
+  function pan(e: PointerEvent<SVGSVGElement>) {
+    const from = fingers.current.get(e.pointerId);
+    if (!from) return;
+    const to = point(e);
+    const other = [...fingers.current.values()].find(p => p !== from);
+    fingers.current.set(e.pointerId,to);
+    const current = activeView.current;
+    const unit = Math.min(width / e.currentTarget.clientWidth, height / e.currentTarget.clientHeight);
+    const span = (p: Point) => other ? Math.max(8, Math.hypot(p.x-other.x,p.y-other.y)) : 1;
+    const next = Math.max(1, Math.min(5, current.zoom * span(to) / span(from)));
+    // Preserve the geographic point under the pinch midpoint, including
+    // when one finger lifts and the gesture becomes a pan again.
+    const shift = (axis: "x" | "y") => {
+      const mid = (p: Point) => other ? (p[axis] + other[axis]) / 2 : p[axis];
+      return unit * (mid(from) / current.zoom - mid(to) / next);
+    };
+    activeView.current = frame({zoom:next,x:current.x + shift("x"),y:current.y + shift("y")});
+    move(activeView.current);
   }
   return <>
     <svg className="b-city" role="img" aria-label="Central Portland map preview" tabIndex={0}
       viewBox={[x - w / 2, y - h / 2, w, h].join(" ")} preserveAspectRatio="xMidYMid slice"
-      onPointerDown={start} onLostPointerCapture={() => { drag.current = null; }}
-      onPointerMove={e => {
-        const d = drag.current;
-        if (!d || e.pointerId !== d.id) return;
-        move(frame({zoom, x:d.start.x - (e.clientX - d.left) * d.ratio, y:d.start.y - (e.clientY - d.top) * d.ratio}));
-      }}
+      onPointerDown={start} onPointerMove={pan} onPointerUp={lift}
+      onPointerCancel={lift} onLostPointerCapture={lift}
       onKeyDown={e => {
         const dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
         const dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");

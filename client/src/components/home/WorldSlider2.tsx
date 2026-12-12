@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Volume2, VolumeX } from "lucide-react";
 import { roomPath, readRoom } from "@shared/discoveryRooms";
 import { Link } from "wouter";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
+import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import type { GelState } from "./worldGel2";
 import "./WorldSlider2.css";
 
@@ -36,15 +37,16 @@ export function worldHref(path: string, discovery = false) {
   return path;
 }
 
-const loadWorldGel = async (discovery = false) => discovery
-  ? (await import("../demo-b/discoveryGel")).createDiscoveryGel
-  : (await import("./worldGel2")).createWorldGel;
+const loadWorldGel = async () => (await import("../demo-b/discoveryGel")).createDiscoveryGel;
 const wrap = (n: number) => (Math.round(n) % worlds.length + worlds.length) % worlds.length;
 const alias: Record<string, string> = { mapz: "placez", housing: "houz", hauz: "houz", glitz: "boardz", events: "eventz" };
+export type WorldPreview = (offset: number | null) => void;
 export type WorldDockProps = {
+  previewWheel?: RefObject<WorldPreview | null>;
   onHub: () => void;
   discovery?: boolean;
   onCloseDrawer?: () => void;
+  onOpenWorld?: () => void;
   worldIndex?: number;
   onWorldChange?: (index: number) => void;
 };
@@ -66,7 +68,7 @@ function tone(context: AudioContext | null, hz: number, duration: number, volume
   wave.stop(time + duration);
 }
 
-export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, worldIndex, onWorldChange }: Props) {
+export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, onOpenWorld, worldIndex, onWorldChange, previewWheel }: Props) {
   const { calmMode } = useTheme();
   const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
@@ -84,6 +86,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
   const audio = useRef<AudioContext | null>(null);
   const [sound, setSound] = useState(false);
   const drag = useRef<Drag | null>(null);
+  const scrubbing = useRef<number | null>(null);
   const wake = useRef<() => void>(() => {});
   const gel = useRef<GelState>({ target: index, disp: index, lag: index, vel: 0, press: 0, pulseAt: 0 });
 
@@ -92,6 +95,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
   useEffect(() => {
     const node = canvas.current!;
     const state = gel.current;
+    state.band = node.closest(".mobile-home")?.querySelector<HTMLElement>(".mobile-home__band") ?? null;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = calmMode || prefersStillMotion();
     let visible = false, disposed = false, loading = false;
@@ -116,13 +120,13 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         state.press += ((drag.current ? 1 : 0) - state.press) * (1 - Math.exp(-dt * (drag.current ? 11 : 5.5)));
       }
       const sliding = Math.abs(state.vel) > 0.35 || Math.abs(state.target - state.disp) > 0.03;
-      const moving = !!drag.current || sliding;
+      const moving = !!drag.current || scrubbing.current !== null || sliding;
       if (!moving && state.pulseAt !== lastArrival) {
         lastArrival = state.pulseAt;
         idleAt = now + 8100;
       }
       draw(node, now, state, moving, pop);
-      if (!reduced && (sliding || now < idleAt)) frame = requestAnimationFrame(tick);
+      if (!reduced && (moving || state.press > .002 || now < idleAt)) frame = requestAnimationFrame(tick);
       else last = 0;
     }
 
@@ -136,7 +140,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         if (!frame) frame = requestAnimationFrame(tick);
       } else if (!loading) {
         loading = true;
-        void loadWorldGel(discovery).then(createWorldGel => {
+        void loadWorldGel().then(createWorldGel => {
           if (disposed) return;
           draw = createWorldGel(reduced);
           sync();
@@ -161,6 +165,24 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       sync();
     };
     wake.current = sync;
+    function abort() {
+      const previous = drag.current?.start ?? scrubbing.current;
+      drag.current = null;
+      scrubbing.current = null;
+      lastTap.current = null;
+      if (previous === null) return;
+      state.target = previous;
+      state.pulseAt++;
+      sync();
+    }
+    const unsubscribe = onTouchAbort(abort);
+    if (previewWheel) previewWheel.current = offset => {
+      if (offset === null) { abort(); return; }
+      if (drag.current || touchBusy()) return;
+      scrubbing.current ??= Math.round(state.target);
+      state.target = scrubbing.current + offset;
+      sync();
+    };
     observer.observe(node.parentElement!);
     resize.observe(node);
     function metal(event: Event) {
@@ -176,6 +198,9 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     motion.addEventListener("change", updateMotion);
     return () => {
       disposed = true;
+      unsubscribe();
+      if (previewWheel) previewWheel.current = null;
+      state.band = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       resize.disconnect();
@@ -183,7 +208,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", updateMotion);
     };
-  }, [calmMode, discovery]);
+  }, [calmMode, discovery, previewWheel]);
 
   // Returning to the Glitz tour can leave the wheel on the very same index.
   // Drop the selected tab's metal and wake even a settled or reduced-motion rail.
@@ -204,6 +229,8 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     const current = Math.round(state.target);
     const distance = wrap(index - current);
     if (!distance) return;
+    scrubbing.current = null;
+    drag.current = null;
     state.target = current + (distance > worlds.length / 2 ? distance - worlds.length : distance);
     state.pulseAt++;
     wake.current();
@@ -232,23 +259,22 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
   function move(target: number, land = true) {
     const state = gel.current;
     const next = wrap(target);
-    if (next !== wrap(state.target)) {
-      tone(audio.current, 300 + next * 19, 0.09, 0.05);
-      if (!discovery || land) onWorldChange?.(next);
-    } else if (discovery && land && index !== next) {
-      onWorldChange?.(next);
-    }
+    if (next !== wrap(state.target)) tone(audio.current, 300 + next * 19, 0.09, 0.05);
     state.target = target;
-    if (land) state.pulseAt++;
-    select(next);
+    if (land) {
+      state.pulseAt++;
+      if (next !== index) onWorldChange?.(next);
+      select(next);
+    }
     wake.current();
   }
   const step = (by: number) => move(Math.round(gel.current.target) + by);
 
   function start(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0 || drag.current) return;
+    if (!e.isPrimary || e.button !== 0 || drag.current || scrubbing.current !== null ||
+      touchBusy() || (e.pointerType === "touch" && edgeStart(e.clientX))) return;
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { return; }
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, width: e.currentTarget.clientWidth,
       start: Math.round(gel.current.target), moved: false };
     wake.current();
@@ -260,6 +286,12 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     e.stopPropagation();
     const dx = e.clientX - d.x;
     if (!d.moved && Math.abs(dx) < 7) return;
+    if (!d.moved && Math.abs(e.clientY - d.y) >= Math.abs(dx)) {
+      drag.current = null;
+      lastTap.current = null;
+      wake.current();
+      return;
+    }
     d.moved = true;
     move(d.start - dx / (d.width * 0.2375), false);
   }
@@ -269,10 +301,15 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     if (!d || d.id !== e.pointerId) return;
     e.stopPropagation();
     drag.current = null;
-    if (e.type !== "pointerup" || Math.abs(e.clientY - d.y) > 32 && !d.moved) return move(d.start);
+    if (e.type !== "pointerup" || touchBusy() || Math.abs(e.clientY - d.y) > 32 && !d.moved) {
+      lastTap.current = null;
+      gel.current.target = d.start;
+      wake.current();
+      return;
+    }
     // A quick flick can end short of the next detent, especially on wide screens.
     const travel = d.x - e.clientX;
-    if (discovery && Math.round(gel.current.target) === d.start &&
+    if (Math.round(gel.current.target) === d.start &&
       Math.abs(travel) >= Math.max(28, 2 * Math.abs(e.clientY - d.y), (e.timeStamp - d.time) * .55)) {
       lastTap.current = null;
       return move(d.start + Math.sign(travel));
@@ -328,6 +365,9 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         if (onCloseDrawer) {
           event.preventDefault();
           onCloseDrawer();
+        } else if (onOpenWorld && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          onOpenWorld();
         } else if (href === "/hub" && onHub) {
           event.preventDefault();
           onHub();

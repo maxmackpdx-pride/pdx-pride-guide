@@ -1,3 +1,5 @@
+import { useLocation } from "wouter";
+import { roomPath, discoveryRooms } from "@shared/discoveryRooms";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import HomeFlight from "@/components/home/HomeFlight";
 import { useTheme } from "@/context/ThemeContext";
@@ -37,6 +39,7 @@ type Props = {
 };
 
 export default function HomeStage({ afterWelcome }: Props) {
+  const [, navigate] = useLocation();
   const { eventz, closeEventz } = useHomeEventz();
   const { calmMode } = useTheme();
   const logoRef = useRef<HTMLImageElement>(null);
@@ -100,7 +103,9 @@ export default function HomeStage({ afterWelcome }: Props) {
               </span>
             </p>
           </div>
-          <WorldSlider2 initialWorld={eventz ? "eventz" : "hub"} />
+          <WorldSlider2 discovery initialWorld={eventz ? "eventz" : "hub"}
+            onWorldChange={index => navigate(roomPath(discoveryRooms[index]))}
+            onHub={() => navigate(roomPath("hub"))} />
         </div>
         {afterWelcome}
         {eventz && <Suspense fallback={<p role="status">Opening Eventz…</p>}>

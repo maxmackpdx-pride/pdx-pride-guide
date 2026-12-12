@@ -5,6 +5,7 @@ import { eventPath } from "@shared/eventSlug";
 import { parsePacificDateTime } from "@shared/missedConnections";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
+import { useHubPanel } from "@/context/HubPanelContext";
 import { useHubAccess } from "@/components/hub/useHubAccess";
 import { useInboxThreads } from "@/components/inbox/useInboxThreads";
 import { visibleThreads } from "@/components/inbox/visibleThreads";
@@ -22,7 +23,10 @@ import "./MemberHub.css";
 
 const StatsView = lazy(()=>import("@/components/inbox/panel/StatsView"));
 
-type Tab = "hub" | "deck";
+const HubReader = lazy(() => import("@/components/hub/HubReader"));
+const RosterInvitations = lazy(() => import("@/components/zaylist/RosterChat").then(m => ({default: m.RosterInvitations})));
+
+type Tab = "hub" | "deck" | "updates";
 type Props = {tab:Tab; onTab:(tab:Tab)=>void; entries?:MyZaylistEntry[]};
 const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"});
 const day = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short"});
@@ -157,6 +161,8 @@ function Staff() {
 export default function MemberHub({tab,onTab,entries}:Props) {
   const {user} = useAuth();
   const {canWork,canAdmin} = useHubAccess();
+  const {hasNewActivity} = useHubPanel();
+  const {openSheet} = useInboxSheet();
   const [,navigate] = useLocation();
   const search = new URLSearchParams(useSearch());
   const tools = search.get("drawer")==="hub" ? search.get("tab") : null;
@@ -170,22 +176,29 @@ export default function MemberHub({tab,onTab,entries}:Props) {
   const passCount = entries?.filter(e=>e.state==="accepted").length;
   const pending = entries?.filter(e=>e.state==="pending").length;
   const passes = passCount ? passCount+(passCount===1?" pass ready":" passes ready") : pending ? pending+" pending" : "";
-  const current = tab==="deck" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
+  const current = tab!=="hub" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
   if (!user) return null;
   return <div className="mh-body zl-root b-member">
     <HubWeather/>
     <nav className="hb-tabs" aria-label="Your Hub">
       <button type="button" aria-pressed={current==="hub"} onClick={()=>onTab("hub")}>Hub</button>
       <button type="button" aria-pressed={current==="deck"} onClick={()=>onTab("deck")}>Deck{!deck.loading && !deck.failed && <b>{deck.cards.length}</b>}</button>
+      <button type="button" aria-pressed={current==="updates"} onClick={()=>onTab("updates")}>
+        Updates{hasNewActivity && <span className="hb-unread"><span className="sr-only">New activity</span></span>}
+      </button>
       {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>navigate("/b?drawer=hub&tab=work")}>Work</button>}
       {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>navigate("/b?drawer=hub&tab=admin")}>Admin</button>}
     </nav>
     {current==="hub" && <MemberBuilders/>}
-    {current==="deck" ? <MemberDeck deck={deck} passes={passes} filter={filter} setFilter={setFilter}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
+    {current==="updates" ?
+      <Suspense fallback={<p role="status">Loading updates…</p>}><HubReader embedded/></Suspense>
+      : current==="deck" ? <MemberDeck deck={deck} passes={passes} filter={filter} setFilter={setFilter}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
       <Overview deck={deck} entries={entries} onTab={onTab} passes={passes} now={now}/>}
+    {current==="hub" && <Suspense fallback={null}><RosterInvitations/></Suspense>}
     <div className="hb-links">
       <MemberProfile username={user.username}>My profile</MemberProfile>
-      <Link href="/hub">All Hub tools</Link>
+      <button type="button" onClick={e=>openSheet({account:"personal",view:"stats"},e.currentTarget)}>My stats</button>
+      <Link href="/settings/notifications">Alert settings</Link>
       <Link href="/hub/help">Help</Link>
       <Link href="/about">About</Link>
     </div>

@@ -1,4 +1,5 @@
 export interface GelState {
+  band?: HTMLElement | null;
   target: number;
   disp: number;
   vel: number;

@@ -1,4 +1,4 @@
-/* Hub and Deck from the published Bento layout, scoped to /b. */
+/* Shared member drawer on Home and /b. */
 .mh-body.b-member {
   --hb-s1:var(--zg-2);
   --hb-line:var(--zg-5);
@@ -17,8 +17,8 @@
 .b-member :is(a,button,summary) {cursor:pointer;text-decoration:none}
 .b-member :is(a,button,select,summary):focus-visible {outline:2px solid var(--neon-cyan);outline-offset:2px}
 
-.b-member .hb-tabs {display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:2px;margin:4px 0 16px;padding:4px;border-radius:22px;border:1px solid var(--neon-cyan);background:var(--z-oled);box-shadow:0 0 14px -2px color-mix(in srgb,var(--neon-cyan) 45%,transparent)}
-.b-member .hb-tabs button {min-height:44px;border:0;border-radius:22px;background:none;color:var(--ink-dim);font:800 14px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.b-member .hb-tabs {display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 16px;padding:4px;border-radius:22px;border:1px solid var(--neon-cyan);background:var(--z-oled);box-shadow:0 0 14px -2px color-mix(in srgb,var(--neon-cyan) 45%,transparent)}
+.b-member .hb-tabs button {flex:1 0 auto;padding-inline:8px;min-width:44px;min-height:44px;border:0;border-radius:22px;background:none;color:var(--ink-dim);font:800 14px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
 .b-member .hb-tabs button b {font:700 12px/1 var(--font-mono);color:var(--neon-cyan)}
 .b-member .hb-tabs button[aria-pressed=true] {background:var(--neon-cyan);color:var(--z-oled)}
 .b-member .hb-tabs button[aria-pressed=true] b {color:var(--z-oled)}
@@ -140,7 +140,6 @@
 @media(max-width:359px) {
   .mh-body.b-member {padding-inline:10px}
   .b-member .hb-tile {padding:11px}
-  .b-member .hb-tabs button {font-size:13px;letter-spacing:.015em;padding:0}
 }
 
 /* Member submissions are available without a Work or Admin grant. */
@@ -182,3 +181,49 @@
 .b-member [data-deck-world=Scenez] {--tint:var(--day-tue-text)}
 .b-member :is([data-deck-world=Scenez],[data-deck-world=Needz]) .deck-art img {background:inherit;object-fit:contain;box-sizing:border-box;padding:14%}
 .b-member [data-deck-world=Needz] .deck-art img[data-surface=light] {background:var(--text-hi)}
+
+/* Layout follows the content, including the optional Work and Admin tabs. */
+.b-member .hb-tabs .hb-unread {width:7px;height:7px;border-radius:50%;background:var(--neon-magenta);flex:none}
+.b-member .hb-tabs button[aria-pressed=true] .hb-unread {background:var(--z-oled)}
+@media(max-width:440px) {
+  .b-member .hb-tabs button {padding-inline:5px;letter-spacing:.02em;gap:3px}
+}
+@media(max-width:379px) {
+  .b-member .hb-tabs button {font-size:13px}
+  .b-member .hb-tabs:has(> button:nth-child(5)) button:nth-child(-n+3) {flex-basis:30%}
+}
+
+/* Updates scrolls with the open Hub drawer, with no nested panel or scroll lock. */
+.b-member .hub-reader[data-embedded] {
+  display:block;
+  height:auto;
+  overflow:visible;
+  min-width:0;
+  --ink-900:var(--z-oled);
+  --ink-800:var(--zg-3);
+  --ink-border:var(--hb-line);
+  --ink-border-strong:var(--zg-6);
+}
+.b-member .hub-reader__header {padding:0 0 2px;background:transparent;border:0}
+.b-member .hub-reader__heading {margin-bottom:6px}
+.b-member .hub-reader__heading h2 {font:800 25px/1 var(--font-display);text-transform:uppercase;color:var(--text-hi)}
+.b-member .hub-reader__scroll {overflow:visible;overscroll-behavior:auto}
+.b-member .hub-reader__tabs {margin-bottom:12px}
+.b-member .hub-reader__tab {letter-spacing:.015em;padding-inline:1px}
+.b-member .hub-reader__tab:not([data-state="active"]) {color:var(--ink-dim)}
+.b-member .hub-reader__icon {color:var(--neon-cyan)}
+.b-member .hub-item {padding-inline:4px}
+.b-member .hub-reader__card-update {
+  align-items:center;
+  min-height:48px;
+  color:var(--text-hi);
+  border-color:var(--hb-line);
+  background:var(--hb-s1);
+  overflow-wrap:anywhere;
+}
+.b-member .hub-reader__card-update span:last-child {color:var(--neon-cyan);text-align:right}
+.b-member .hub-reader__section {padding:12px 0;color:var(--ink-dim)}
+.b-member .hub-reader__footer {padding-inline:0;border:0}
+.b-member .hub-reader__footer:empty {display:none}
+.b-member .hub-reader__composer {padding-inline:0}
+.b-member .hub-reader :is(input,textarea,select) {font-size:16px}

@@ -11,7 +11,7 @@ import type { InboxGroupChatTarget } from "@/components/inbox/InboxGroupChat";
 
 export type InboxSheetOpenOpts = {
   group?: InboxGroupChatTarget;
-  view?: "inbox" | "chats" | "posts" | "stats";
+  view?: "inbox" | "chats" | "posts" | "stats" | "alerts";
   account?: "personal" | "admin" | "owner";
   threadId?: string | null;
   queueFolder?: "active" | "inbox";
@@ -75,7 +75,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
       // Anonymous callers used to set open=true on an unmounted overlay.
       // Resume only personal views. Group access is checked by the server.
       writeDoor({
-        view: opts?.group ? "chats" : opts?.view === "posts" ? "posts" : opts?.view === "chats" ? "chats" : "inbox",
+        view: opts?.group ? "chats" : opts?.view === "alerts" ? "alerts" : opts?.view === "posts" ? "posts" : opts?.view === "chats" ? "chats" : "inbox",
         account: "personal",
         threadId: opts?.account && opts.account !== "personal" ? null : opts?.threadId,
         group: opts?.group && opts.group.kind !== "AFTERZ" ? {

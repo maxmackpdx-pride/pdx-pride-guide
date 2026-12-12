@@ -4,7 +4,11 @@ import { readBuilder, readRoom, roomPath, type DiscoveryRoom } from "@shared/dis
 
 export function useHomeDrawer() {
   const [path, navigate] = useLocation();
-  const discovery = path === "/b" || path === "/b/";
+  const discovery = path === "/" || path === "/b" || path === "/b/" || path === "/inbox";
+  const destination = (room: DiscoveryRoom, values?: URLSearchParams) => {
+    const url = roomPath(room, values);
+    return path === "/" ? url.replace(/^\/b\?/, "/?") : url;
+  };
   const query = useSearch();
   const params = new URLSearchParams(query);
   const name = params.get("drawer");
@@ -31,8 +35,10 @@ export function useHomeDrawer() {
     }
     navigate(url.pathname + url.search + url.hash, { replace: true });
   }
-  function openRoom(room: DiscoveryRoom) {
-    if (discovery && room !== drawer) navigate(roomPath(room), { replace: !!drawer });
+  function openRoom(room: DiscoveryRoom, values?: URLSearchParams) {
+    if (!discovery) return;
+    const url = destination(room, values);
+    if (url !== path + "?" + query) navigate(url, { replace: !!drawer });
   }
   return { drawer, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query };
 }

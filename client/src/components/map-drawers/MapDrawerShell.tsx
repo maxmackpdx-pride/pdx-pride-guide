@@ -13,7 +13,7 @@
  */
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import DockDrawer from "@/components/dock/DockDrawer";
-import { createContext,useContext,useCallback, useRef, useState, type ReactNode } from "react";
+import { createContext,useContext,useCallback, useState, type ReactNode } from "react";
 import { MAP_STRIP_VEIL, type MapDrawerRoom } from "./config";
 
 export const MapDrawerState=createContext<{open:boolean;onOpenChange:(open:boolean)=>void}|null>(null);
@@ -36,7 +36,6 @@ export function MapDrawerShell({
   if(!state)throw new Error("Map drawer needs a map host");
   const {open,onOpenChange}=state;
   const [page, setPage] = useState(0);
-  const touch = useRef<{ x: number; y: number } | null>(null);
   const last = pages.length - 1;
   const riding = sub?.id === "RIDEZ" || sub?.id === "RIDES";
   const accent = riding ? "var(--neon-orange)" : room.accentVar;
@@ -56,6 +55,7 @@ export function MapDrawerShell({
           {page === last ? <><ChevronLeft size={14}/> Back</> : <>{pages[page + 1].label.toLowerCase()} <ChevronRight size={14}/></>}
         </button>
       </nav>}
+      onPageSwipe={direction => { if (!sub) go(page + direction); }}
       mapRoom={room.id} stop={open?1:0} onStopChange={stop=>onOpenChange(stop>0)}>
     <section
       className="md-sheet"
@@ -64,23 +64,7 @@ export function MapDrawerShell({
       style={{ ["--md-accent" as string]: accent }}
       onKeyDown={e=>{if(e.key==='Escape'&&sub){e.preventDefault();e.stopPropagation();onCloseSub();}}}
     >
-      <div
-        className="md-viewport"
-        onPointerDown={e => {
-          if((e.target as HTMLElement).closest('.md-rail,.outz-drawer-destinations,input,select,textarea')){touch.current=null;return;}
-          touch.current = { x: e.clientX, y: e.clientY };
-        }}
-        onPointerUp={e => {
-          const start = touch.current;
-          touch.current = null;
-          if (!start || sub) return;
-          const dx = e.clientX - start.x;
-          const dy = e.clientY - start.y;
-          if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-            go(page + (dx < 0 ? 1 : -1));
-          }
-        }}
-      >
+      <div className="md-viewport">
         <div
           className="md-track"
           style={{ transform: `translateX(-${page * 100}%)` }}

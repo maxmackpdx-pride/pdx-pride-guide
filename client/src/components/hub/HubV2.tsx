@@ -234,7 +234,7 @@ export default function HubV2({
   }, [section, navigate]);
 
   const handleSectionChange = (next: HubSection) => {
-    if (next === "feed" || next === "post") { navigate("/"); openHub(); return; }
+    if (next === "feed" || next === "post") { openHub(); return; }
     if (next === "profile" && !editMode && publicProfilePath) {
       navigate(publicProfilePath);
       return;

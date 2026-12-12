@@ -73,7 +73,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     if (title === "Needz") {
       assert.equal(src, "/brand/tour/rev4/needz.webp");
       assert.deepEqual(await active.locator("a").evaluateAll(links => links.map(a => a.search)),
-        ["?q=groceries", "?q=rent", "?q=utilities"]);
+        ["?drawer=needz&q=groceries", "?drawer=needz&q=rent", "?drawer=needz&q=utilities"]);
     }
     assert.equal(await page.locator('.world-tour article[aria-hidden="false"]').getAttribute("aria-label"), title);
     assert.ok(await page.getByRole("button", { name: "Sign up for Zaylist" }).isVisible());
@@ -178,6 +178,25 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", timestamp: start + .12, touchPoints: [] });
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/?drawer=needz");
+  await page.locator('.mobile-home[data-room="needz"] .mobile-home__band[style]').waitFor();
+  const band = page.locator(".mobile-home__band");
+  const initialBand = await band.getAttribute("style");
+  await swipe(grip, -72);
+  await page.locator('.mobile-home[data-room="gigz"] [data-stop="full"]').waitFor();
+  assert.equal(page.url(), origin + "/?drawer=gigz");
+  await page.waitForFunction(initial =>
+    document.querySelector(".mobile-home__band").getAttribute("style") !== initial, initialBand);
+  // Starting a pinch after a horizontal drag must revoke the swipe on both lifts.
+  const touchAt = (type, ...xs) => touch.send("Input.dispatchTouchEvent", {
+    type, touchPoints: xs.map((x, id) => ({id, x, y: 180})),
+  });
+  await touchAt("touchStart", 290);
+  await touchAt("touchMove", 175);
+  await touchAt("touchStart", 175, 260);
+  await touchAt("touchMove", 110, 320);
+  await touchAt("touchEnd");
+  assert.equal(page.url(), origin + "/?drawer=gigz");
   await page.goto(origin + "/b?drawer=needz");
   const logo = room => page.locator(`#home-drawer img[src$="/${room}.webp"]`).first();
   await logo("needz").waitFor();

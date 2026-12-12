@@ -153,7 +153,7 @@ export default function UnifiedMap(){
   };
   void load().catch(reason=>{if(!disposed)setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;cleanup?.();releaseStyles?.();};
- },[attempt,user?.id,placezRenderer,outdoor]);
+ },[attempt,user?.id,placezRenderer,outdoor,mapRoom]);
  return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" onClickCapture={event=>{
    if (!mapRoom || !(event.target instanceof Element)) return;
    const next=event.target.closest<HTMLElement>('[data-mode-switcher] button[data-mode]')?.dataset.mode;
@@ -170,7 +170,7 @@ export default function UnifiedMap(){
  }} data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
     <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
-    <MobileBottomNav/>
+    {!mapRoom && <MobileBottomNav/>}
   </Suspense> : <div ref={node} onClickCapture={event=>{
     const destination=(event.target as Element).closest<HTMLElement>('[data-mode-switcher] button[data-mode]')?.dataset.mode;
     if(destination && destination!==mode){
@@ -192,7 +192,7 @@ export default function UnifiedMap(){
   {(!error || (mode==='afterz' && params.has('gathering'))) && !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && <Suspense fallback={null}>
     {mapRoom ? (!nativeDetail && <>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
-      <DiscoveryDrawer key={mapRoom} counts={null} mapRoom={mapRoom}/>
+      <DiscoveryDrawer counts={null} mapRoom={mapRoom}/>
     </>) : (outdoor || MAP_DRAWERS_V2_ENABLED)
       ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination}/></div>
       : <>
