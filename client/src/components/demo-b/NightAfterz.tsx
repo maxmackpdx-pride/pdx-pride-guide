@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, Info, MapPin } from "lucide-react";
@@ -118,7 +119,7 @@ function Invitation({ room, open }: { room: AfterzListing | AfterzCard; open: ()
           {rides ? "Close rides" : "Event rides"}
         </button>
         {Number.isFinite(event.lat) && Number.isFinite(event.lng) &&
-          <Link className="bn-btn" href={"/placez/map?mode=mapz&event=" + event.eventId}><MapPin aria-hidden />Event map</Link>}
+          <Link className="bn-btn" href={fullMapHref("eventz", "/placez/map?mode=mapz&event=" + event.eventId)}><MapPin aria-hidden />Event map</Link>}
       </div>
       {rides && <Suspense fallback={<p role="status">Opening rides…</p>}>
         <EventPlanning eventId={event.eventId} occurrenceDate={event.occurrence} initialDirection="departing" initialIntent="need" section="rides" />
@@ -215,7 +216,7 @@ export default function NightAfterz() {
     </div>
     {user && lists && <GuestLists account={user.id} />}
     {user && tab === "Host" && <EventRail choose={setPlan} exclude={selectedEvent} />}
-    <Link className="bn-row" href="/map?mode=afterz"><MapPin aria-hidden />Afterz map<ArrowUpRight aria-hidden /></Link>
+    <Link className="bn-row" href={fullMapHref("afterz")}><MapPin aria-hidden />Afterz map<ArrowUpRight aria-hidden /></Link>
     {login && !user && <AuthModal onClose={() => setLogin(false)}/>}
   </>;
 }

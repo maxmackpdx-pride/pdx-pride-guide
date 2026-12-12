@@ -27,6 +27,12 @@ import {acquirePinnedMapModule} from '@/lib/pinnedMapModule';
 import "@/components/ui/mobile-dock-shell.css";
 
 
+import { readRoom } from '@shared/discoveryRooms';
+import { fullMapHref } from '@/components/demo-b/fullMap';
+import { MapStripVeil } from '@/components/map-drawers/MapDrawerShell';
+import '@/components/map-drawers/map-drawers.css';
+const DiscoveryDrawer = lazy(() => import('@/components/home/MobileHome'));
+
 type Mode='mapz'|'outzide'|'boardz'|'afterz'|'zaydark';
 function initialMode():Mode {
  const candidate=new URLSearchParams(window.location.search).get('mode');
@@ -50,6 +56,9 @@ export default function UnifiedMap(){
  const params=new URLSearchParams(search);
  const selectedBookmark=mapBookmark(params,initialMode());
  const mode=selectedBookmark.mode;
+ const requestedRoom=readRoom(params.get('mapRoom'));
+ const mapRoom=requestedRoom==='hub' ? null : requestedRoom;
+ const veilRoom=MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]];
  const nativeDetail=params.has('item') || (mode==='outzide' && (params.has('place') || params.has('guestPlace'))) || window.location.pathname.startsWith('/outzide/share/');
  const DestinationCard=useContext(DestinationCardRenderer);
  const outdoor=mode==='outzide';
@@ -145,7 +154,20 @@ export default function UnifiedMap(){
   void load().catch(reason=>{if(!disposed)setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;cleanup?.();releaseStyles?.();};
  },[attempt,user?.id,placezRenderer,outdoor]);
- return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
+ return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" onClickCapture={event=>{
+   if (!mapRoom || !(event.target instanceof Element)) return;
+   const next=event.target.closest<HTMLElement>('[data-mode-switcher] button[data-mode]')?.dataset.mode;
+   if (!next || next===mode) return;
+   const room=next==='mapz' ? 'placez' : readRoom(next);
+   if (!room || room==='hub') return;
+   event.stopPropagation();
+   const target=new URL(fullMapHref(room), window.location.origin);
+   for (const key of ['lat','lng','zoom','pitch','bearing']) {
+     const value=params.get(key);
+     if (value!==null) target.searchParams.set(key,value);
+   }
+   window.location.assign(target.href);
+ }} data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
     <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
     <MobileBottomNav/>
@@ -168,7 +190,10 @@ export default function UnifiedMap(){
       initial={initialSection} wallPostId={params.get('wallPost')??undefined}/>
   </Suspense>}
   {(!error || (mode==='afterz' && params.has('gathering'))) && !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && <Suspense fallback={null}>
-    {(outdoor || MAP_DRAWERS_V2_ENABLED)
+    {mapRoom ? (!nativeDetail && <>
+      {veilRoom && <MapStripVeil room={veilRoom}/>}
+      <DiscoveryDrawer key={mapRoom} counts={null} mapRoom={mapRoom}/>
+    </>) : (outdoor || MAP_DRAWERS_V2_ENABLED)
       ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination}/></div>
       : <>
         {mode === "afterz" && <AfterzMapDrawer/>}

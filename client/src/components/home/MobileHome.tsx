@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type ReactNode, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
@@ -11,7 +11,7 @@ import { worlds } from "./WorldSlider2";
 import { useHomeDrawer } from "./useHomeEventz";
 import DiscoveryLinks from "./DiscoveryLinks";
 import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
-import type { DiscoveryRoom } from "@shared/discoveryRooms";
+import { roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
 import "./MobileHome.css";
 import "../demo-b/WorldShell.css";
 
@@ -77,9 +77,12 @@ function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: Rea
   );
 }
 
-export default function MobileHome({ counts }: { counts: ReactNode }) {
+export default function MobileHome({ counts, mapRoom }: { counts: ReactNode; mapRoom?: Exclude<DiscoveryRoom, "hub"> }) {
   const { user, loading } = useAuth();
-  const { drawer: requested, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer();
+  const [, navigate] = useLocation();
+  const { drawer: homeDrawer, discovery: homeDiscovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer();
+  const discovery = homeDiscovery || !!mapRoom;
+  const requested = mapRoom ?? homeDrawer;
   const drawer = requested === "hub" ? null : requested;
   const hubTab = requested === "hub" ? new URLSearchParams(query).get("tab") : null;
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
@@ -102,17 +105,18 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     body.current?.scrollTo(0, 0);
     if (drawer) {
       setWorld(drawerIndex);
-      setDrawerStop(entry(drawer));
+      setDrawerStop(mapRoom ? "half" : entry(drawer));
       body.current?.focus({ preventScroll: true });
     } else if (requested === "hub") {
       setWorld(0);
       setTab(hubTab === "deck" ? "deck" : "hub");
       setHomeStop("full");
     }
-  }, [drawerIndex, drawer, requested, initialType, builder, hubTab]);
+  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom]);
 
   function setStop(next: Stop) {
     if (next === "header") body.current?.scrollTo(0, 0);
+    if (mapRoom) { setDrawerStop(next); return; }
     if (requested === "hub" && next === "peek") closeDrawer();
     if (drawer && next !== "peek") setDrawerStop(next);
     else {
@@ -121,6 +125,7 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     }
   }
   function open(next: Tab, reset = true) {
+    if (mapRoom) { navigate(roomPath("hub", new URLSearchParams({tab:next}))); return; }
     closeDrawer();
     if (discovery) {
       setWorld(0);
@@ -215,18 +220,18 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     <BuilderHost key={builder + ":" + (user?.id ?? (loading ? "loading" : "guest"))}
       builder={builder} onClose={closeBuilder} />
   </Suspense>;
-  const preview = discovery && drawer && (stop !== "full" || pulling);
+  const preview = !mapRoom && discovery && drawer && (stop !== "full" || pulling);
   return (
-    <div className="mobile-home" data-discovery={discovery || undefined} data-no-pull-to-refresh
+    <div className="mobile-home" data-discovery={discovery || undefined} data-full-map={mapRoom} data-no-pull-to-refresh
       data-guest={discovery && guest || undefined}
       data-tour={discovery && guest && !drawer && stop !== "peek" || undefined}
-      onTouchStart={discovery ? event => { swipe.current = worldSwipeStart(event, selected); } : undefined}
-      onTouchEnd={discovery ? endSwipe : undefined}
+      onTouchStart={discovery && !mapRoom ? event => { swipe.current = worldSwipeStart(event, selected); } : undefined}
+      onTouchEnd={discovery && !mapRoom ? endSwipe : undefined}
       onTouchCancel={discovery ? () => { swipe.current = null; } : undefined}
       data-room={discovery ? worlds[selected][0] : undefined} style={discovery ? lipStyle(selected) : undefined}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
-      <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />
-      {discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
+      {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />}
+      {!mapRoom && discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? worlds[drawerIndex][1] : guest ? "Explore Zaylist" : "Hub"}
         onFocusCapture={e => {
           if (discovery && drawer === "placez" && (e.target.id === "pzSearch" || e.target.id === "pzrFilter")) {
@@ -236,7 +241,7 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
         onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
           <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
-            aria-label={stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
+            aria-label={stop === "peek" && mapRoom ? "Open " + worlds[drawerIndex][1] + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
             onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? "full" : "peek"); }}
             onKeyDown={e => {
@@ -258,9 +263,9 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
               </Suspense>)}
         </div>
       </section>
-      <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
+      {!mapRoom && <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
         discovery={discovery} worldIndex={selected} onWorldChange={choose}
-        onCloseDrawer={drawer ? closeDrawer : undefined} />
+        onCloseDrawer={drawer ? closeDrawer : undefined} />}
     </div>
   );
 }

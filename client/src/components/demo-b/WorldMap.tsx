@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import PortlandPreview, { frame, initialCity } from "./PortlandPreview";
 import { ArrowUpRight, Crosshair, Layers, Minus, Plus } from "lucide-react";
-import { mapBrowseHref } from "@/lib/mapBrowseHref";
+import { fullMapHref } from "./fullMap";
 import { visiblePlace } from "../placez/discoveryListing";
 import { Link } from "wouter";
 import { acquirePinnedMapModule } from "@/lib/pinnedMapModule";
@@ -14,14 +14,6 @@ import type { DiscoveryRoom } from "@shared/discoveryRooms";
 type World = Exclude<DiscoveryRoom, "hub">;
 type Pin = { name: string; lat: number; lng: number };
 type Handle = ReturnType<Awaited<ReturnType<typeof acquirePinnedMapModule>>["module"]["mountMapPicker"]>;
-const destinations: Record<World, string> = {
-  afterz: "/map?mode=afterz", zaydark: "/map?mode=zaydark", outzide: "/outzide",
-  ridez: "/placez/map?mode=mapz&drawer=ridez", boardz: "/map?mode=boardz",
-  gigz: "/map?mode=boardz&layer=gigz", houz: "/map?mode=boardz&layer=housing",
-  mizzed: "/map?mode=boardz&layer=mizzed", scenez: "/placez/map?mode=mapz",
-  eventz: "/placez/map?mode=mapz&layer=events", placez: mapBrowseHref("places"), needz: mapBrowseHref("rezources"),
-};
-
 function camera(world: World) {
   const outdoor = world === "outzide";
   const flat = world === "houz" || world === "zaydark";
@@ -129,6 +121,6 @@ export default function WorldMap({ world }: { world: World }) {
       {publicVenues && <button type="button" aria-label="Show public places" aria-pressed={pins}
         onClick={() => setPins(value => !value)}><Layers /></button>}
     </div>}
-    <Link className="b-map__open" href={destinations[world]}>Open map <ArrowUpRight aria-hidden size={17} /></Link>
+    <Link className="b-map__open" href={fullMapHref(world)}>Open map <ArrowUpRight aria-hidden size={17} /></Link>
   </div>;
 }

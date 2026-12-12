@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {ArrowUpRight, CalendarDays, ChevronRight, Heart, MapPin, MessageCircle, Navigation, Share2, Users, X} from "lucide-react";
@@ -112,7 +113,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
   const canContact = !!(website || instagram || phone || branches.length);
   const destination = !multiple && (model.address || (model.latitude != null && model.longitude != null
     ? model.latitude + "," + model.longitude : null));
-  const map = "/placez/map?mode=mapz&place=" + place.id;
+  const map = fullMapHref("placez", "/placez/map?mode=mapz&place=" + place.id);
   const related = items.filter(other => other.place.id !== place.id && other.category === category)
     .sort((a, b) => Number(b.area === item.area) - Number(a.area === item.area))
     .slice(0, 3);

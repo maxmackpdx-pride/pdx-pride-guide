@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
@@ -28,7 +29,7 @@ function RideVenues() {
   return <section className="bn-list" aria-label="Map a ride">
     <h3>Map a ride</h3>
     <div className="bn-rail">
-      {mapped.map(o => <Link key={o.id} href={"/placez/map?mode=mapz&event=" + o.eventId}>
+      {mapped.map(o => <Link key={o.id} href={fullMapHref("ridez", "/placez/map?mode=mapz&event=" + o.eventId)}>
         <small>{o.kind === "carpool" ? "Going" : "Departing"} · {o.remaining} {o.remaining === 1 ? "seat" : "seats"}</small>
         <strong>{o.title}</strong>
         {o.leaveBy != null && Number.isFinite(o.leaveBy) && <small>Leave by {time.format(o.leaveBy)} PT</small>}
@@ -98,7 +99,7 @@ export default function NightRidez() {
   "use memo";
   return <>
     <RidezPage launcher={RideLaunch}/>
-    <Link className="bn-row" href="/placez/map?mode=mapz&drawer=ridez">
+    <Link className="bn-row" href={fullMapHref("ridez")}>
       <MapPin aria-hidden />Open Ridez on the map<ArrowUpRight aria-hidden />
     </Link>
   </>;

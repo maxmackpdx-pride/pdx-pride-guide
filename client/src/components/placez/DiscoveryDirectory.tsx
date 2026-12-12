@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import {useEffect, useRef, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Coffee, Compass, Heart, Plus, Search, SlidersHorizontal, Star, Utensils, Wine, X} from "lucide-react";
@@ -249,7 +250,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
       {count > limit && <button type="button" className="pzr-next" onClick={() => setLimit(limit + pageSize)}>
         Show {Math.min(pageSize, count - limit)} more</button>}
       <nav className="pzr-links" aria-label="More Placez"><Link href="/directory/a-z">A–Z directory</Link>
-        <Link href="/placez/map?mode=mapz&layer=places">Mapz</Link><Link href="/b?drawer=boardz">Boardz</Link></nav>
+        <Link href={fullMapHref("placez")}>Mapz</Link><Link href="/b?drawer=boardz">Boardz</Link></nav>
     </div>
     {active && (expanded ? <PlaceModal place={active.place} onClose={close} onRequireAuth={() => setAuth(true)}/>
       : <PlaceDetail key={active.place.id} item={active} items={items} onSelect={setActiveId}

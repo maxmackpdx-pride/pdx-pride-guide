@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import { PartyChats } from "./NightRooms";
 import CityChat from "@/components/map-drawers/CityChat";
 import { builderHref } from "./builders";
@@ -13,7 +14,7 @@ import "@/components/map-drawers/zaydark-room.css";
 import { apiRequest } from "@/lib/queryClient";
 
 const consent = "/api/maps/v1/zaydark/consent";
-const map = "/map?mode=zaydark";
+const map = fullMapHref("zaydark");
 
 // Only the real account-bound deck exposes a prospect. The public preview
 // never requests a location, public profile grid or city message stream.

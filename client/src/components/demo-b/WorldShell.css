@@ -182,3 +182,11 @@
 .b-city__credit { bottom: 0; font-size: 11px; }
 .b-city__credit a { color: inherit; }
 .b-map__retry { position: absolute; left: 10px; top: 60px; }
+
+.mobile-home[data-full-map] {
+  background: transparent;
+  pointer-events: none;
+  z-index: 55;
+}
+.mobile-home[data-full-map] .mobile-home__sheet { pointer-events: auto; }
+.zaylist-unified-map:has(.mobile-home[data-full-map]) .zaylist-maps-root :is(#discovery-drawer,.drawer-toggle) { display: none; }

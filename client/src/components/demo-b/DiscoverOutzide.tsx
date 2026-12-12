@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Map as MapIcon, Mountain } from "lucide-react";
@@ -149,7 +150,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
       select={next => {setTab(next);setLimit(12);}} />
     <div className="bdis-tools">
       <h2>{tab === "mates" ? "Trail Mate" : tab === "saved" ? "Your trail list" : "Get out there."}</h2>
-      <Link href="/outzide"><MapIcon size={17} /> Map</Link>
+      <Link href={fullMapHref("outzide")}><MapIcon size={17} /> Map</Link>
     </div>
     {tab === "saved" && !user ? <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in to see saved spots</button> : <>
       {tab === "mates" ? <details className="bdis-join" open>

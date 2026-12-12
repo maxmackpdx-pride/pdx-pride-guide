@@ -1,3 +1,4 @@
+import { fullMapHref } from "@/components/demo-b/fullMap";
 import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, ChevronRight, Heart, HeartHandshake, House, Map, Phone, Search, ShoppingBasket, Users } from "lucide-react";
 import { Link } from "wouter";
@@ -11,7 +12,6 @@ import { RESOURCE_CATEGORIES } from "@/lib/resourcesData";
 import { FOOD_RESOURCE } from "@/lib/foodPantries";
 import { mergeCommunityResources } from "@/lib/communityResources";
 import { isCrisisQuery, rankForCrisis } from "@/lib/crisisSearch";
-import { mapBrowseHref } from "@/lib/mapBrowseHref";
 import { resourceMapHref } from "@/lib/resourceMap";
 import { ResourceGuides, matchesService, servesRegion } from "@/pages/ResourcesGuides";
 import type { ResourceCardRow } from "@/pages/Resources";
@@ -89,7 +89,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
     <SearchBox value={search} onChange={value => {setSearch(value);setService("");setLimit(12);}} label="Search services or organizations" />
     <div className="bdis-tools bdis-aid">
       <Link href="/needz?door=talk"><Phone size={17} aria-hidden /> Talk to someone</Link>
-      <Link href={mapBrowseHref("rezources")}><Map size={17} aria-hidden /> Map</Link>
+      <Link href={fullMapHref("needz")}><Map size={17} aria-hidden /> Map</Link>
     </div>
     {urgent ? <Link className="bdis-alert" href="/needz?door=talk">Open crisis lines and support options <ArrowUpRight size={18}/></Link> : <>
       {food && !mine && <DiscoverFood />}
