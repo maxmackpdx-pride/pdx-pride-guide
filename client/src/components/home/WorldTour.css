@@ -1,0 +1,70 @@
+.world-tour {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  gap: clamp(8px, 2dvh, 22px);
+  padding-bottom: 12px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--tour-color) 12%, transparent), transparent 68%);
+}
+.world-tour__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: 16px;
+  color: var(--tour-color);
+  font: 800 22px/1 var(--font-display);
+  text-transform: uppercase;
+}
+.world-tour__nav small { font: 500 12px/1 var(--font-mono); margin-left: 6px; color: var(--text-body); }
+.world-tour__nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--text-hi);
+  border: 0;
+}
+.world-tour__rail {
+  display: flex;
+  scroll-snap-type: x mandatory;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.world-tour__rail article { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; padding-inline: 24px; }
+.world-tour__rail :is(img,svg) {
+  display: block;
+  width: min(78%,280px);
+  height: clamp(54px,9dvh,90px);
+  object-fit: contain;
+  margin: 0 auto 12px;
+  color: var(--tour-color);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--tour-color) 32%, transparent));
+}
+.world-tour h2 { margin: 0; font: 800 clamp(23px,7.6vw,36px)/1 var(--font-display); text-transform: uppercase; }
+.world-tour p { margin: 9px auto 0; max-width: 36ch; font-size: 16px; line-height: 1.28; color: var(--text-body); }
+.world-tour__join {
+  align-self: center;
+  background: var(--tour-color);
+  color: var(--z-oled);
+  border: 0;
+  border-radius: 99px;
+  width: min(86%,360px);
+  min-height: 46px;
+  font: 800 18px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+[data-stop=full] .world-tour__rail :is(img,svg) { height: clamp(85px,18dvh,170px); margin-bottom: 4dvh; }
+[data-stop=full] .world-tour { gap: 4dvh; }
+[data-stop=half] .world-tour { gap: 6px; padding-bottom: 6px; }
+[data-stop=half] .world-tour__rail :is(img,svg) { height: 62px; margin-bottom: 6px; }
+[data-stop=half] .world-tour p { font-size: 15px; margin-top: 5px; }
+[data-stop=half] .world-tour h2 { font-size: clamp(21px,6.8vw,29px); }
+@media (max-height: 795px) {
+  [data-stop=half] .world-tour { gap: 4px; }
+  [data-stop=half] .world-tour__rail :is(img,svg) { display: none; }
+}

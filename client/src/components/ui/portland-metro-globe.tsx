@@ -151,7 +151,15 @@ const OUTZIDE_WAYPOINTS: Venue[] = OUTZIDE_SOURCE.map((waypoint, index) => ({
     equatorialLatitude((Math.random()-.5)*.6,true)),
 }));
 
-export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpenPonies }: { active: boolean; still: boolean; vinesEnabled?: boolean; onOpenPonies?: () => void }) {
+export function PortlandMetroGlobe({ active, still, backdrop = false, vinesEnabled: showVines = false, onOpenPonies }: {
+  active: boolean;
+  still: boolean;
+  /** The pull-up Hub provides its own canvas bounds and foreground controls. */
+  backdrop?: boolean;
+  vinesEnabled?: boolean;
+  onOpenPonies?: () => void;
+}) {
+  const vinesEnabled = showVines && !backdrop;
   const mode=useRef({active,still});
   const syncAnimation=useRef(()=>{});
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -267,14 +275,14 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
     };
     // Safari can leave Image.decode() pending after a cached-page reload.
     // The load event and a small waypoint fallback keep the globe populated.
-    loadAtlas();
-    const fallbackTimer=window.setTimeout(addFallbackWaypoints,2500);
+    if (!backdrop) loadAtlas();
+    const fallbackTimer = backdrop ? undefined : window.setTimeout(addFallbackWaypoints,2500);
     const texture = new Image();
     const draw = () => {
       if (!width || !height) return;
-      const front = canvas.closest('.home-front');
+      const front = backdrop ? null : canvas.closest('.home-front');
       const headerInset = front ? parseFloat(getComputedStyle(front).getPropertyValue('--home-header-height')) || 0 : 0;
-      const footerInset = canvas.parentElement ? parseFloat(getComputedStyle(canvas.parentElement).getPropertyValue('--home-flight-bottom')) || 0 : 0;
+      const footerInset = !backdrop && canvas.parentElement ? parseFloat(getComputedStyle(canvas.parentElement).getPropertyValue('--home-flight-bottom')) || 0 : 0;
       const mobile=width<600;
       const availableHeight=Math.max(1,height-headerInset-footerInset);
       // On phones, fill the hero's usable space and let its sides crop slightly.
@@ -324,7 +332,7 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
       const pointerX=hover.current?(hover.current.x-cx)/radius:2;
       const pointerY=hover.current?(cy-hover.current.y)/radius:2;
       const pointerRadiusSquared=pointerX*pointerX+pointerY*pointerY;
-      const surfaceHover=pointerRadiusSquared<1?{x:pointerX,y:pointerY,z:Math.sqrt(1-pointerRadiusSquared)}:null;
+      const surfaceHover=!backdrop && pointerRadiusSquared<1?{x:pointerX,y:pointerY,z:Math.sqrt(1-pointerRadiusSquared)}:null;
       const hoverAngle=Math.asin(Math.sin(Math.min(.45,52/radius))*.7);
       const hoverTurn=still?0:performance.now()/1500;
       const hoverCos=Math.cos(hoverTurn),hoverSin=Math.sin(hoverTurn);
@@ -356,7 +364,7 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
             const across=(east*hoverCos+north*hoverSin)/hoverSinAngle;
             const strength=smooth(1-distance);
             hoverTarget=strength;
-            const effect=p.hoverGlow ??= {strength:0,lift:0,hue:0,core:0,lastLit:-Infinity};
+            const effect=p.hoverGlow ?? (p.hoverGlow = {strength:0,lift:0,hue:0,core:0,lastLit:-Infinity});
             effect.hue=270*(1-Math.max(0,Math.min(1,(across+1)/2)));
             effect.core=Math.exp(-14*distance*distance);
             effect.lastLit=hoverNow;
@@ -374,7 +382,7 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
         }
         const path = p.brightRoad?brightRoads:batches[p.tone * 4 + depth];
         path.moveTo(q.x + size, q.y); path.arc(q.x, q.y, size, 0, Math.PI * 2);
-        if(p.tone!==2 && !p.beamExcluded){
+        if(!backdrop && p.tone!==2 && !p.beamExcluded){
           let target=0, rgb=[255,255,255];
           for(const beam of beamFootprints){
             const dy=beam.y-beam.ay;
@@ -387,7 +395,7 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
             const strength=beam.strength*smooth((1-edge)/.4)*smooth(t/.15)*smooth((1-t)/.15);
             if(strength>target){target=strength;rgb=beam.rgb;}
           }
-          const glow=p.glow ??= {strength:0,lastLit:-Infinity,r:rgb[0],g:rgb[1],b:rgb[2]};
+          const glow=p.glow ?? (p.glow = {strength:0,lastLit:-Infinity,r:rgb[0],g:rgb[1],b:rgb[2]});
           if(target>.01)glow.lastLit=elapsed;
           // Hold the illuminated color for four seconds after the beam leaves,
           // then use the existing gentle fade back to the map's base dots.
@@ -477,6 +485,7 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
         context.fillText(river.name,p.x,p.y);
       }
       context.shadowBlur=0;
+      if (backdrop) return;
       // Eight slots include opening AND closing artwork; no replacement appears
       // until the old logo has finished retracting into its geographic anchor.
       const projected = venues.map(venue => ({ ...venue, anchor: project(venue.point) }));
@@ -698,15 +707,16 @@ export function PortlandMetroGlobe({ active, still, vinesEnabled = false, onOpen
     syncAnimation.current=()=>{
       active=mode.current.active;still=mode.current.still;
       cancelAnimationFrame(frame);previous=0;draw();
-      if(active)frame=requestAnimationFrame(animate);
+      if(active && !(backdrop && still))frame=requestAnimationFrame(animate);
     };
-    if (active) frame = requestAnimationFrame(animate);
+    if (active && !(backdrop && still)) frame = requestAnimationFrame(animate);
     redrawRef.current = () => { if(still || !active)draw(); };
     return () => { disposed = true; vineLayer?.dispose(); document.removeEventListener('visibilitychange',resetFrameClock); window.clearTimeout(atlasRetry); window.clearTimeout(fallbackTimer); cancelAnimationFrame(frame); observer.disconnect(); redrawRef.current = () => {}; syncAnimation.current=()=>{}; };
-  }, [vinesEnabled]);
+  }, [backdrop, vinesEnabled]);
   useEffect(()=>{mode.current={active,still};syncAnimation.current();},[active,still]);
 
   return <> <canvas ref={canvasRef} className="home-front__metro-globe"
+    style={backdrop ? { pointerEvents: "none" } : undefined}
     data-vine-clusters={vinesEnabled ? VINE_ANCHORS.length : 0}
     role="img" aria-label={vinesEnabled ? "Portland city globe overgrown with Pink Ponies vines wrapping around its surface" : "Stylized globe made from the selected Portland city map: north Portland, downtown, the inner eastside and Sellwood, with the Willamette River"}
     onPointerDown={event=>{pointerDown.current={x:event.clientX,y:event.clientY};}}

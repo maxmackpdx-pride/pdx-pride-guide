@@ -1,0 +1,69 @@
+.zl-root.mh-body {
+  --zg-1: hsl(240 12% 4%);
+  --zg-2: hsl(240 12% 5%);
+  --zg-3: hsl(240 12% 8%);
+  --zg-4: hsl(240 10% 12%);
+  --zg-5: hsl(240 10% 17%);
+  --zg-6: hsl(240 10% 22%);
+  --zg-11: hsl(240 6% 74%);
+  --zg-12: white;
+  --zl-blue: var(--neon-cyan);
+  --zl-magenta: var(--neon-magenta);
+  --zl-orange: var(--neon-orange);
+  --zl-cyan: var(--neon-cyan);
+  --zl-red: var(--neon-coral);
+  --zl-green: var(--neon-green);
+  min-height: 0;
+  padding: 0 18px 16px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 18px;
+  background: transparent;
+  text-align: left;
+}
+.mh-body .zl-today {font-size:.8125rem; padding:4px 4px 2px}
+.mh-tabs,.mh-links {display:flex;gap:4px;justify-content:space-evenly}
+.mh-tabs > *,.mh-links a {
+  display:grid; place-items:center; min-height:44px;
+  border:3px solid transparent; border-radius:24px;
+  background:none; color:var(--neon-cyan); text-decoration:none;
+  font:800 1rem/1 var(--font-display); text-transform:uppercase;
+  padding:0; flex:1; cursor:pointer;
+}
+.mh-links a {font:600 .875rem/1 var(--font-body);color:var(--zg-11);text-transform:none}
+.mh-tabs [aria-pressed="true"] {
+  color:white;
+  background:linear-gradient(black,black) padding-box,
+    linear-gradient(100deg,var(--neon-magenta),var(--neon-orange),var(--neon-yellow),var(--neon-cyan),var(--neon-violet)) border-box;
+  box-shadow:0 0 18px color-mix(in srgb,var(--neon-magenta) 22%,transparent);
+}
+.mh-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mh-tile {
+  background:var(--zg-2); border:1px solid var(--zg-5); border-radius:14px;
+  padding:14px; min-width:0; min-height:136px;
+  display:flex; flex-direction:column; gap:8px;
+  color:white; text-decoration:none; text-align:left; cursor:pointer; overflow-wrap:anywhere;
+}
+.mh-tile small {color:var(--neon-cyan); font:500 .75rem/1.1 var(--font-mono,monospace); text-transform:uppercase; letter-spacing:.16em}
+.mh-tile:nth-child(2) small {color:var(--neon-magenta)}
+.mh-tile:nth-child(3) small {color:var(--neon-yellow)}
+.mh-tile:nth-child(5) small {color:color-mix(in srgb,var(--neon-violet) 45%,white)}
+.mh-tile strong,.mh-tile b {font:800 1.4rem/1 var(--font-display);text-transform:uppercase;color:white}
+.mh-tile span {color:var(--zg-11);font:500 .875rem/1.15 var(--font-body)}
+.mh-tile > :last-child {margin-top:auto}
+.mh-tile .mh-line {color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh-tile .mh-stack {display:flex;margin:4px 0 4px 12px; color:var(--neon-magenta)}
+.mh-stack i {width:42px;height:54px;border-radius:9px;overflow:hidden;border:1px solid currentColor;background:color-mix(in srgb,currentColor 18%,black);margin-left:-12px}
+.mh-stack i:nth-child(2) {color:var(--neon-cyan)}
+.mh-stack i:nth-child(3) {color:var(--neon-orange)}
+.mh-stack img {width:100%;height:100%;object-fit:cover}
+.mh-hero,.mh-inbox {grid-column:1/-1}
+.mh-inbox {min-height:96px}
+.mh-inbox small {color:var(--neon-orange)}
+.mh-passes {border:1px dashed var(--neon-cyan);background:transparent}
+.mh-hero {
+  min-height:154px;gap:5px;border-color:transparent;
+  background:radial-gradient(ellipse at right top,color-mix(in srgb,var(--neon-cyan) 22%,transparent),transparent 72%),linear-gradient(var(--zg-2),black) padding-box,linear-gradient(205deg,var(--neon-cyan),transparent 70%) border-box;
+}
+.mh-hero strong {font-size:1.75rem}
+.mh-hero .mh-doors {font-size:2.75rem;background:linear-gradient(white, var(--zg-6));background-clip:text;color:transparent}

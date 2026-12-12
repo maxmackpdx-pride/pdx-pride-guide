@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { apiRequest } from "@/lib/queryClient";
 
 import { useAuth } from "@/context/AuthContext";
@@ -17,12 +17,9 @@ type HomeStats = {
   newUsers90Days: number;
 };
 
-/**
- * `beta` marks a board that is built and reachable but still settling. Set on
- * every card so the `as const` union keeps the field and card.beta stays
- * type-safe on all six.
- */
-export default function Home() {
+const MobileHome = lazy(() => import("@/components/home/MobileHome"));
+
+export default function Home({ mobile }: { mobile: boolean }) {
   const { user, loading } = useAuth();
   usePageSeo(
     "Zaylist | Queer Portland, all in one place",
@@ -40,26 +37,22 @@ export default function Home() {
     refetchInterval: 60_000,
   });
 
-  const eventCount = stats?.eventCount ?? 0;
-  const placesCount = stats?.placesCount ?? 0;
-  const newUsers90Days = stats?.newUsers90Days ?? 0;
+  const counts = (
+    <HomeStatStrip
+      eventCount={stats?.eventCount ?? 0}
+      placesCount={stats?.placesCount ?? 0}
+      newUsers90Days={stats?.newUsers90Days ?? 0}
+      pending={{ events: statsPending, places: statsPending, users: statsPending }}
+      error={statsError}
+    />
+  );
+
+  if (mobile) return <MobileHome counts={counts} />;
 
   return (
     <div className="home-main-stage">
       {!loading && !user && <HomeConstructionNudge />}
-      <HomeStage
-        afterWelcome={(
-          <div className="home-hero-stats-boundary">
-            <HomeStatStrip
-              eventCount={eventCount}
-              placesCount={placesCount}
-              newUsers90Days={newUsers90Days}
-              pending={{ events: statsPending, places: statsPending, users: statsPending }}
-              error={statsError}
-            />
-          </div>
-        )}
-      />
+      <HomeStage afterWelcome={<div className="home-hero-stats-boundary">{counts}</div>} />
     </div>
   );
 }

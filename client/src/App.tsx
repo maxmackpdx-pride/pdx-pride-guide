@@ -4,7 +4,7 @@ import type { BoardCategory } from "@/lib/allBoards";
 import MapWorldRedirect from "@/components/MapWorldRedirect";
 import { homeBootLogoHtml } from "@shared/homeBoot";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import BrowseScrollRestoration from "./components/BrowseScrollRestoration";
@@ -135,6 +135,14 @@ function isProfilePath(path: string) {
 const RideCheckReminder = lazyWithReload(() => import("@/components/events/NightRideTools").then((m) => ({ default: m.RideCheckReminder })));
 const NightConsent = lazyWithReload(() => import("@/components/afterz/NightConsent"));
 
+// Match the site's mobile navigation before first paint, including on rotation.
+const homeViewport = window.matchMedia("(max-width: 959px)");
+function watchHomeViewport(update: () => void) {
+  homeViewport.addEventListener("change", update);
+  return () => homeViewport.removeEventListener("change", update);
+}
+const isMobileViewport = () => homeViewport.matches;
+
 function AppLayout() {
   const [location] = useLocation();
   const pathname = location.split("?")[0];
@@ -153,15 +161,17 @@ function AppLayout() {
   const livingMap = ["/placez/map", "/map", "/map-demo", "/mapz"].includes(routePath);
   const unifiedMap = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/share/");
   const mapSurface = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
-  const hideFooter = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
+  const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
+  const mobileHome = mobile && (routePath === "/" || routePath === "/inbox");
+  const hideFooter = mobileHome || livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobileFooter = routePath === "/" || routePath === "/about";
   return (
     <div
       data-glass-scene
-      className={`min-h-screen flex flex-col app-shell${hub ? " app-shell--hub" : ""}${profile ? " app-shell--profile" : ""}${livingMap ? " app-shell--mapz-demo" : ""}${mapSurface ? " app-shell--map-surface" : ""}${mobileFooter ? "" : " app-shell--no-mobile-footer"}`}
+      className={`min-h-screen flex flex-col app-shell${mobileHome ? " app-shell--mobile-home" : ""}${hub ? " app-shell--hub" : ""}${profile ? " app-shell--profile" : ""}${livingMap ? " app-shell--mapz-demo" : ""}${mapSurface ? " app-shell--map-surface" : ""}${mobileFooter ? "" : " app-shell--no-mobile-footer"}`}
       style={{ background: "var(--z-black, #050506)" }}
     >
-      {!roomShaderRoute && (
+      {!roomShaderRoute && !mobileHome && (
         <Suspense fallback={null}>
           <SiteWallpaper />
         </Suspense>
@@ -181,13 +191,13 @@ function AppLayout() {
           <InboxDailyReminder />
         </Suspense>
       </DeferredMount>
-      {!unifiedMap && (
+      {!mobileHome && !unifiedMap && (
         <Suspense fallback={null}>
           <PullToRefresh />
         </Suspense>
       )}
-      {!unifiedMap && <Nav />}
-      {!unifiedMap && location.split("?")[0] !== "/admin" && <MobileBottomNav />}
+      {!mobileHome && !unifiedMap && <Nav />}
+      {!mobileHome && !unifiedMap && location.split("?")[0] !== "/admin" && <MobileBottomNav />}
       <main className="flex-1">
 
         <RouteBoundary>
@@ -200,7 +210,7 @@ function AppLayout() {
               <Route key={from} path={from}>{() => <Redirect to={to} />}</Route>
             ))}
             <Route path="/z/:communitySlug" component={Community} />
-            <Route path="/" component={Home} />
+            <Route path="/"><Home mobile={mobileHome} /></Route>
             <Route path="/events/:id/:slug?" component={Events} />
             <Route path="/events" component={Events} />
             <Route path="/boardz" component={Boards} />
@@ -286,7 +296,7 @@ function AppLayout() {
             <Route path="/hub" component={HostHub} />
             <Route path="/settings/notifications" component={NotificationSettings} />
             <Route path="/reset-password" component={ResetPassword} />
-            <Route path="/inbox" component={Home} />
+            <Route path="/inbox"><Home mobile={mobileHome} /></Route>
             <Route path="/mizzed/new">{() => <BoardComposeEntrance board="mizzed" />}</Route>
             <Route path="/mizzed">{() => <BoardEntrance board="mizzed" />}</Route>
             <Route path="/directory/new">{() => <MapWorldRedirect world="places" />}</Route>

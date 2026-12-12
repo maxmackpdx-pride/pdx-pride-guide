@@ -26,9 +26,9 @@ import { useInboxAttentionCount } from "@/hooks/useInboxAttentionCount";
 import { dismissMobileNavOverlays } from "@/lib/mobileNavDismiss";
 import { isLocalDemo, LOCAL_DEMO_PROFILE_PATH } from "@/lib/localDemo";
 
-const SiteSearch = lazyWithReload(() => import("./SiteSearch"));
+export const SiteSearch = lazyWithReload(() => import("./SiteSearch"));
 
-function useSiteSearchHotkey(onOpen: () => void) {
+export function useSiteSearchHotkey(onOpen: () => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
@@ -145,13 +145,15 @@ function NavDropdown({
 
 type ProfileSection = "profile" | "settings";
 
-function ProfileMenuPanel({
+export function ProfileMenuPanel({
+  home,
   user,
   profilePath,
   location,
   onClose,
   logout,
 }: {
+  home?: { onDeck: () => void; onHub: () => void };
   user: AuthUser;
   profilePath: string;
   location: string;
@@ -194,12 +196,16 @@ function ProfileMenuPanel({
 
   return (
     <div className="site-profile-menu__panel pdx-liquid-overlay" role="menu" aria-label="Your account">
+      {home && <Link href="/about" role="menuitem" className="site-profile-menu__item" onClick={onClose}>About Zaylist</Link>}
       <Link href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
         <span className="site-profile-menu__name">{user.displayName || user.username}</span>
         <span className="site-profile-menu__username">@{user.username}</span>
         <span className="site-profile-menu__identity-hint">View public profile</span>
       </Link>
-      <Link href="/hub?tab=deck" role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={onClose}>
+      <Link href="/hub?tab=deck" role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={event => {
+        onClose();
+        if (home) { event.preventDefault(); home.onDeck(); }
+      }}>
         <Ticket size={17} aria-hidden="true" />Deck · Passes &amp; saves
       </Link>
       <button
@@ -263,7 +269,7 @@ function ProfileMenuPanel({
         )}
         <NotifyMenu userId={user.id} unreadCount={unread} openSheet={openSheet} onClose={onClose} />
       </>)}
-      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={event => { onClose(); openHub(event.currentTarget); }}>
+      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={event => { onClose(); if (home) home.onHub(); else openHub(event.currentTarget); }}>
         <House size={17} aria-hidden="true" />Hub
       </button>
       <button

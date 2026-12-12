@@ -1,0 +1,75 @@
+// Run after the production build. Intercept every request so this test cannot
+// contact a live account, submit registration or load an external map.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+
+test("mobile Home keeps its globe and pairs guest world slides with the dock", { timeout: 90000 }, async t => {
+  const root = path.resolve(import.meta.dirname, "../dist/public");
+  await stat(path.join(root, "index.html"));
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block",
+  });
+  const errors = [], api = new Set();
+  page.on("pageerror", error => errors.push(error.message));
+  const origin = "https://home.test";
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const name = url.pathname;
+    if (name.startsWith("/api/")) {
+      api.add(name);
+      if (name === "/api/auth/session") return route.fulfill({ status: 401, json: {} });
+      if (name === "/api/home/stats") return route.fulfill({ json: { eventCount: 11, placesCount: 22, newUsers90Days: 33 } });
+      return route.fulfill({ status: 404, json: {} });
+    }
+    const file = path.resolve(root, name === "/" ? "index.html" : decodeURIComponent(name.slice(1)));
+    if (!file.startsWith(root + path.sep) || !(await stat(file).catch(() => null))?.isFile()) return route.abort();
+    return route.fulfill({ path: file });
+  });
+  await page.goto(origin);
+  const grip = page.locator(".mobile-home__grip");
+  await page.getByRole("button", { name: "Explore worlds" }).waitFor();
+  const globe = await page.locator(".mobile-home__globe canvas").elementHandle();
+  assert.equal(await page.locator(".site-header,.site-footer,.site-hub-mobile-bar,.home-front").count(), 0);
+  await grip.press("ArrowUp");
+  await page.locator('[data-stop="half"] .world-tour').waitFor();
+  for (const [width, height] of [[320,568],[375,667],[390,844],[430,932]]) {
+    await page.setViewportSize({width, height});
+    await page.locator(".mobile-home__sheet").evaluate(async el => {
+      await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
+    });
+    const cta = await page.locator(".world-tour__join").boundingBox();
+    const dock = await page.locator(".mobile-world-dock").boundingBox();
+    assert.ok(cta.y + cta.height <= dock.y, "Registration fits above dock at " + width);
+  }
+  await grip.press("ArrowUp");
+  await page.locator('[data-stop="full"] .world-tour').waitFor();
+  const slider = page.getByRole("slider", { name: "Choose a world" });
+  const seen = new Set();
+  for (let i = 0; i < 13; i++) {
+    const title = await slider.getAttribute("aria-valuetext");
+    seen.add(title);
+    assert.equal(await page.locator('.world-tour article[aria-hidden="false"]').getAttribute("aria-label"), title);
+    assert.ok(await page.getByRole("button", { name: "Sign up for Zaylist" }).isVisible());
+    await page.getByRole("button", { name: "Next world", exact: true }).tap();
+  }
+  assert.equal(seen.size, 13);
+  await slider.press("ArrowRight");
+  await page.locator('.world-tour article[aria-label="Placez"][aria-hidden="false"]').waitFor();
+  await page.getByRole("button", { name: "Sign up for Zaylist" }).tap();
+  await page.getByRole("dialog").getByText("Your account", {exact: true}).waitFor();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).tap();
+  await grip.tap();
+  await page.locator('[data-stop="peek"]').waitFor();
+  assert.ok(await globe.evaluate(node => node.isConnected));
+  assert.ok(!api.has("/api/hub/deck"));
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.locator(".home-front").waitFor();
+  assert.equal(await page.locator(".mobile-home").count(), 0);
+  assert.deepEqual(errors, []);
+});

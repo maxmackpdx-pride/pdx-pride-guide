@@ -1,0 +1,42 @@
+.mobile-world-dock {
+  overflow: hidden;
+  height: 64px;
+  background: var(--z-black);
+}
+.mobile-world-dock .world-slider2 {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mobile-world-dock .world-slider2::before,
+.mobile-world-dock .world-slider2 button,
+.mobile-world-dock .world-slider2__count {
+  display: none;
+}
+.mobile-world-dock .world-slider2__rail {
+  height: 100%;
+  outline-offset: -3px;
+}
+.mobile-world-dock .world-slider2__rail canvas {
+  top: 56%;
+  height: 236px;
+}
+/* The house opens the sheet. Keep its native link available to screen
+   readers and reveal it for keyboard users or canvas load failures. */
+.mobile-world-dock .world-slider2 .world-slider2__link {
+  position: absolute;
+  inset: auto 12px 0 auto;
+  height: 44px;
+  align-items: flex-end;
+  padding: 0 0 6px;
+  font-size: 14px;
+  gap: 3px;
+}
+.mobile-world-dock .world-slider2__link svg {
+  width: 14px;
+  height: 14px;
+}
+.mobile-world-dock .world-slider2:not(:has(canvas[data-fallback])) .world-slider2__link[href="/hub"]:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}

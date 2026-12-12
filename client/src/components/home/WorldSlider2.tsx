@@ -7,7 +7,7 @@ import type { GelState } from "./worldGel2";
 import "./WorldSlider2.css";
 
 // Indexed in the same order as the original arrival signatures in worldGel2.
-const worlds = [
+export const worlds = [
   ["hub", "Hub", "/hub"],
   ["placez", "Placez", "/directory"],
   ["afterz", "Afterz", "/map?mode=afterz"],
@@ -22,9 +22,15 @@ const worlds = [
   ["scenez", "Scenez", "/scenez"],
   ["eventz", "Eventz", "/events"],
 ] as const;
+const loadWorldGel = () => import("./worldGel2");
 const wrap = (n: number) => (Math.round(n) % worlds.length + worlds.length) % worlds.length;
 const alias: Record<string, string> = { mapz: "placez", housing: "houz", hauz: "houz", glitz: "boardz", events: "eventz" };
-type Props = { initialWorld?: string; onNavigate?: () => void };
+export type WorldDockProps = {
+  onHub: () => void;
+  worldIndex?: number;
+  onWorldChange?: (index: number) => void;
+};
+type Props = { initialWorld?: string; onNavigate?: () => void } & Partial<WorldDockProps>;
 type Drag = { id: number; x: number; y: number; width: number; start: number; moved: boolean };
 
 function tone(context: AudioContext | null, hz: number, duration: number, volume: number) {
@@ -42,10 +48,11 @@ function tone(context: AudioContext | null, hz: number, duration: number, volume
   wave.stop(time + duration);
 }
 
-export function WorldSlider2({ initialWorld = "hub", onNavigate }: Props) {
+export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, worldIndex, onWorldChange }: Props) {
   const { calmMode } = useTheme();
-  const [index, select] = useState(() =>
+  const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
+  const index = worldIndex === undefined ? localIndex : wrap(worldIndex);
   const [, name, href] = worlds[index];
   const canvas = useRef<HTMLCanvasElement>(null);
   const destination = useRef<HTMLAnchorElement>(null);
@@ -104,7 +111,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate }: Props) {
         if (!frame) frame = requestAnimationFrame(tick);
       } else if (!loading) {
         loading = true;
-        void import("./worldGel2").then(({ createWorldGel }) => {
+        void loadWorldGel().then(({ createWorldGel }) => {
           if (disposed) return;
           draw = createWorldGel(reduced);
           sync();
@@ -143,6 +150,19 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate }: Props) {
     };
   }, [calmMode]);
 
+  // An external slide change travels the shorter way around the wheel.
+  // Ignore echoes of our own drag so we retain the fractional gel position.
+  useEffect(() => {
+    if (worldIndex === undefined) return;
+    const state = gel.current;
+    const current = Math.round(state.target);
+    const distance = wrap(index - current);
+    if (!distance) return;
+    state.target = current + (distance > worlds.length / 2 ? distance - worlds.length : distance);
+    state.pulseAt++;
+    wake.current();
+  }, [index, worldIndex]);
+
   function toggleSound() {
     if (audio.current) {
       void audio.current.close();
@@ -166,7 +186,10 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate }: Props) {
   function move(target: number, land = true) {
     const state = gel.current;
     const next = wrap(target);
-    if (next !== wrap(state.target)) tone(audio.current, 300 + next * 19, 0.09, 0.05);
+    if (next !== wrap(state.target)) {
+      tone(audio.current, 300 + next * 19, 0.09, 0.05);
+      onWorldChange?.(next);
+    }
     state.target = target;
     if (land) state.pulseAt++;
     select(next);
@@ -232,7 +255,14 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate }: Props) {
         <ChevronRight size={23} aria-hidden/>
       </button>
       <span className="world-slider2__count" aria-hidden>{String(index + 1).padStart(2, "0")}<span>/{worlds.length}</span></span>
-      <Link className="world-slider2__link" ref={destination} href={href} onClick={onNavigate} aria-live="polite" aria-atomic="true">
+      <Link className="world-slider2__link" ref={destination} href={href} onClick={event => {
+        if (href === "/hub" && onHub) {
+          event.preventDefault();
+          onHub();
+        } else {
+          onNavigate?.();
+        }
+      }} aria-live="polite" aria-atomic="true">
         Open {name}<ArrowUpRight size={17} aria-hidden/>
       </Link>
       {typeof AudioContext !== "undefined" && <button type="button" aria-label="World sounds" aria-pressed={sound} onClick={toggleSound}>
