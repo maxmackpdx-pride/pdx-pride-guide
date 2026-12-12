@@ -175,3 +175,16 @@
   [data-stop=full] .world-tour__foot p { display: none; }
   [data-stop=full] .world-tour__position { margin-top: 9px; }
 }
+/* Size to the space between the handle and the dock, including iOS safe areas.
+   The sheet already fixes this flex child's height. Leave other drawers alone. */
+.mobile-home__body:has(> .world-tour) { container: guest-tour / size; }
+@container guest-tour (height > 0px) {
+  [data-stop=half] .world-tour { --tour-art: clamp(76px, 43cqh, 154px); }
+  [data-stop=full] .world-tour { --tour-art: clamp(84px, min(26cqh, 100cqh - 382px), 225px); }
+}
+@container guest-tour (height < 700px) {
+  [data-stop=full] .world-tour { gap: clamp(10px, 2.8cqh, 20px); padding-bottom: 4px; }
+  [data-stop=full] .world-tour__copy { margin-top: 5px; }
+  [data-stop=full] .world-tour li > :is(span, a) { min-height: clamp(44px, 8cqh, 56px); }
+  [data-stop=full] .world-tour__position { margin-top: 13px; }
+}

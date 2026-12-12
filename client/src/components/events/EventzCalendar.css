@@ -1,11 +1,11 @@
 .ez-home {
-  --ez-cyan: var(--room-eventz, #61faff);
-  --ez-line: #292931;
-  --ez-mid: #bababf;
+  --ez-cyan: var(--room-eventz, var(--neon-cyan));
+  --ez-line: var(--evz-line-2c2c35);
+  --ez-mid: var(--evz-mist-c5d2dc);
   width: min(100%, 580px);
   margin: auto;
   padding: 0 clamp(12px,4vw,22px) 36px;
-  color: #f4f4f7;
+  color: var(--evz-mist-f4f8fa);
   background: var(--z-oled);
   font: 500 16px/1.35 var(--font-body);
   color-scheme: dark;
@@ -19,9 +19,9 @@
 .ez-modes, .ez-links, .ez-tools, .ez-periods, .ez-flyers {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px;
 }
-.ez-modes { position: sticky; top: 0; z-index: 3; padding: 6px 0; background: #000e; backdrop-filter: blur(14px); }
+.ez-modes { position: sticky; top: 0; z-index: 3; padding: 6px 0; background: color-mix(in srgb, var(--z-oled) 94%, transparent); backdrop-filter: blur(14px); }
 .ez-home .ez-modes button, .ez-home .ez-more {
-  min-height: 44px; border-radius: 100px; border: 1px solid #414149;
+  min-height: 44px; border-radius: 100px; border: 1px solid color-mix(in srgb, var(--ink-border-strong) 90%, var(--text-hi));
   text-transform: uppercase; font: 700 16px var(--font-display); letter-spacing: .065em;
 }
 .ez-home .ez-modes [aria-pressed=true] { border: 2px solid var(--ez-cyan); box-shadow: 0 0 13px -6px var(--ez-cyan), inset 0 0 10px -7px var(--ez-cyan); }
@@ -32,10 +32,10 @@
 .ez-title, .ez-month, .ez-home h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ez-title { margin: 6px 0 12px; }
 .ez-title h2 { margin: 0; font: 800 clamp(25px,7.8vw,40px)/.98 var(--font-display); text-transform: uppercase; text-wrap: balance; }
-.ez-title a { flex: none; padding-inline: 10px; color: black; background: var(--ez-cyan); border-radius: 12px; font-size: 15px; }
+.ez-title a { flex: none; padding-inline: 10px; color: var(--text-inverse); background: var(--ez-cyan); border-radius: 12px; font-size: 15px; }
 .ez-search, .ez-tools select {
   display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px;
-  background: #101014; border-radius: 12px; padding-inline: 12px; border: 1px solid var(--ez-line);
+  background: var(--ink-850); border-radius: 12px; padding-inline: 12px; border: 1px solid var(--ez-line);
 }
 .ez-search svg { flex: none; color: var(--ez-mid); }
 .ez-search input { width: 100%; min-width: 0; min-height: 44px; }
@@ -49,14 +49,14 @@
   scrollbar-width: none; scroll-snap-type: x proximity; padding-block: 4px 12px;
 }
 .ez-days button, .ez-periods button {
-  border-radius: 12px; border: 1px solid var(--ez-line); background: #0b0b0e;
+  border-radius: 12px; border: 1px solid var(--ez-line); background: var(--evz-ink-0a0a0e);
   font: 600 11px/1 var(--font-mono); text-transform: uppercase;
 }
 .ez-days button {
   display: grid; place-items: center; flex: 0 0 48px; gap: 2px; height: 70px;
   color: var(--ez-accent); scroll-snap-align: start; padding-block: 8px;
 }
-.ez-days strong { font: 800 24px/1 var(--font-display); color: #fff; }
+.ez-days strong { font: 800 24px/1 var(--font-display); color: var(--text-hi); }
 .ez-days span { height: 10px; letter-spacing: 1px; font-size: 14px; }
 .ez-periods button {
   display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: center;
@@ -70,12 +70,12 @@
 .ez-home h3 { font: 800 23px/1 var(--font-display); text-transform: uppercase; margin: 22px 0 12px; }
 .ez-home h3 span { color: var(--ez-cyan); font: 600 14px var(--font-mono); }
 .ez-flyers { gap: 12px 10px; }
-.ez-flyers article { position: relative; background: #0b0b0e; border: 1px solid var(--ez-line); border-radius: 14px; overflow: hidden; }
+.ez-flyers article { position: relative; background: var(--evz-ink-0a0a0e); border: 1px solid var(--ez-line); border-radius: 14px; overflow: hidden; }
 .ez-open { display: flex; flex-direction: column; width: 100%; height: 100%; text-align: left; overflow-wrap: anywhere; }
 .ez-open span:not(.ez-art), .ez-open strong { display: block; width: 100%; padding: 0 10px; }
 .ez-open span { color: var(--ez-mid); font: 500 14px/1.2 var(--font-body); }
 .ez-open .ez-art {
-  width: 100%; aspect-ratio: 3/4; background: #080809; color: var(--ez-accent); display: grid;
+  width: 100%; aspect-ratio: 3/4; background: var(--z-black); color: var(--ez-accent); display: grid;
   align-content: center; justify-items: center; gap: 8px; text-align: center;
   font: 800 20px/1 var(--font-display); text-transform: uppercase;
   border-bottom: 2px solid var(--ez-accent); overflow: hidden; position: relative;
@@ -83,16 +83,16 @@
 .ez-art img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; }
 .ez-open span.ez-date { color: var(--ez-accent); font: 600 13px var(--font-display); margin-top: 10px; text-transform: uppercase; }
 .ez-open strong { margin: 4px 0; font: 800 20px/1.08 var(--font-display); text-transform: uppercase; }
-.ez-open span.ez-facts { margin: 8px 0 10px; color: #fff; font: 700 15px/1.25 var(--font-display); }
+.ez-open span.ez-facts { margin: 8px 0 10px; color: var(--text-hi); font: 700 15px/1.25 var(--font-display); }
 .ez-flyers .ez-save {
   position: absolute; top: 5px; right: 5px; display: grid; place-content: center; width: 44px; height: 44px;
-  border: 1px solid #ffffff4d; border-radius: 50%; background: #000c;
+  border: 1px solid color-mix(in srgb, var(--text-hi) 30%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--z-oled) 80%, transparent);
 }
 .ez-save[aria-pressed=true], .ez-home p button { color: var(--ez-cyan); }
 .ez-home p { padding-block: 14px; margin: 0; color: var(--ez-mid); }
 .ez-home p button { min-height: 44px; font-weight: 700; }
 .ez-home .ez-more { width: 100%; margin-top: 14px; }
-.ez-days button, .ez-open span.ez-date { color: color-mix(in srgb, var(--ez-accent) 70%, white); }
+.ez-days button, .ez-open span.ez-date { color: color-mix(in srgb, var(--ez-accent) 70%, var(--text-hi)); }
 
 .events-drawer:has(.ez-home) { background: var(--z-oled); }
 .events-drawer:has(.ez-home) .events-drawer__head { align-items: center; padding-bottom: 0; }
