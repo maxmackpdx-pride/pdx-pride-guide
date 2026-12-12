@@ -35,6 +35,7 @@ const discoveryProofs = new Map([
   ['components/demo-b/NightRidez.tsx', ['RideLaunch', 'NightRidez']],
   ['components/demo-b/NightWorld.tsx', ['NightWorld']],
   ['components/demo-b/WorldBody.tsx', ['WorldBody']],
+  ['components/demo-b/PortlandPreview.tsx', ['PortlandPreview']],
   ['components/demo-b/WorldMap.tsx', ['WorldMap']],
   ['components/events/DemoBEventCards.tsx', ['Art', 'Countdown', 'WideCards', 'MiniGrid', 'DemoBEventCards', 'EventSpotlight', 'DetailClock', 'DemoBEventDetail']],
   ['components/events/EventzCalendar.tsx', ['EventzCalendar', 'Flyer']],

@@ -112,6 +112,7 @@
   margin: 0 0 5px; text-shadow: 0 2px 14px var(--ezb-edge);
 }
 .ezb .ezb-count[data-compact] { font-size: min(35px,9.5cqi); }
+.ezb .ezb-wide .ezb-count[data-unknown] { font-size: min(24px,6.6cqi); }
 .ezb .ezb-count small { color: var(--ezb-ink); font: 700 min(12px,3.3cqi)/1 var(--font-mono); }
 .ezb .ezb-count i { color: var(--ez-mid); font-style: normal; margin-inline: 1px; font-size: .7em; transform: translateY(-.1em); }
 

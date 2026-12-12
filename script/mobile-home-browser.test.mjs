@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 test("Home pairs guest world slides with the dock and /b opens live discovery drawers", { timeout: 90000 }, async t => {
   const root = path.resolve(import.meta.dirname, "../dist/public");
   await stat(path.join(root, "index.html"));
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--disable-webgl"] });
   t.after(() => browser.close());
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block",
@@ -27,7 +27,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
         return route.fulfill({ json: [] });
       }
       if (name === "/api/directory") return route.fulfill({ json: [
-        { id: 10001, type: "cafe", status: "OPEN", name: "Test Coffee", neighborhood: "West", address: "Test location", description: "Roaster", upcomingEvents: [] },
+        { id: 10001, type: "cafe", status: "OPEN", name: "Test Coffee", lat: 45.53, lng: -122.66, neighborhood: "West", address: "Test location", description: "Roaster", upcomingEvents: [] },
         { id: 10002, type: "bar", status: "CLOSED", name: "Closed Bar", neighborhood: "East", address: "Test location", description: "Nightlife", upcomingEvents: [] },
       ] });
       if (name === "/api/auth/session") return route.fulfill({ status: 401, json: {} });
@@ -113,6 +113,15 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.equal(page.url(), origin + "/b?drawer=eventz");
     await page.goBack();
     await actions.getByRole("link", { name: "Placez" }).click();
+    const flat = page.getByRole("img", {name:"Central Portland map preview"});
+    await flat.locator("circle").first().waitFor();
+    const view = await flat.getAttribute("viewBox");
+    await page.getByRole("button", {name:"Zoom the map in"}).click();
+    assert.notEqual(await flat.getAttribute("viewBox"), view);
+    await page.getByRole("button", {name:"Recenter map"}).click();
+    assert.equal(await flat.getAttribute("viewBox"), view);
+    await page.getByRole("button", {name:"Show public places"}).click();
+    assert.equal(await flat.locator("circle").count(), 0);
     await grip.press("ArrowUp");
     await page.locator("#pzrFilter").click();
     await page.getByRole("button", { name: "Coffee & conversation", exact: true }).click();

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } 
 import { Link } from "wouter";
 import { roomPath } from "@shared/discoveryRooms";
 import { eventPath } from "@shared/eventSlug";
+import { parsePacificDateTime } from "@shared/missedConnections";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { eventDateLabel, eventTimeLabel } from "@/lib/eventDisplay";
 import { shareEventLink, shareToastTitle } from "@/lib/shareEvent";
@@ -52,13 +53,16 @@ function subscribeClock(tick: () => void) {
 const second = () => Math.floor(Date.now() / 1000);
 const digits = (n: number) => String(n).padStart(2, "0");
 
-function Countdown({start, now}: {start: number; now: number}) {
+function Countdown({start, end, now}: {start: number; end: number | null; now: number}) {
   "use memo";
   const left = Math.max(0, Math.ceil(start / 1000) - now);
   const hours = Math.floor(left / 3600), minutes = Math.floor(left % 3600 / 60), seconds = left % 60;
+  const unknown = end == null || end <= start;
+  const status = unknown ? "End time unknown" : now * 1000 >= end ? "Ended" : "On now";
   return <span className="ezb-count" role="timer" aria-live="off" data-compact={hours >= 100 || undefined}
-    aria-label={left ? "Starts in " + hours + " hours " + minutes + " minutes " + seconds + " seconds" : "On now"}>
-    {left === 0 ? <b>On now</b> : <>
+    data-unknown={left === 0 && unknown || undefined}
+    aria-label={left ? "Starts in " + hours + " hours " + minutes + " minutes " + seconds + " seconds" : status}>
+    {left === 0 ? <b>{status}</b> : <>
       {hours > 0 && <><b>{hours}</b><small>Hrs</small><i>:</i></>}
       <b>{digits(minutes)}</b><small>Min</small><i>:</i><b>{digits(seconds)}</b><small>Sec</small>
     </>}
@@ -74,7 +78,7 @@ function WideCards({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
         <Art row={row} />
         <span className="ezb-wide-copy">
           <strong>{row.event.title}</strong>
-          <Countdown now={now} start={row.start} />
+          <Countdown now={now} start={row.start} end={parsePacificDateTime(row.event.dateEnd)} />
           <span>{shortTime(row)} · {row.event.venueName}</span>
         </span>
       </button>
@@ -181,7 +185,7 @@ export function EventSpotlight({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
 function DetailClock({row}: {row: Item}) {
   "use memo";
   const now = useSyncExternalStore(subscribeClock, second);
-  return <Countdown start={row.start} now={now} />;
+  return <Countdown start={row.start} end={parsePacificDateTime(row.event.dateEnd)} now={now} />;
 }
 
 export function DemoBEventDetail({row, related, onBack, onTools, onRelated}: {
@@ -229,7 +233,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onRelated}: {
       {row.past ? "Ended" : <DetailClock row={row} />}
     </div>
     <h2>{event.title}</h2>
-    <div className="ezb-meta">{row.time}{event.dateEnd && " to " + eventTimeLabel(event.dateEnd)}</div>
+    <div className="ezb-meta">{row.time}{parsePacificDateTime(event.dateEnd) != null && " to " + eventTimeLabel(event.dateEnd)}</div>
     <div className="ezb-venue"><strong>{event.venueName}</strong>{event.address || event.neighborhood}</div>
     <div className="ezb-info">{row.facts}{event.neighborhood && event.address ? " · " + event.neighborhood : ""}</div>
     <div className="ezb-actions">

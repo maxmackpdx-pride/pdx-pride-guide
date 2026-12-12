@@ -30,7 +30,7 @@
 }
 .b-map {
   position: absolute;
-  inset: 0 0 max(50%, calc(var(--peek) + 290px));
+  inset: 0 0 max(50%, calc(var(--peek) + var(--room-height, 290px)));
   container: map-preview / size;
   isolation: isolate;
   background: var(--z-oled);
@@ -39,6 +39,12 @@
 }
 .mobile-home[data-discovery]:has(.mobile-home__sheet[data-stop=header]) .b-map {
   bottom: calc(var(--peek) + var(--b-header, 160px));
+}
+@media (max-height: 795px) {
+  .b-map { --room-height: 236px; }
+}
+@media (orientation: landscape) and (max-height: 525px) {
+  .mobile-home[data-discovery]:has(.mobile-home__sheet[data-stop=half]) .b-map { display: none; }
 }
 .b-map__surface { position: absolute; inset: 0; overflow: hidden; }
 .b-map__surface .app { width: 100%; height: 100%; min-height: 0; }
@@ -58,7 +64,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.b-map__open { position: absolute; top: 14px; right: 14px; }
+.b-map__open { gap: 5px; position: absolute; top: 14px; right: 14px; }
 .b-map__controls {
   position: absolute;
   z-index: 1;
@@ -97,3 +103,40 @@
   .mobile-home[data-discovery] [data-dragging] .mobile-home__grip span { transform: scale(.88,1.2); }
   .mobile-home[data-discovery] .mobile-home__sheet::before { transition: background .2s; }
 }
+.b-city {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--world-ink) 14%, var(--z-oled));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.b-city:active { cursor: grabbing; }
+.b-city image { opacity: .32; filter: saturate(.6); }
+.b-city text {
+  fill: var(--text-hi);
+  font-family: var(--font-body);
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: var(--z-oled);
+  stroke-width: 3px;
+}
+.b-city circle {
+  fill: var(--world-ink);
+  stroke: var(--z-oled);
+  filter: drop-shadow(0 0 5px var(--world-ink));
+}
+.b-city__title, .b-city__credit {
+  position: absolute;
+  left: 10px;
+  color: var(--text-hi);
+  padding: 4px 8px;
+  background: var(--z-oled);
+  border-radius: 6px;
+}
+.b-city__title { top: 20px; font: 700 17px/1.3 var(--font-display); text-transform: uppercase; pointer-events: none; }
+.b-city__credit { bottom: 0; font-size: 11px; }
+.b-city__credit a { color: inherit; }
+.b-map__retry { position: absolute; left: 10px; top: 60px; }
