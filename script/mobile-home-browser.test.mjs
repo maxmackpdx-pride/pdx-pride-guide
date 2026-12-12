@@ -162,6 +162,79 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await page.locator(".world-tour").waitFor();
     assert.equal(await page.locator(".b-map").count(), 0);
   }
+  // Dispatch real touch sequences so native scroll snap, map panning and
+  // the dock's pointer capture all compete with the same page gesture.
+  const touch = await page.context().newCDPSession(page);
+  async function swipe(surface, dx, dy = 0) {
+    const box = await surface.boundingBox();
+    const start = Date.now() / 1000 - .12;
+    for (let i = 0; i <= 5; i++) {
+      const x = box.x + box.width / 2 + dx * (i / 5 - .5);
+      const y = box.y + box.height / 2 + dy * (i / 5 - .5);
+      await touch.send("Input.dispatchTouchEvent", {
+        type: i ? "touchMove" : "touchStart", timestamp: start + i * .02, touchPoints: [{ x, y }],
+      });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", timestamp: start + .12, touchPoints: [] });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/b?drawer=needz");
+  const logo = room => page.locator(`#home-drawer img[src$="/${room}.webp"]`).first();
+  await logo("needz").waitFor();
+  await swipe(logo("needz"), -220);
+  await logo("gigz").waitFor();
+  assert.equal(page.url(), origin + "/b?drawer=gigz");
+  await swipe(logo("gigz"), 220);
+  await logo("needz").waitFor();
+  await swipe(page.locator("#home-drawer"), 85, -220);
+  assert.equal(page.url(), origin + "/b?drawer=needz");
+
+  await slider.press("Home");
+  const slide = name => page.locator(`article[aria-hidden="false"][aria-label="${name}"] .world-tour__art`);
+  await slide("Hub").waitFor();
+  const intro = page.locator('.world-tour article[aria-hidden="false"]');
+  assert.match(await intro.locator("h2").innerText(), /meet queer portland/i);
+  assert.equal(await intro.locator("li").count(), 3);
+  const join = page.locator(".world-tour__join");
+  const joinBox = await join.boundingBox();
+  assert.ok(joinBox.y + joinBox.height <= (await slider.boundingBox()).y);
+  for (const [from, to, dx] of [["Hub", "Eventz", 230], ["Eventz", "Hub", -230]]) {
+    await swipe(slide(from), dx);
+    await slide(to).waitFor();
+    await page.locator(".world-tour__rail").evaluate(async el => {
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      if (Math.abs(el.querySelector('[aria-hidden=false]').getBoundingClientRect().x - el.getBoundingClientRect().x) > 1) {
+        throw new Error("Tour did not settle at the selected slide");
+      }
+    });
+    assert.equal(await slider.getAttribute("aria-valuetext"), to);
+  }
+  await swipe(slide("Hub"), -230);
+  await slide("Placez").waitFor();
+  await swipe(slider, 85);
+  await slide("Hub").waitFor();
+  assert.equal(page.url(), origin + "/b");
+
+  // A visitor can return to Glitz on exactly the same wheel position.
+  for (let i = 0; i < 3; i++) await slider.press("ArrowLeft");
+  await slide("Glitz").waitFor();
+  const rose = "rgb(229, 181, 165)";
+  assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), rose);
+  await page.getByRole("link", { name: "Open Glitz" }).click();
+  await page.locator('button[data-metal="sellz"]').click();
+  await slider.locator('canvas[data-metal="sellz"]').waitFor();
+  await page.getByRole("link", { name: "Close Glitz" }).click();
+  await slide("Glitz").waitFor();
+  await slider.locator('canvas:not([data-metal])').waitFor();
+  assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), rose);
+
+  await page.goto(origin + "/b?drawer=placez");
+  const map = page.getByRole("img", {name:"Central Portland map preview"});
+  await map.locator("circle").first().waitFor();
+  const bounds = await map.getAttribute("viewBox");
+  await swipe(map, -200);
+  assert.notEqual(await map.getAttribute("viewBox"), bounds);
+  assert.equal(page.url(), origin + "/b?drawer=placez");
   assert.deepEqual(errors, []);
 });
 

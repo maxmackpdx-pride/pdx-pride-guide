@@ -82,6 +82,9 @@
   --mbm-glow: rgb(191 227 255);
   color: rgb(230 238 247);
 }
+.mobile-home[data-guest] .mbm-segments button[aria-pressed=false] {
+  color: var(--b-rose-gold);
+}
 .mbm-segments button[aria-pressed=true] {
   color: var(--mbm-hi);
   background: linear-gradient(black, black) padding-box,
@@ -123,6 +126,9 @@
 
 /* Gigz */
 .mbm[data-market=gigz] { --mbm-acc: rgb(196 162 255); --mbm-surface: rgb(16 13 22); --mbm-dim: rgb(194 187 209); }
+.mbm[data-market=gigz] :is(.mbm-tabs [aria-pressed=true], .mbm-search, .mbm-heart[aria-pressed=true]) {
+  --mbm-acc: var(--b-gigz, var(--neon-yellow));
+}
 .mbm[data-market=gigz] .mbm-tabs { gap: clamp(10px, 4.5cqi, 21px); border: 0; font: 700 clamp(15px, 5.4cqi, 19px)/1 var(--font-display); }
 .mbm[data-market=gigz] .mbm-tabs button { white-space: nowrap; text-transform: uppercase; letter-spacing: .015em; }
 .mbm-tabs .mbm-add { margin-left: auto; background: var(--neon-yellow); color: var(--z-oled); border-radius: 12px; padding: 0 11px; font-size: 16px; gap: 3px; }

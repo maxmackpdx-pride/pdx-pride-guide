@@ -1,5 +1,8 @@
 // Demo B canvas artwork from zaylist-2 938822f2. Each mounted wheel owns its own state.
 export function createDiscoveryGel(still) {
+// Match the Artitz accent. The guest tour has no selected marketplace tab.
+const roseGold = '#e5b5a5'
+const railWeight = 1.18
 const GEL = (function(){
   var reduced = still;
   var clamp01 = function(v){ return v<0?0:v>1?1:v; };
@@ -11,7 +14,7 @@ const GEL = (function(){
     pressInRate:11, pressOutRate:5.5, morphInRate:4.2, morphOutRate:6.5,
     ekgInRate:7.5, ekgOutRate:3.0, ekgBeatMs:1150
   };
-  var WHEEL_HEX  = ['#ffffff','#ffffff','#ffdd00','#ff7b00','#ff0000','#ff1fa0','#ff7b00','#00ffff','#2bff00','#d4ff00','#d4af37','#0066ff','#00ffff'];
+  var WHEEL_HEX  = ['#ffffff','#ffffff','#ffdd00','#ff7b00','#ff0000','#ff1fa0','#ff7b00','#00ffff','#2bff00','#d4ff00',roseGold,'#0066ff','#00ffff'];
   var WHEEL_KEYS = ['hub','placez','afterz','outzide','zaydark','mizzed','ridez','houz','needz','gigz','glitz','scenez','eventz'];
   var NW = 13;
   function hexRgb(hex){ var n = parseInt(hex.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
@@ -314,13 +317,14 @@ const sprouts=[
  [4,182,'M25 18C25 40 -15 42 -23 25'],
  [4,121,'M0 0V-49'],[4,121,'M0 0V49']
 ].map(([id,i,d])=>[id,i,samples(d,110)])
-const beats=[0,1,2,1,3,1,4,1,0]
+// Stay on the final heartbeat. Only the moving highlight and bounce settle.
+const beats=[0,1,2,1,3,1,4,1]
 function needzTrace(t,span,col,amount){
- let clock=min(8,max(0,t-.07)/.69+.46),slot=min(7,Math.floor(clock)),u=clock-slot
+ let clock=min(8,max(0,t-.07)/.69+.46),slot=min(beats.length-2,Math.floor(clock)),u=clock-slot
  let from=beats[slot],to=beats[slot+1],q=S(.39,1,u)
  let a=rhythm[from],b=rhythm[to],reach=span/2
  let energy=(from===1?1-q:to===1?q:0)
- let peak=1+.075*energy*sin(t*tau/.69+.7)
+ let peak=1+.075*energy*sin(t*tau/.69+.7)*(1-S(7,8,clock))
  let path=new Path2D(),nodes=[]
  let lag=(clock%1)*.69
  function flank(x){
@@ -346,7 +350,7 @@ function needzTrace(t,span,col,amount){
  c.save();c.globalAlpha*=amount
  let light=c.createLinearGradient(-reach,0,reach,0)
  for(let [pos,alpha] of [[0,0],[.08,.53],[.35,.96],[.5,1],[.65,.96],[.92,.53],[1,0]])light.addColorStop(pos,GEL.rgba([43,255,0],alpha))
- paint(path,light,7,.26,17);paint(path,light,3.8+.7*energy,1,7)
+ paint(path,light,7*railWeight,.26,17);paint(path,light,(3.8+.7*energy)*railWeight,1,7)
  // The bright pulse follows the live curve, including while the shape changes.
  if(clock<8){
    let travel=(clock+.34)%1,head=travel*(nodes.length-1)
@@ -366,9 +370,10 @@ function ripple(age,distance){
 }
 
 function draw(cv,now,state,moving,sound){
- const section = cv.dataset.metal || "artitz"
- const metal = section === "sellz" ? "#d3d9df" : section === "artitz" ? "#ce9184" : "#d4af37"
  if(!cv || !cv.clientWidth)return
+ const tour = cv.dataset.metal && cv.closest('[data-tour]')
+ const section = tour ? "artitz" : cv.dataset.metal || "artitz"
+ const metal = section === "sellz" ? "#d3d9df" : section === "artitz" ? roseGold : "#d4af37"
  const dt=GEL.clampDt(now-last);last=now
  const width=()=>cv.clientWidth
  pop=sound
@@ -387,7 +392,7 @@ function draw(cv,now,state,moving,sound){
  let time=max(0,(now-start)/1000),t=reduced?8:time*(k===0?3:1)
  if(k===10){
    let target=section==='sellz'?4.6:section==='artitz'?.84:2.36
-   if(reduced||time<.06)metalTime=target
+   if(reduced||tour||time<.06)metalTime=target
    metalTime+=Math.sign(target-metalTime)*min(abs(target-metalTime),dt*4.2)
    t=metalTime
  }
@@ -436,7 +441,7 @@ grad.addColorStop(C(.5+x/span),color);dots.push({x,rx,ry,central})
 grad.addColorStop(1,'transparent')
 let path=new Path2D(),low=[],edge=[],gap=m*([feed?48*feed.size:48,43,51,44,0,45,42,0,0,0,64,38,0][k])
 for(let x=-span/2;x<=span/2;x+=1.25){
-let a=abs(x)/(span*.225),y=a*a*.95,h=(2+3.3*exp(-a*a*.55))*(1-.4*v)*(1-.5*dark)
+let a=abs(x)/(span*.225),y=a*a*.95,h=railWeight*(2+3.3*exp(-a*a*.55))*(1-.4*v)*(1-.5*dark)
 h+=2.3*exp(-(((a-2*pump)/.16)**2))*(1-pump)+4*exp(-(((a-2.5*t)/.15)**2))*max(0,1-t)
 for(let b of dots){
 if(b.rx<.1)continue
@@ -542,7 +547,7 @@ if(feed&&feed.strength>0){
 }
 let opacity=1-([2,4,8,10].includes(k)?1:k===9?.9:0)*m
 if(feed)paint(p,stroke,4+3*max(0,feed.pulse),feed.strength,15)
-paint(p,stroke,1.6+m*2.4,opacity,11)
+paint(p,stroke,(1.6+m*2.4)*railWeight,opacity,11)
 if(k===0)paint(p,'#ffffff',1,m*.9,5)
 c.restore()
 if(m>.001){c.save();c.globalAlpha=m;signature(k,t,m,col,span,flip,w.v,time);c.restore()}
@@ -554,9 +559,10 @@ const linkShape=sample('M0 -13H15A13 13 0 0 1 15 13H-15A13 13 0 0 1 -15 -13Z')
 const bit=sample('M21 -4H56V14H46V5H38V12H30V4H-14V-4Z')
 const lockBody=sample('M0 -9H26Q32 -9 32 -3V34Q32 40 26 40H-26Q-32 40 -32 34V-3Q-32 -9 -26 -9Z')
 const linkCore=sample('M0 -4H16Q22 -4 22 0Q22 4 16 4H-16Q-22 4 -22 0Q-22 -4 -16 -4Z')
+const roseRGB=GEL.hexRgb(roseGold)
 function metalAt(t){
  let a=S(1.19,2.06,t),b=S(2.73,3.62,t)
- return [255,161,151].map((v,i)=>(1-b)*(v+([255,196,48][i]-v)*a)+[215,228,242][i]*b)
+ return roseRGB.map((v,i)=>(1-b)*(v+([255,196,48][i]-v)*a)+[215,228,242][i]*b)
 }
 function glitz(t,m,B,star){
  const lock=S(1.19,2.06,t),chain=S(2.73,3.62,t),extend=S(3.19,4.37,t)
@@ -572,7 +578,7 @@ function glitz(t,m,B,star){
  for(let s of [-1,1]){
    let end=(53-23*lock+chain*(-4+86*extend))*s
    let x0=s*max(67,abs(end)+6)
-   line(x0,0,end,0,base,4.2)
+   line(x0,0,end,0,base,4.2*railWeight)
  }
  if(chain>.01){
   for(let side of [-1,1])for(let i=2;i>=1;i--){

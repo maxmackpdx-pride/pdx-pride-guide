@@ -169,13 +169,27 @@ const tour: Record<World, Slide> = {
   },
 };
 
+const introSlide: Slide = {
+  art: "zaylist", accent: "--neon-cyan",
+  headline: "Meet queer Portland.",
+  intro: "Find a party, a gig, a roommate or someone to go home with.",
+  features: [
+    [Clock3, "Social media without the free labor. You don’t owe us a post."],
+    [Heart, "I love meeting people by chance. Sometimes I just want to suck a dick. We built this for both."],
+    [MessageCircle, "It worked for Craigslist. Ask a daddy if you don’t believe me."],
+  ],
+  benefit: "",
+};
+
 type Props = { discovery?: boolean; index: number; select: (index: number) => void; join: () => void };
 
 export default function WorldTour({ discovery, index, select, join }: Props) {
   const rail = useRef<HTMLDivElement>(null);
   const [key, originalName] = worlds[index];
   const name = discovery && key === "boardz" ? "Glitz" : originalName;
-  const slide = tour[key];
+  const slideFor = (id: World) => discovery && id === "hub" ? introSlide : tour[id];
+  const slide = slideFor(key);
+  const accent = discovery && key === "boardz" ? "--b-rose-gold" : slide.accent;
   useLayoutEffect(() => {
     const node = rail.current!;
     const sync = () => { node.scrollLeft = node.clientWidth * index; };
@@ -186,7 +200,7 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
   }, [index]);
 
   return <section className="world-tour" aria-label="Explore worlds" aria-roledescription="carousel"
-    style={{ "--tour-color": "var(" + slide.accent + ", var(--neon-cyan))" } as CSSProperties}>
+    style={{ "--tour-color": "var(" + accent + ", var(--neon-cyan))" } as CSSProperties}>
     <div className="world-tour__nav">
       <button type="button" aria-label="Previous world" onClick={() => select((index + worlds.length - 1) % worlds.length)}><ChevronLeft /></button>
       <button type="button" aria-label="Next world" onClick={() => select((index + 1) % worlds.length)}><ChevronRight /></button>
@@ -197,10 +211,17 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
         if (!node.clientWidth) return;
         const offset = node.scrollLeft / node.clientWidth;
         const next = Math.round(offset);
-        if (Math.abs(offset - next) < .005 && next !== index && worlds[next]) select(next);
+        if (!worlds[next] || next === index || Math.abs(offset - next) >= .005) return;
+        // Native snap stops at every slide. A jump between opposite ends
+        // is a stale edge bounce after the wheel already wrapped the tour.
+        if (discovery && Math.abs(next - index) === worlds.length - 1) {
+          node.scrollLeft = node.clientWidth * index;
+          return;
+        }
+        select(next);
       }}>
       {worlds.map(([id, title], i) => {
-        const { art, headline, intro, features } = tour[id];
+        const { art, headline, intro, features } = slideFor(id);
         const actions: Feature[] = discovery && id === "scenez" ? [
           [Users, "Explore local groups", "/b?drawer=scenez"],
           [DoorOpen, "Read community news", "/b?drawer=scenez&tab=news"],
@@ -225,7 +246,7 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
     </div>
     <div className="world-tour__foot">
       <button type="button" className="world-tour__join" onClick={join}>Sign up for Zaylist<ArrowUpRight aria-hidden /></button>
-      <p>{slide.benefit}</p>
+      {slide.benefit && <p>{slide.benefit}</p>}
       <div className="world-tour__position" aria-live="polite" aria-atomic="true">
         <span className="sr-only">{name}, {index + 1} of {worlds.length}</span>
         {worlds.map(([id], i) => <i key={id} aria-hidden data-current={index === i || undefined} />)}

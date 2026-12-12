@@ -1,5 +1,47 @@
 /* The drawer and its existing world control share one viewport. Do not
    scale the sheet, since several live cards contain fixed detail views. */
+.mobile-home[data-discovery] {
+  --b-gigz: var(--neon-yellow);
+  --b-rose-gold: rgb(229 181 165);
+  --b-glitz: var(--yellow);
+  --dock: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+.mobile-home[data-guest] { --b-glitz: var(--b-rose-gold); }
+.mobile-home[data-discovery][data-room=needz] {
+  --dock: calc(101px + env(safe-area-inset-bottom, 0px));
+}
+.mobile-home[data-discovery] > .mobile-world-dock {
+  overflow: visible;
+}
+/* Hold the same baseline over the link, with extra room for the ECG above. */
+.mobile-home[data-discovery] .world-slider2__rail canvas {
+  top: calc(100% - 43px);
+}
+.mobile-home[data-discovery] .world-slider2 .world-slider2__link {
+  padding-bottom: 5px;
+}
+.mobile-home[data-tour] .world-tour__rail article[aria-hidden=true] { contain: size; }
+.mobile-home[data-tour] .world-tour article[aria-label=Hub] li > span {
+  font-weight: 500;
+  line-height: 1.3;
+  padding-block: clamp(5px, 1.3cqh, 10px);
+}
+@container guest-tour (height < 560px) {
+  .mobile-home[data-tour][data-room=hub] [data-stop=full] .world-tour {
+    --tour-art: clamp(64px, 100cqh - 375px, 135px);
+    gap: 10px;
+  }
+  .mobile-home[data-tour] .world-tour article[aria-label=Hub] li > span {
+    line-height: 1.22;
+    font-size: 15px;
+    padding-block: 5px;
+  }
+}
+.mobile-home[data-tour][data-room=gigz] .world-tour li svg:first-child,
+.mobile-home[data-tour][data-room=gigz] .world-tour li a:active { color: var(--b-gigz); }
+.mobile-home[data-tour][data-room=gigz] .world-tour__position [data-current] {
+  background: var(--b-gigz);
+}
 .mobile-home[data-discovery] .mobile-home__sheet {
   isolation: isolate;
   border-color: color-mix(in srgb, var(--world-ink) 28%, transparent);

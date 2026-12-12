@@ -49,7 +49,7 @@ export type WorldDockProps = {
   onWorldChange?: (index: number) => void;
 };
 type Props = { initialWorld?: string; onNavigate?: () => void } & Partial<WorldDockProps>;
-type Drag = { id: number; x: number; y: number; width: number; start: number; moved: boolean };
+type Drag = { id: number; x: number; y: number; time: number; width: number; start: number; moved: boolean };
 
 function tone(context: AudioContext | null, hz: number, duration: number, volume: number) {
   if (!context || context.state !== "running" || document.hidden) return;
@@ -185,6 +185,17 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     };
   }, [calmMode, discovery]);
 
+  // Returning to the Glitz tour can leave the wheel on the very same index.
+  // Drop the selected tab's metal and wake even a settled or reduced-motion rail.
+  const drawerOpen = !!onCloseDrawer;
+  useEffect(() => {
+    const node = canvas.current;
+    if (drawerOpen || !node?.dataset.metal) return;
+    delete node.dataset.metal;
+    gel.current.pulseAt++;
+    wake.current();
+  }, [drawerOpen]);
+
   // An external slide change travels the shorter way around the wheel.
   // Ignore echoes of our own drag so we retain the fractional gel position.
   useEffect(() => {
@@ -238,7 +249,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     if (!e.isPrimary || e.button !== 0 || drag.current) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, width: e.currentTarget.clientWidth,
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, width: e.currentTarget.clientWidth,
       start: Math.round(gel.current.target), moved: false };
     wake.current();
   }
@@ -259,6 +270,13 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     e.stopPropagation();
     drag.current = null;
     if (e.type !== "pointerup" || Math.abs(e.clientY - d.y) > 32 && !d.moved) return move(d.start);
+    // A quick flick can end short of the next detent, especially on wide screens.
+    const travel = d.x - e.clientX;
+    if (discovery && Math.round(gel.current.target) === d.start &&
+      Math.abs(travel) >= Math.max(28, 2 * Math.abs(e.clientY - d.y), (e.timeStamp - d.time) * .55)) {
+      lastTap.current = null;
+      return move(d.start + Math.sign(travel));
+    }
     if (d.moved) {
       lastTap.current = null;
       return move(Math.round(gel.current.target));

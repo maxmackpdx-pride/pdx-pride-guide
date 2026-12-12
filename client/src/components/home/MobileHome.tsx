@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TouchEvent, type ReactNode, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -25,7 +25,7 @@ const WorldMap = lazy(() => import("../demo-b/WorldMap"));
 const colors: Record<DiscoveryRoom, string> = {
   hub: "--text-hi", placez: "--room-placez", afterz: "--yellow", outzide: "--room-outz",
   zaydark: "--room-zaydark", mizzed: "--room-mizzed", ridez: "--neon-orange", houz: "--room-hauz",
-  needz: "--green-acid", gigz: "--room-gigz-ink", boardz: "--yellow", scenez: "--neon-cyan", eventz: "--room-eventz",
+  needz: "--green-acid", gigz: "--room-gigz-ink", boardz: "--b-glitz", scenez: "--neon-cyan", eventz: "--room-eventz",
 };
 function lipStyle(index: number) {
   const tint = (step: number) => "var(" + colors[worlds[(index + step + worlds.length) % worlds.length][0]] + ")";
@@ -35,6 +35,24 @@ function entry(room: DiscoveryRoom | null): Stop {
   return room === "placez" || room === "ridez" || room === "zaydark" ? "half" : "full";
 }
 type Tab = "hub" | "deck";
+type Swipe = { x: number; y: number; time: number; index: number; tourRail: boolean };
+
+// Keep native scrolling, map panning, profile swipes and card carousels local.
+// Listening passively avoids disabling vertical scroll or browser back gestures.
+function worldSwipeStart(event: TouchEvent<HTMLDivElement>, index: number): Swipe | null {
+  const target = event.target;
+  if (event.touches.length !== 1 || !(target instanceof Element) || !event.currentTarget.contains(target) ||
+    target.closest('input,textarea,select,[contenteditable],dialog,[role="dialog"],[role="slider"],.mobile-world-dock,.b-map')) return null;
+  const {clientX: x, clientY: y} = event.touches[0];
+  if (x < 24 || x > window.innerWidth - 24 || (window.visualViewport?.scale ?? 1) > 1) return null;
+  for (let node: Element | null = target; node && node !== event.currentTarget; node = node.parentElement) {
+    if (node.classList.contains("world-tour__rail")) return { x, y, time: event.timeStamp, index, tourRail: true };
+    const { touchAction, overflowX } = getComputedStyle(node);
+    if (touchAction === "none" || touchAction.includes("pan-y") ||
+      (node.scrollWidth > node.clientWidth + 1 && /auto|scroll/.test(overflowX))) return null;
+  }
+  return { x, y, time: event.timeStamp, index, tourRail: false };
+}
 
 function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: ReactNode; discovery: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
@@ -76,6 +94,7 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
   const sheet = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<Travel | null>(null);
+  const swipe = useRef<Swipe | null>(null);
   const selected = drawer ? drawerIndex : world;
 
   useLayoutEffect(() => {
@@ -177,6 +196,21 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     if (index === 0) return open("hub");
     openRoom(worlds[index][0]);
   }
+  function endSwipe(event: TouchEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || start.index !== selected || event.defaultPrevented || event.touches.length || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    const duration = event.timeStamp - start.time;
+    if (duration > 360 || Math.abs(dx) < Math.max(56, 2 * Math.abs(dy), duration * .45)) return;
+    const next = selected - Math.sign(dx);
+    const destination = (next + worlds.length) % worlds.length;
+    if (!start.tourRail) return choose(destination);
+    // Native snap handles adjacent slides. Wrap only once the browser has
+    // released the rail, so residual momentum cannot skip a second slide.
+    if (!worlds[next]) requestAnimationFrame(() => choose(destination));
+  }
   if (builder) return <Suspense fallback={<p role="status">Opening form…</p>}>
     <BuilderHost key={builder + ":" + (user?.id ?? (loading ? "loading" : "guest"))}
       builder={builder} onClose={closeBuilder} />
@@ -184,6 +218,11 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
   const preview = discovery && drawer && (stop !== "full" || pulling);
   return (
     <div className="mobile-home" data-discovery={discovery || undefined} data-no-pull-to-refresh
+      data-guest={discovery && guest || undefined}
+      data-tour={discovery && guest && !drawer && stop !== "peek" || undefined}
+      onTouchStart={discovery ? event => { swipe.current = worldSwipeStart(event, selected); } : undefined}
+      onTouchEnd={discovery ? endSwipe : undefined}
+      onTouchCancel={discovery ? () => { swipe.current = null; } : undefined}
       data-room={discovery ? worlds[selected][0] : undefined} style={discovery ? lipStyle(selected) : undefined}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
       <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />
