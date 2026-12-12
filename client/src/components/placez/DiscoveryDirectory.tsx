@@ -1,0 +1,226 @@
+import {useEffect, useRef, useState} from "react";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Coffee, Compass, Heart, Search, SlidersHorizontal, Star, Utensils, Wine, X} from "lucide-react";
+import {Link} from "wouter";
+import AuthModal from "@/components/AuthModal";
+import PlaceModal from "@/components/PlaceModal";
+import {useAuth} from "@/context/AuthContext";
+import {useToast} from "@/hooks/use-toast";
+import {apiRequest} from "@/lib/queryClient";
+import type {Business} from "@/pages/Directory";
+import {DIRECTORY_TYPE_LABELS} from "@shared/directoryTheme";
+import {accent, categories, defaultFilters, discoveryListing, findListings, initialFilters, visiblePlace,
+  type Category, type DiscoveryFilters, type Listing} from "./discoveryListing";
+import {PlaceArt, PlaceDetail, PlaceShare, PlaceStatus, SavePlace} from "./DiscoveryPlace";
+import {pacificTime} from "./placezDiscovery";
+import {usePlacezClock} from "./usePlacezClock";
+import {requestPlacezPage} from "./nativeModel";
+import "./DiscoveryDirectory.css";
+
+const pageSize = 12;
+const tabs = Object.keys(categories) as Category[];
+const moods = [
+  {id: "coffee", title: "Coffee & conversation", label: "Coffee", Icon: Coffee, category: "cafes"},
+  {id: "eat", title: "Something good to eat", label: "Food", Icon: Utensils, category: "food"},
+  {id: "night", title: "A night out", label: "Night out", Icon: Wine, category: "bars"},
+  {id: "different", title: "Something different", label: "Explore", Icon: Compass, category: "culture"},
+] as const;
+const sorts = [["discover", "Mix"], ["open", "Open first"], ["az", "A to Z"], ["saved", "Saved"]];
+
+function DirectoryFilters({items, filters, change}: {
+  items: Listing[];
+  filters: DiscoveryFilters;
+  change: (patch: Partial<DiscoveryFilters>) => void;
+}) {
+  "use memo";
+  const [expanded, setExpanded] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const areas = new Map<string, number>();
+  for (const {area} of items) {
+    if (area) areas.set(area, (areas.get(area) || 0) + 1);
+  }
+  const selectedMood = moods.find(mood => mood.id === filters.mood);
+  const chips = [
+    {label: selectedMood?.title, patch: {mood: ""}},
+    {label: filters.type && DIRECTORY_TYPE_LABELS[filters.type], patch: {type: ""}},
+    {label: filters.owned && "Queer-owned", patch: {owned: false}},
+    {label: filters.area, patch: {area: ""}},
+    {label: filters.open && "Open now", patch: {open: false}},
+  ].filter(chip => chip.label);
+  return <>
+    <div className="pzr-query" role="search">
+      <div className="pzr-search">
+        <Search size={19} aria-hidden="true"/>
+        <input type="search" ref={search} id="pzSearch" aria-label="Search PlaceZ" placeholder="Search by name, vibe or area"
+          value={filters.query} onChange={e => change({query: e.target.value})}/>
+        {filters.query && <button type="button" className="pzr-search-x" aria-label="Clear search"
+          onClick={() => {change({query: ""}); search.current?.focus();}}><X size={18}/></button>}
+      </div>
+      <button type="button" id="pzrFilter" aria-label="Filters" aria-controls="pzrOptions" aria-expanded={expanded}
+        className={chips.length || filters.sort !== "discover" ? "on" : ""} onClick={() => setExpanded(!expanded)}>
+        <SlidersHorizontal aria-hidden="true"/>
+      </button>
+    </div>
+    <div id="pzrOptions" hidden={!expanded}>
+      <div className="pzr-moods" role="group" aria-label="What are you in the mood for?">
+        {moods.map(({id, label, title, Icon, category}) =>
+          <button type="button" key={id} data-pzr-mood={id} aria-label={title} style={accent(category)}
+            aria-pressed={filters.mood === id} className={"pzr-mood" + (filters.mood === id ? " on" : "")}
+            onClick={() => change({mood: filters.mood === id ? "" : id, category: filters.category === "saved" ? "saved" : "all", type: ""})}>
+            <Icon className="pzr-mood-ic" aria-hidden="true"/><span className="pzr-mood-t">{label}</span>
+          </button>)}
+      </div>
+      <div className="pzr-checks">
+        <button type="button" className="pzr-toggle" id="pzrOpenNow" aria-pressed={filters.open}
+          onClick={() => change({open: !filters.open})}><i/>Open now</button>
+        <button type="button" className="pzr-toggle" id="pzrOwned" aria-pressed={filters.owned}
+          onClick={() => change({owned: !filters.owned})}><i/>Queer-owned</button>
+      </div>
+      <select id="pzrArea" aria-label="Neighborhood" value={filters.area} onChange={e => change({area: e.target.value})}>
+        <option value="">All neighborhoods</option>
+        {Array.from(areas).sort(([a], [b]) => a.localeCompare(b)).map(([area, count]) =>
+          <option key={area} value={area}>{area} ({count})</option>)}
+      </select>
+      <div className="pzr-sort" role="group" aria-label="Sort places">
+        <span className="pzr-sort-l">Sort</span>
+        {sorts.map(([id, label]) => <button type="button" key={id} data-pzr-sort={id} aria-pressed={id === filters.sort}
+          title={id === "saved" ? "Most saved" : label} onClick={() => change({sort: id})}>{label}</button>)}
+      </div>
+    </div>
+    {!!chips.length && <div className="pzr-active" id="pzrActive">
+      {chips.map(({label, patch}) => <button type="button" className="pzr-chip" key={Object.keys(patch)[0]}
+        aria-label={"Remove filter " + label} onClick={() => change(patch)}>{label}<X size={14}/></button>)}
+      {chips.length > 1 && <button type="button" className="pzr-clear-all" onClick={() => change(defaultFilters)}>Clear all</button>}
+    </div>}
+  </>;
+}
+
+export default function DiscoveryDirectory({initialType}: {initialType: string}) {
+  "use memo";
+  const {user} = useAuth();
+  const {toast} = useToast();
+  const clock = usePlacezClock();
+  const client = useQueryClient();
+  const [filters, setFilters] = useState(() => initialFilters(initialType));
+  const [limit, setLimit] = useState(pageSize);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [auth, setAuth] = useState(false);
+  const tabBar = useRef<HTMLDivElement>(null);
+  const key = ["/api/directory", "browse", user?.id];
+  const result = useQuery<Business[]>({
+    queryKey: key, staleTime: 60000, refetchOnMount: "always",
+    queryFn: async () => {
+      const rows = await (await apiRequest("GET", "/api/directory")).json();
+      if (!Array.isArray(rows)) throw Error("Directory unavailable");
+      return rows.filter(visiblePlace);
+    },
+  });
+  const time = pacificTime(clock);
+  const items = (result.data || []).filter(visiblePlace).map(place => discoveryListing(place, time));
+  const saved = items.filter(item => item.place.isFollowing).length;
+  const shown = findListings(items, filters, time.day);
+  const selected = items.find(item => item.place.id === activeId);
+  const detail = useQuery<Business>({
+    queryKey: ["/api/directory", activeId, user?.id], enabled: !!selected, staleTime: 30000,
+    queryFn: async () => (await apiRequest("GET", "/api/directory/" + activeId)).json(),
+  });
+  const active = selected && detail.data?.id === selected.place.id
+    ? (visiblePlace(detail.data) ? discoveryListing({...selected.place, ...detail.data, isFollowing: selected.place.isFollowing}, time) : null)
+    : selected;
+  const save = useMutation({
+    mutationFn: async (place: Business) => {
+      const response = await apiRequest(place.isFollowing ? "DELETE" : "POST", "/api/directory/" + place.id + "/follow");
+      const update = await response.json();
+      if (typeof update?.isFollowing !== "boolean") throw Error("Could not update saved places");
+      return {id: place.id, isFollowing: update.isFollowing as boolean, followerCount: update.followerCount as number};
+    },
+    onSuccess: async update => {
+      client.setQueryData<Business[]>(key, rows => rows?.map(place => place?.id === update.id ? {...place, ...update} : place));
+      await Promise.all(["/api/directory", "/api/users/me/people", "/api/users/me/follow-stats", "/api/hub/feed", "/api/hub/feed/head"]
+        .map(url => client.invalidateQueries({queryKey: [url]})));
+    },
+    onError: () => toast({title: "Could not update saved places. Try again.", variant: "destructive"}),
+  });
+  const toggleSave = (place: Business) => user ? save.mutate(place) : setAuth(true);
+  const change = (patch: Partial<DiscoveryFilters>) => {
+    setFilters(old => ({...old, ...patch}));
+    setLimit(pageSize);
+  };
+  const selectTab = (category: Category) => {
+    if (category === "saved" && !user) {setAuth(true); return;}
+    change({category, type: "", mood: ""});
+  };
+  useEffect(() => {
+    tabBar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({block: "nearest", inline: "nearest"});
+  }, [filters.category]);
+  const close = () => {setActiveId(null); setExpanded(false);};
+  const emptySaved = filters.category === "saved" && !saved;
+  const count = shown.length;
+  return <section id="pzr" className="pl-embedded pzr" aria-label="Placez">
+    <img className="pl-embedded-logo" src="/brand/tour/rev4/placez.webp" alt="Placez" width={1096} height={720} decoding="async"/>
+    <div className="pzr-tabs" ref={tabBar} role="tablist" aria-label="Place categories">
+      {tabs.map((tab, index) => <button type="button" role="tab" key={tab} data-pzr-cat={tab}
+        id={"pzr-tab-" + tab} aria-controls="pzrPanel" aria-selected={tab === filters.category}
+        tabIndex={tab === filters.category ? 0 : -1} className={tab === filters.category ? "on" : ""}
+        onClick={() => selectTab(tab)} onKeyDown={e => {
+          if (!["Home", "End", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+          e.preventDefault();
+          const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1
+            : (index + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          tabBar.current?.querySelectorAll("button")[next]?.focus();
+        }}>{categories[tab]}{tab === "saved" && saved > 0 && <span className="pzr-tab-n"> {saved}</span>}</button>)}
+    </div>
+    <div id="pzrPanel" role="tabpanel" aria-labelledby={"pzr-tab-" + filters.category}>
+      <DirectoryFilters items={items} filters={filters} change={change}/>
+      <div className="pzr-head">
+        <h2 className="pzr-title" id="pzrTitle">{filters.query ? "Matches" : filters.category === "all" ? "Explore" : categories[filters.category]}</h2>
+        <span className="pzr-count" id="pzrCount" aria-live="polite">{result.isSuccess && (count + (count === 1 ? " place" : " places"))}</span>
+        {!!count && <button type="button" id="pzrRandom" onClick={() => setActiveId(shown[Math.floor(Math.random() * count)].place.id)}>
+          <Star aria-hidden="true"/>Surprise me</button>}
+      </div>
+      {result.isLoading && <p role="status">Loading places…</p>}
+      {result.isError && <div className="pzr-empty" role="alert">
+        <p className="pzr-empty-t">Places could not load.</p>
+        <button type="button" className="pzr-btn" onClick={() => result.refetch()}>Try again</button>
+      </div>}
+      {result.isSuccess && !count && <div className="pzr-empty" role="status">
+        <Heart size={24}/>
+        <h3 className="pzr-empty-t">{!items.length ? "No places listed yet." : emptySaved ? "Nothing saved yet."
+          : filters.open ? "No confirmed openings." : "No places match that."}</h3>
+        {!!items.length && <>
+          <p className="pzr-empty-m">{emptySaved ? "Tap the heart on a place to save it here." :
+            filters.open ? "Some places open later or have no posted hours." : "Try a different neighborhood or fewer filters."}</p>
+          <button type="button" className="pzr-btn" onClick={() => change(defaultFilters)}>Browse all places</button>
+        </>}
+      </div>}
+      <div className="pzr-grid" id="pzrList">
+        {shown.slice(0, limit).map(item => <article className="pzr-card" key={item.place.id} data-pzr-id={item.place.id}
+          style={accent(filters.category === "community" ? "community" : item.category)}>
+          <button type="button" className="pzr-card-open" aria-label={"View details for " + item.place.name}
+            onClick={() => setActiveId(item.place.id)}>
+            <PlaceArt item={item}/>
+            <span className="pzr-body">
+              <span className="pzr-kick">{item.tags[0]?.label || item.model.category}</span>
+              <span className="pzr-name">{item.place.name}</span>
+              <span className="pzr-kind">{item.locations.length > 1 ? item.locations.length + " locations" : item.area}</span>
+              <PlaceStatus item={item}/>
+            </span>
+          </button>
+          <SavePlace place={item.place} onSave={toggleSave} saving={save.isPending}/>
+          <PlaceShare place={item.place}/>
+        </article>)}
+      </div>
+      {count > limit && <button type="button" className="pzr-next" onClick={() => setLimit(limit + pageSize)}>
+        Show {Math.min(pageSize, count - limit)} more</button>}
+      <nav className="pzr-links" aria-label="More Placez"><Link href="/directory/a-z">A–Z directory</Link>
+        <Link href="/placez/map?mode=mapz">Mapz</Link><Link href="/boardz">Boardz</Link></nav>
+    </div>
+    {active && (expanded ? <PlaceModal place={active.place} onClose={close} onRequireAuth={() => setAuth(true)}/>
+      : <PlaceDetail key={active.place.id} item={active} items={items} onSelect={setActiveId}
+          onClose={close} onSave={toggleSave} saving={save.isPending} onRequireAuth={() => setAuth(true)}
+          onMore={() => {requestPlacezPage(active.place.id, 1); setExpanded(true);}}/>)}
+    {active === null && <div role="alert">This place is no longer listed. <button type="button" onClick={close}>Close</button></div>}
+    {auth && <AuthModal portalTargetSelector="#pzrDetail[open], .placez-fullscreen[open]" onClose={() => setAuth(false)} defaultTab="register"/>}
+  </section>;
+}

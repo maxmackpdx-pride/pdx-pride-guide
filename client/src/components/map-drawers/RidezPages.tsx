@@ -11,7 +11,7 @@ import { invalidateOutzideFeatured } from "@/lib/outzideDrawerApi";
 /** Shared Ridez discovery for the PlaceZ and Outzide map drawers.
  * A public destination listing is not an offer-specific private request.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { formatPacificDateTime } from "@/lib/countdown";
@@ -231,7 +231,8 @@ function MyPickup({mine}:{mine:ReturnType<typeof useMyPickup>}) {
   </section>
 }
 
-function StartRide({intent,timing,select,pickupReady}:{
+function StartRide({intent,timing,select,pickupReady,home=false}:{
+  home?:boolean;
   pickupReady:boolean;
   intent:Intent;timing:Timing;select:(o:RideSelection)=>void;
 }){
@@ -254,7 +255,7 @@ function StartRide({intent,timing,select,pickupReady}:{
       (timing==="now"?start<=now+3*3600000:start>now)&&
       (e.title+" "+(e.venueName||"")).toLowerCase().includes(target);
   }).slice(0,12);
-  const outz=(catalog.data?.places??[]).filter(o=>o.name.toLowerCase().includes(target)).slice(0,12);
+  const outz=home ? [] : (catalog.data?.places??[]).filter(o=>o.name.toLowerCase().includes(target)).slice(0,12);
   const selectedPlace=catalog.data?.places.find(o=>o.id===place);
   if(local||place)return <section className="rz-fields">
     <button type="button" onClick={()=>{setLocal(false);setPlace("")}}><ChevronLeft size={16}/>Change destination</button>
@@ -264,15 +265,15 @@ function StartRide({intent,timing,select,pickupReady}:{
     {auth&&!user&&<AuthModal onClose={()=>setAuth(false)}/>}
   </section>;
   return <section className="rz-fields">
-    <label>Where to?<input type="search" autoComplete="off" value={term} placeholder={timing==="now"?"Event, Outzide or neighborhood":"Event or Outzide destination"} maxLength={40} onChange={e=>setTerm(e.target.value)}/></label>
-    {timing==="now"&&(intent==="offer"||target.length>=2)&&<button type="button" className="rz-cta" onClick={()=>setLocal(true)}>
+    <label>{home ? 'Which event are you leaving?' : 'Where to?'}<input type="search" autoComplete="off" value={term} placeholder={home?"Search an event or venue":timing==="now"?"Event, Outzide or neighborhood":"Event or Outzide destination"} maxLength={40} onChange={e=>setTerm(e.target.value)}/></label>
+    {!home&&timing==="now"&&(intent==="offer"||target.length>=2)&&<button type="button" className="rz-cta" onClick={()=>setLocal(true)}>
       {intent==="need"?"Ride to "+term.trim():"Find riders near me"}
     </button>}
     {events.isError&&<button type="button" onClick={()=>void events.refetch()}>Retry events</button>}
-    {catalog.isError&&<button type="button" onClick={()=>void catalog.refetch()}>Retry Outzide</button>}
-    {events.isPending||catalog.isPending?<p role="status">Finding destinations…</p>:!outz.length&&!eventList.length&&<p>No event or Outzide match. Try another name.</p>}
+    {!home&&catalog.isError&&<button type="button" onClick={()=>void catalog.refetch()}>Retry Outzide</button>}
+    {events.isPending||(!home&&catalog.isPending)?<p role="status">Finding destinations…</p>:!outz.length&&!eventList.length&&<p>{home ? "No matching event. Try another name." : "No event or Outzide match. Try another name."}</p>}
     {eventList.length>0&&<h3>Events</h3>}
-    {eventList.map(e=><button type="button" className="rz-result" key={e.id+"-"+e.dateStart} onClick={()=>select({eventId:e.id,title:e.title,occurrence:e.dateStart,kind:"carpool",intent})}>
+    {eventList.map(e=><button type="button" className="rz-result" key={e.id+"-"+e.dateStart} onClick={()=>select({eventId:e.id,title:e.title,occurrence:e.dateStart,kind:home?"home":"carpool",intent})}>
       <strong>{e.title}</strong><small>{formatPacificDateTime(e.dateStart,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · {e.venueName}</small>
     </button>)}
     {outz.length>0&&<h3>Outzide</h3>}
@@ -294,15 +295,23 @@ type SeatRequest = Pick<
   "id" | "eventId" | "occurrence" | "title" | "kind" | "poster"
 > & { status: "pending" | "declined" };
 type RideSelection = Pick<EventOffer,"eventId"|"occurrence"|"title"|"kind"> & {intent?:Intent};
-export function RidezPage() {
+// The preview and map share the same ride forms, permissions and private pickup state.
+export type RideChoice = { intent: Intent; timing: Timing; home?: boolean };
+type RidePageProps = {
+  launcher?: ComponentType<{ choice: RideChoice | null; choose: (choice: RideChoice | null) => void }>;
+};
+export function RidezPage({ launcher }: RidePageProps = {}) {
   const { user } = useAuth();
-  return <RideBoard key={user?.id??"guest"}/>;
+  return <RideBoard key={user?.id??"guest"} launcher={launcher}/>;
 }
-function RideBoard() {
+function RideBoard({ launcher: Launcher }: RidePageProps) {
   const { user } = useAuth();
   const mine=useMyPickup(user?.id);
-  const [intent,setIntent]=useState<Intent|null>(null);
-  const [timing,setTiming]=useState<Timing|null>(null);
+  const [choice,choose]=useState<RideChoice|null>(null);
+  const [mapIntent,setIntent]=useState<Intent|null>(null);
+  const [mapTiming,setTiming]=useState<Timing|null>(null);
+  const intent=Launcher ? choice?.intent : mapIntent;
+  const timing=Launcher ? choice?.timing : mapTiming;
   const [selected,setSelected]=useState<RideSelection|null>(null);
   const requests = useQuery<SeatRequest[]>({
     queryKey: ["/api/events/mine/ride-requests", user?.id],
@@ -350,7 +359,7 @@ function RideBoard() {
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<{ card: HTMLElement; scroll: number } | null>(null);
   useLayoutEffect(() => {
-    const scroll = list.current?.closest<HTMLElement>(".md-scroll");
+    const scroll = list.current?.closest<HTMLElement>(".md-scroll, .mobile-home__body");
     if (!scroll || !previous.current) return;
     if (detailOpen) {
       scroll.scrollTop = 0;
@@ -397,12 +406,13 @@ function RideBoard() {
           const card = (e.target as HTMLElement).closest<HTMLElement>(
             ".md-wide-short,.rz-result",
           );
-          const scroll = card?.closest<HTMLElement>(".md-scroll");
+          const scroll = card?.closest<HTMLElement>(".md-scroll, .mobile-home__body");
           if (card && scroll)
             previous.current = { card, scroll: scroll.scrollTop };
         }}
       >
         <div className="rz-live">
+          {Launcher ? <Launcher choice={choice} choose={choose}/> : <>
           <div className="rz-pair" role="group" aria-label="Ride type">
             <button type="button" aria-pressed={intent==="need"} onClick={()=>{if(intent!=="need"){setIntent("need");setTiming(null)}}}><MapPin size={20} aria-hidden/>I need a ride</button>
             <button type="button" aria-pressed={intent==="offer"} onClick={()=>{if(intent!=="offer"){setIntent("offer");setTiming(null)}}}><Car size={20} aria-hidden/>I’m offering a ride</button>
@@ -411,7 +421,8 @@ function RideBoard() {
             <button type="button" aria-pressed={timing==="now"} onClick={()=>setTiming("now")}><Zap size={18} aria-hidden/>Now</button>
             <button type="button" aria-pressed={timing==="later"} onClick={()=>setTiming("later")}><Clock size={18} aria-hidden/>Later</button>
           </div>}
-          {intent&&timing&&<StartRide key={intent+timing} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
+          </>}
+          {intent&&timing&&<StartRide key={intent+timing+(choice?.home?"home":"")} home={choice?.home} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
           {user&&<MyPickup mine={mine}/>}
         </div>
         <div className="md-ridez__panels">

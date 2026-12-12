@@ -17,9 +17,10 @@ import "@/components/zaylist/zaylist.css";
 import "@/components/hub/workspace.css";
 import "./mobile-hub-body.css";
 
+const MemberHub = lazy(() => import("../demo-b/MemberHub"));
 const MemberDeck = lazy(() => import("@/components/zaylist/MemberDeck"));
 const GuestSpots = lazy(() => import("@/components/zaylist/GuestSpots"));
-type Props = { tab: "hub" | "deck"; onTab: (tab: "hub" | "deck") => void };
+type Props = { demoB?: boolean; tab: "hub" | "deck"; onTab: (tab: "hub" | "deck") => void };
 const when = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
 });
@@ -73,7 +74,7 @@ function Overview({ onTab, passes }: Pick<Props, "onTab"> & { passes?: number })
   </div>;
 }
 
-export default function MobileHubBody({ tab, onTab }: Props) {
+export default function MobileHubBody({ tab, onTab, demoB }: Props) {
   const { user, loading } = useAuth();
   const { canAdmin, canWork } = useHubAccess();
   const spots = useQuery({
@@ -81,6 +82,9 @@ export default function MobileHubBody({ tab, onTab }: Props) {
   });
   const passes = spots.data?.entries.filter(e => e.state === "accepted" || e.state === "pending").length;
   if (!user || loading) return null;
+  if (demoB) return <Suspense fallback={<p role="status">Loading Hub…</p>}>
+    <MemberHub key={user.id} tab={tab} onTab={onTab} entries={spots.data?.entries} />
+  </Suspense>;
   return <div className="mh-body zl-root">
     <HubWeather/>
     <nav className="mh-tabs" aria-label="Your Hub">

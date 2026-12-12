@@ -1,3 +1,4 @@
+import { readRoom, roomPath } from "./discoveryRooms";
 const origin = "https://www.zaylist.com";
 const marker = /^\/\?authResume=[0-9a-f]{32}$/;
 const pendingKey = "zaylist.google.open-item";
@@ -20,15 +21,9 @@ export function publicItemPath(value: string): string | undefined {
   const url = new URL(value, origin);
   const path = url.pathname;
   if (url.origin !== origin) return;
-  // The preview can resume a drawer, but never a search, invite or return URL.
   if (path === "/b" || path === "/b/") {
-    const drawer = url.searchParams.get("drawer");
-    if (drawer === "eventz") return "/b?drawer=eventz";
-    if (drawer !== "placez") return "/b";
-    const type = url.searchParams.get("type");
-    return type === "cafe" || type === "bar" || type === "restaurant"
-      ? `/b?drawer=placez&type=${type}`
-      : "/b?drawer=placez";
+    const room = readRoom(url.searchParams.get("drawer"));
+    return room ? roomPath(room, url.searchParams) : "/b";
   }
   if (!/^\/(?:(?:events|directory|outzide)(?:\/[\w%-]+){0,2}|boardz|needz|scenez|z\/[\w-]+)\/?$/.test(path)) return;
   const query = new URLSearchParams();

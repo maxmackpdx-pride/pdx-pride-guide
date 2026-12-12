@@ -1,16 +1,20 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Bookmark, Plus, Search, Ticket } from "lucide-react";
 import { Link } from "wouter";
+import { roomPath } from "@shared/discoveryRooms";
 import type { EventListing } from "@shared/multiDayEvents";
+import { DemoBEventCards, EventSpotlight, type EventCardView } from "./DemoBEventCards";
 import "./EventzCalendar.css";
 
-type Item = {
+export type CalendarItem = {
   event: EventListing; day: string; time: string; start: number; past: boolean; tonight: boolean;
-  key: string; tags: string[]; poster?: string; facts: string; saved: boolean; going: boolean;
+  key: string; tags: string[]; poster?: string; facts: string; saved: boolean; going: boolean; interested?: boolean;
 };
+type Item = CalendarItem;
 type Props = {
+  demoB?: boolean;
   items: Item[]; categories: string[]; today: string; makeSearch: (text: string) => (event: EventListing) => boolean;
-  signedIn: boolean; onSignIn: () => void; onOpen: (event: EventListing) => void;
+  signedIn: boolean; onSignIn: () => void; onOpen: (event: EventListing, button?: HTMLButtonElement) => void;
   loading: boolean; error: boolean; retry: () => void;
   scheduleLoading: boolean; scheduleError: boolean; retrySchedule: () => void;
   saving: boolean; onSave: (id: number) => void;
@@ -36,8 +40,10 @@ function dateInfo(day: string, offset = 0) {
 }
 
 export default function EventzCalendar(props: Props) {
+  "use memo";
   const {items, today, onOpen, onSave, saving, signedIn, onSignIn} = props;
   const [mine, setMine] = useState(false);
+  const [cardView, setCardView] = useState<EventCardView>("Mini");
   const [period, setPeriod] = useState<Period>("Coming up");
   const [day, setDay] = useState("");
   const [query, setQuery] = useState("");
@@ -53,7 +59,7 @@ export default function EventzCalendar(props: Props) {
   const categories = useMemo(() => props.categories.filter(k => k === kind || items.some(row => row.tags.includes(k))), [items, props.categories, kind]);
   const filtered = useMemo(() => {
     const matches = props.makeSearch(query.trim());
-    return items.filter(row => (!mine || row.saved || row.going) &&
+    return items.filter(row => (!mine || row.saved || row.going || row.interested) &&
       (!kind || row.tags.includes(kind)) && matches(row.event));
   }, [items, mine, kind, query, props.makeSearch]);
   const future = filtered.filter(row => !row.past);
@@ -80,19 +86,20 @@ export default function EventzCalendar(props: Props) {
   }
   function reset(saved = false) {
     if (saved && !signedIn) { onSignIn(); return; }
+    if (props.demoB) setCardView(saved ? "Wide" : "Mini");
     setMine(saved); setQuery(""); setKind(""); setSort("time"); setPastLimit(10); setMonthIndex(0); choose("Coming up");
   }
 
   const loading = props.loading || (mine && props.scheduleLoading);
   const error = props.error || (mine && props.scheduleError);
-  return <section className="ez-home" aria-label="Eventz directory">
+  return <section className={props.demoB ? "ez-home ezb" : "ez-home"} aria-label="Eventz directory">
     <img className="ez-logo" src="/brand/tour/rev4/eventz.webp" width="1120" height="574" alt="Eventz" />
     <div className="ez-modes" role="group" aria-label="Eventz view">
       <button type="button" onClick={() => reset()} aria-pressed={!mine}>Discover</button>
       <button type="button" onClick={() => reset(true)} aria-pressed={mine}>My schedule</button>
     </div>
     <nav className="ez-links" aria-label="Eventz shortcuts">
-      <Link href="/events">Flyer Wall</Link><Link href="/boardz?board=mizzed">Mizzed</Link>
+      <Link href="/events">Flyer Wall</Link><Link href={props.demoB ? roomPath("mizzed") : "/boardz?board=mizzed"}>Mizzed</Link>
     </nav>
     <div className="ez-title">
       <h2>{mine ? "My schedule" : "What’s happening?"}</h2>
@@ -141,21 +148,26 @@ export default function EventzCalendar(props: Props) {
     </>}
     {loading ? <p role="status">Loading events…</p> : error ? <p role="alert">Events couldn’t load.{" "}
       <button type="button" onClick={props.error ? props.retry : props.retrySchedule}>Try again</button></p> : <>
+      {props.demoB && !mine && !query && !kind && !day && period === "Coming up" &&
+        <EventSpotlight rows={results.filter(row => row.poster).slice(0,5)} onOpen={onOpen} />}
       <h3 aria-live="polite">{mine ? "On your schedule" : day ? dateInfo(day).short : "Upcoming events"} <span>{results.length}</span></h3>
       {!results.length ? <p role="status">{mine && !query && !kind ? "No upcoming events saved." : "No upcoming events match."}{" "}
         <button type="button" onClick={() => reset()}>All events</button></p> :
+        props.demoB ? <DemoBEventCards rows={results.slice(0,limit)} view={cardView} onView={setCardView} onOpen={onOpen}/> :
         <div className="ez-flyers">{results.slice(0, limit).map(row =>
           <Flyer key={row.key} row={row} open={onOpen} save={onSave} saving={saving} />)}</div>}
       {limit < results.length && <button type="button" className="ez-more" onClick={() => setLimit(limit + 10)}>Load more</button>}
       {!mine && !day && period === "Coming up" && past.length > 0 &&
-        <><h3>Last 7 days</h3><div className="ez-flyers">{past.slice(0,pastLimit).map(row =>
-          <Flyer key={row.key} row={row} open={onOpen} save={onSave} saving={saving} />)}</div>
+        <><h3>Last 7 days</h3>{props.demoB ? <DemoBEventCards rows={past.slice(0,pastLimit)} view="Mini" onOpen={onOpen}/> :
+          <div className="ez-flyers">{past.slice(0,pastLimit).map(row =>
+            <Flyer key={row.key} row={row} open={onOpen} save={onSave} saving={saving} />)}</div>}
           {pastLimit < past.length && <button type="button" className="ez-more" onClick={() => setPastLimit(pastLimit + 10)}>More past events</button>}</>}
     </>}
   </section>;
 }
 
 function Flyer({row, open, save, saving}: {row: Item; open: Props["onOpen"]; save: Props["onSave"]; saving: boolean}) {
+  "use memo";
   const { event, time, day, facts, poster, saved, going, past } = row;
   const [failed, setFailed] = useState("");
   const date = dateInfo(day);

@@ -53,3 +53,15 @@ test("Home B resumes only its public drawer and Placez type through a one-time m
   assert.equal(publicItemPath("/b?drawer=unknown&type=bar"), "/b");
   for (const path of ["/b/private", "//evil.example/b", "/b/../admin"]) assert.equal(publicItemPath(path), undefined);
 });
+
+test("Every B world can resume with only public category selectors", () => {
+  const routes = ["hub", "placez", "afterz", "outzide", "zaydark", "mizzed", "ridez", "houz", "needz", "gigz", "boardz", "scenez", "eventz"];
+  for (const room of routes) {
+    const path = "/b?drawer=" + room;
+    assert.equal(publicItemPath(path + "&q=someone&invite=secret&lat=45&returnTo=/admin"), path);
+  }
+  for (const query of ["needz&q=rent", "outzide&sub=beach", "gigz&intent=hiring", "houz&intent=forming", "boardz&board=giftz&intent=iso"]) {
+    const path = "/b?drawer=" + query;
+    assert.equal(publicItemPath(path + "&email=private#hidden"), path);
+  }
+});

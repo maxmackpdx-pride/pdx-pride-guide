@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
 import { useSavedEvents } from "@/hooks/useSavedEvents";
 import { useEventRsvp } from "@/hooks/useEventRsvp";
+import { useHearts } from "@/hooks/useHearts";
 import { apiRequest } from "@/lib/queryClient";
 import { listingPosterUrl } from "@/lib/dsEvent";
 import { eventAge, eventPrice } from "@/lib/eventFacts";
@@ -15,6 +16,7 @@ import { listingKey, type EventListing } from "@shared/multiDayEvents";
 import { isEventSchedulePast, pacificCalendarDate, pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
 import { hasPublicEventFlags } from "@shared/publicEventVisibility";
 import EventzCalendar from "./EventzCalendar";
+import { DemoBEventDetail } from "./DemoBEventCards";
 
 const Expanded = lazy(() => import("./EventzExpanded"));
 
@@ -27,7 +29,49 @@ function tags(raw: string) {
   } catch { return []; }
 }
 
-export default function GuestEventzDrawer() {
+/** Keep the calendar mounted while reading a listing so Back restores the exact filters and scroll position. */
+function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
+  "use memo";
+  const hearts = useHearts();
+  const interested = new Set((hearts.data ?? []).filter(h => h.kind === "event").map(h => h.ref));
+  const items = props.items.map(row => ({...row, interested: interested.has(String(row.event.id))}));
+  const [trail, setTrail] = useState<string[]>([]);
+  const key = trail.at(-1);
+  const selected = items.find(row => row.key === key);
+  const related = selected ? items.filter(row => !row.past && row.event.id !== selected.event.id && !trail.includes(row.key))
+    .sort((a,b) => Number(b.event.venueName === selected.event.venueName) - Number(a.event.venueName === selected.event.venueName)
+      || Math.abs(a.start - selected.start) - Math.abs(b.start - selected.start)).slice(0,4) : [];
+  const origin = useRef<{button: HTMLButtonElement; scroll: HTMLElement | null; top: number} | null>(null);
+  const open = (event: EventListing, button?: HTMLButtonElement) => {
+    if (button) {
+      const scroll = button.closest<HTMLElement>(".mobile-home__body");
+      origin.current = {button, scroll, top: scroll?.scrollTop ?? 0};
+    }
+    setTrail([listingKey(event)]);
+  };
+  const reading = !!selected;
+  useLayoutEffect(() => {
+    const previous = origin.current;
+    if (reading || !previous) return;
+    if (previous.scroll) previous.scroll.scrollTop = previous.top;
+    (previous.button.isConnected ? previous.button : previous.scroll)?.focus({preventScroll:true});
+    origin.current = null;
+  }, [reading]);
+  return <>
+    <div hidden={reading}>
+      <EventzCalendar {...props} demoB items={items} onOpen={open}
+        scheduleLoading={props.scheduleLoading || hearts.isLoading}
+        scheduleError={props.scheduleError || hearts.isError}
+        retrySchedule={() => { props.retrySchedule(); void hearts.refetch(); }} />
+    </div>
+    {selected && <DemoBEventDetail key={selected.key} row={selected} related={related} onTools={props.onOpen}
+      onRelated={event => setTrail(previous => [...previous,listingKey(event)])}
+      onBack={() => setTrail(previous => previous.slice(0,-1))} />}
+  </>;
+}
+
+export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {}) {
+  "use memo";
   const { user } = useAuth();
   const saved = useSavedEvents();
   const going = useEventRsvp();
@@ -68,8 +112,9 @@ export default function GuestEventzDrawer() {
     }];
   }), [feed.data, now, saved.savedIds, going.myEventIds]);
 
+  const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
-    <EventzCalendar items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
+    <Calendar items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
       signedIn={!!user} onSignIn={() => setAuth(true)} onOpen={setSelected}
       loading={feed.isLoading} error={feed.isError} retry={() => void feed.refetch()}
       scheduleLoading={going.loading || saved.loading} scheduleError={going.error || saved.error}

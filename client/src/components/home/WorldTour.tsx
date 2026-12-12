@@ -173,7 +173,8 @@ type Props = { discovery?: boolean; index: number; select: (index: number) => vo
 
 export default function WorldTour({ discovery, index, select, join }: Props) {
   const rail = useRef<HTMLDivElement>(null);
-  const [key, name] = worlds[index];
+  const [key, originalName] = worlds[index];
+  const name = discovery && key === "boardz" ? "Glitz" : originalName;
   const slide = tour[key];
   useLayoutEffect(() => {
     const node = rail.current!;
@@ -200,7 +201,12 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
       }}>
       {worlds.map(([id, title], i) => {
         const { art, headline, intro, features } = tour[id];
-        return <article key={id} aria-label={title} aria-hidden={index !== i} inert={index !== i}>
+        const actions: Feature[] = discovery && id === "scenez" ? [
+          [Users, "Explore local groups", "/b?drawer=scenez"],
+          [DoorOpen, "Read community news", "/b?drawer=scenez&tab=news"],
+          [MessageCircle, "Find a group chat", "/b?drawer=scenez&tab=chats"],
+        ] : features;
+        return <article key={id} aria-label={discovery && id === "boardz" ? "Glitz" : title} aria-hidden={index !== i} inert={index !== i}>
           <img className="world-tour__art" alt={id === "hub" ? "Zaylist" : id === "boardz" ? "Glitz Market" : id === "houz" ? "Our Haüz" : title}
             src={id === "hub" ? "/brand/family/zaylist-primary.svg" : "/brand/tour/rev4/" + art + ".webp"}
             draggable={false} loading={i === index ? "eager" : "lazy"} />
@@ -208,7 +214,7 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
             <h2>{headline}</h2>
             <p>{intro}</p>
             <ul>
-              {features.map(([Icon, text, href]) => <li key={text}>
+              {actions.map(([Icon, text, href]) => <li key={text}>
                 {href ? <Link href={worldHref(href, discovery)}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
                   : <span><Icon aria-hidden />{text}</span>}
               </li>)}

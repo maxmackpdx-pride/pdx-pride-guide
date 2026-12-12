@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Volume2, VolumeX } from "lucide-react";
+import { roomPath, readRoom } from "@shared/discoveryRooms";
 import { Link } from "wouter";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
@@ -22,18 +23,22 @@ export const worlds = [
   ["scenez", "Scenez", "/scenez"],
   ["eventz", "Eventz", "/?drawer=eventz"],
 ] as const;
-// Keep the tour shortcuts and the dock on the same surface. Other worlds
-// continue to use their existing production routes, including the map.
+// Keep the original deep links outside /b, including the dedicated flyer wall.
 export function worldHref(path: string, discovery = false) {
-  if (!discovery) return path;
-  if (path === "/?drawer=eventz") return "/b?drawer=eventz";
-  if (path === "/directory") return "/b?drawer=placez";
-  const preset = path.match(/^\/directory\?type=(cafe|bar|restaurant)$/);
-  if (preset) return "/b?drawer=placez&type=" + preset[1];
+  if (!discovery || path === "/hub") return path;
+  const direct = worlds.find(([, , href]) => href === path);
+  if (direct) return roomPath(direct[0]);
+  const [base, search] = path.split("?");
+  const params = new URLSearchParams(search);
+  if (base === "/directory") return roomPath(params.get("type") === "outzide" ? "outzide" : "placez", params);
+  if (base === "/needz") return roomPath("needz", params);
+  if (base === "/boardz") return roomPath(readRoom(params.get("board")) ?? "boardz", params);
   return path;
 }
 
-const loadWorldGel = () => import("./worldGel2");
+const loadWorldGel = async (discovery = false) => discovery
+  ? (await import("../demo-b/discoveryGel")).createDiscoveryGel
+  : (await import("./worldGel2")).createWorldGel;
 const wrap = (n: number) => (Math.round(n) % worlds.length + worlds.length) % worlds.length;
 const alias: Record<string, string> = { mapz: "placez", housing: "houz", hauz: "houz", glitz: "boardz", events: "eventz" };
 export type WorldDockProps = {
@@ -66,10 +71,12 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
   const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
   const index = worldIndex === undefined ? localIndex : wrap(worldIndex);
-  const [, name, path] = worlds[index];
+  const [id, title, path] = worlds[index];
+  const name = discovery && id === "boardz" ? "Glitz" : title;
   const href = worldHref(path, discovery);
   const canvas = useRef<HTMLCanvasElement>(null);
   const destination = useRef<HTMLAnchorElement>(null);
+  const lastTap = useRef<{ at: number; x: number } | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const [sound, setSound] = useState(false);
   const drag = useRef<Drag | null>(null);
@@ -125,7 +132,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         if (!frame) frame = requestAnimationFrame(tick);
       } else if (!loading) {
         loading = true;
-        void loadWorldGel().then(({ createWorldGel }) => {
+        void loadWorldGel(discovery).then(createWorldGel => {
           if (disposed) return;
           draw = createWorldGel(reduced);
           sync();
@@ -152,6 +159,15 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     wake.current = sync;
     observer.observe(node.parentElement!);
     resize.observe(node);
+    function metal(event: Event) {
+      const tab = (event as CustomEvent<string>).detail;
+      if (["giftz", "sellz", "artitz", "mine"].includes(tab)) {
+        node.dataset.metal = tab;
+        state.pulseAt++;
+        sync();
+      }
+    }
+    if (discovery) document.addEventListener("glitz:metal", metal);
     document.addEventListener("visibilitychange", sync);
     motion.addEventListener("change", updateMotion);
     return () => {
@@ -159,10 +175,11 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       cancelAnimationFrame(frame);
       observer.disconnect();
       resize.disconnect();
+      if (discovery) document.removeEventListener("glitz:metal", metal);
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", updateMotion);
     };
-  }, [calmMode]);
+  }, [calmMode, discovery]);
 
   // An external slide change travels the shorter way around the wheel.
   // Ignore echoes of our own drag so we retain the fractional gel position.
@@ -202,6 +219,8 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     const next = wrap(target);
     if (next !== wrap(state.target)) {
       tone(audio.current, 300 + next * 19, 0.09, 0.05);
+      if (!discovery || land) onWorldChange?.(next);
+    } else if (discovery && land && index !== next) {
       onWorldChange?.(next);
     }
     state.target = target;
@@ -236,12 +255,26 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     e.stopPropagation();
     drag.current = null;
     if (e.type !== "pointerup" || Math.abs(e.clientY - d.y) > 32 && !d.moved) return move(d.start);
-    if (d.moved) return move(Math.round(gel.current.target));
+    if (d.moved) {
+      lastTap.current = null;
+      return move(Math.round(gel.current.target));
+    }
     // Invert the renderer's curved stop positions for taps on side droplets.
     const dx = (d.x - e.currentTarget.getBoundingClientRect().left) / d.width - 0.5;
     const offset = Math.round(Math.sign(dx) * (0.475 - Math.sqrt(Math.max(0, 0.225625 - 0.2 * Math.abs(dx)))) / 0.05);
-    if (offset) move(d.start + Math.max(-2, Math.min(2, offset)));
-    else destination.current?.click();
+    if (offset) {
+      lastTap.current = null;
+      move(d.start + Math.max(-2, Math.min(2, offset)));
+    } else {
+      const prev = lastTap.current;
+      if (discovery && onHub && prev && e.timeStamp - prev.at < 350 && Math.abs(prev.x - e.clientX) <= 28) {
+        lastTap.current = null;
+        onHub();
+        return;
+      }
+      lastTap.current = { at: e.timeStamp, x: e.clientX };
+      destination.current?.click();
+    }
   }
 
   return (

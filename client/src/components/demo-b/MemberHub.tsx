@@ -1,0 +1,170 @@
+import { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { BarChart3, ChevronRight, ClipboardList, ShieldCheck, Users } from "lucide-react";
+import { eventPath } from "@shared/eventSlug";
+import { parsePacificDateTime } from "@shared/missedConnections";
+import { useAuth } from "@/context/AuthContext";
+import { useInboxSheet } from "@/context/InboxSheetContext";
+import { useHubAccess } from "@/components/hub/useHubAccess";
+import { useInboxThreads } from "@/components/inbox/useInboxThreads";
+import { visibleThreads } from "@/components/inbox/visibleThreads";
+import HubWeather from "@/components/zaylist/HubWeather";
+import { usePlacezDrawerPlans } from "@/hooks/usePlacezDrawerPlans";
+import { useMyGroupChats } from "@/hooks/useMyGroupChats";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
+import type { MyZaylistEntry } from "@/lib/zaylistApi";
+import { hubAdminHref, hubAdminNavItems } from "@/lib/hubAdminNav";
+import { MemberDeck, useMemberDeck } from "./MemberDeck";
+import MemberProfile from "./MemberProfile";
+import "./MemberHub.css";
+
+type Tab = "hub" | "deck";
+type Props = {tab:Tab; onTab:(tab:Tab)=>void; entries?:MyZaylistEntry[]};
+const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"});
+const day = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short"});
+
+function Recent() {
+  const {openSheet} = useInboxSheet();
+  const unread = useUnreadCount();
+  const {threads, loading, inboxError, archiveQuery} = useInboxThreads(null);
+  const rows = inboxError || archiveQuery.isError || loading ? [] : visibleThreads(threads,"inbox","all","").slice(0,2);
+  return <button type="button" className="hb-tile hb-recent hb-wide" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>
+    <span className="hb-row"><span className="hb-k">Recent</span>{unread>0 && <span className="hb-badge">{unread} new</span>}</span>
+    {rows.map(t=><span key={t.id} className="hb-line"><b>{t.name}</b> · {t.subject && t.subject!=="(no subject)" ? t.subject : "Message"} · {t.at}</span>)}
+    {!rows.length && <span className="hb-line">{loading?"Loading messages…":"Open your inbox"}</span>}
+  </button>;
+}
+
+function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> & {deck:ReturnType<typeof useMemberDeck>;passes:string;now:number}) {
+  const {openSheet} = useInboxSheet();
+  const {upcoming,loading,error,retry} = usePlacezDrawerPlans();
+  const rooms = useMyGroupChats();
+  const count = rooms.data?.reduce((total,r)=>total+(r.unreadCount || 0),0);
+  const next = upcoming[0]?.event;
+  const start = next ? parsePacificDateTime(next.dateStart) : null;
+  const ms = start==null ? null : start-now;
+  const ready = next && entries?.some(e=>e.state==="accepted" && e.eventId===next.id);
+  return <div className="hb-grid">
+    {error ? <button type="button" className="hb-tile hb-next" onClick={()=>void retry()}>Schedule unavailable. Retry</button> :
+      <Link className="hb-tile hb-next" href={next ? eventPath(next.id,next.title) : "/b?drawer=eventz"}>
+        <span className="hb-k">Up next{start!=null && " · "+when.format(start)}</span>
+        <span className="hb-t">{loading ? "Loading…" : next?.title || "Find your next event"}</span>
+        <span className="hb-m">{next ? [next.venueName,ready && "pass ready in Deck"].filter(Boolean).join(" · ") : !loading && "Browse Eventz"}</span>
+        {ms!=null && <span className="hb-cd">{ms>0 ? <>{Math.floor(ms/3600000)}:{String(Math.floor(ms%3600000/60000)).padStart(2,"0")}<small>HRS</small></> : "DOORS"}</span>}
+      </Link>}
+    <button type="button" className="hb-tile hb-hearts" onClick={()=>onTab("deck")}>
+      <span className="hb-k">Hearted</span>
+      <span className="hb-fan" aria-hidden><i/><i/><i/></span>
+      <span className="hb-n">{deck.failed || deck.loading ? <small>Open saves</small> : <>{deck.cards.length}<small>saved</small></>}</span>
+    </button>
+    <Link className="hb-tile hb-sched" href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>
+      <span className="hb-k">Schedule</span>
+      <span className="hb-list">{upcoming.slice(0,3).map(({event,occurrenceDate})=>{
+        const date = parsePacificDateTime(event.dateStart);
+        const wd = date!=null ? day.format(date) : "";
+        return <span key={event.id+":"+occurrenceDate}><em data-day={wd}>{wd}</em> {event.title}</span>;
+      })}</span>
+      <span className="hb-m">{upcoming.length ? upcoming.length+" upcoming" : "Browse Eventz"}</span>
+    </Link>
+    <Recent/>
+    <button type="button" className="hb-tile hb-rooms" onClick={e=>openSheet({view:"chats",account:"personal"},e.currentTarget)}>
+      <span className="hb-k">Rooms</span><span className="hb-dots" aria-hidden><i/><i/><i/></span>
+      <span className="hb-n">{count!=null && !rooms.isError ? <>{count}<small>unread</small></> : <small>Open chats</small>}</span>
+    </button>
+    <button type="button" className="hb-tile hb-night" onClick={()=>onTab("deck")}>
+      <span className="hb-k">Deck</span>
+      <span className="hb-t sm">{passes || "Passes & saves"}</span>
+      <span className="hb-k">Open <ChevronRight size={13} aria-hidden/></span>
+    </button>
+  </div>;
+}
+
+function Work() {
+  const {canWork,canPush,workspace} = useHubAccess();
+  const [id,choose] = useState<number>();
+  if (!canWork) return null;
+  const events = workspace.data?.events || [];
+  const event = events.find(e=>e.id===id) || events[0];
+  return <div className="hb-grid">
+    {event && <section className="hb-work"><h3>My assignments</h3>
+      <select value={event.id} aria-label="Event" onChange={e=>choose(Number(e.target.value))}>
+        {events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}
+      </select>
+      <div className="hb-actions">
+        <Link href={"/hub?tab=work&tool=list&event="+event.id}>{event.canManageList?"Guest list & passes":"My guest spots"}</Link>
+        <Link href={"/hub?tab=work&tool=event&event="+event.id}>Event details</Link>
+        {(event.canManageTeam || event.canManageList) && <Link href={"/hub?tab=work&event="+event.id}>Team & door tools</Link>}
+      </div>
+    </section>}
+    <section className="hb-work"><h3>Organizer tools</h3><div className="hb-actions">
+      {canPush && <Link href={"/hub?tab=work&tool=push"+(event?"&event="+event.id:"")}>Push notification</Link>}
+      {!!workspace.data?.venues.length && <Link href="/hub?tab=work&tool=venues">Manage venues</Link>}
+      <Link href="/submit">List an event</Link>
+      <Link href="/dashboard?view=posts">My posts</Link>
+    </div></section>
+  </div>;
+}
+
+function Staff() {
+  const {user} = useAuth();
+  const {canAdmin} = useHubAccess();
+  const {openSheet} = useInboxSheet();
+  if (!user || !canAdmin) return null;
+  const owner = !!user.isPrimaryOwner;
+  const items = hubAdminNavItems(!!user.canManageTeam,owner,!!user.canViewUsers,!!user.canManageCatalog);
+  const group = (ids:string[])=>items.filter(i=>ids.includes(i.section)).map(i=>
+    <Link key={i.section} href={hubAdminHref(i.section)}>{i.label}</Link>);
+  return <div className="hb-staff">
+    <details><summary><ShieldCheck/>Inbox & reviews<ChevronRight/></summary>
+      <button type="button" onClick={e=>openSheet({account:"admin",view:"inbox",queueFolder:"active"},e.currentTarget)}>Review queue</button>
+      {owner && <button type="button" onClick={e=>openSheet({account:"owner",view:"inbox"},e.currentTarget)}>Owner inbox</button>}
+    </details>
+    <details><summary><Users/>People & access<ChevronRight/></summary>
+      {group(["tbl-team","tbl-users","tbl-promoters"])}
+      {owner && <Link href="/hub?tab=admin&tool=people">Push memberships</Link>}
+    </details>
+    <details><summary><ClipboardList/>Listings & claims<ChevronRight/></summary>
+      {group(["tbl-events","tbl-werk","tbl-claims","tbl-ads"])}
+      {user.canPush && <Link href="/admin?tab=push">Broadcasts</Link>}
+      {owner && <Link href="/hub?tab=admin&tool=planning">Planning requests</Link>}
+    </details>
+    <details><summary><BarChart3/>Insights<ChevronRight/></summary>
+      <button type="button" onClick={e=>openSheet({account:"admin",view:"stats"},e.currentTarget)}>Analytics</button>
+      <Link href="/admin?tab=overview">Site overview</Link>
+    </details>
+  </div>;
+}
+
+export default function MemberHub({tab,onTab,entries}:Props) {
+  const {user} = useAuth();
+  const {canWork,canAdmin} = useHubAccess();
+  const [tools,setTools] = useState<"work"|"admin"|null>(null);
+  const [now,tick] = useState(()=>Date.now());
+  useEffect(()=>{
+    const timer = window.setInterval(()=>tick(Date.now()),30000);
+    return ()=>window.clearInterval(timer);
+  },[]);
+  const deck = useMemberDeck(now);
+  const passCount = entries?.filter(e=>e.state==="accepted").length;
+  const pending = entries?.filter(e=>e.state==="pending").length;
+  const passes = passCount ? passCount+(passCount===1?" pass ready":" passes ready") : pending ? pending+" pending" : "";
+  const current = tab==="deck" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
+  if (!user) return null;
+  return <div className="mh-body zl-root b-member">
+    <HubWeather/>
+    <nav className="hb-tabs" aria-label="Your Hub">
+      <button type="button" aria-pressed={current==="hub"} onClick={()=>{setTools(null);onTab("hub");}}>Hub</button>
+      <button type="button" aria-pressed={current==="deck"} onClick={()=>{setTools(null);onTab("deck");}}>Deck{!deck.loading && !deck.failed && <b>{deck.cards.length}</b>}</button>
+      {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>{setTools("work");onTab("hub");}}>Work</button>}
+      {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>{setTools("admin");onTab("hub");}}>Admin</button>}
+    </nav>
+    {current==="deck" ? <MemberDeck deck={deck} passes={passes}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
+      <Overview deck={deck} entries={entries} onTab={onTab} passes={passes} now={now}/>}
+    <div className="hb-links">
+      <MemberProfile username={user.username}>My profile</MemberProfile>
+      <Link href="/hub">All Hub tools</Link>
+      <Link href="/hub/help">Help</Link>
+      <Link href="/about">About</Link>
+    </div>
+  </div>;
+}

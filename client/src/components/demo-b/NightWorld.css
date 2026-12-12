@@ -1,0 +1,169 @@
+/* Demo B's an-night, rx-mode and dn-status treatments, scoped to the /b body. */
+.b-night {
+  --bn-gold: var(--yellow);
+  --bn-line: color-mix(in srgb, var(--text-hi) 15%, transparent);
+  --bn-metal: color-mix(in srgb, var(--text-hi) 8%, var(--ink-850));
+  --md-accent: var(--bn-gold);
+  color: var(--text-hi);
+  width: min(100%, 580px);
+  margin: auto;
+  padding: 0 clamp(12px, 4vw, 22px) 36px;
+  color-scheme: dark;
+  font: 500 16px/1.35 var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.b-night .bn-brand { display: block; width: 100%; height: clamp(112px, 36vw, 168px); object-fit: contain; margin: 0 auto 8px; }
+.b-night :is(a, button, summary) { cursor: pointer; touch-action: manipulation; }
+.b-night :is(a, button, summary, select, input):focus-visible { outline: 2px solid var(--text-hi); outline-offset: -2px; }
+.b-night :is(h2,h3) { font: 800 24px/1.04 var(--font-display); text-transform: uppercase; margin: 0; }
+.b-night h3 { margin-block: 16px 8px; }
+.b-night p { margin: 6px 0 12px; color: var(--text-body); text-wrap: pretty; }
+.b-night small { display: block; font: 500 14px/1.35 var(--font-body); color: var(--text-mid); }
+.b-night .bn-tabs { border-bottom: 1px solid var(--bn-line); display: flex; margin-bottom: 12px; gap: 4px; }
+.b-night .bn-tabs :is(button, a) {
+  display: flex; justify-content: center; align-items: center; flex: 1;
+  min-width: 44px; min-height: 48px; color: var(--text-body);
+  border: 0; border-radius: 0; font: 800 17px/1 var(--font-display);
+  letter-spacing: .045em; text-transform: uppercase; text-decoration: none; padding: 0; background: none;
+}
+.b-night .bn-tabs [aria-pressed=true] { box-shadow: inset 0 -2px var(--md-accent); color: var(--md-accent); }
+.b-night .bn-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-top: 12px; }
+.b-night .bn-btn, .b-night :is(.md-action, .md-tile) {
+  display: inline-flex; gap: 6px; align-items: center; justify-content: center;
+  font: 700 17px/1.12 var(--font-display); text-transform: uppercase; letter-spacing: .025em;
+  text-decoration: none; text-align: center; padding: 9px; min-height: 46px;
+  min-width: 0; border: 1px solid var(--bn-line); border-radius: 12px;
+  background: var(--bn-metal); color: var(--text-hi);
+}
+.b-night .bn-primary { background: var(--md-accent); color: var(--z-oled); border-color: transparent; }
+.b-night :is(.bn-btn,.bn-row):active { filter: brightness(.86); }
+.b-night .bn-list { padding: 10px 0; }
+.b-night .bn-row, .b-night .rz-live .bn-home {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+  width: 100%; min-height: 56px; padding: 9px 4px; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--bn-line); background: transparent;
+  font: 600 16px/1.25 var(--font-body); color: var(--text-hi); text-decoration: none; text-align: left;
+}
+.b-night .bn-row > span { min-width: 0; }
+.b-night :is(.bn-row,.bn-home,.bn-mode,.bn-plan,.bn-btn) svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--md-accent); }
+.b-night :is(.bn-row,.bn-home) svg:last-child { margin-left: auto; color: var(--text-mid); }
+.b-night .bn-row small { margin-top: 3px; }
+
+/* Afterz */
+.b-night .bn-orbit-card {
+  --bn-amber: color-mix(in srgb, var(--neon-orange) 56%, var(--bn-gold));
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 16px;
+  padding: 18px 15px 14px; margin-bottom: 12px;
+  background:
+    linear-gradient(104deg, var(--ink-850) 3%, color-mix(in srgb, var(--ink-850) 74%, transparent) 52%, transparent),
+    radial-gradient(ellipse at 80% 35%, color-mix(in srgb,var(--bn-amber) 44%,var(--z-oled)) 2%,var(--ink-850) 74%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--bn-gold) 24%,transparent);
+}
+.b-night .bn-orbit-card::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(transparent 42%,var(--ink-800) 98%);
+}
+.b-night .bn-orbit {
+  position: absolute; z-index: -1; right: 4%; top: 14px; width: 23%; max-width: 104px;
+  aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(135deg, transparent, var(--ink-850));
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--bn-gold) 52%,transparent),
+    6px 6px 24px color-mix(in srgb,var(--bn-amber) 36%,transparent),
+    inset -7px -5px 2px var(--bn-gold),inset -6px -5px 12px var(--bn-amber);
+}
+.b-night .bn-orbit::before, .b-night .bn-orbit::after {
+  content: ""; position: absolute; bottom: 8%; left: 69%; width: 108%; height: 2px; transform: translate(-50%) rotate(-14deg);
+  background: linear-gradient(90deg,transparent,var(--bn-amber),var(--text-hi),transparent);
+  box-shadow: 0 0 12px var(--bn-amber);
+}
+.b-night .bn-orbit::after {
+  width: 10%; height: 10%; bottom: 5%; border-radius: 50%; background: var(--text-hi);
+  box-shadow: 0 0 10px 7px color-mix(in srgb,var(--bn-amber) 34%,transparent);
+}
+.b-night .bn-orbit-card > small, .b-night .bn-invite small:first-child {
+  color: var(--bn-gold); text-transform: uppercase; font: 700 11px/1.35 var(--font-body); letter-spacing: .12em;
+}
+.b-night .bn-orbit-card h2 {
+  max-width: 74%; margin: 9px 0 7px; text-wrap: balance;
+  font-size: clamp(30px, 8.7vw, 38px); line-height: .99; letter-spacing: -.015em;
+}
+.b-night .bn-orbit-card p { max-width: 71%; font-size: 15px; line-height: 1.3; margin: 0 0 15px; }
+.b-night .bn-invite img { object-fit: cover; border-radius: 8px; width: 54px; height: 68px; }
+.b-night .bn-invite strong { display: block; font: 800 22px/1.08 var(--font-display); margin: 4px 0; }
+.b-night .afterz-drawer :is(button,a,select,input:not([type=checkbox])) { min-height: 44px; }
+.b-night .afterz-drawer label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.b-night .afterz-drawer :is(input,select,textarea) { max-width: 100%; min-width: 0; font-size: 16px; }
+
+/* Ridez */
+.b-night[data-night="ridez"] { --md-accent: var(--neon-orange); }
+.b-night .bn-modes { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.13fr); gap: 9px; }
+.b-night .bn-mode {
+  display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 10px; border-radius: 16px;
+  background: linear-gradient(150deg,color-mix(in srgb,var(--md-accent) 12%,var(--ink-750)),var(--ink-750) 70%);
+  border: 1px solid color-mix(in srgb,var(--md-accent) 34%,transparent);
+}
+.b-night .bn-mode h2, .b-night .bn-mode > div, .b-night .bn-plan { display: flex; align-items: center; gap: 5px; }
+.b-night .bn-mode h2 { font-size: clamp(16px,4.9vw,21px); }
+.b-night .bn-mode button { flex: 1; min-height: 44px; padding: 0 2px; font-weight: 700; border-radius: 11px; }
+.b-night .bn-mode button:first-child { background: var(--md-accent); color: var(--z-oled); border-color: transparent; }
+.b-night .bn-plan { gap: 11px; }
+.b-night .bn-plan small { margin-left: auto; text-transform: uppercase; }
+.b-night .bn-plan button { width: 46px; flex-shrink: 0; }
+.b-night .md-ridez[hidden] { display: none; }
+.b-night .md-wide-short {
+  width: 100%; min-height: 68px; display: flex; gap: 10px; align-items: center;
+  text-align: left; padding: 10px; border-radius: 16px; border: 1px solid var(--bn-line);
+  background: var(--ink-750); color: var(--text-hi); margin-bottom: 10px;
+}
+.b-night .md-wide-short img,.b-night .md-wide-short__art {
+  width: 44px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+  background: color-mix(in srgb,var(--md-accent) 12%,var(--ink-750));
+}
+.b-night .md-wide-short__art { display: grid; place-items: center; }
+.b-night .md-wide-short__art::after {
+  content: ""; width: 17px; height: 17px; background: var(--md-accent);
+  clip-path: polygon(28% 0,100% 0,100% 72%,87% 72%,87% 22%,9% 100%,0 91%,78% 13%,28% 13%);
+}
+.b-night .md-wide-short strong { font: 800 20px/1.12 var(--font-display); }
+.b-night .md-wide-short__text { min-width: 0; }
+.b-night .md-wide-short::after { content: "›"; color: var(--text-mid); margin-left: auto; font-size: 24px; }
+
+/* ZayDark */
+.b-night[data-night="zaydark"] {
+  --md-accent: color-mix(in srgb,var(--room-zaydark) 64%,var(--text-hi));
+  --zd-line: var(--bn-line); --zd-surface: var(--ink-750); --zd-signal: var(--md-accent);
+}
+.b-night .bn-status { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.b-night .bn-status b { font: 700 22px/1.1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.b-night .bn-status .bn-btn, .b-night .zd-live-room .zd-primary {
+  border-radius: 12px; padding: 8px 12px; text-transform: none; font: 700 15px/1.2 var(--font-body);
+}
+.b-night .bn-status .bn-primary, .b-night .zd-live-room .zd-primary {
+  color: var(--text-hi);
+  background: linear-gradient(155deg,color-mix(in srgb,var(--room-zaydark) 82%,var(--ink-850)),color-mix(in srgb,var(--neon-red) 64%,var(--ink-850)));
+  border: 1px solid color-mix(in srgb,var(--md-accent) 40%,transparent);
+}
+.b-night .bn-status .bn-primary svg { color: inherit; }
+.b-night .bn-shadow, .b-night .zl .zl-card {
+  width: min(100%, 316px); margin: 14px auto; aspect-ratio: 4/5;
+  display: flex; flex-direction: column; justify-content: flex-end; text-align: left; align-items: stretch;
+  gap: 8px; border: 1px solid var(--bn-line); border-radius: 16px; padding: 16px;
+  background: radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--room-zaydark) 31%,var(--ink-750)),var(--ink-800) 74%);
+}
+.b-night .bn-shadow > svg { align-self: center; width: 36%; height: auto; margin: auto; stroke-width: 1.15; opacity: .78; }
+.b-night .bn-shadow p { margin: 7px 0 12px; }
+.b-night .zd-live-room .zl { border-color: transparent; background: transparent; padding: 0 0 12px; }
+.b-night .zl .zl-card::before {
+  content: ""; width: 35%; aspect-ratio: 1; margin: auto; border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, var(--text-body) 21%,transparent 22%),
+    radial-gradient(ellipse at center bottom, var(--text-body) 43%, transparent 44%);
+}
+.b-night .zl .zl-card strong { overflow-wrap: anywhere; }
+.b-night .zd-live-room .zl-head { flex-wrap: wrap; }
+.b-night .zd-live-room .zl-head h2 { font-size: 20px; }
+@media (max-width:359px) {
+  .b-night .bn-mode { padding: 7px; }
+  .b-night .bn-mode h2 { min-height: 34px; }
+  .b-night .bn-orbit-card > small { max-width: 68%; }
+}

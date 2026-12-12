@@ -113,6 +113,8 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.equal(page.url(), origin + "/b?drawer=eventz");
     await page.goBack();
     await actions.getByRole("link", { name: "Placez" }).click();
+    await grip.press("ArrowUp");
+    await page.locator("#pzrFilter").click();
     await page.getByRole("button", { name: "Coffee & conversation", exact: true }).click();
     await page.getByRole("button", { name: "View details for Test Coffee" }).waitFor();
     assert.equal(page.url(), origin + "/b?drawer=placez");
@@ -121,6 +123,28 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await actions.waitFor();
     assert.equal(page.url(), origin + "/b");
     assert.ok(api.has("/api/directory") && api.has("/api/events"));
+    // Navigate the published wheel in order, including the multi-metal Glitz
+    // animation. A working isolated card can still fail in the moving dock.
+    await slider.press("Home");
+    await page.locator(".world-tour").waitFor();
+    await grip.press("Enter");
+    await actions.waitFor();
+    await page.emulateMedia({ reducedMotion: width === 390 ? "no-preference" : "reduce" });
+    for (const room of ["placez", "afterz", "outzide", "zaydark", "mizzed", "ridez",
+      "houz", "needz", "gigz", "boardz", "scenez", "eventz"]) {
+      await slider.press("ArrowRight");
+      const body = page.locator('.mobile-home[data-room="' + room + '"] #home-drawer');
+      await body.locator('img[src^="/brand/tour/rev4/"]').first().waitFor();
+      assert.equal(page.url(), origin + "/b?drawer=" + room);
+      assert.ok(await body.evaluate(n => n.scrollWidth === n.clientWidth), room + " fits at " + width);
+      if (room === "boardz") {
+        assert.equal(await slider.getAttribute("aria-valuetext"), "Glitz");
+        await page.waitForTimeout(900);
+      }
+    }
+    await slider.press("Home");
+    await page.locator(".world-tour").waitFor();
+    assert.equal(await page.locator(".b-map").count(), 0);
   }
   assert.deepEqual(errors, []);
 });

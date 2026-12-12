@@ -1,0 +1,99 @@
+/* The drawer and its existing world control share one viewport. Do not
+   scale the sheet, since several live cards contain fixed detail views. */
+.mobile-home[data-discovery] .mobile-home__sheet {
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--world-ink) 28%, transparent);
+}
+.mobile-home[data-discovery] .mobile-home__sheet::before {
+  inset-inline: 0;
+  height: 4px;
+  clip-path: none;
+  mask: linear-gradient(90deg, transparent, black 8% 92%, transparent);
+  background: linear-gradient(90deg, var(--world-last), var(--world-ink) 26% 74%, var(--world-next));
+}
+.mobile-home[data-discovery] .mobile-home__sheet[data-stop=header] {
+  top: max(0px, calc(100% - var(--peek) - var(--b-header, 150px)));
+}
+.mobile-home[data-discovery] .mobile-home__globe { pointer-events: auto; }
+.mobile-home[data-discovery] .b-map ~ .mobile-home__stage { visibility: hidden; }
+.mobile-home[data-discovery] .mobile-home__grip:focus-visible,
+.mobile-home[data-discovery] .mobile-lip__control:focus-visible {
+  outline: 2px solid var(--world-ink);
+  outline-offset: -3px;
+}
+.mobile-home[data-discovery] .mobile-home__body:focus { outline: none; }
+.mobile-home[data-discovery] .mobile-home__body { scroll-padding-block: 12px 24px; }
+.mobile-home[data-discovery] .mobile-home__body > [role=status] {
+  padding: 16px;
+  text-align: center;
+  font: 600 16px/1.4 var(--font-body);
+}
+.b-map {
+  position: absolute;
+  inset: 0 0 max(50%, calc(var(--peek) + 290px));
+  container: map-preview / size;
+  isolation: isolate;
+  background: var(--z-oled);
+  display: grid;
+  place-items: center;
+}
+.mobile-home[data-discovery]:has(.mobile-home__sheet[data-stop=header]) .b-map {
+  bottom: calc(var(--peek) + var(--b-header, 160px));
+}
+.b-map__surface { position: absolute; inset: 0; overflow: hidden; }
+.b-map__surface .app { width: 100%; height: 100%; min-height: 0; }
+.b-map__open, .b-map__retry {
+  z-index: 1;
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 24px;
+  border: 1px solid var(--world-ink);
+  color: var(--world-ink);
+  background: var(--z-oled);
+  font: 700 16px/1 var(--font-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.b-map__open { position: absolute; top: 14px; right: 14px; }
+.b-map__controls {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.b-map__controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--world-ink) 55%, transparent);
+  background: color-mix(in srgb, var(--z-oled) 88%, transparent);
+  color: var(--world-ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.b-map__controls svg { width: 20px; height: 20px; }
+.b-map__controls [aria-pressed=false] { color: var(--text-muted); }
+.b-map__controls button:active { transform: scale(.94); }
+.b-map :focus-visible { outline: 2px solid var(--text-hi); outline-offset: 2px; }
+@container map-preview (max-height: 290px) {
+  .b-map__controls { flex-direction: row; }
+}
+@container map-preview (max-height: 120px) {
+  .b-map__controls { display: none; }
+}
+.b-map > [role=status] { position: relative; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-home[data-discovery] .mobile-home__sheet:not([data-dragging]) .mobile-home__grip span {
+    transition: transform .28s cubic-bezier(.23,1.8,.4,1);
+  }
+  .mobile-home[data-discovery] [data-dragging] .mobile-home__grip span { transform: scale(.88,1.2); }
+  .mobile-home[data-discovery] .mobile-home__sheet::before { transition: background .2s; }
+}

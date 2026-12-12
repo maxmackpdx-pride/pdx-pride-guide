@@ -1,0 +1,28 @@
+.b-profile-cover {position:fixed;inset:0;background:color-mix(in srgb,var(--z-oled) 68%,transparent);z-index:400}
+.b-profile {
+  --bp-lime:color-mix(in srgb,var(--neon-yellow) 72%,var(--text-hi));
+  --bp-surface:color-mix(in srgb,var(--green-acid) 1%,var(--fbx-chip-bg));
+  position:fixed;inset:0;margin:auto;z-index:401;
+  width:min(428px,calc(100vw - 22px));height:fit-content;
+  max-height:min(90dvh,850px);overflow-y:auto;overscroll-behavior:contain;
+  border:1px solid var(--ink-border-strong);border-radius:25px;
+  background:var(--bp-surface);color:var(--text-hi);
+  box-shadow:0 24px 80px color-mix(in srgb,var(--z-oled) 68%,transparent);
+  text-align:center;font:500 16px/1.38 var(--font-body);
+}
+.b-profile > p {margin:54px 14px 32px}
+.b-profile .b-profile-close {position:absolute;top:8px;right:8px;z-index:2;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:color-mix(in srgb,var(--z-oled) 70%,transparent);color:var(--text-hi);cursor:pointer}
+.b-profile .mc {--mc-accent:var(--bp-lime);width:100%;margin:0;border:0;box-shadow:none;background:none}
+.b-profile .mc-cover {height:110px;background:radial-gradient(circle at 77% 10%,var(--bp-lime) 0 18%,transparent 18.5%),radial-gradient(circle at 22% 116%,color-mix(in srgb,var(--bp-lime) 70%,var(--ink-border)) 0 25%,transparent 25.5%),color-mix(in srgb,var(--bp-lime) 35%,var(--text-hi))}
+.b-profile .mc-body {display:flow-root;padding:0 20px 16px;background:radial-gradient(ellipse 75% 134px at 50% 0,color-mix(in srgb,var(--bp-lime) 26%,transparent),transparent)}
+.b-profile .mc .mc-face {margin:-73px auto 12px;border-radius:28px;box-shadow:0 0 0 4px var(--bp-surface)}
+.b-profile .mc .mc-body h1 {font:700 28px/1.13 var(--font-body);letter-spacing:-.025em}
+.b-profile .mc-social a {color:var(--bp-lime)}
+.b-profile .mc-main button {min-height:48px;font-size:18px}
+.b-profile .mc-tools {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+.b-profile .mc .mc-tools :is(.mc-action,.pp-send-profile>button) {font-size:14px;gap:8px}
+.b-profile .mc-tools svg {flex:none}
+.b-profile :is(button,a,summary):focus-visible {outline:2px solid var(--bp-lime);outline-offset:2px}
+@media(max-width:359px) {.b-profile .mc-tools {grid-template-columns:minmax(0,1fr)}}
+
+.b-profile .mc-tools .pp-send-profile:has(>button[aria-expanded=true]) {grid-column:1/-1}

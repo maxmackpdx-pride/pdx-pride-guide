@@ -12,7 +12,43 @@ import {cardCompilerFunction,cardFaceModules,placezCompilerModules} from './reac
 
 const root=path.resolve(import.meta.dirname,'..');
 const compilerMarker=/react(?:\/|_)compiler-runtime|useMemoCache|memo_cache_sentinel/;
+// Check the actual B surfaces, including lazy drawer content and each card
+// layout. A single compiled sibling in a module cannot prove a card compiled.
+const discoveryProofs = new Map([
+  ['components/InboxOverlay.tsx', ['InboxPanelHeader', 'StaffFolders', 'InboxOverlay', 'ThreadDetail']],
+  ['pages/PlacezBrowse.tsx', ['PlacezBrowse', 'DirectoryBrowse']],
+  ['components/demo-b/DiscoverCommon.tsx', ['SearchBox', 'Tabs', 'Art', 'Retry']],
+  ['components/demo-b/DiscoverNeedz.tsx', ['FoodFinder', 'DiscoverNeedz']],
+  ['components/demo-b/DiscoverOutzide.tsx', ['Spotlight', 'Credits', 'DiscoverOutzide']],
+  ['components/demo-b/DiscoverScenez.tsx', ['SceneNews', 'DiscoverScenez']],
+  ['components/demo-b/DiscoverWorld.tsx', ['DiscoverWorld']],
+  ['components/demo-b/MarketCards.tsx', ['SavePost', 'SearchBox', 'Chips', 'Photo', 'Products', 'Gallery']],
+  ['components/demo-b/MarketRooms.tsx', ['Glitz', 'Gigz', 'HousingCard', 'Houz', 'Mizzed']],
+  ['components/demo-b/MarketWorld.tsx', ['MarketFeed', 'MarketWorld']],
+  ['components/demo-b/MemberDeck.tsx', ['Artwork', 'Cards', 'MemberDeck']],
+  ['components/demo-b/MemberHub.tsx', ['Recent', 'Overview', 'Work', 'Staff', 'MemberHub']],
+  ['components/demo-b/MemberInbox.tsx', ['MemberInboxHeader', 'MemberMessages', 'PeerHandle', 'MemberAlerts']],
+  ['components/demo-b/MemberProfile.tsx', ['MemberProfile']],
+  ['components/demo-b/MemberProfileCard.tsx', ['MemberProfileCard']],
+  ['components/demo-b/NightAfterz.tsx', ['GuestLists', 'PlanLater', 'Invitation', 'NightAfterz']],
+  ['components/demo-b/NightDark.tsx', ['NightDark']],
+  ['components/demo-b/NightRidez.tsx', ['RideLaunch', 'NightRidez']],
+  ['components/demo-b/NightWorld.tsx', ['NightWorld']],
+  ['components/demo-b/WorldBody.tsx', ['WorldBody']],
+  ['components/demo-b/WorldMap.tsx', ['WorldMap']],
+  ['components/events/DemoBEventCards.tsx', ['Art', 'Countdown', 'WideCards', 'MiniGrid', 'DemoBEventCards', 'EventSpotlight', 'DetailClock', 'DemoBEventDetail']],
+  ['components/events/EventzCalendar.tsx', ['EventzCalendar', 'Flyer']],
+  ['components/events/GuestEventzDrawer.tsx', ['DiscoveryCalendar', 'GuestEventzDrawer']],
+  ['components/home/MobileHome.tsx', ['HomeGlobe', 'MobileHome']],
+  ['components/home/MobileHubBody.tsx', ['Doors', 'Overview', 'MobileHubBody']],
+  ['components/home/WorldSlider2.tsx', ['WorldSlider2']],
+  ['components/home/WorldTour.tsx', ['WorldTour']],
+  ['components/map-drawers/RidezPages.tsx', ['RideCard', 'RideDetails', 'DestinationPost', 'Nearby', 'MyPickup', 'StartRide', 'RidezPage', 'RideBoard']],
+  ['components/placez/DiscoveryDirectory.tsx', ['DirectoryFilters', 'DiscoveryDirectory']],
+  ['components/placez/DiscoveryPlace.tsx', ['Logo', 'PlaceArt', 'PlaceStatus', 'SavePlace', 'PlaceShare', 'PlaceDetail']],
+]);
 const inScope=[
+ ...discoveryProofs.keys(),
  'components/cards/EventCard.tsx',
  'components/cards/BoardCard.tsx',
  ...placezCompilerModules.map(module=>'components/'+module+'.tsx'),
@@ -33,7 +69,7 @@ const server = await createServer({
 try {
   const compiled = [];
   const functionProofs = [];
-  for (const file of [...inScope, ...pages]) {
+  for (const file of new Set([...inScope, ...pages])) {
     const url = '/src/' + file;
     const transformed = await server.transformRequest(url);
     assert.ok(transformed?.code, `Vite did not transform ${url}`);
@@ -50,7 +86,7 @@ try {
     }
     if (file === 'components/events/FlyerBoard.tsx') names.push('FlyerBoard', 'PastCell');
     if (file === 'components/events/EventFlyerFront.tsx') names.push('PosterCell');
-    for (const name of names) {
+    for (const name of new Set([...names, ...(discoveryProofs.get(file) || [])])) {
       functionProofs.push(assertCompiledFunction(transformed.code, name, true));
     }
   }

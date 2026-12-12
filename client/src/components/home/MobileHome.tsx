@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -10,13 +10,29 @@ import WorldTour from "./WorldTour";
 import { worlds } from "./WorldSlider2";
 import { useHomeDrawer } from "./useHomeEventz";
 import DiscoveryLinks from "./DiscoveryLinks";
+import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
+import type { DiscoveryRoom } from "@shared/discoveryRooms";
 import "./MobileHome.css";
+import "../demo-b/WorldShell.css";
 
 const EventzDrawer = lazy(() => import("../events/GuestEventzDrawer"));
 const PlacezDrawer = lazy(() => import("@/pages/PlacezBrowse"));
 
 const MobileHubBody = lazy(() => import("./MobileHubBody"));
-type Stop = "peek" | "half" | "full";
+const WorldBody = lazy(() => import("../demo-b/WorldBody"));
+const WorldMap = lazy(() => import("../demo-b/WorldMap"));
+const colors: Record<DiscoveryRoom, string> = {
+  hub: "--text-hi", placez: "--room-placez", afterz: "--yellow", outzide: "--room-outz",
+  zaydark: "--room-zaydark", mizzed: "--room-mizzed", ridez: "--neon-orange", houz: "--room-hauz",
+  needz: "--green-acid", gigz: "--room-gigz-ink", boardz: "--yellow", scenez: "--neon-cyan", eventz: "--room-eventz",
+};
+function lipStyle(index: number) {
+  const tint = (step: number) => "var(" + colors[worlds[(index + step + worlds.length) % worlds.length][0]] + ")";
+  return { "--world-last": tint(-1), "--world-ink": tint(0), "--world-next": tint(1) } as CSSProperties;
+}
+function entry(room: DiscoveryRoom | null): Stop {
+  return room === "placez" || room === "ridez" || room === "zaydark" ? "half" : "full";
+}
 type Tab = "hub" | "deck";
 
 function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: ReactNode; discovery: boolean }) {
@@ -44,37 +60,50 @@ function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: Rea
 
 export default function MobileHome({ counts }: { counts: ReactNode }) {
   const { user, loading } = useAuth();
-  const { drawer, discovery, initialType, closeDrawer } = useHomeDrawer();
+  const { drawer: requested, discovery, initialType, closeDrawer, openRoom, query } = useHomeDrawer();
+  const drawer = requested === "hub" ? null : requested;
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
-  const [homeStop, setHomeStop] = useState<Stop>("peek");
-  const [drawerStop, setDrawerStop] = useState<Stop>("full");
+  const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? "full" : "peek");
+  const [drawerStop, setDrawerStop] = useState<Stop>(entry(drawer));
   const stop = drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
   const [tab, setTab] = useState<Tab>("hub");
   const [world, setWorld] = useState(0);
+  const [hubVisit, setHubVisit] = useState(0);
   const [joinRequest, setJoinRequest] = useState(0);
   const sheet = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; y: number; top: number; max: number; moved: boolean } | null>(null);
+  const drag = useRef<Travel | null>(null);
+  const selected = drawer ? drawerIndex : world;
 
   useLayoutEffect(() => {
     body.current?.scrollTo(0, 0);
     if (drawer) {
       setWorld(drawerIndex);
-      setDrawerStop("full");
+      setDrawerStop(entry(drawer));
       body.current?.focus({ preventScroll: true });
+    } else if (requested === "hub") {
+      setWorld(0);
+      setTab("hub");
+      setHomeStop("full");
     }
-  }, [drawerIndex, drawer, initialType]);
+  }, [drawerIndex, drawer, requested, initialType]);
 
   function setStop(next: Stop) {
+    if (next === "header") body.current?.scrollTo(0, 0);
+    if (requested === "hub" && next === "peek") closeDrawer();
     if (drawer && next !== "peek") setDrawerStop(next);
     else {
       if (drawer) closeDrawer();
       setHomeStop(next);
     }
   }
-  function open(next: Tab) {
+  function open(next: Tab, reset = true) {
     closeDrawer();
+    if (discovery) {
+      setWorld(0);
+      if (reset) setHubVisit(n => n + 1);
+    }
     setTab(next);
     setHomeStop("full");
     body.current?.scrollTo(0, 0);
@@ -85,7 +114,8 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     if (!el || !event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, y: event.clientY, top: el.offsetTop,
-      max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - 4, moved: false };
+      max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - 4,
+      lastTime: event.timeStamp, lastY: event.clientY, speed: 0, moved: false };
   }
   function move(event: PointerEvent<HTMLButtonElement>) {
     const d = drag.current;
@@ -95,6 +125,9 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     if (!d.moved && Math.abs(dy) < 5) return;
     if (!d.moved) setPulling(true);
     d.moved = true;
+    if (event.timeStamp > d.lastTime) d.speed = (event.clientY - d.lastY) / (event.timeStamp - d.lastTime);
+    d.lastTime = event.timeStamp;
+    d.lastY = event.clientY;
     el.dataset.dragging = "true";
     el.style.top = Math.max(0, Math.min(d.max, d.top + dy)) + "px";
   }
@@ -112,6 +145,13 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
       setStop(stop === "peek" ? "full" : "peek");
       return;
     }
+    if (discovery && drawer) {
+      const art = body.current?.querySelector<HTMLImageElement>('img[src^="/brand/tour/"]');
+      const header = art ? art.offsetHeight + 14 : 0;
+      el.parentElement!.style.setProperty("--b-header", header + "px");
+      setStop(settle(d, top, el.parentElement!.clientHeight, header, event.timeStamp));
+      return;
+    }
     const dy = event.clientY - d.y;
     const half = el.parentElement!.clientHeight / 2;
     let next: Stop = top < half / 2 ? "full" : top < (half + d.max) / 2 ? "half" : "peek";
@@ -127,9 +167,19 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
   const guest = !loading && !user;
+  function choose(index: number) {
+    // A wheel swipe in an open guest tour previews the next slide. From the
+    // collapsed lip or an open world it lands directly in the selected room.
+    if (!discovery || (guest && !drawer && stop !== "peek")) return selectWorld(index);
+    if (index === 0) return open("hub");
+    openRoom(worlds[index][0]);
+  }
+  const preview = discovery && drawer && (stop !== "full" || pulling);
   return (
-    <div className="mobile-home" data-discovery={discovery || undefined} data-no-pull-to-refresh>
-      <HomeGlobe discovery={discovery} paused={stop === "full"} counts={counts} />
+    <div className="mobile-home" data-discovery={discovery || undefined} data-no-pull-to-refresh
+      data-room={discovery ? worlds[selected][0] : undefined} style={discovery ? lipStyle(selected) : undefined}>
+      {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
+      <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />
       {discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? worlds[drawerIndex][1] : guest ? "Explore Zaylist" : "Hub"}
         onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
@@ -147,16 +197,18 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
         </MobileLip>
         <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>
           {drawer ? <Suspense fallback={<p role="status">Opening {worlds[drawerIndex][1]}…</p>}>
-            {drawer === "eventz" ? <EventzDrawer /> : <PlacezDrawer embedded key={initialType} initialType={initialType} />}
+            {drawer === "eventz" ? <EventzDrawer demoB={discovery} />
+              : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
+              : <WorldBody key={drawer + query} room={drawer} collapsed={stop === "header"} />}
           </Suspense> : (pulling || stop !== "peek") && (guest
             ? <WorldTour discovery={discovery} index={world} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
-                <MobileHubBody tab={tab} onTab={open} />
+                <MobileHubBody key={hubVisit} demoB={discovery} tab={tab} onTab={(next: Tab) => open(next, false)} />
               </Suspense>)}
         </div>
       </section>
       <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
-        discovery={discovery} worldIndex={drawer ? drawerIndex : world} onWorldChange={selectWorld}
+        discovery={discovery} worldIndex={selected} onWorldChange={choose}
         onCloseDrawer={drawer ? closeDrawer : undefined} />
     </div>
   );
