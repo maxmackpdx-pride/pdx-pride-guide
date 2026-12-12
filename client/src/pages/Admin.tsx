@@ -28,7 +28,7 @@ import HubV2Shell from "@/components/hub/HubV2Shell";
 import { ADMIN_VIEW_META, type AdminViewKey } from "@/components/hub/HubShell";
 import AdManager from "@/components/admin/ads/AdManager";
 import type { HubSection } from "@/components/hub/types";
-import AdminOverview, { type AttentionItem, type QueueBreakdown } from "@/components/admin/AdminOverview";
+import AdminOverview, { AdminPushPanel, type AttentionItem, type QueueBreakdown } from "@/components/admin/AdminOverview";
 import { useTheme } from "@/context/ThemeContext";
 import { useInboxSheet, type InboxSheetOpenOpts } from "@/context/InboxSheetContext";
 import { isMissingEventFlyer, eventPosterSrc } from "@/lib/eventPoster";
@@ -170,7 +170,7 @@ interface AdminUser extends AdminUserProfile {
   shadowBanUntil?: string | null;
 }
 
-type AdminTab = AdminView;
+type AdminTab = AdminView | "push";
 type EventStatusFilter = "all" | "LIVE" | "HIDDEN" | "unclaimed" | "missing_flyer" | "user_submitted" | "has_checkins";
 type EventSort =
   | "day_time"
@@ -193,7 +193,7 @@ const EVENT_SORT_OPTIONS: Array<{ key: EventSort; label: string }> = [
   { key: "id_desc", label: "Newest id first" },
 ];
 
-const ADMIN_VIEWS: AdminTab[] = ["overview", "events", "gigs", "promoters", "venue-claims", "users", "team", "ads"];
+const ADMIN_VIEWS: AdminTab[] = ["overview", "events", "gigs", "promoters", "venue-claims", "users", "team", "ads", "push", "qsearch"];
 
 function inboxSheetOptsFromLegacyTab(rawTab: string | null): InboxSheetOpenOpts | null {
   if (!rawTab) return null;
@@ -239,25 +239,22 @@ function toggleStoredEventType(raw: string | null | undefined, label: string): s
   return JSON.stringify([...submitLabelsToJsonTags(nextLabels), ...unknownTags]);
 }
 
-function adminTabFromQuery(
-  search: string,
-  canAccessOwner: boolean,
-  canManageTeam: boolean,
-  canViewUsers = false,
-  canManageCatalog = false,
-  isPrimaryOwner = false,
-): AdminTab | null {
-  let tab = new URLSearchParams(search).get("tab");
-  if (tab === "queue") tab = "inbox";
-  if (tab === "analytics") tab = "stats";
-  if (tab === "owner" && !canAccessOwner) tab = "overview";
-  if (tab === "team" && !canManageTeam) tab = "overview";
-  if (tab === "users" && !canViewUsers) tab = "overview";
-  if (tab === "qsearch") tab = "overview";
-  if ((tab === "events" || tab === "gigs") && !canManageCatalog) tab = "overview";
-  if (tab === "ads" && !isPrimaryOwner) tab = "overview";
-  if (tab && ADMIN_VIEWS.includes(tab as AdminTab)) return tab as AdminTab;
-  return null;
+type AdminAccess = {
+  canManageTeam: boolean;
+  canViewUsers: boolean;
+  canManageCatalog: boolean;
+  canPush: boolean;
+  isPrimaryOwner: boolean;
+};
+
+function allowedTab(tab: string | null, access: AdminAccess): AdminTab {
+  if (!ADMIN_VIEWS.includes(tab as AdminTab)) return "overview";
+  if (tab === "team" && !access.canManageTeam) return "overview";
+  if (tab === "users" && !access.canViewUsers) return "overview";
+  if (tab === "push" && !access.canPush) return "overview";
+  if ((tab === "events" || tab === "gigs") && !access.canManageCatalog) return "overview";
+  if ((tab === "qsearch" || tab === "ads") && !access.isPrimaryOwner) return "overview";
+  return tab as AdminTab;
 }
 
 async function fetchAdminSession() {
@@ -280,6 +277,14 @@ function adminPushErrorDescription(error: unknown) {
 }
 
 export default function Admin() {
+  const {user} = useAuth();
+  // Drop the previous account's drafts, directory results and selection on any permission change.
+  const identity = [user?.id, user?.isAdmin, user?.isSuperAdmin, user?.isPrimaryOwner,
+    user?.canManageTeam, user?.canViewUsers, user?.canPush, user?.canManageCatalog].join("/");
+  return <AdminWorkspace key={identity} />;
+}
+
+function AdminWorkspace() {
   usePageSeo("Admin | Zaylist", "Site administration panel.");
   const { toast } = useToast();
   const { user, loading: authLoading, logout } = useAuth();
@@ -326,6 +331,8 @@ export default function Admin() {
   const [canViewUsers, setCanViewUsers] = useState(false);
   const [canPush, setCanPush] = useState(false);
   const [canManageCatalog, setCanManageCatalog] = useState(false);
+  const access = useMemo(() => ({canManageTeam, canViewUsers, canManageCatalog, canPush, isPrimaryOwner}),
+    [canManageTeam, canViewUsers, canManageCatalog, canPush, isPrimaryOwner]);
   const [userSearchQ, setUserSearchQ] = useState("");
   const [userSearchResults, setUserSearchResults] = useState<Array<AdminUserProfile & { id: number; promoterStatus: string | null; subAdmin: boolean }>>([]);
   const [userSearching, setUserSearching] = useState(false);
@@ -342,54 +349,33 @@ export default function Admin() {
   const [messageSending, setMessageSending] = useState(false);
 
 
+  const applySession = useCallback((session: Partial<AdminAccess> & {
+    isAdmin?: boolean; isSuperAdmin?: boolean; username?: string; displayName?: string | null;
+  } | null) => {
+    const granted = session?.isAdmin === true;
+    setAuthenticated(granted);
+    setAdminName(session?.displayName || session?.username || "Admin");
+    setIsSuperAdmin(granted && !!session.isSuperAdmin);
+    setIsPrimaryOwner(granted && !!session.isPrimaryOwner);
+    setCanManageTeam(granted && !!session.canManageTeam);
+    setCanViewUsers(granted && !!session.canViewUsers);
+    setCanPush(granted && !!session.canPush);
+    setCanManageCatalog(granted && !!session.canManageCatalog);
+    setSessionReady(true);
+  }, []);
+
   useEffect(() => {
     if (authLoading) return;
-
+    if (user?.isAdmin) {
+      applySession(user);
+      return;
+    }
     let cancelled = false;
-
-    const bootstrapAdmin = async () => {
-      if (user?.isAdmin) {
-        if (!cancelled) {
-          setAuthenticated(true);
-          if (user.displayName || user.username) setAdminName(user.displayName || user.username);
-          if (user.isSuperAdmin) setIsSuperAdmin(true);
-          if (user.isPrimaryOwner) setIsPrimaryOwner(true);
-          // Trust server flags only - no OR-with-isSuperAdmin (that reopened team tools).
-          if (user.canManageTeam) setCanManageTeam(true);
-          if (user.canViewUsers) setCanViewUsers(true);
-          if (user.canPush) setCanPush(true);
-          if (user.canManageCatalog) setCanManageCatalog(true);
-        }
-        if (!cancelled) setSessionReady(true);
-        return;
-      }
-
-      await fetchAdminSession()
-        .then(data => {
-          if (!cancelled && data?.isAdmin) {
-            setAuthenticated(true);
-            if (data.username) setAdminName(data.username);
-            if (data.isSuperAdmin) setIsSuperAdmin(true);
-            if (data.isPrimaryOwner) setIsPrimaryOwner(true);
-            if (data.canManageTeam) setCanManageTeam(true);
-            if (data.canViewUsers) setCanViewUsers(true);
-            if (data.canPush) setCanPush(true);
-            if (data.canManageCatalog) setCanManageCatalog(true);
-          }
-        })
-        .catch(() => {
-          // fall through to legacy login gate
-        })
-        .finally(() => {
-          if (!cancelled) setSessionReady(true);
-        });
-    };
-
-    bootstrapAdmin();
-    return () => {
-      cancelled = true;
-    };
-  }, [authLoading, user]);
+    void fetchAdminSession().catch(() => null).then(session => {
+      if (!cancelled) applySession(session);
+    });
+    return () => { cancelled = true; };
+  }, [authLoading, user, applySession]);
 
   const syncAdminTabFromUrl = useCallback(() => {
     const rawTab = new URLSearchParams(window.location.search).get("tab");
@@ -409,28 +395,14 @@ export default function Admin() {
       openSheet(sheetOpts);
       return;
     }
-    const tab = adminTabFromQuery(
-      window.location.search,
-      isPrimaryOwner,
-      canManageTeam,
-      canViewUsers,
-      canManageCatalog,
-      isPrimaryOwner,
-    );
-    if (!tab) return;
+    const tab = allowedTab(rawTab, access);
     setActiveTab(tab);
-    if (
-      (rawTab === "team" && !canManageTeam)
-      || (rawTab === "users" && !canViewUsers)
-      || rawTab === "qsearch"
-      || ((rawTab === "events" || rawTab === "gigs") && !canManageCatalog)
-      || (rawTab === "ads" && !isPrimaryOwner)
-    ) {
+    if (rawTab && rawTab !== tab) {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "overview");
       window.history.replaceState({}, "", url.toString());
     }
-  }, [isPrimaryOwner, canManageTeam, canViewUsers, canManageCatalog, openSheet]);
+  }, [isPrimaryOwner, access, openSheet]);
 
   useEffect(() => {
     if (!authenticated) return;
@@ -488,18 +460,10 @@ export default function Admin() {
     event.preventDefault();
     await apiRequest("POST", "/api/admin/login", { username, password })
       .then(response => response.json())
-      .then(async data => {
-        if (data?.username) setAdminName(data.username);
-        const session = await fetchAdminSession().catch(() => data);
-        if (session?.username) setAdminName(session.username);
-        if (session?.isSuperAdmin) setIsSuperAdmin(true);
-        if (session?.isPrimaryOwner) setIsPrimaryOwner(true);
-        // Trust the server's explicit team and owner capabilities.
-        if (session?.canManageTeam) setCanManageTeam(true);
-        if (session?.canViewUsers) setCanViewUsers(true);
-        if (session?.canPush) setCanPush(true);
-        if (session?.canManageCatalog) setCanManageCatalog(true);
-        setAuthenticated(true);
+      .then(async () => {
+        const session = await fetchAdminSession();
+        if (!session?.isAdmin) throw new Error("Admin access required");
+        applySession(session);
         setPasswordError(false);
       })
       .catch(() => setPasswordError(true));
@@ -587,7 +551,7 @@ export default function Admin() {
   const pendingCount = pendingAdmin?.count;
   const ownerCount = isPrimaryOwner ? (pendingAdmin?.ownerCount ?? ownerDeskCount) : 0;
 
-  const { data: pushStatus, refetch: refetchPushStatus } = useQuery<{
+  const { data: pushStatus, isError: pushFailed, refetch: refetchPushStatus } = useQuery<{
     configured: boolean;
     totalActiveSubscriptions: number;
     myDeviceSubscriptions: number;
@@ -1411,8 +1375,8 @@ export default function Admin() {
     });
   }, [allUsers, siteAdminUserIds]);
   const pendingPromoterUsers = useMemo(
-    () => allUsers.filter(u => u.promoterStatus === "pending"),
-    [allUsers],
+    () => canViewUsers ? allUsers.filter(u => u.promoterStatus === "pending") : [],
+    [allUsers, canViewUsers],
   );
 
   /** Display name of the admin currently logged in (never hardcode Tucker). */
@@ -1551,7 +1515,7 @@ export default function Admin() {
   >({
     queryKey: ["/api/admin/queue-claims"],
     queryFn: () => fetch("/api/admin/queue-claims", { credentials: "include" }).then(r => (r.ok ? r.json() : [])),
-    enabled: authenticated && activeTab === "team",
+    enabled: authenticated && canManageTeam && activeTab === "team",
   });
 
   if (authLoading || !sessionReady) {
@@ -1644,7 +1608,13 @@ export default function Admin() {
   const renderPromoterControls = (u: Pick<AdminUser, "id" | "promoterStatus" | "subAdmin" | "isOwner">) => {
     if (u.isOwner) return null;
     if (u.id == null) return null;
-    if (!u.promoterStatus || u.promoterStatus === "none") return null;
+    if (!canViewUsers) return null;
+    if (!u.promoterStatus || u.promoterStatus === "none") return (
+      <Button type="button" size="sm" accent="lime" disabled={setPromoterStatusMutation.isPending}
+        onClick={() => setPromoterStatusMutation.mutate({ userId: u.id, status: "approved" })}>
+        Add promoter
+      </Button>
+    );
     const userId = u.id;
     return (
       <div className="flex gap-2 flex-wrap">
@@ -1691,17 +1661,21 @@ export default function Admin() {
     queryClient.invalidateQueries({ queryKey: ["/api/admin"] });
     queryClient.invalidateQueries({ queryKey: ["/api/admin/pending-count"] });
     refetchInbox();
-    refetchUsers();
-    refetchEvents();
-    refetchGigs();
-    refetchTeam();
+    if (canViewUsers) refetchUsers();
+    if (canManageCatalog) {
+      refetchEvents();
+      refetchGigs();
+    }
+    if (canManageTeam) refetchTeam();
+    if (canPush) refetchPushStatus();
     refetchBusinessClaims();
     refetchBusinessSubmissions();
-    refetchBusinessLogoRequests();
+    if (isPrimaryOwner) refetchBusinessLogoRequests();
     refetchAdminDirectory();
   };
 
-  const setAdminTab = (tab: AdminTab) => {
+  const setAdminTab = (requested: AdminTab) => {
+    const tab = allowedTab(requested, access);
     setActiveTab(tab);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", tab);
@@ -1756,10 +1730,8 @@ export default function Admin() {
   const missingFlyerCount = events.filter(ev => isMissingEventFlyer(ev.posterImageUrl)).length;
   const userSubmittedCount = events.filter(ev => ev.source === "user_submitted").length;
   const unclaimedCount = events.filter(ev => !ev.claimedBy).length;
-  const approvedPromoterCount = approvedPromoters.length;
 
   const viewMeta = ADMIN_VIEW_META[activeTab as AdminViewKey] ?? ADMIN_VIEW_META.overview;
-  const pushOk = !!pushStatus?.configured;
 
   /** Map /admin tabs → hub sections so member/admin share one left rail. */
   const hubSectionFromTab = (tab: AdminTab): HubSection => {
@@ -1808,6 +1780,8 @@ export default function Admin() {
         isAdmin
         isPrimaryOwner={isPrimaryOwner}
         canManageTeam={canManageTeam}
+        canManageCatalog={canManageCatalog}
+        canViewUsers={canViewUsers}
         chromeMode="admin"
         pendingCount={pendingCount}
         calmMode={calmMode}
@@ -1815,37 +1789,51 @@ export default function Admin() {
         onLogout={async () => { try { await logout(); navigate("/"); } catch {} }}
         rightRail={null}
         mainToolbar={(
-          <button type="button" className="hub-ghost-btn" onClick={refreshAdminData}>
-            <RefreshCw size={12} aria-hidden />
-            Refresh all
-          </button>
-        )}
-        sideExtra={canPush ? (
-          <>
-            <div className="hub-push-status">
-              <span className={`dot${pushOk ? "" : " is-bad"}`} />
-              {pushStatus ? (pushOk ? "Push configured" : "Push unavailable") : "Checking push service…"}
-            </div>
-            <div className="hub-push-meta">
-              {pushStatus
-                ? `${pushStatus.totalActiveSubscriptions} device${pushStatus.totalActiveSubscriptions === 1 ? "" : "s"} site-wide, ${pushStatus.myDeviceSubscriptions} on this account`
-                : "Status loading…"}
-            </div>
-            <button
-              type="button"
-              className="hub-ghost-btn"
-              disabled={!pushOk || !pushStatus?.myDeviceSubscriptions || testPushMutation.isPending}
-              onClick={() => testPushMutation.mutate()}
+          <nav className="admin-tools-line" aria-label="Admin shortcuts">
+            <button type="button" onClick={() => navigate("/hub?tab=admin")} aria-label="Back to Hub admin">‹ Hub</button>
+            <select
+              aria-label="Admin tools"
+              value={activeTab}
+              onChange={event => {
+                const key = event.target.value;
+                const sheet = inboxSheetOptsFromLegacyTab(key);
+                if (sheet) {
+                  if (key !== "owner" || isPrimaryOwner) openAdminSheet(sheet);
+                } else setAdminTab(key as AdminTab);
+              }}
             >
-              {testPushMutation.isPending ? "Sending…" : "Send test push"}
+              <optgroup label="Inbox">
+                <option value="overview">Review desk</option>
+                <option value="inbox">Admin queue</option>
+                {isPrimaryOwner && <option value="owner">Owner inbox</option>}
+                <option value="venue-claims">{isPrimaryOwner ? "Venue claims & logos" : "Venue claims"}</option>
+              </optgroup>
+              <optgroup label="People">
+                {canManageTeam && <option value="team">Site team</option>}
+                <option value="promoters">{canViewUsers ? "Promoters" : "Promoter requests"}</option>
+                {canViewUsers && <option value="users">All users</option>}
+              </optgroup>
+              {(canManageCatalog || canPush || isPrimaryOwner) && <optgroup label="Publishing">
+                {canManageCatalog && <option value="events">All events</option>}
+                {canManageCatalog && <option value="gigs">Gigz</option>}
+                {canPush && <option value="push">Push notifications</option>}
+                {isPrimaryOwner && <option value="ads">Ad manager</option>}
+                {isPrimaryOwner && <option value="qsearch">QSearch access</option>}
+              </optgroup>}
+              <optgroup label="Insights">
+                <option value="stats">Stats</option>
+              </optgroup>
+            </select>
+            <button type="button" onClick={refreshAdminData} aria-label="Refresh admin data">
+              <RefreshCw size={17} aria-hidden />
             </button>
-          </>
-        ) : null}
+          </nav>
+        )}
       >
         <div className="admin-panel-body">
           <div className="reveal" style={{ marginBottom: 18 }}>
-            <p className="admin-workspace-eyebrow">Zaylist administration</p>
-            <h1 className="h1">{activeTab === "overview" ? "Review desk" : viewMeta.title}</h1>
+            <h1 className="h1">{activeTab === "overview" ? "Review desk" : activeTab === "push" ? "Push notifications" : viewMeta.title}</h1>
+            {activeTab === "overview" && <>
             <div className="flex gap-2 flex-wrap mt-4 items-center">
               <input
                 type="search"
@@ -1902,7 +1890,20 @@ export default function Admin() {
                 )}
               </div>
             )}
+            </>}
           </div>
+          {activeTab === "qsearch" && isPrimaryOwner && <AdminQSearchPairing />}
+          {activeTab === "push" && canPush && (
+            pushFailed ? <AdminLoadError label="push settings" onRetry={() => refetchPushStatus()} /> :
+            !pushStatus ? <p role="status">Checking push service…</p> :
+            <AdminPushPanel
+              isPrimaryOwner={isPrimaryOwner}
+              pushStatus={pushStatus}
+              onRefreshPush={() => refetchPushStatus()}
+              onSendTestPush={() => testPushMutation.mutate()}
+              testPushPending={testPushMutation.isPending}
+            />
+          )}
         {/* ── OVERVIEW ── */}
         {activeTab === "overview" && (
           <>
@@ -1921,10 +1922,6 @@ export default function Admin() {
               queueFolder: "active", queueBucket: item.bucket === "owner" ? undefined : item.bucket, queueItem: item.key,
             })}
             onMetricClick={handleOverviewMetricClick}
-            pushStatus={canPush ? pushStatus : null}
-            onRefreshPush={canPush ? () => refetchPushStatus() : undefined}
-            onSendTestPush={canPush ? () => testPushMutation.mutate() : undefined}
-            testPushPending={testPushMutation.isPending}
             breakdown={pendingAdmin?.breakdown}
           />
           <section className="staff-reading admin-activity-log" aria-label="Activity log" data-testid="admin-activity-log">
@@ -2738,32 +2735,9 @@ export default function Admin() {
         {/* ── TEAM ── */}
         {activeTab === "promoters" && (
           <div className="space-y-6">
-            {/*
-              First thing in the page body (under HubShell title). Sticky so it
-              stays at the top while scrolling approved/pending lists.
-            */}
-            <div
-              className="admin-promoter-override"
-              style={{
-                position: "sticky",
-                top: 0,
-                zIndex: 30,
-                marginTop: -4,
-                marginBottom: 8,
-                padding: "16px 18px",
-                border: "1.5px solid rgba(255, 123, 0, 0.45)",
-                borderRadius: 10,
-                background: "#0a0a0c",
-                boxShadow: "0 8px 24px rgba(0,0,0,0.55)",
-              }}
-            >
-              <p className="display text-sm mb-1" style={{ color: "#FF7B00", letterSpacing: "0.08em" }}>
-                MANUAL PROMOTER OVERRIDE
-              </p>
-              <p className="text-white/45 text-xs mb-3">
-                Search any user by username, email, or display name to manually set their promoter status.
-                Use @username or plain username.
-              </p>
+            {canViewUsers && <details className="admin-inline-row admin-promoter-override">
+              <summary>Add or manage a promoter</summary>
+              <p className="text-white/70 text-sm mb-3">Find an account by username, email or display name.</p>
               <div className="flex gap-2 flex-wrap">
                 <input
                   className="flex-1 min-w-[200px] bg-black border border-white/20 px-3 py-2.5 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-[#FF7B00]"
@@ -2772,7 +2746,7 @@ export default function Admin() {
                   onChange={e => setUserSearchQ(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && void handleUserSearch()}
                   data-testid="promoter-override-search"
-                  autoFocus
+                  aria-label="Search for a promoter"
                 />
                 <button
                   type="button"
@@ -2784,12 +2758,17 @@ export default function Admin() {
                 </button>
               </div>
               {userSearchResults.length > 0 && (
-                <div className="space-y-2 mt-4 max-h-[40vh] overflow-y-auto">
+                <div className="mt-4">
                   {userSearchResults.map(u => (
-                    <div key={u.id} className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap" style={{ background: "#0d0d0d" }}>
-                      <div className="min-w-0 flex-1">
-                        <AdminUserIdentity profile={u} showEmail size={40} />
-                        <p className="text-xs mt-2 ml-[52px]" style={{ color: u.promoterStatus === "approved" ? "#D4FF00" : u.promoterStatus === "pending" ? "#00FFFF" : "#FF0000" }}>
+                    <details key={u.id} className="admin-inline-row admin-member-row">
+                      <summary>
+                        <AdminUserIdentity profile={u} size={36} />
+                        <span className="admin-member-role">{u.promoterStatus === "approved" ? "Promoter" : "Member"}</span>
+                      </summary>
+                      <div className="admin-member-detail">
+                        <div className="min-w-0">
+                          {u.email && <p className="text-sm break-all">{u.email}</p>}
+                        <p className="text-sm mt-2" style={{ color: u.promoterStatus === "approved" ? "#D4FF00" : u.promoterStatus === "pending" ? "#00FFFF" : "#FF0000" }}>
                           promoter: {u.promoterStatus || "none"}
                           {u.subAdmin && <span style={{ color: "#FF1FA0" }}> · SUB-ADMIN</span>}
                         </p>
@@ -2858,48 +2837,45 @@ export default function Admin() {
                         </div>
                       )}
                     </div>
+                    </details>
                   ))}
                 </div>
               )}
-            </div>
+            </details>}
 
-            <p className="text-white/35 text-xs">
-              Lists below · {approvedPromoterCount} promoters &amp; admins · {pendingPromoterUsers.length || pendingPromoters.length} pending
-            </p>
-
-            {usersError || promotersError ? (
+            {(canViewUsers && usersError) || promotersError ? (
               <AdminLoadError
                 label="promoters"
                 onRetry={() => {
-                  refetchUsers();
+                  if (canViewUsers) refetchUsers();
                   refetchPromoters();
                 }}
               />
-            ) : usersLoading || promotersLoading ? (
+            ) : (canViewUsers && usersLoading) || promotersLoading ? (
               <div className="space-y-3">{[1, 2, 3].map(i => <div key={i} className="h-20 bg-white/5 animate-pulse border border-white/10" />)}</div>
             ) : (
               <>
-                {/* Approved promoters + site admins */}
-                <div>
+                {canViewUsers && <div>
                   <p className="display text-sm mb-3" style={{ color: "#D4FF00" }}>
                     PROMOTERS &amp; ADMINS · {approvedPromoters.length}
                   </p>
                   {approvedPromoters.length === 0 ? (
                     <p className="text-white/30 text-sm">No approved promoters or admins yet. Use search above to grant status.</p>
                   ) : (
-                    <div className="space-y-2">
+                    <div>
                       {approvedPromoters.map(u => {
                         const isAdminRow = u.isOwner || u.subAdmin || siteAdminUserIds.has(u.id);
                         const isApprovedPromoter = u.promoterStatus === "approved";
                         return (
-                        <div
-                          key={u.id}
-                          className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap"
-                          style={{ background: "#0d0d0d" }}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <AdminUserIdentity profile={u} showEmail size={40} />
-                            <p className="text-xs mt-2 ml-[52px]" style={{ color: isApprovedPromoter ? "#D4FF00" : "#D4FF00" }}>
+                        <details key={u.id} className="admin-inline-row admin-member-row">
+                      <summary>
+                        <AdminUserIdentity profile={u} size={36} />
+                        <span className="admin-member-role">{isAdminRow ? "Admin" : "Promoter"}</span>
+                      </summary>
+                      <div className="admin-member-detail">
+                        <div className="min-w-0">
+                          {u.email && <p className="text-sm break-all">{u.email}</p>}
+                            <p className="text-sm mt-2" style={{ color: isApprovedPromoter ? "#D4FF00" : "#D4FF00" }}>
                               {isApprovedPromoter ? "promoter: approved" : "promoter: none"}
                               {u.isOwner && <span style={{ color: "#D4FF00" }}> · SITE ADMIN</span>}
                               {u.subAdmin && !u.isOwner && <span style={{ color: "#FF1FA0" }}> · SUB-ADMIN</span>}
@@ -2964,11 +2940,12 @@ export default function Admin() {
                             )}
                           </div>
                         </div>
+                    </details>
                         );
                       })}
                     </div>
                   )}
-                </div>
+                </div>}
 
                 {/* Pending requests */}
                 <div>
@@ -3119,7 +3096,7 @@ export default function Admin() {
               )}
             </div>
 
-            <div>
+            {isPrimaryOwner && <div>
               <p className="display text-sm mb-3" style={{ color: "#FF1FA0" }}>LOGO REQUESTS ({businessLogoRequests.length})</p>
               {businessLogoRequestsError ? (
                 <p className="text-xs" style={{ color: "#FF0000" }}>Could not load logo requests.</p>
@@ -3151,7 +3128,7 @@ export default function Admin() {
                   ))}
                 </div>
               )}
-            </div>
+            </div>}
 
             <div>
               <p className="display text-sm mb-2" style={{ color: "#D4FF00" }}>
@@ -3422,10 +3399,15 @@ export default function Admin() {
                   Showing {filteredAllUsers.length}{allUsersFilter ? ` of ${allUsers.length}` : ""} users · newest first
                 </p>
                 {filteredAllUsers.map(u => (
-                  <div key={u.id} className="p-4 border border-white/10 flex flex-col gap-3" style={{ background: "#0d0d0d" }}>
-                    <div className="min-w-0">
-                      <AdminUserIdentity profile={u} showEmail size={44} />
-                      <div className="flex flex-wrap items-center gap-2 mt-2 ml-[56px]">
+                  <details key={u.id} className="admin-inline-row admin-member-row">
+                      <summary>
+                        <AdminUserIdentity profile={u} size={36} />
+                        <span className="admin-member-role">{u.isOwner || u.subAdmin ? "Admin" : u.promoterStatus === "approved" ? "Promoter" : u.status}</span>
+                      </summary>
+                      <div className="admin-member-detail">
+                        <div className="min-w-0">
+                          {u.email && <p className="text-sm break-all">{u.email}</p>}
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
                         {u.isOwner && (
                           <span className="sticker text-xs" style={{ color: "#D4FF00", borderColor: "#D4FF00" }}>SITE ADMIN</span>
                         )}
@@ -3433,7 +3415,7 @@ export default function Admin() {
                           <span className="sticker text-xs" style={{ color: "#FF1FA0", borderColor: "#FF1FA0" }}>SUB-ADMIN</span>
                         )}
                       </div>
-                      <div className="flex flex-wrap gap-3 mt-2 text-xs ml-[56px]">
+                      <div className="flex flex-wrap gap-3 mt-2 text-sm">
                         {u.promoterStatus && u.promoterStatus !== "none" && (
                           <span style={{ color: u.promoterStatus === "approved" ? "#D4FF00" : u.promoterStatus === "pending" ? "#00FFFF" : "#FF0000" }}>
                             promoter: {u.promoterStatus}
@@ -3473,6 +3455,7 @@ export default function Admin() {
                     </div>
                     {renderPromoterControls(u)}
                   </div>
+                    </details>
                 ))}
               </div>
             )}
@@ -3480,13 +3463,10 @@ export default function Admin() {
         )}
 
         {activeTab === "team" && canManageTeam && (
-          <div className="space-y-8">
-            {isPrimaryOwner && <AdminQSearchPairing />}
-            <div className="border border-white/10 p-4" style={{ background: "#0d0d0d" }}>
-              <p className="display text-sm mb-2" style={{ color: "#D4FF00" }}>QUEUE CLAIMS · WHO HOLDS WHAT</p>
-              <p className="text-white/40 text-xs mb-3">
-                Soft claims from floating inbox Admin · Queue. Anyone can take over; claims auto-expire.
-              </p>
+          <div className="admin-team-list">
+            {isPrimaryOwner && <button type="button" className="admin-inline-link" onClick={() => setAdminTab("qsearch")}>QSearch agent access ›</button>}
+            <details className="admin-inline-row">
+              <summary>Queue assignments · {teamQueueClaims.length}</summary>
               {teamQueueClaims.length === 0 ? (
                 <p className="text-white/30 text-xs m-0">No active queue claims.</p>
               ) : (
@@ -3512,11 +3492,9 @@ export default function Admin() {
               >
                 OPEN QUEUE
               </button>
-            </div>
-            <div>
-              <p className="text-white/40 text-sm mb-4">
-                Site admins can open this dashboard while logged into their Zaylist account (footer Admin Panel link). Owner accounts in Railway env cannot be removed here.
-              </p>
+            </details>
+            <details className="admin-inline-row">
+              <summary>Add site admin</summary>
               <form
                 className="border border-white/10 p-5 space-y-4 max-w-xl"
                 style={{ background: "#111" }}
@@ -3526,7 +3504,6 @@ export default function Admin() {
                   grantAdminMutation.mutate();
                 }}
               >
-                <h3 className="display text-lg text-white">Add site admin</h3>
                 <div>
                   <label className="display text-xs text-white/40 block mb-1">USERNAME OR EMAIL</label>
                   <UsernameAutocomplete
@@ -3554,7 +3531,7 @@ export default function Admin() {
                   {grantAdminMutation.isPending ? "ADDING..." : "GRANT ADMIN ACCESS"}
                 </button>
               </form>
-            </div>
+            </details>
 
             {teamError ? (
               <AdminLoadError label="site admins" onRetry={() => refetchTeam()} />
@@ -3563,19 +3540,19 @@ export default function Admin() {
             ) : teamAdmins.length === 0 ? (
               <p className="text-white/30">No site admins yet. Add someone who already has a registered account.</p>
             ) : (
-              <div className="space-y-3">
+              <div>
                 {teamAdmins.map(member => {
                   const activityLine = formatTeamActivityLine(member);
                   return (
-                  <div
-                    key={member.userId}
-                    className="p-4 border border-white/10 flex flex-col gap-3"
-                    style={{ background: "#0d0d0d" }}
-                  >
-                    {/* Stack identity + actions so mobile never clips @username / display name */}
-                    <div className="min-w-0 w-full">
-                      <AdminUserIdentity profile={{ ...member, id: member.userId }} showEmail size={44} />
-                      <div className="flex flex-wrap items-center gap-2 mt-2 pl-[56px]">
+                  <details key={member.userId} className="admin-inline-row admin-member-row">
+                      <summary>
+                        <AdminUserIdentity profile={{ ...member, id: member.userId }} size={36} />
+                        <span className="admin-member-role">{member.protected ? "Protected" : "Site admin"}</span>
+                      </summary>
+                      <div className="admin-member-detail">
+                        <div className="min-w-0">
+                          {member.email && <p className="text-sm break-all">{member.email}</p>}
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
                         {member.protected && (
                           <span className="sticker text-xs" style={{ color: "#D4FF00", borderColor: "#D4FF00" }}>
                             SITE ADMIN
@@ -3587,16 +3564,16 @@ export default function Admin() {
                       </div>
                       {activityLine && (
                         <p
-                          className="pl-[56px] mt-2 text-[11px] leading-snug"
+                          className="mt-2 text-sm leading-snug"
                           style={{ color: "#19E3FF" }}
                           title="Last admin or promoter activity"
                         >
                           {activityLine}
                         </p>
                       )}
-                      <p className="pl-[56px] text-white/30 text-[11px] mt-1.5 leading-snug">
+                      <p className="text-white/70 text-sm mt-1.5 leading-snug">
                         {member.protected
-                          ? "Protected via Railway env"
+                          ? "Protected site admin"
                           : `Granted${member.grantedByUsername ? ` by @${member.grantedByUsername}` : ""}`}
                         {" · "}
                         {new Date(member.grantedAt).toLocaleString()}
@@ -3616,6 +3593,7 @@ export default function Admin() {
                       )}
                     </div>
                   </div>
+                    </details>
                   );
                 })}
               </div>

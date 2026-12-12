@@ -9,7 +9,7 @@ type Preview = {allowed:false} | {allowed:true;configured:boolean;tier:PushTier;
 type Receipt = {id:number;devices:number;sent:number;queued:number;sending:number;unconfirmed:number;failed:number;skipped:number};
 type EventOption = {id:number;title:string};
 
-export default function PushComposer({events = [], selectedEvent}: {events?:EventOption[];selectedEvent?:EventOption}) {
+export default function PushComposer({events = [], selectedEvent, focused=false}: {events?:EventOption[];selectedEvent?:EventOption;focused?:boolean}) {
   const {user} = useAuth();
   const qc = useQueryClient();
   const prefix = useId();
@@ -22,7 +22,8 @@ export default function PushComposer({events = [], selectedEvent}: {events?:Even
   const [error,setError] = useState("");
   const [receiptId,setReceiptId] = useState<number | null>(null);
   const request = useRef({payload:"",key:""});
-  const [open,setOpen] = useState(false);
+  const [open,setOpen] = useState(focused);
+  const [review,setReview] = useState<string | null>(null);
   const query = useQuery({
     queryKey:["/api/hub/push",user?.id,eventId],enabled:!!user,
     queryFn:() => apiRequest("GET","/api/hub/push" + (eventId ? `?eventId=${eventId}` : "")).then(r => r.json() as Promise<Preview>),
@@ -33,13 +34,18 @@ export default function PushComposer({events = [], selectedEvent}: {events?:Even
     refetchInterval:q => (q.state.data?.queued || q.state.data?.sending) ? 2000 : false,
   });
   const preview = query.data;
-  if (!preview?.allowed) return null;
+  if (query.isPending && focused) return <p role="status">Checking your audience…</p>;
+  if (!preview?.allowed) return focused ? <p role="alert">Push is unavailable for this audience.</p> : null;
   const selected = preview.audiences.find(a => a.key === audience);
   const options = preview.audiences.filter(a => a.key !== "rsvps" || eventId);
   const copyIssue = pushCopyIssue(title,body);
-  const canSend = !!selected && selected.remaining !== 0 && selected.reachable > 0 && title.trim() && body.trim() && !copyIssue && !busy && preview.configured;
+  const canPreview = !!selected && !!title.trim() && !!body.trim() && !copyIssue && !busy;
+  const canSend = canPreview && selected.remaining !== 0 && selected.reachable > 0 && preview.configured;
+  const audienceName = (key: PushAudience) => key === "rsvps" ? "Event RSVPs" : key === "followers" ? "Followers" : "Everyone";
+  const signature = JSON.stringify([audience,eventId,title,body,selected?.reachable]);
+  const reviewing = review === signature;
   async function send() {
-    if (!canSend) return;
+    if (!canSend || !reviewing) return;
     const message = {audience,eventId:audience==="rsvps" || selectedEvent ? eventId : null,title:title.trim(),body:body.trim()};
     const payload=JSON.stringify(message);
     if (request.current.payload!==payload) request.current={payload,key:crypto.randomUUID()};
@@ -48,39 +54,50 @@ export default function PushComposer({events = [], selectedEvent}: {events?:Even
       const response = await apiRequest("POST","/api/hub/push",{...message,requestKey:request.current.key});
       const result = await response.json() as Receipt;
       qc.setQueryData(["/api/hub/push/receipt",user?.id,result.id],result);
-      setReceiptId(result.id); setTitle(""); setBody(""); request.current={payload:"",key:""};
+      setReceiptId(result.id); setReview(null); setTitle(""); setBody(""); request.current={payload:"",key:""};
       await qc.invalidateQueries({queryKey:["/api/hub/push"]});
     } catch (e) { setError(parseApiError(e,"Could not send this push")); }
     finally { setBusy(false); }
   }
   return <section className="zl-section zl-push" aria-label="Push notification">
-    <button type="button" className="zl-disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {!focused && <button type="button" className="zl-disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
       <span>Push notification</span><span aria-hidden="true">{open ? "−" : "+"}</span>
-    </button>
-    {open && <form onSubmit={e => {e.preventDefault();void send();}}>
-      <div className="zl-push-aud" role="group" aria-label="Audience">{options.map(a =>
-        <button className="zl-btn zl-btn--small" key={a.key} type="button" aria-pressed={a.key===audience} onClick={() => {setAudience(a.key);setError("");}}>
-          {a.key==="rsvps" ? "RSVPs" : a.key==="followers" ? "Followers" : "Everyone"}
-        </button>)}</div>
-      {audience==="rsvps" && !selectedEvent && !!events.length && <label className="zl-label">Event
-        <select className="zl-select" value={eventId || ""} onChange={e => setTarget(Number(e.target.value))}>
-          {events.map(event => <option value={event.id} key={event.id}>{event.title}</option>)}
-        </select></label>}
+    </button>}
+    {open && <form onSubmit={e => {e.preventDefault();if (canPreview && !reviewing) setReview(signature);}}>
+      {reviewing ? <p className="zl-label">{audienceName(audience)}
+        {audience==="rsvps" && " · " + (selectedEvent?.title || events.find(event => event.id === eventId)?.title)}
+      </p> : <>
+        <label className="zl-label">Audience
+          <select className="zl-select" value={audience} onChange={e => {setAudience(e.target.value as PushAudience);setReview(null);setError("");}}>
+            {options.map(a => <option key={a.key} value={a.key}>{audienceName(a.key)}</option>)}
+          </select>
+        </label>
+        {audience==="rsvps" && !selectedEvent && !!events.length && <label className="zl-label">Event
+          <select className="zl-select" value={eventId || ""} onChange={e => {setTarget(Number(e.target.value));setReview(null);}}>
+            {events.map(event => <option value={event.id} key={event.id}>{event.title}</option>)}
+          </select></label>}
+      </>}
       {selected && <p className="zl-note" role="status">{selected.reachable} subscribed {selected.reachable===1 ? "person" : "people"} · {selected.remaining===null ? "Unlimited sends" :
         `${selected.remaining} of ${selected.limit} sends left per ${selected.windowDays===1 ? "day" : selected.windowDays+" days"}`}</p>}
-      <label className="zl-label" htmlFor={prefix+"title"}>Title</label>
-      <input id={prefix+"title"} className="zl-input" maxLength={40} value={title} onChange={e=>setTitle(e.target.value)} required />
-      <span className="zl-charcount">{title.length}/40</span>
-      <label className="zl-label" htmlFor={prefix+"body"}>Message</label>
-      <textarea id={prefix+"body"} className="zl-textarea" maxLength={110} required value={body} onChange={e=>setBody(e.target.value)}/>
-      <span className="zl-charcount">{body.length}/110</span>
-      {(title.trim() || body.trim()) && <div className="zl-lock-preview" aria-label="Lock screen preview">
-        <span>Lock screen preview · Zaylist</span><strong>{title}</strong><p>{body}</p>
-      </div>}
+      {reviewing ? <div className="zl-lock-preview" aria-label="Lock screen preview">
+        <span>Lock screen preview · Zaylist</span><strong>{title.trim()}</strong><p>{body.trim()}</p>
+      </div> : <>
+        <label className="zl-label" htmlFor={prefix+"title"}>
+          <span>Title <small className="zl-charcount">{title.length}/40</small></span>
+          <input id={prefix+"title"} className="zl-input" maxLength={40} value={title} onChange={e=>{setTitle(e.target.value);setReview(null);}} required />
+        </label>
+        <label className="zl-label" htmlFor={prefix+"body"}>
+          <span>Message <small className="zl-charcount">{body.length}/110</small></span>
+          <textarea id={prefix+"body"} className="zl-textarea" maxLength={110} value={body} onChange={e=>{setBody(e.target.value);setReview(null);}} required />
+        </label>
+      </>}
       {copyIssue && <p className="zl-error" role="status">{copyIssue}</p>}
       {!preview.configured && <p className="zl-note">Device push is unavailable.</p>}
       {error && <p className="zl-error" role="alert">{error}</p>}
-      <button type="submit" className="zl-btn zl-btn--primary" disabled={!canSend}>{busy ? "Sending…" : "Send push"}</button>
+      {reviewing ? <div className="zl-row">
+        <button type="button" className="zl-btn" disabled={busy} onClick={()=>{setReview(null);setError("");}}>Edit</button>
+        <button type="button" className="zl-btn zl-btn--primary" disabled={!canSend} onClick={()=>void send()}>{busy ? "Sending…" : "Confirm and send"}</button>
+      </div> : <button type="submit" className="zl-btn zl-btn--primary" disabled={!canPreview}>Preview push</button>}
     </form>}
     {receipt.data && <p className="zl-note" role="status">Push service accepted {receipt.data.sent} of {receipt.data.devices} device requests{receipt.data.queued ? ` · ${receipt.data.queued} queued` : ""}{receipt.data.sending ? ` · ${receipt.data.sending} sending` : ""}{receipt.data.unconfirmed ? ` · ${receipt.data.unconfirmed} unconfirmed` : ""}{receipt.data.failed ? ` · ${receipt.data.failed} failed` : ""}{receipt.data.skipped ? ` · ${receipt.data.skipped} no longer eligible` : ""}.</p>}
   </section>;

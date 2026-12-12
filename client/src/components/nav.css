@@ -522,3 +522,41 @@ html.calm-mode .z-glass__pointer,html[data-calm="true"] .z-glass__pointer { disp
   background: var(--z-black); backdrop-filter: none; -webkit-backdrop-filter: none;
   border-color: var(--panel-border); box-shadow: none;
 }
+
+/* The avatar uses the same menu and disclosure controls at both breakpoints. */
+.site-header .site-profile-menu .site-profile-menu__panel {
+  width: min(312px, calc(100vw - 32px));
+  min-width: 0;
+  max-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.site-header .site-profile-menu__panel .site-profile-menu__item {
+  display: flex;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+}
+.site-header .site-profile-menu__panel .site-profile-menu__workspace,
+.site-header .site-profile-menu__panel [aria-current="page"] {
+  color: var(--neon-cyan);
+}
+.site-header .site-profile-menu__panel .hub-member-folder__toggle {
+  justify-content: space-between;
+  font-size: .84rem;
+  letter-spacing: .08em;
+  color: hsl(var(--foreground));
+}
+.site-header .site-profile-menu__panel .hub-member-folder__toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.site-header .site-profile-menu__panel .hub-member-folder__children {
+  margin: 0 8px 6px;
+  border-left: 2px solid var(--neon-cyan);
+}
+.site-header .site-profile-menu__panel :focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: -2px;
+}

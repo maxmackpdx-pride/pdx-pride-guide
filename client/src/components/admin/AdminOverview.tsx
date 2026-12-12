@@ -201,10 +201,6 @@ export default function AdminOverview({
   onOpenOwner,
   onReviewItem,
   onMetricClick,
-  pushStatus,
-  onRefreshPush,
-  onSendTestPush,
-  testPushPending,
   breakdown,
 }: Props) {
   const showOwner = isPrimaryOwner && ownerCount > 0 && onOpenOwner;
@@ -370,7 +366,16 @@ export default function AdminOverview({
         />
       )}
 
-      {/* Push status (kept; useful ops panel) */}
+    </div>
+  );
+}
+
+
+export function AdminPushPanel({
+  pushStatus, onRefreshPush, onSendTestPush, testPushPending, isPrimaryOwner,
+}: Pick<Props, "pushStatus" | "onRefreshPush" | "onSendTestPush" | "testPushPending" | "isPrimaryOwner">) {
+  return (
+    <div className="admin-overview staff-reading">
       {pushStatus != null && (
         <section className="admin-push-panel">
           <div className="admin-shell__section-head">

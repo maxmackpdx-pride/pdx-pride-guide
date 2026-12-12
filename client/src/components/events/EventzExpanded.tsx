@@ -1,3 +1,4 @@
+import EventWeather from "@/components/events/EventWeather";
 import EventMizzedBlock from "./EventMizzedBlock";
 import { EventReport } from "./EventReport";
 import { EventShare } from "./EventShare";
@@ -386,6 +387,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
             <StartsInBox event={event} hostName={hostGroup?.name} />
             <h3 className="evz-x__sech">Night at a glance</h3>
             <dl className="evz-glance">
+              <EventWeather event={event} mode="detail" />
               {music && <div><dt>Music</dt><dd>{music}</dd></div>}
               {event.dateEnd && <div><dt>Ends</dt><dd>{eventTimeLabel(event.dateEnd)}</dd></div>}
               {runtime && <div><dt>Runs</dt><dd>{runtime}</dd></div>}

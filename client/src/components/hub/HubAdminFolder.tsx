@@ -27,6 +27,8 @@ const ADMIN_ICONS: Partial<Record<HubSection, ReactNode>> = {
 type Props = {
   variant: "rail" | "menu" | "mobile";
   canManageTeam?: boolean;
+  canViewUsers?: boolean;
+  canManageCatalog?: boolean;
   isPrimaryOwner?: boolean;
   currentSection?: HubSection;
   onNavigate?: (section: HubSection) => void;
@@ -37,13 +39,15 @@ type Props = {
 export default function HubAdminFolder({
   variant,
   canManageTeam = false,
+  canViewUsers = false,
+  canManageCatalog = false,
   isPrimaryOwner = false,
   currentSection,
   onNavigate,
   onClose,
   defaultOpen = false,
 }: Props) {
-  const items = hubAdminNavItems(canManageTeam, isPrimaryOwner);
+  const items = hubAdminNavItems(canManageTeam, isPrimaryOwner, canViewUsers, canManageCatalog);
   const adminActive = currentSection ? items.some((item) => item.section === currentSection) : false;
   const [open, setOpen] = useState(defaultOpen || adminActive);
 

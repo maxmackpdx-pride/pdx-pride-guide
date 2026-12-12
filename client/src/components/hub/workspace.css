@@ -1,0 +1,76 @@
+/* Shared surfaces and contrast tokens come from zaylist.css. */
+.zl-root.hw-root { padding-top: max(26px, calc(env(safe-area-inset-top) + 12px)); }
+.hw-root .hw-wrap { max-width: 660px; gap: 18px; }
+.hw-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.hw-header > div { min-width: 0; }
+.hw-header h1 { margin: 0; font: 800 clamp(2.25rem, 9vw, 3.5rem)/1 var(--font-display); text-transform: uppercase; }
+.hw-inbox,.hw-back { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent; color: var(--zl-blue); font: 700 .94rem/1.2 var(--font-body); text-decoration: none; cursor: pointer; padding: 0; }
+.hw-inbox { flex: none; }
+.hw-back { align-self: flex-start; }
+.hw-tabs { display: flex; border-bottom: 1px solid var(--zg-6); gap: 8px; }
+.hw-tabs a { min-height: 46px; text-align: center; display: grid; flex: 1; align-items: center; font: 700 1.1rem/1 var(--font-display); color: var(--zg-11); text-transform: uppercase; text-decoration: none; margin-bottom: -1px; border-bottom: 3px solid transparent; }
+.hw-tabs a[aria-current="page"] { color: var(--zl-blue); border-color: currentColor; }
+.hw-group { min-width: 0; }
+.hw-group > h2 { margin: 0 0 6px; font: 800 1.35rem/1.15 var(--font-display); overflow-wrap: anywhere; }
+.hw-row,.hw-group > .zl-tool > summary,.hw-group > .zl-access > summary,.hw-preview > summary {
+  width: 100%; background: none; border: 0; border-bottom: 1px solid var(--zg-5); padding: 10px 0;
+  min-height: 48px; gap: 12px; text-align: left; text-decoration: none; color: var(--zg-12);
+  font: 600 1rem/1.25 var(--font-body); cursor: pointer;
+}
+.hw-row { display: flex; align-items: center; }
+.hw-row:hover,.hw-row:focus-visible,.hw-back:hover,.hw-tabs a:hover,.hw-inbox:hover { color: var(--zl-blue); }
+.hw-row span { margin-right: auto; }
+.hw-row svg { flex: none; color: var(--zg-11); }
+.hw-row small { font-size: .84rem; font-weight: 400; text-align: right; color: var(--zg-11); }
+.hw-group > .zl-tool,.hw-group > .zl-access { border: 0; padding: 0; margin: 0; }
+.hw-group > details > summary,.hw-preview > summary { align-content: center; }
+.hw-preview .zl-preview,.hw-group > .zl-push { background: transparent; padding: 8px 0; border: 0; border-radius: 0; box-shadow: none; }
+.hw-group > .zl-stat-strip > div { padding: 6px 0; background: transparent; }
+.hw-group > .zl-stat-strip { margin: 0 0 10px; }
+.hw-event { display: flex; gap: 12px; align-items: center; font-weight: 600; margin: 10px 0 4px; }
+.hw-event select { min-width: 0; }
+.hw-root .zl-push .zl-label { display: grid; gap: 6px; }
+.hw-root .zl-push .zl-label > span { display: flex; justify-content: space-between; }
+.hw-root .zl-push .zl-charcount { font-weight: 400; }
+.hw-root .zl-push .zl-lock-preview { overflow-wrap: anywhere; margin: 0; }
+.hw-root .zl-push .zl-btn { min-height: 46px; }
+.hw-root .zl-push .zl-input,.hw-root .zl-push .zl-textarea,.hw-root .zl-select { font-size: 1rem; min-height: 44px; }
+
+/* The full site uses white headings. Keep Hub inside the same dark shell as
+   the avatar, Inbox and dock while leaving standalone door tools alone. */
+.zl-root.hw-root {
+  color-scheme: dark;
+  --zg-1: var(--ink-850);
+  --zg-2: var(--z-black);
+  --zg-3: var(--ink-750);
+  --zg-4: var(--ink-border-faint);
+  --zg-5: var(--ink-border);
+  --zg-6: var(--ink-border-strong);
+  --zg-7: var(--text-disabled);
+  --zg-8: var(--text-faint);
+  --zg-9: var(--text-lo);
+  --zg-10: var(--text-lo);
+  --zg-11: color-mix(in srgb, var(--text-hi) 72%, var(--z-black));
+  --zg-12: var(--text-hi);
+  --zl-blue: var(--neon-cyan);
+  --zl-cyan: var(--neon-cyan);
+  --zl-orange: var(--neon-orange);
+  --zl-magenta: var(--neon-magenta);
+  --zl-red: color-mix(in srgb, var(--neon-red) 60%, var(--text-hi));
+  --zl-violet: color-mix(in srgb, var(--neon-violet) 50%, var(--text-hi));
+  --zl-green: var(--green-acid);
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+.hw-root :is(h1,h2,h3) {color:var(--text-hi);text-shadow:none}
+.hw-root .zl-btn--primary {background:var(--zl-cyan);border-color:var(--zl-cyan);color:var(--text-inverse)}
+.hw-root .zl-wide-actions .zl-btn {color:var(--text-inverse)}
+.hw-root .zl-lineup {background:var(--ink-750)}
+.hw-root .zl-deck h3 {font-size:1.25rem}
+.hw-root .hw-spot {display:block;padding:14px;border-left:3px solid var(--zl-orange)}
+.hw-spot .zl-person-name {font-size:1.1rem;white-space:normal;overflow-wrap:anywhere}
+.hw-spot-actions {display:flex;flex-wrap:wrap;align-items:start;gap:6px;margin-top:10px}
+.hw-spot-actions > .zl-btn:first-child {color:var(--text-inverse);background:var(--zl-cyan);border-color:var(--zl-cyan)}
+.hw-spot-actions details[open] {flex-basis:100%}
+.hw-spot-actions summary,.hw-history > summary {cursor:pointer;min-height:44px;align-content:center;padding:0 8px;color:var(--zg-11)}
+.hw-spot-actions .zl-row {flex-wrap:wrap}
+.hw-spot .zl-pass svg {max-width:100%}

@@ -1,3 +1,4 @@
+import { useLocation } from "wouter";
 import { useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
@@ -66,6 +67,7 @@ function read<T>(url: string) {
 }
 
 export default function InvitePopupHost() {
+  const [location] = useLocation();
   const { user } = useAuth();
   const client = useQueryClient();
   const [snoozed, setSnoozed] = useState<Set<string>>(readSnoozed);
@@ -145,7 +147,8 @@ export default function InvitePopupHost() {
   const visible = items.filter((i) => !snoozed.has(i.key) && !done.has(i.key));
   const current = visible[0];
 
-  if (!user || !current) return null;
+  // Deck has its own inline invitation actions. Leave requests pending while managing the Hub.
+  if (!user || !current || location === "/hub" || location === "/admin") return null;
 
   const snooze = (key: string) => {
     setError("");

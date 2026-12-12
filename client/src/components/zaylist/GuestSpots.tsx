@@ -33,7 +33,7 @@ function SpotCard({ entry }: { entry: MyZaylistEntry }) {
 
   const live = entry.state === "pending" || entry.state === "accepted";
   return (
-    <div id={`spot-${entry.id}`} className="zl-person" style={{ alignItems: "flex-start" }}>
+    <div id={`spot-${entry.id}`} className="zl-person hw-spot">
       <div className="zl-person-main">
         <div className="zl-person-name">{entry.eventTitle}</div>
         <div className="zl-person-meta">
@@ -92,7 +92,7 @@ function SpotCard({ entry }: { entry: MyZaylistEntry }) {
           </form>
         ) : null}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="hw-spot-actions">
         {entry.state === "pending" ? (
           <>
             <button
@@ -132,29 +132,34 @@ function SpotCard({ entry }: { entry: MyZaylistEntry }) {
             {pass ? "Refresh pass" : "View pass"}
           </button>
         ) : null}
-        {entry.state === "accepted" || entry.state === "redeemed" ? (
-          <a className="zl-btn zl-btn--small" href={`/events/${entry.eventId}?chat=1`}>Event chat</a>
-        ) : null}
-        {live ? (
-          <button className="zl-btn zl-btn--small" type="button" onClick={() => setShowGift((v) => !v)}>
-            Gift this spot
-          </button>
-        ) : null}
-        {entry.state === "accepted" ? (
-          <button
-            className="zl-btn zl-btn--small"
-            type="button"
-            onClick={() =>
-              void run(async () => {
-                await zaylistApi.regenerate(entry.id);
-                const p = await zaylistApi.getPass(entry.id);
-                setPass(p);
-              }, "New code issued. The old code no longer works.")
-            }
-          >
-            New code
-          </button>
-        ) : null}
+        {(live || entry.state === "redeemed") && <details>
+          <summary>More</summary>
+          <div className="zl-row">
+            {entry.state === "accepted" || entry.state === "redeemed" ? (
+              <a className="zl-btn zl-btn--small" href={`/events/${entry.eventId}?chat=1`}>Event chat</a>
+            ) : null}
+            {live ? (
+              <button className="zl-btn zl-btn--small" type="button" onClick={() => setShowGift((v) => !v)}>
+                Gift this spot
+              </button>
+            ) : null}
+            {entry.state === "accepted" ? (
+              <button
+                className="zl-btn zl-btn--small"
+                type="button"
+                onClick={() =>
+                  void run(async () => {
+                    await zaylistApi.regenerate(entry.id);
+                    const p = await zaylistApi.getPass(entry.id);
+                    setPass(p);
+                  }, "New code issued. The old code no longer works.")
+                }
+              >
+                New code
+              </button>
+            ) : null}
+          </div>
+        </details>}
       </div>
     </div>
   );
@@ -190,6 +195,8 @@ export default function GuestSpots() {
       </p>
     );
   const entries = query.data?.entries ?? [];
+  const active = entries.filter(e=>e.state === "accepted" || e.state === "pending");
+  const pastPasses = entries.filter(e=>e.state !== "accepted" && e.state !== "pending");
   const claimable = query.data?.claimable ?? 0;
   return (
     <div>
@@ -220,12 +227,16 @@ export default function GuestSpots() {
       ) : null}
       {entries.length ? (
         <div className="zl-list">
-          {entries.map((entry) => (
+          {active.map((entry) => (
             <SpotCard key={entry.id} entry={entry} />
           ))}
+          {pastPasses.length > 0 && <details className="hw-history">
+            <summary>Pass history · {pastPasses.length}</summary>
+            {pastPasses.map(entry=><SpotCard key={entry.id} entry={entry}/>)}
+          </details>}
         </div>
       ) : (
-        <p className="zl-note">No Zay'list spots yet. When a host adds you or the draw picks you, the spot lands here.</p>
+        <p className="zl-note">Free covers and talent comps appear here when a host puts you on the list.</p>
       )}
     </div>
   );

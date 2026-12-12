@@ -71,6 +71,8 @@ export type HubV2ShellProps = {
   isPrimaryOwner?: boolean;
   canPostToFeed?: boolean;
   canManageTeam?: boolean;
+  canViewUsers?: boolean;
+  canManageCatalog?: boolean;
   /** When true, left rail shows admin tools (same chrome as member - only items change). */
   chromeMode?: HubChromeMode;
   /** Pending queue badge for Messages / admin keys. */
@@ -106,6 +108,8 @@ export default function HubV2Shell({
   isPrimaryOwner = false,
   canPostToFeed = false,
   canManageTeam = false,
+  canViewUsers = false,
+  canManageCatalog = false,
   chromeMode,
   pendingCount = 0,
   children,
@@ -132,7 +136,7 @@ export default function HubV2Shell({
   const dragActiveRef = useRef(false);
   const drawerOpenRef = useRef(false);
   const memberNav = MEMBER_NAV.filter((item) => !item.posterOnly || canPostToFeed);
-  const adminNav = hubAdminNavItems(canManageTeam, isPrimaryOwner);
+  const adminNav = hubAdminNavItems(canManageTeam, isPrimaryOwner, canViewUsers, canManageCatalog);
 
   // Route / chromeMode only - do not flip the rail when section is "admin" on /dashboard.
   const isAdminChrome = chromeMode === "admin" || location.startsWith("/admin");

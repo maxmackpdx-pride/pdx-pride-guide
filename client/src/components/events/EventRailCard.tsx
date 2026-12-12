@@ -1,3 +1,4 @@
+import EventWeather from "@/components/events/EventWeather";
 import { EventFrontSheen } from "@/components/events/EventFrontSheen";
 import { rememberCardOrigin } from "@/components/cards/CardAPI";
 import type { CSSProperties } from "react";
@@ -40,7 +41,7 @@ export default function EventRailCard({
           <EventFlyerArt src={poster} day={listingDay(listing)} showDay={size === "m"} title={listing.title} venueName={listing.venueName} />
           <EventFrontSheen/>
           {liveState && size === "m" ? <LiveBadge live={liveState} /> : null}
-          <span className="event-rail-card__shade">{!carriesTitle && <span className="event-rail-card__title">{listing.title}</span>}<span className="event-rail-card__meta">{eventTimeLabel(listing.dateStart)} · {listing.venueName}</span></span>
+          <span className="event-rail-card__shade">{!carriesTitle && <span className="event-rail-card__title">{listing.title}</span>}<span className="event-rail-card__meta">{eventTimeLabel(listing.dateStart)} · {listing.venueName}</span><EventWeather event={listing} mode="small" /></span>
         </span>
       </button>
       <EventFrontHeart listing={listing} className="event-rail-card__save"/>

@@ -1,6 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { RoomKicker } from "@/components/ds";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -33,6 +32,7 @@ import {ReportConversation} from "../ReportReceipts";
 type QueueRow = {
   memberConversation?: boolean;
   deskSource?: "desk"|"feedback";
+  deskKind?: string;
   id: string;
   kind: QueueRowKind;
   entityId: number;
@@ -404,6 +404,19 @@ function mapLogoRequest(r: any, completed = false): QueueRow | null {
   };
 }
 
+// Shared cases enter the private owner pane only after escalation.
+const ownerFolders = {
+  messages: "Contact & feedback", sponsors: "Sponsors & orders",
+  appeals: "Access & appeals", escalated: "Escalations", logos: "Logos",
+};
+function ownerFolder(row: QueueRow): keyof typeof ownerFolders {
+  if (row.kind === "logo_request") return "logos";
+  if (row.kind !== "owner_desk" || row.deskKind === "escalation") return "escalated";
+  if (["sponsor","order"].includes(row.deskKind || "")) return "sponsors";
+  if (["keyholder","suspend_appeal","account_moderation"].includes(row.deskKind || "")) return "appeals";
+  return "messages";
+}
+
 const DESK_TAG: Record<string, { label: string; color: string }> = {
   contact: { label: "MESSAGE", color: C.purple },
   sponsor: { label: "SPONSOR", color: C.lime },
@@ -411,6 +424,8 @@ const DESK_TAG: Record<string, { label: string; color: string }> = {
   feedback: { label: "FEEDBACK", color: C.orange },
   crash: { label: "CRASH", color: C.red },
   keyholder: { label: "KEYHOLDER", color: C.purple },
+  suspend_appeal: { label: "SUSPENSION APPEAL", color: C.purple },
+  account_moderation: { label: "ACCOUNT REVIEW", color: C.purple },
   escalation: { label: "ESCALATION", color: C.magenta },
 };
 
@@ -432,7 +447,8 @@ function mapOwnerDeskItem(r: any, completed = false): QueueRow | null {
   if (r.pageUrl) fields.push(["Sent from", String(r.pageUrl)]);
   const attachments = Array.isArray(meta.attachmentUrls) ? meta.attachmentUrls.filter(Boolean) : [];
   return {
-    id: `desk-${r.id}`,
+    id: r.source==="feedback" ? `feedback-${r.id}` : `desk-${r.id}`,
+    deskKind: kind,
     kind: "owner_desk",
     entityId: r.id,
     tag: t.label,
@@ -486,21 +502,12 @@ export default function QueueView({
   initialWorkFilter = "all",
   initialBucket = "all",
   initialItem,
-  guideUnread = 0,
-  ownerCount = 0,
-  onOpenGuideInbox,
-  onOpenOwnerDesk,
 }: {
   mode: "admin" | "owner";
   queueFolder: QueueFolder;
   initialWorkFilter?: string;
   initialBucket?: string;
   initialItem?: string;
-  /** Shared guide-admin message unread - shown as a jump chip into Admin · Inbox. */
-  guideUnread?: number;
-  ownerCount?: number;
-  onOpenGuideInbox?: () => void;
-  onOpenOwnerDesk?: () => void;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -512,6 +519,8 @@ export default function QueueView({
   const [bucketFilter, setBucketFilter] = useState<string>(initialBucket);
   const [search, setSearch] = useState("");
   const [workFilter, setWorkFilter] = useState(initialWorkFilter);
+  const selectedButton = useRef<HTMLButtonElement | null>(null);
+  const goBack = useRef<HTMLButtonElement | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(initialItem ?? null);
   useEffect(() => {
     setWorkFilter(initialWorkFilter);
@@ -618,17 +627,17 @@ export default function QueueView({
   });
   // Logos = Owner desk only.
   const logoQuery = useQuery<any[]>({
-    queryKey: ["/api/admin/business-logo-requests", completed ? "recent" : "pending"],
+    queryKey: ["/api/admin/business-logo-requests", completed ? "recent" : "pending", user?.id],
     queryFn: () => apiRequest("GET", completed ? "/api/admin/business-logo-requests?recent=true" : "/api/admin/business-logo-requests").then((r) => {
       if (!r.ok) throw new Error(`${r.status}`);
       return r.json();
     }),
-    enabled: mode === "owner",
+    enabled: mode === "owner" && !!user?.isPrimaryOwner,
   });
   const ownerQuery = useQuery<any[]>({
-    queryKey: ["/api/admin/feedback", completed ? "resolved" : "open"],
+    queryKey: ["/api/admin/feedback", completed ? "resolved" : "open", user?.id],
     queryFn: () => adminFetch(completed ? "/api/admin/feedback?status=RESOLVED" : "/api/admin/feedback"),
-    enabled: mode === "owner",
+    enabled: mode === "owner" && !!user?.isPrimaryOwner,
   });
 
   const raw = aggregateQuery.data?.raw;
@@ -851,6 +860,10 @@ export default function QueueView({
   const workflowFor = (row: QueueRow) => aggregateQuery.data?.workflow?.find(w => w.kind === claimKindFor(row.kind) && w.entityId === row.entityId);
   const rowsFiltered = rows.filter(row => {
     const claim = claimFor(row.kind, row.entityId);
+    if (mode === "owner") {
+      return (bucketFilter === "all" || bucketFilter === ownerFolder(row)) &&
+        [row.title, row.meta, row.tag, row.note, row.replyEmail].join(" ").toLowerCase().includes(search.toLowerCase());
+    }
     if (bucketFilter === "mine" && claim?.assigneeUserId !== user?.id) return false;
     if (bucketFilter !== "all" && bucketFilter !== "mine" && !ADMIN_QUEUE_BUCKETS.find(b => b.id === bucketFilter)?.kinds.includes(row.kind)) return false;
     if (workFilter === "unassigned" && claim) return false;
@@ -858,7 +871,14 @@ export default function QueueView({
     return `${row.title} ${row.meta} ${row.tag}`.toLowerCase().includes(search.toLowerCase());
   });
   const requestedCaseMissing = !!initialItem && focusedId === initialItem && !rows.some(row => row.id === initialItem);
-  const focused = requestedCaseMissing ? undefined : rowsFiltered.find(row => row.id === focusedId) || rowsFiltered[0];
+  const focused = rowsFiltered.find(row => row.id === focusedId);
+  useEffect(() => {
+    if (focused && goBack.current?.offsetParent) goBack.current.focus();
+  }, [focused?.id]);
+  function returnToCases() {
+    setFocusedId(null);
+    requestAnimationFrame(() => selectedButton.current?.focus());
+  }
   useEffect(() => {setWorkAction(null);setWorkReason("");}, [focused?.id]);
   const workflowMutation = useMutation({
     mutationFn: async ({row, status, reason}: {row: QueueRow; status: string; reason: string}) => apiRequest("POST", `/api/admin/inbox-workflow/${claimKindFor(row.kind)}/${row.entityId}`, {status, reason, version: workflowFor(row)?.version || 0}),
@@ -882,11 +902,15 @@ export default function QueueView({
           }).length
         : 0,
     };
+    if(mode==="owner") {
+      for (const r of base) counts[ownerFolder(r)] = (counts[ownerFolder(r)] || 0) + 1;
+      return counts;
+    }
     for (const b of ADMIN_QUEUE_BUCKETS) {
       counts[b.id] = base.filter((r) => b.kinds.includes(r.kind)).length;
     }
     return counts;
-  }, [rows, user?.id, queueClaims]);
+  }, [rows, user?.id, queueClaims, mode]);
 
   const claimMutation = useMutation({
     mutationFn: async ({ kind, entityId, takeover }: { kind: string; entityId: number; takeover?: boolean }) => {
@@ -921,17 +945,6 @@ export default function QueueView({
     || setPlaceType.isPending || assignPlaceOwner.isPending || clearPlaceOwner.isPending
     || claimMutation.isPending || releaseClaimMutation.isPending || workflowMutation.isPending;
   const mutationError = [approveSub, declineSub, resolveRiverBrats, resolveGiftingReport, rejectGifting, approveSpotted, removeSpotted, rejectSpotted, resolveOwnerDesk, resolveModeration, approvePromoter, denyPromoter, approveClaim, denyClaim, approveBizSub, denyBizSub, approveLogo, denyLogo, approveGig, rejectGig, setPlaceType, assignPlaceOwner, clearPlaceOwner, claimMutation, releaseClaimMutation, workflowMutation].find(m => m.error)?.error;
-
-  const displayCount = bucketFilter === "mine" || bucketFilter === "all" || mode === "owner"
-    ? rowsFiltered.length
-    : (bucketCounts[bucketFilter] ?? rowsFiltered.length);
-  const kicker = mode === "admin"
-    ? completed
-      ? `RECENTLY COMPLETED · ${rows.length} ITEM${rows.length === 1 ? "" : "S"}`
-      : `SHARED QUEUE · ${displayCount} ITEM${displayCount === 1 ? "" : "S"}${bucketFilter === "mine" ? " · MINE" : ""}`
-    : completed
-      ? `RECENTLY DELETED · ${rows.length} ITEM${rows.length === 1 ? "" : "S"}`
-      : `OWNER DESK · ${rows.length} ITEM${rows.length === 1 ? "" : "S"}`;
 
   const btn = (label: string, color: string, onClick: () => void, outline = false) => (
     <button
@@ -1403,7 +1416,6 @@ export default function QueueView({
     );
   };
 
-  const kickerAccent = mode === "admin" ? "var(--board-spotted)" : "var(--room-gigz-ink)";
 
   const queueScopeClass =
     mode === "admin" ? "inbox-exp-admin" : mode === "owner" ? "inbox-exp-owner" : undefined;
@@ -1413,22 +1425,30 @@ export default function QueueView({
   const resetFilters = () => {setFocusedId(null); setSearch(""); setBucketFilter("all"); setWorkFilter("all");};
   return (
     <div className={`${queueScopeClass} inbox-workspace`}>
-      <header className="inbox-workspace__intro">
-        <div><RoomKicker accent={mode === "admin" ? C.cyan : C.purple} as="div">{mode === "admin" ? "ADMIN INBOX" : "PRIVATE OWNER BRIEFING"}</RoomKicker>
-          <h2>{completed ? "Decision history" : mode === "owner" ? "What needs you." : "Make the next call."}</h2>
-          <p>{mode === "owner" ? "Escalations, logo decisions and messages for the primary owner." : "One queue. Clear responsibility. Context before every decision."}</p>
-        </div>
-        <details className="inbox-workspace__access"><summary>Your access</summary><p>{user?.isPrimaryOwner ? "Primary owner: staff review, escalations and private owner messages." : user?.canManageTeam ? "Owner admin: shared queue and team management. The private owner briefing stays with the primary owner." : "Admin: shared queue review and your assignments. Ask an owner admin to reassign another person's case."} Personal messages stay private.</p></details>
-      </header>
-      {!completed && <div className="inbox-workspace__metrics" aria-label="Open work by status">
-        {[["review", "Need review"], ["waiting", "Waiting"], ["escalated", "Owner decision"]].map(([value,label]) => <button key={value} type="button" aria-pressed={workFilter === value} onClick={() => {setWorkFilter(value); setBucketFilter("all"); setSearch("");}}><strong>{loading || failedSources.length ? "—" : workCount(value)}</strong><span>{label}</span></button>)}
-      </div>}
       <div className="inbox-workspace__toolbar">
-        <label className="inbox-workspace__search">Find a case<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Title, person or place" /></label>
-        {mode === "admin" && <label>Category<select value={bucketFilter} onChange={e=>setBucketFilter(e.target.value)}><option value="all">All categories</option>{mode === "admin" && <><option value="mine">Assigned to me</option>{ADMIN_QUEUE_BUCKETS.map(b=><option key={b.id} value={b.id}>{b.label} ({bucketCounts[b.id] || 0})</option>)}</>}</select></label>}
-        {!completed && <label>Status<select value={workFilter} onChange={e=>setWorkFilter(e.target.value)}><option value="all">All open work</option><option value="review">Needs review</option><option value="waiting">Waiting</option><option value="escalated">Owner decision</option><option value="unassigned">Unassigned</option></select></label>}
+        <label className="inbox-workspace__search">
+          <input aria-label="Find a case" type="search" value={search} onChange={e=>{setFocusedId(null); setSearch(e.target.value);}} placeholder="Find a case" />
+        </label>
+        <label>
+          <select aria-label="Case category" value={bucketFilter} onChange={e=>{setFocusedId(null); setBucketFilter(e.target.value);}}>
+            <option value="all">All categories ({rows.length})</option>
+            {mode==="owner" ? Object.entries(ownerFolders).map(([id,label])=>
+              <option key={id} value={id}>{label} ({bucketCounts[id] || 0})</option>) : <>
+              {!completed && <option value="mine">Assigned to me ({bucketCounts.mine})</option>}
+              {ADMIN_QUEUE_BUCKETS.map(b=><option key={b.id} value={b.id}>{b.label} ({bucketCounts[b.id] || 0})</option>)}
+            </>}
+          </select>
+        </label>
+        {!completed && mode==="admin" && <label>
+          <select aria-label="Review status" value={workFilter} onChange={e=>{setFocusedId(null); setWorkFilter(e.target.value);}}>
+            <option value="all">All statuses</option>
+            <option value="review">Needs review ({workCount("review")})</option>
+            <option value="waiting">Waiting ({workCount("waiting")})</option>
+            <option value="escalated">Owner decision ({workCount("escalated")})</option>
+            <option value="unassigned">Unassigned</option>
+          </select>
+        </label>}
       </div>
-      {mode === "admin" && !completed && <div className="inbox-workspace__jumps">{onOpenGuideInbox && <button type="button" onClick={onOpenGuideInbox}>Guide messages · {guideUnread} unread</button>}{onOpenOwnerDesk && <button type="button" onClick={onOpenOwnerDesk}>Owner briefing · {ownerCount}</button>}</div>}
       {failedSources.length > 0 && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">Could not load {failedSources.join(", ")}. This is not an empty queue. <button type="button" onClick={()=>{void qc.refetchQueries({type:"active"});}}>Retry</button></div>}
       {mutationError && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">{mutationError instanceof Error ? mutationError.message : "The action could not be saved. Please retry."}</div>}
       {loading ? <div className="inbox-exp-empty" role="status">Loading your workspace…</div> : requestedCaseMissing && !failedSources.length ? (
@@ -1436,9 +1456,26 @@ export default function QueueView({
           <h3>This case is no longer in this queue.</h3>
           <button type="button" onClick={resetFilters}>Show open cases</button>
         </div>
-      ) : rowsFiltered.length === 0 ? <div className="inbox-workspace__empty"><h3>{failedSources.length ? "Some work is unavailable." : rows.length ? "No matching cases." : completed ? "No recent decisions." : "You're caught up."}</h3><p>{rows.length ? "Try another category or status." : "New work will appear here. No empty categories to work through."}</p>{rows.length > 0 && <button type="button" onClick={resetFilters}>Clear filters</button>}</div> : <div className="inbox-workspace__split">
-        <section className="inbox-workspace__queue" aria-label="Case list"><div className="inbox-workspace__queue-heading">{rowsFiltered.length} {completed ? "recent decisions" : "open cases"}</div>{rowsFiltered.map(row=><button key={row.id} type="button" aria-pressed={focused?.id===row.id} className={focused?.id===row.id ? "is-selected" : ""} onClick={()=>{setFocusedId(row.id); setWorkAction(null); setWorkReason("");}}><span className="inbox-workspace__case-kind">{row.tag}<small>{row.outcome || workflowFor(row)?.status || "Review"}</small></span><strong>{row.title}</strong><span>{row.meta}</span><small>{claimFor(row.kind,row.entityId)?.assigneeUsername ? `Assigned to @${claimFor(row.kind,row.entityId)?.assigneeUsername}` : row.kind === "owner_desk" || row.kind === "logo_request" ? "Primary owner" : "Unassigned"}</small></button>)}</section>
+      ) : rowsFiltered.length === 0 ? <div className="inbox-workspace__empty"><h3>{failedSources.length ? "Some work is unavailable." : rows.length ? "No matching cases." : completed ? "No recent decisions." : "You're caught up."}</h3><p>{rows.length ? "Try another category or status." : "New work will appear here. No empty categories to work through."}</p>{rows.length > 0 && <button type="button" onClick={resetFilters}>Clear filters</button>}</div> : <div className="inbox-workspace__split" data-selected={!!focused}>
+        <section className="inbox-workspace__queue" aria-label="Case list">
+          <div className="inbox-workspace__queue-heading">
+            {rowsFiltered.length} {completed ? "recent decision" : "open case"}{rowsFiltered.length === 1 ? "" : "s"}
+          </div>
+          {rowsFiltered.map(row=>{
+            const assigned = claimFor(row.kind,row.entityId)?.assigneeUsername;
+            return <button key={row.id} type="button" aria-pressed={focused?.id===row.id}
+              className={focused?.id===row.id ? "is-selected" : ""}
+              onClick={e=>{selectedButton.current=e.currentTarget; setFocusedId(row.id); setWorkAction(null); setWorkReason("");}}>
+              <span className="inbox-workspace__case-kind">{row.tag}
+                <small>{row.outcome || workflowFor(row)?.status || "Review"}</small>
+              </span>
+              <strong>{row.title}</strong>
+              <span>{row.meta} · {assigned ? "@"+assigned : mode==="owner" ? "Private" : "Unassigned"}</span>
+            </button>;
+          })}
+        </section>
         {focused && <section className="inbox-workspace__detail" aria-label="Selected case">
+          <button type="button" ref={goBack} className="inbox-workspace__return" onClick={returnToCases}>‹ Back to cases</button>
           {renderQueueRow(focused)}
           {focused.kind==="owner_desk" && focused.memberConversation && <ReportConversation key={focused.id} id={focused.entityId} owner/>}
           {!completed && !["owner_desk","logo_request"].includes(focused.kind) && <div className="inbox-workspace__workflow">
@@ -1451,7 +1488,13 @@ export default function QueueView({
           {!!historyQuery.data?.length && <details key={focused.id} className="inbox-workspace__history"><summary>Case history ({historyQuery.data.length})</summary>{historyQuery.data.map((entry,i)=><div key={i}><b>{entry.status} · @{entry.actor}</b><time>{ts(entry.updatedAt)}</time><p>{entry.reason}</p></div>)}</details>}
         </section>}
       </div>}
-      <p className="inbox-workspace__footnote">Seen is not resolved. {completed ? "Recent source records; not a complete audit ledger." : "Counts reflect the current queue, not visitors or messages."}</p>
+      <details className="inbox-workspace__access">
+        <summary>Your access</summary>
+        <p>{user?.isPrimaryOwner ? "You can review shared work, escalations and private owner messages."
+          : user?.canManageTeam ? "You can manage the team and review shared cases."
+          : "You can review shared cases. A team manager can reassign cases."} Personal messages stay private.</p>
+        <p>{completed ? "History includes recent decisions only." : "Cases stay open until resolved."}</p>
+      </details>
     </div>
   );
 }

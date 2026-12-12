@@ -1,3 +1,4 @@
+import EventWeather from "@/components/events/EventWeather";
 import { EventFrontSheen } from "@/components/events/EventFrontSheen";
 import { rememberCardOrigin } from "@/components/cards/CardAPI";
 import { CardMorph } from "@/components/cards/react19Card";
@@ -126,6 +127,7 @@ export default function TonightEventCard({ event, listing, rsvped, onToggleRsvp,
             {changeLabel ? <ChangeBadge label={changeLabel} className="evz-wide__change" /> : null}
             {!carriesTitle && <h3 className="evz-wide__title">{listing.title}</h3>}
             <span className="evz-wide__meta">{event ? `${clock.format(event.startMs)} to ${clock.format(event.endMs)}` : formatGridCardWhen(listing)} · {listing.venueName}</span>
+            <EventWeather event={listing} />
           </span>
           <GigzCounter eventId={listing.id} />
         </span>
@@ -145,6 +147,7 @@ export default function TonightEventCard({ event, listing, rsvped, onToggleRsvp,
           {changeLabel ? <ChangeBadge label={changeLabel} className="evz-tall__change" /> : null}
           {!carriesTitle && <h3 title={listing.title}>{listing.title}</h3>}
           <span className="evz-tall__meta">{listing.venueName} · {age}</span>
+          <EventWeather event={listing} />
           {liveState ? null : <EventStartsIn listing={listing} />}
         </span>
       </span>

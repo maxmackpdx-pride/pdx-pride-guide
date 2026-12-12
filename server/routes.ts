@@ -3027,6 +3027,28 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ─── ATTENDANCE ───────────────────────────────────────────────────────────
   // Hearts: follow a card and pin it on the user's Stacks board.
+  // Membership comes only from the signed-in viewer. Resolve event dates from
+  // the live listing instead of inferring them from the date a heart was saved.
+  app.get("/api/hub/deck", requireAuth, (req, res) => {
+    const viewer = req.session.userId!;
+    res.set("Cache-Control", "private, no-store");
+    const hearts = listHearts(viewer);
+    const saved = new Set(eventSaves.ids(viewer));
+    for (const heart of hearts) {
+      if (heart.kind === "event" && Number.isSafeInteger(Number(heart.ref))) saved.add(Number(heart.ref));
+    }
+    const events = [...saved].flatMap(id => {
+      const archive = isTuckerHostedArchiveId(id) ? getTuckerHostedArchiveRow(id) : null;
+      const event = archive ? tuckerHostedArchiveAsEvent(archive) : storage.getEvent(id);
+      if (!event || (!archive && !mayReadEventDetail(req, event))) return [];
+      return [{
+        id, title: event.title, venueName: event.venueName, dateStart: event.dateStart, dateEnd: event.dateEnd,
+        image: resolveEventPosterUrl(event.id, event.posterImageUrl, event.dayOfWeek),
+      }];
+    });
+    res.json({events, places: storage.getFollowedBusinessesList(viewer)});
+  });
+
   app.get("/api/hearts", requireAuth, (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.json(listHearts(req.session.userId!));

@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useId, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "wouter";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ChevronDown, House, Inbox, Ticket, Search, Settings, Trash2, UserRound, UsersRound } from "lucide-react";
+import { Bell, BriefcaseBusiness, Files, ShieldCheck, CalendarDays, ChevronDown, House, Inbox, Ticket, Search, Settings, Trash2, UserRound, UsersRound } from "lucide-react";
 import { MenuCloseIcon } from "@/components/ui/animated-state-icons";
 import { CompactHubLink, CompactInboxLink, CompactNavigation } from "@/components/ui/compact-navigation";
 import GlitchLogo from "@/components/GlitchLogo";
@@ -20,8 +20,9 @@ import { BOARD_NAV, MOBILE_TOP_NAV, PRIMARY_NAV, navLinkActive } from "@/lib/sit
 import type { NavAccent } from "@/lib/siteNav";
 import type { AuthUser } from "@/context/AuthContext";
 import type { ApiMessageRow } from "@/components/inbox/types";
-import HubAdminFolder from "@/components/hub/HubAdminFolder";
-import { parseHubSection } from "@/components/hub/types";
+import { useHubAccess } from "@/components/hub/useHubAccess";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
+import { useInboxAttentionCount } from "@/hooks/useInboxAttentionCount";
 import { dismissMobileNavOverlays } from "@/lib/mobileNavDismiss";
 import { isLocalDemo, LOCAL_DEMO_PROFILE_PATH } from "@/lib/localDemo";
 
@@ -142,79 +143,128 @@ function NavDropdown({
   );
 }
 
+type ProfileSection = "profile" | "settings";
+
 function ProfileMenuPanel({
   user,
   profilePath,
-  profileActive,
-  hubActive,
-  unreadCount,
-  adminPending,
   location,
   onClose,
-  openSheet,
   logout,
-  isAdmin,
-  canManageTeam,
-  isPrimaryOwner,
 }: {
   user: AuthUser;
   profilePath: string;
-  profileActive: boolean;
-  hubActive: boolean;
-  unreadCount: number;
-  adminPending: number;
   location: string;
   onClose: () => void;
-  openSheet: (opts?: { view?: "inbox" | "posts" | "stats"; account?: "personal" | "admin" | "owner"; threadId?: string | null }) => void;
   logout: () => Promise<void>;
-  isAdmin: boolean;
-  canManageTeam: boolean;
-  isPrimaryOwner: boolean;
 }) {
-  const hubSection = hubActive
-    ? parseHubSection(new URLSearchParams(window.location.search).get("section"))
-    : undefined;
+  const { openSheet } = useInboxSheet();
+  const { openHub } = useHubPanel();
+  const { canWork, canAdmin } = useHubAccess();
+  const { unread, adminQueue, ownerDesk, actionQueue } = useInboxAttentionCount();
+  const [section, setSection] = useState<ProfileSection | null>(null);
+  const id = useId();
+  const page = location.split("?")[0];
+  const query = new URLSearchParams(window.location.search);
+  const hubTab = page === "/hub" ? query.get("tab") : null;
+  const openInbox = (view: "inbox" | "posts" = "inbox", account: "personal" | "admin" | "owner" = "personal") => {
+    onClose();
+    openSheet({ view, account });
+  };
+  const folder = (name: ProfileSection, label: string, children: ReactNode) => (
+    <div className="hub-member-folder">
+      <button
+        type="button"
+        role="menuitem"
+        className="site-profile-menu__item hub-member-folder__toggle"
+        aria-expanded={section === name}
+        aria-controls={id + name}
+        onClick={() => setSection(current => current === name ? null : name)}
+      >
+        <span>{label}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {section === name && (
+        <div id={id + name} className="hub-member-folder__children" role="group" aria-label={label}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
 
   return (
-    <div className="site-profile-menu__panel pdx-liquid-overlay" role="menu">
-      <Link
-        href={profilePath}
-        role="menuitem"
-        className="site-profile-menu__identity site-profile-menu__identity--link"
-        onClick={onClose}
-      >
+    <div className="site-profile-menu__panel pdx-liquid-overlay" role="menu" aria-label="Your account">
+      <Link href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
         <span className="site-profile-menu__name">{user.displayName || user.username}</span>
         <span className="site-profile-menu__username">@{user.username}</span>
         <span className="site-profile-menu__identity-hint">View public profile</span>
+      </Link>
+      <Link href="/hub?tab=deck" role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={onClose}>
+        <Ticket size={17} aria-hidden="true" />Deck · Passes &amp; saves
       </Link>
       <button
         type="button"
         role="menuitem"
         className="site-profile-menu__item site-profile-menu__messages"
-        aria-label={unreadCount > 0 ? `Messages, ${unreadCount} unread` : "Messages"}
-        onClick={() => { onClose(); openSheet(); }}
+        aria-label={unread > 0 ? `Messages inbox, ${unread} unread` : "Messages inbox"}
+        onClick={() => openInbox()}
       >
-        <span className="site-profile-menu__messages-label"><Inbox size={17} strokeWidth={2} aria-hidden="true" />Messages</span>
-        {unreadCount > 0 && <span className="site-profile-menu__messages-badge" aria-hidden="true">{unreadCount}</span>}
+        <span className="site-profile-menu__messages-label"><Inbox size={17} aria-hidden="true" />Inbox</span>
+        {unread > 0 && <span className="site-profile-menu__messages-badge" aria-hidden="true">{unread}</span>}
       </button>
-      <ProfileBoardsFolder location={location} onClose={onClose} />
-      <NotifyMenu unreadCount={unreadCount} adminPending={adminPending} openSheet={openSheet} onClose={onClose} />
-      <HubMemberFolder
-        hubActive={hubActive}
-        hubSection={hubSection}
-        location={location}
-        onClose={onClose}
-      />
-      {isAdmin && (
-        <HubAdminFolder
-          variant="menu"
-          canManageTeam={canManageTeam}
-          isPrimaryOwner={isPrimaryOwner}
-          currentSection={hubSection}
-          onClose={onClose}
-          defaultOpen={hubActive}
-        />
+      {canWork && (
+        <Link href="/hub?tab=work" role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "work" ? "page" : undefined} onClick={onClose}>
+          <BriefcaseBusiness size={17} aria-hidden="true" />Work
+        </Link>
       )}
+      {canAdmin && (
+        <Link href="/hub?tab=admin" role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "admin" ? "page" : undefined} onClick={onClose}>
+          <ShieldCheck size={17} aria-hidden="true" />Hub admin
+          {actionQueue > 0 && <span className="site-profile-menu__messages-badge">{actionQueue}</span>}
+        </Link>
+      )}
+      <Link href="/schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <CalendarDays size={17} aria-hidden="true" />My schedule
+      </Link>
+      {folder("profile", "Profile & posts", <>
+        <Link href="/dashboard?edit=profile" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+          <UserRound size={16} aria-hidden="true" />Edit profile
+        </Link>
+        <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => openInbox("posts")}>
+          <Files size={16} aria-hidden="true" />My posts
+        </button>
+        <Link href="/dashboard?section=events" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+          <CalendarDays size={16} aria-hidden="true" />My events
+        </Link>
+        <Link href="/dashboard?section=people" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+          <UsersRound size={16} aria-hidden="true" />People
+        </Link>
+        <ProfileBoardsFolder location={location} onClose={onClose} />
+      </>)}
+      {folder("settings", "Settings & access", <>
+        <Link href="/dashboard?section=settings" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+          <Settings size={16} aria-hidden="true" />Account settings
+        </Link>
+        <Link href="/settings/notifications" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+          <Bell size={16} aria-hidden="true" />Notification settings
+        </Link>
+        {canAdmin && (
+          <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => openInbox("inbox", "admin")}>
+            <Inbox size={16} aria-hidden="true" />Admin queue
+            {adminQueue > 0 && <span className="site-profile-menu__messages-badge">{adminQueue}</span>}
+          </button>
+        )}
+        {canAdmin && user.isPrimaryOwner && (
+          <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => openInbox("inbox", "owner")}>
+            <Inbox size={16} aria-hidden="true" />Owner inbox
+            {ownerDesk > 0 && <span className="site-profile-menu__messages-badge">{ownerDesk}</span>}
+          </button>
+        )}
+        <NotifyMenu userId={user.id} unreadCount={unread} openSheet={openSheet} onClose={onClose} />
+      </>)}
+      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={event => { onClose(); openHub(event.currentTarget); }}>
+        <House size={17} aria-hidden="true" />Hub
+      </button>
       <button
         type="button"
         role="menuitem"
@@ -238,55 +288,6 @@ function ProfileBoardsFolder({ location, onClose }: { location: string; onClose:
   </div>;
 }
 
-function HubMemberFolder({
-  hubActive,
-  hubSection,
-  location,
-  onClose,
-}: {
-  hubActive: boolean;
-  hubSection: ReturnType<typeof parseHubSection> | undefined;
-  location: string;
-  onClose: () => void;
-}) {
-  const { openHub } = useHubPanel();
-  const [open, setOpen] = useState(true);
-  const profileEditorOpen = location.startsWith("/dashboard") && new URLSearchParams(window.location.search).get("edit") === "profile";
-  const items = [
-    { label: "Hub", href: "/dashboard", icon: House, active: false },
-    { label: "Zay’list guest passes", href: "/hub", icon: Ticket, active: location === "/hub" },
-    { label: "Profile", href: "/dashboard?edit=profile", icon: UserRound, active: profileEditorOpen },
-    { label: "Events", href: "/dashboard?section=events", icon: CalendarDays, active: hubActive && hubSection === "events" },
-    { label: "People", href: "/dashboard?section=people", icon: UsersRound, active: hubActive && hubSection === "people" },
-    { label: "Settings", href: "/dashboard?section=settings", icon: Settings, active: hubActive && hubSection === "settings" },
-  ];
-
-  return (
-    <div className="hub-member-folder">
-      <button
-        type="button"
-        className="site-profile-menu__item hub-member-folder__toggle"
-        aria-expanded={open}
-        aria-controls="profile-member-sections"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span>Member</span>
-        <ChevronDown size={14} strokeWidth={2.4} aria-hidden style={{ transform: open ? "rotate(180deg)" : "none" }} />
-      </button>
-      {open && (
-        <div id="profile-member-sections" className="hub-member-folder__children" role="group" aria-label="Member sections">
-          {items.map(({ label, href, icon: Icon, active }) => (
-            label === "Hub" ? <button key={href} type="button" role="menuitem" className="site-profile-menu__item hub-member-folder__child" onClick={event => { onClose(); openHub(event.currentTarget); }}><Icon size={16} aria-hidden /><span>Hub</span></button> : <Link key={href} href={href} role="menuitem" className={`site-profile-menu__item hub-member-folder__child${active ? " active" : ""}`} onClick={onClose}>
-              <Icon size={16} strokeWidth={2} aria-hidden />
-              <span>{label}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function ProfileMenu({
   user,
   profileOpen,
@@ -294,16 +295,10 @@ function ProfileMenu({
   profileRef,
   profilePath,
   profileActive,
-  hubActive,
   unreadCount,
-  adminPending,
   location,
-  openSheet,
   logout,
   onMenuClose,
-  isAdmin,
-  canManageTeam,
-  isPrimaryOwner,
 }: {
   user: AuthUser;
   profileOpen: boolean;
@@ -311,16 +306,10 @@ function ProfileMenu({
   profileRef: RefObject<HTMLDivElement | null>;
   profilePath: string;
   profileActive: boolean;
-  hubActive: boolean;
   unreadCount: number;
-  adminPending: number;
   location: string;
-  openSheet: (opts?: { view?: "inbox" | "posts" | "stats"; account?: "personal" | "admin" | "owner"; threadId?: string | null }) => void;
   logout: () => Promise<void>;
   onMenuClose: () => void;
-  isAdmin: boolean;
-  canManageTeam: boolean;
-  isPrimaryOwner: boolean;
 }) {
   const closeAll = () => {
     setProfileOpen(false);
@@ -373,17 +362,9 @@ function ProfileMenu({
         <ProfileMenuPanel
           user={user}
           profilePath={profilePath}
-          profileActive={profileActive}
-          hubActive={hubActive}
-          unreadCount={unreadCount}
-          adminPending={adminPending}
           location={location}
           onClose={closeAll}
-          openSheet={openSheet}
           logout={logout}
-          isAdmin={isAdmin}
-          canManageTeam={canManageTeam}
-          isPrimaryOwner={isPrimaryOwner}
         />
       )}
     </div>
@@ -415,12 +396,12 @@ function notifyHeadline(row: ApiMessageRow): string {
 
 function NotifyMenu({
   unreadCount,
-  adminPending,
+  userId,
   openSheet,
   onClose,
 }: {
   unreadCount: number;
-  adminPending: number;
+  userId: AuthUser["id"];
   openSheet: (opts?: { view?: "inbox" | "posts" | "stats"; account?: "personal" | "admin" | "owner"; threadId?: string | null }) => void;
   onClose: () => void;
 }) {
@@ -430,12 +411,14 @@ function NotifyMenu({
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const queryClient = useQueryClient();
-  const alertTotal = unreadCount + adminPending;
 
-  const { data: inbox = [], isLoading } = useQuery<ApiMessageRow[]>({
-    queryKey: ["/api/messages/inbox"],
+  const { data: inbox = [], isLoading, isError } = useQuery<ApiMessageRow[]>({
+    queryKey: ["/api/messages/inbox", userId],
     queryFn: () =>
-      fetch("/api/messages/inbox", { credentials: "include" }).then(r => (r.ok ? r.json() : [])),
+      fetch("/api/messages/inbox", { credentials: "include" }).then(r => {
+        if (!r.ok) throw new Error("Could not load inbox");
+        return r.json();
+      }),
     enabled: open,
     staleTime: 30_000,
   });
@@ -457,7 +440,7 @@ function NotifyMenu({
     try {
       const response = await fetch(`/api/messages/${id}/inbox`, { method: "DELETE", credentials: "include" });
       if (!response.ok) throw new Error("Could not delete notification.");
-      queryClient.setQueryData<ApiMessageRow[]>(["/api/messages/inbox"], previous => previous?.filter(row => row.id !== id));
+      queryClient.setQueryData<ApiMessageRow[]>(["/api/messages/inbox", userId], previous => previous?.filter(row => row.id !== id));
       await queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
     } catch {
       setError("Could not delete notification. Try again.");
@@ -475,15 +458,16 @@ function NotifyMenu({
         aria-controls="profile-notification-sections"
         onClick={() => setOpen(value => !value)}
       >
-        <span>Notifications{alertTotal > 0 ? ` (${alertTotal})` : ""}</span>
+        <span>Recent messages{unreadCount > 0 ? ` (${unreadCount})` : ""}</span>
         <ChevronDown size={14} strokeWidth={2.4} aria-hidden style={{ transform: open ? "rotate(180deg)" : "none" }} />
       </button>
       {open && (
         <div id="profile-notification-sections" className="hub-member-folder__children site-profile-notify__children" role="group" aria-label="Notifications">
           <div className="site-mobile-notify__list">
             {isLoading && <p className="site-mobile-notify__empty">Loading…</p>}
-            {!isLoading && notifications.length === 0 && (
-              <p className="site-mobile-notify__empty">No notifications yet.</p>
+            {isError && <p role="alert" className="site-profile-notify__error">Could not load messages.</p>}
+            {!isLoading && !isError && notifications.length === 0 && (
+              <p className="site-mobile-notify__empty">No messages yet.</p>
             )}
             {error && <p className="site-profile-notify__error" role="alert">{error}</p>}
             {notifications.map(row => {
@@ -523,27 +507,6 @@ function NotifyMenu({
               );
             })}
           </div>
-          <div className="site-mobile-notify__foot">
-            {adminPending > 0 && (
-              <button
-                type="button"
-                className="site-mobile-notify__foot-btn"
-                onClick={() => {
-                  onClose();
-                  openSheet({ view: "inbox", account: "admin" });
-                }}
-              >
-                Admin queue ({adminPending})
-              </button>
-            )}
-            <Link
-              href="/dashboard?section=settings"
-              className="site-mobile-notify__foot-btn"
-              onClick={onClose}
-            >
-              Notification settings
-            </Link>
-          </div>
         </div>
       )}
     </div>
@@ -554,7 +517,6 @@ export default function Nav() {
   const [location] = useLocation();
   const isHome = location.split("?")[0] === "/";
   const { user, logout, loading: authLoading } = useAuth();
-  const { openSheet } = useInboxSheet();
   const [showAuth, setShowAuth] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"login" | "register">("login");
   /** Ticket gate only when arriving from direct secret-story close (?from=stank-egg). */
@@ -706,28 +668,7 @@ export default function Nav() {
     };
   }, [openDropdown]);
 
-  const { data: unread = { count: 0 } } = useQuery<{ count: number }>({
-    queryKey: ["/api/messages/unread-count"],
-    queryFn: () => fetch("/api/messages/unread-count", { credentials: "include" }).then(r => r.ok ? r.json() : { count: 0 }),
-    enabled: !!user,
-    refetchInterval: 90000,
-  });
-
-  const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
-  const canManageTeam = Boolean(user?.canManageTeam || user?.isPrimaryOwner);
-  const isPrimaryOwner = Boolean(user?.isPrimaryOwner);
-  const { data: pendingAdmin = { count: 0, ownerCount: 0 } } = useQuery<{ count: number; ownerCount?: number }>({
-    queryKey: ["/api/admin/pending-count"],
-    queryFn: () =>
-      fetch("/api/admin/pending-count", { credentials: "include" }).then(r =>
-        r.ok ? r.json() : { count: 0, ownerCount: 0 },
-      ),
-    enabled: !!user && isAdmin,
-    refetchInterval: 90000,
-  });
-
-  const unreadCount = unread.count || 0;
-  const adminPending = (pendingAdmin.count || 0) + (user?.isPrimaryOwner ? (pendingAdmin.ownerCount || 0) : 0);
+  const unreadCount = useUnreadCount();
   const closeMenu = () => {
     setMenuOpen(false);
     setOpenDropdown(null);
@@ -774,16 +715,10 @@ export default function Nav() {
                 profileRef={mobileProfileRef}
                 profilePath={profilePath}
                 profileActive={profileActive}
-                hubActive={hubActive}
                 unreadCount={unreadCount}
-                adminPending={adminPending}
                 location={location}
-                openSheet={openSheet}
                 logout={logout}
                 onMenuClose={closeMenu}
-                isAdmin={isAdmin}
-                canManageTeam={canManageTeam}
-                isPrimaryOwner={isPrimaryOwner}
               />
             ) : localDemo ? (
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -836,16 +771,10 @@ export default function Nav() {
                   profileRef={profileRef}
                   profilePath={profilePath}
                   profileActive={profileActive}
-                  hubActive={hubActive}
                   unreadCount={unreadCount}
-                  adminPending={adminPending}
                   location={location}
-                  openSheet={openSheet}
                   logout={logout}
                   onMenuClose={closeMenu}
-                  isAdmin={isAdmin}
-                  canManageTeam={canManageTeam}
-                  isPrimaryOwner={isPrimaryOwner}
                 />
                 )}
               </div>

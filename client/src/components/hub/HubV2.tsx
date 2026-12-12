@@ -332,6 +332,8 @@ export default function HubV2({
       isPrimaryOwner={isPrimaryOwner}
       canPostToFeed={canPostToFeed}
       canManageTeam={canManageTeam}
+      canViewUsers={user.canViewUsers}
+      canManageCatalog={user.canManageCatalog}
       chromeMode="member"
       pendingCount={pendingCount}
       calmMode={calmMode}

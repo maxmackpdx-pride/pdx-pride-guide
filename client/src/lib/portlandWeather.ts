@@ -40,6 +40,8 @@ export type PortlandWeather = {
   low: number;
   caption: string;
   forecast: PortlandForecastDay[];
+  /** Real forecast by Pacific date for event cards. Never set on climate estimates. */
+  eventForecast?: PortlandForecastDay[];
   sunGradient: string;
   sunGlow: string;
   isEstimate: boolean;
@@ -60,6 +62,7 @@ export const PRIDE_DAY_LABELS = EVENT_WEEK_DAYS;
 /** Downtown Portland, OR (Pioneer Courthouse Square area). */
 const PORTLAND_LAT = "45.5152";
 const PORTLAND_LNG = "-122.6784";
+export const EVENT_FORECAST_DAYS = 16;
 const PORTLAND_TZ = "America/Los_Angeles";
 export const PORTLAND_CITY = "Portland";
 export const PORTLAND_LOCATION_LABEL = "Portland, OR";
@@ -335,10 +338,11 @@ function openMeteoUrl(opts: {
   endDate?: string;
   forecastDays?: number;
   includeCurrent: boolean;
+  area?: readonly [number, number];
 }) {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.searchParams.set("latitude", PORTLAND_LAT);
-  url.searchParams.set("longitude", PORTLAND_LNG);
+  url.searchParams.set("latitude", opts.area?.[0].toString() ?? PORTLAND_LAT);
+  url.searchParams.set("longitude", opts.area?.[1].toString() ?? PORTLAND_LNG);
   url.searchParams.set("daily", "temperature_2m_max,temperature_2m_min,weather_code");
   url.searchParams.set("timezone", PORTLAND_TZ);
   url.searchParams.set("temperature_unit", "fahrenheit");
@@ -358,7 +362,7 @@ function openMeteoUrl(opts: {
 
 async function fetchJson(url: URL): Promise<OpenMeteoPayload | null> {
   try {
-    const res = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+    const res = await fetch(url.toString(), { referrerPolicy: "no-referrer", signal: AbortSignal.timeout(9000), headers: { Accept: "application/json" } });
     if (!res.ok) return null;
     return (await res.json()) as OpenMeteoPayload;
   } catch {
@@ -367,7 +371,7 @@ async function fetchJson(url: URL): Promise<OpenMeteoPayload | null> {
 }
 
 /**
- * Build today + following 6 days (Pacific calendar).
+ * Build the event outlook. The Hub uses only the first seven days.
  * Skips any past days Open-Meteo may still return at the head of the series.
  */
 function parseDailyRows(
@@ -385,28 +389,28 @@ function parseDailyRows(
   if (startIdx < 0) {
     // First day on/after today (API timezone edge)
     startIdx = times.findIndex(t => t >= today);
-    if (startIdx < 0) startIdx = 0;
+    if (startIdx < 0) return null;
   }
 
   const rows: Array<{ day: string; dateLabel: string; high: number; low: number; code: number; iso: string }> = [];
-  for (let i = startIdx; i < times.length && rows.length < 7; i++) {
+  for (let i = startIdx; i < times.length && rows.length < EVENT_FORECAST_DAYS; i++) {
     const iso = times[i];
     const high = highs[i];
     const low = lows[i];
-    if (high == null || low == null || !Number.isFinite(high) || !Number.isFinite(low)) continue;
+    if (![high, low, codes[i]].every(Number.isFinite) || high < low) continue;
     rows.push({
       day: dayLabelFromIso(iso),
       dateLabel: dateLabelFromIso(iso),
       high: Math.round(high),
       low: Math.round(low),
-      code: codes[i] ?? 0,
+      code: codes[i],
       iso,
     });
   }
 
-  if (rows.length < 7) return null;
+  if (!rows.length) return null;
   const maxHigh = Math.max(...rows.map(r => r.high));
-  if (maxHigh < 40 || maxHigh > 120) return null;
+  if (maxHigh > 130) return null;
   if (!isFahrenheitUnit(data.daily_units?.temperature_2m_max) && maxHigh < 50) return null;
   return rows;
 }
@@ -496,6 +500,14 @@ function assemble(
   };
 }
 
+/** The daily weather for a public venue outside the Portland forecast area. */
+export async function fetchAreaEventWeather(area: readonly [number, number]) {
+  const data = await fetchJson(openMeteoUrl({ area, forecastDays: EVENT_FORECAST_DAYS, includeCurrent: false }));
+  const rows = data && parseDailyRows(data);
+  return { eventForecast: (rows ?? []).map(row =>
+    forecastDayFrom(row.day, row.dateLabel, row.high, row.low, row.code, row.iso, false)) };
+}
+
 /**
  * Hub 7-day strip: always **today + following 6 days** (Pacific).
  * Pride Week no longer pins the strip to Jul 13–19 Mon→Sun.
@@ -503,10 +515,9 @@ function assemble(
 export async function fetchPortlandWeather(): Promise<PortlandWeather> {
   const includeCurrent = true;
 
-  // Ask for a few extra days so we can still slice a full 7 if the series
-  // includes a past day or timezone lag at the head.
+  // Hub and all Portland event cards share one request.
   const rollingData = await fetchJson(
-    openMeteoUrl({ forecastDays: 10, includeCurrent }),
+    openMeteoUrl({ forecastDays: EVENT_FORECAST_DAYS, includeCurrent }),
   );
   if (rollingData) {
     const rows = parseDailyRows(rollingData);
@@ -518,10 +529,12 @@ export async function fetchPortlandWeather(): Promise<PortlandWeather> {
               code: rollingData.current.weather_code,
             }
           : null;
-      if (cur && isCelsiusUnit(rollingData.current_units?.temperature_2m)) {
-        return assemble(rows, null, false, "rolling");
-      }
-      return assemble(rows, cur, false, "rolling");
+      const now = cur && !isCelsiusUnit(rollingData.current_units?.temperature_2m) ? cur : null;
+      return {
+        ...assemble(rows.slice(0, 7), now, false, "rolling"),
+        eventForecast: rows.map(row =>
+          forecastDayFrom(row.day, row.dateLabel, row.high, row.low, row.code, row.iso, false)),
+      };
     }
   }
 

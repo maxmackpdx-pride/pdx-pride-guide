@@ -1,3 +1,4 @@
+import EventWeather from "@/components/events/EventWeather";
 import { EventFrontSheen } from "@/components/events/EventFrontSheen";
 import { formatCardCountdown } from '@/lib/countdown';
 import { rememberCardOrigin } from "@/components/cards/CardAPI";
@@ -54,7 +55,7 @@ export default function EventSquareCard({
         <span className="event-square-card__art">
           <EventFlyerArt src={poster} day={listingDay(listing)} showDay={false} title={listing.title} venueName={listing.venueName} parallax />
           <EventFrontSheen/>
-          <span className="event-square-card__shade">{!carriesTitle && <span className="event-square-card__title">{listing.title}</span>}<span className="event-square-card__meta">{eventTimeLabel(listing.dateStart)} · {listing.venueName}</span></span>
+          <span className="event-square-card__shade">{!carriesTitle && <span className="event-square-card__title">{listing.title}</span>}<span className="event-square-card__meta">{eventTimeLabel(listing.dateStart)} · {listing.venueName}</span><EventWeather event={listing} mode="small" /></span>
         </span>
       </button>
       {liveState ? null : <SquareStartsIn listing={listing} />}

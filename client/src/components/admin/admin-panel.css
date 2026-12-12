@@ -1011,3 +1011,76 @@
   flex-direction: column;
   gap: 28px;
 }
+
+/* One native picker keeps the same destinations reachable at phone width. */
+.hub-admin-unified .admin-tools-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.admin-tools-line :is(button, select), .admin-inline-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font: 700 17px/1.2 var(--font-display);
+  color: var(--panel-cyan);
+  white-space: nowrap;
+}
+.admin-tools-line button, .admin-inline-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.admin-tools-line select {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--panel-card);
+  color: var(--flag-white);
+  border: 1px solid var(--panel-border-2);
+  border-radius: 8px;
+  color-scheme: dark;
+}
+.admin-inline-row {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--panel-border-2);
+  min-width: 0;
+}
+.admin-inline-row > summary {
+  min-height: 48px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 17px/1.25 var(--font-display);
+  color: var(--panel-cyan);
+}
+.admin-inline-row > summary::-webkit-details-marker { display: none; }
+.admin-inline-row > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  margin: 0 6px 4px auto;
+  transform: rotate(45deg);
+}
+.admin-inline-row[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+.admin-inline-row[open] { padding-bottom: 12px; }
+.admin-inline-row :is(button, input, a) { min-height: 44px; }
+.admin-member-row > summary { font-family: inherit; }
+.admin-member-role { flex: none; font: 600 13px/1.2 var(--font-display); text-transform: uppercase; }
+.admin-member-detail { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.admin-member-detail a { display: inline-flex; align-items: center; }
+.admin-inline-row > summary:focus-visible,
+.admin-tools-line :is(select,button):focus-visible,
+.admin-inline-link:focus-visible { outline: 2px solid var(--panel-cyan); outline-offset: 1px; }

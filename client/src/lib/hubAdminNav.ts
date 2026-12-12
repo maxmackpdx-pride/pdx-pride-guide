@@ -5,16 +5,17 @@ export type HubAdminNavItem = {
   section: HubSection;
   label: string;
   teamOnly?: boolean;
+  usersOnly?: boolean;
+  catalogOnly?: boolean;
   /** Primary owner only (Ad Manager). */
   ownerOnly?: boolean;
 };
 
 export const HUB_ADMIN_NAV: HubAdminNavItem[] = [
   { section: "admin", label: "Overview" },
-  { section: "tbl-events", label: "All Events" },
-  // "All Users" is primary-owner only; folder itself is owner-gated in nav.
-  { section: "tbl-users", label: "All Users", teamOnly: true },
-  { section: "tbl-werk", label: "Gig Work" },
+  { section: "tbl-events", label: "All Events", catalogOnly: true },
+  { section: "tbl-users", label: "All Users", usersOnly: true },
+  { section: "tbl-werk", label: "Gig Work", catalogOnly: true },
   { section: "tbl-promoters", label: "Promoters" },
   { section: "tbl-claims", label: "Venue Claims" },
   { section: "tbl-team", label: "My Team", teamOnly: true },
@@ -24,8 +25,12 @@ export const HUB_ADMIN_NAV: HubAdminNavItem[] = [
 export function hubAdminNavItems(
   canManageTeam: boolean,
   isPrimaryOwner = false,
+  canViewUsers = false,
+  canManageCatalog = false,
 ): HubAdminNavItem[] {
   return HUB_ADMIN_NAV.filter((item) => {
+    if (item.catalogOnly && !canManageCatalog) return false;
+    if (item.usersOnly && !canViewUsers) return false;
     if (item.ownerOnly && !isPrimaryOwner) return false;
     if (item.teamOnly && !canManageTeam) return false;
     return true;

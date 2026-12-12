@@ -1,0 +1,17 @@
+.event-weather {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 3px;
+  color: var(--text-hi);
+  font: 700 12px/1.2 var(--font-display, "Barlow Condensed", sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px var(--z-black);
+  white-space: nowrap;
+}
+.event-rail-card--s .event-weather { font-size: 11px; gap: 2px; }
+.event-weather svg { flex: none; }
+.event-weather__condition { overflow: hidden; text-overflow: ellipsis; }
+.evz-glance .event-weather { justify-content: center; }
+.evz-glance .event-weather + a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-hi); font-size: 13px; }

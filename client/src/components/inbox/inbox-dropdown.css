@@ -17,7 +17,7 @@
 .inbox-dropdown__reader { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; border-radius: inherit; }
 .inbox-dropdown .hub-reader__header { flex: none; }
 .inbox-dropdown__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.inbox-dropdown :is(button, a, input, textarea, summary):focus-visible { outline: 3px solid var(--chrome-focus, var(--neon-cyan)); outline-offset: 3px; }
+.inbox-dropdown :is(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--chrome-focus, var(--neon-cyan)); outline-offset: 3px; }
 .inbox-dropdown .inbox-exp-icon-btn { width: 44px; height: 44px; border-radius: 22px; border: 0; color: var(--text-mid); background: transparent; }
 .inbox-dropdown .inbox-exp-chrome-pad { padding: 12px 18px 0; }
 .inbox-dropdown .inbox-exp-chrome-pad--toolbar { padding-bottom: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--ink-border); }
@@ -45,3 +45,49 @@ html.calm-mode .hub-panel.inbox-dropdown.pdx-glass-rebind::before { background: 
 .inbox-exp-personal-stats { padding: 12px; }
 .inbox-exp-personal-stats dt { font-weight: 650; }
 .inbox-exp-personal-stats dd { margin: 2px 0 14px; }
+
+/* Staff folders and tools share one compact row under the account switch. */
+.inbox-dropdown .inbox-exp-seg-tray__btn {
+  min-height:44px;
+  color:var(--text-mid);
+  gap:4px;
+  letter-spacing:.02em;
+}
+.inbox-dropdown .inbox-exp-seg-tray__btn.is-active {color:var(--text-hi)}
+.inbox-dropdown .inbox-exp-seg-tray__btn .inbox-exp-seg-tray__badge {
+  min-width:18px;
+  height:18px;
+  padding:0 4px;
+  color:var(--ink-900);
+  font:700 10px/18px var(--font-mono, monospace);
+  box-shadow:none;
+}
+.inbox-dropdown .inbox-dropdown__staff {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding-top:8px;
+}
+.inbox-dropdown__staff select,.inbox-dropdown__staff button {
+  min-height:44px;
+  min-width:0;
+  font:700 16px/1.1 var(--font-display);
+}
+.inbox-dropdown__staff select {
+  flex:1;
+  padding:0 10px;
+  border:1px solid var(--ink-border-strong);
+  background:var(--ink-900);
+  color:var(--text-hi);
+  border-radius:10px;
+}
+.inbox-dropdown__staff button {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:0 6px;
+  background:transparent;
+  color:var(--neon-cyan);
+  border:0;
+  cursor:pointer;
+}

@@ -4,7 +4,7 @@ import {ReportReceipts} from "./inbox/ReportReceipts";
 import {ImportDeviceArchive} from "./inbox/useThreadArchive";
 import {visibleThreads} from "./inbox/visibleThreads";
 import { ArrowRight } from "lucide-react";
-import { ArrowUpRight } from "lucide-react";
+import { useHubAccess } from "@/components/hub/useHubAccess";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -74,6 +74,54 @@ const ACCOUNTS: Array<[Account, string, string]> = [
   ["owner", "Owner", C.purple],
 ];
 
+function StaffFolders({account, folder, count, unread, choose, navigate}: {
+  account: "admin" | "owner";
+  folder: QueueFolder;
+  count: number;
+  unread: number;
+  choose: (value: QueueFolder) => void;
+  navigate: (href: string) => void;
+}) {
+  const {user} = useAuth();
+  const {canPush} = useHubAccess();
+  const owner = account === "owner";
+  const go = (value: string) => {
+    if (value === "team" && user?.canManageTeam) return navigate("/admin?tab=team");
+    if (value === "push" && user?.canPush) return navigate("/admin?tab=push");
+    if (value === "events" && canPush) return navigate("/hub?tab=work&tool=push");
+    if (value === "guide" && owner && user?.isPrimaryOwner) {
+      window.open("https://maxmackpdx-pride.github.io/zaylist-design-system/", "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (value === "active" || value === "completed" ||
+        (!owner && (value === "inbox" || value === "sent" || value === "archived"))) choose(value);
+  };
+  return (
+    <div className="inbox-exp-chrome-pad inbox-dropdown__staff">
+      <select aria-label={owner ? "Owner folders and tools" : "Admin folders and tools"}
+        value={folder} onChange={e=>go(e.target.value)}>
+        <optgroup label={owner ? "Owner inbox" : "Shared inbox"}>
+          <option value="active">{owner ? "Open cases" : "Review queue"} ({count})</option>
+          {!owner && <option value="inbox">Guide mail ({unread} unread)</option>}
+          {!owner && <option value="sent">Sent mail</option>}
+          {!owner && <option value="archived">My archive</option>}
+          <option value="completed">Decision history</option>
+        </optgroup>
+        {(user?.canManageTeam || user?.canPush || canPush || owner) &&
+          <optgroup label="Tools">
+            {user?.canManageTeam && <option value="team">Manage team</option>}
+            {user?.canPush && <option value="push">Site notifications</option>}
+            {canPush && <option value="events">Event updates</option>}
+            {owner && <option value="guide" data-testid="owner-design-guide-link">Design guide ↗</option>}
+          </optgroup>}
+      </select>
+      <button type="button" onClick={()=>navigate("/hub?tab=admin&from=inbox&account="+account)}>
+        Hub admin <ArrowRight size={15} aria-hidden />
+      </button>
+    </div>
+  );
+}
+
 const FILTERS: Array<[string, string, string]> = [
   ["all", "All", C.lime],
   ["spotted", "MIZZED CONNECTION", C.magenta],
@@ -101,7 +149,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   const queryClient = useQueryClient();
   const inboxRefreshing = useIsFetching({ queryKey: ["/api/messages/inbox"] });
   const [view, setView] = useState<View>("inbox");
-  const [account, setAccount] = useState<Account>("personal");
+  const [selectedAccount, setAccount] = useState<Account>("personal");
   const [folder, setFolder] = useState<Folder>("inbox");
   const [queueWorkFilter, setQueueWorkFilter] = useState("all");
   const [queueFolder, setQueueFolder] = useState<QueueFolder>("active");
@@ -117,7 +165,9 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
 
   const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
   /** Owner desk is primary owner only (@tucker_pdmax), not other admins/super-admins. */
-  const isOwner = Boolean(user?.isPrimaryOwner);
+  const isOwner = isAdmin && Boolean(user?.isPrimaryOwner);
+  const account = (selectedAccount === "admin" && !isAdmin) || (selectedAccount === "owner" && !isOwner)
+    ? "personal" : selectedAccount;
   const adminMailActive = isAdmin && account === "admin" && (queueFolder === "inbox" || queueFolder === "sent" || queueFolder === "archived");
 
   const {
@@ -218,7 +268,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
       setAccount("personal");
     }
     setFolder("inbox");
-    setQueueFolder(initialQueueFolder ?? "active");
+    setQueueFolder(initialAccount==="admin" && isAdmin ? initialQueueFolder ?? "active" : "active");
     setQueueWorkFilter("all");
     setFilter("all");
     setFilterOpen(false);
@@ -236,7 +286,6 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   }, [open, initialThreadId]);
 
   useEffect(() => {
-    setQueueFolder("active");
     setActiveGroup(null);
   }, [account]);
 
@@ -281,7 +330,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   const active = threads.filter((t) => !t.archived);
   const accountUnread: Record<Account, number> = {
     personal: active.filter((t) => t.folder === "inbox" && t.unread).length,
-    admin: pendingAdmin.queueCount ?? pendingAdmin.count ?? 0,
+    admin: pendingAdmin.adminBadge ?? (pendingAdmin.queueCount ?? pendingAdmin.count ?? 0) + (pendingAdmin.guideUnread ?? adminGuideUnread),
     owner: isOwner ? pendingAdmin.ownerCount || 0 : 0,
   };
   const folderCount = (f: Folder) => visibleThreads(threads,f,filter,query).length;
@@ -338,7 +387,9 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
       <HeaderDropdown portalContainer={cardPortal} open={open} onOpenChange={next => { if (!next) onClose(); }} trigger={trigger} triggerSelector="[data-inbox-open-trigger]" id="inbox-panel" title="Inbox" description={isAdmin ? "Your messages, posts and staff tools." : "Your messages and posts."} className="inbox-overlay inbox-dropdown" actionContext={account === "owner" ? "owner" : account === "admin" ? "admin" : "hub"}>
         <Tabs.Root value={view} onValueChange={value => setView(value as View)} className="inbox-dropdown__reader">
         <InboxPanelHeader onClose={onClose} refreshing={inboxRefreshing > 0} onRefresh={() => {
-          for (const key of ["/api/messages/inbox", "/api/messages/sent", "/api/messages/unread-count", "/api/admin/pending-count"]) void queryClient.invalidateQueries({ queryKey: [key] });
+          for (const key of ["/api/messages/inbox", "/api/messages/sent", "/api/messages/unread-count",
+            ...(isAdmin ? ["/api/admin/pending-count","/api/admin/queue"] : []),
+            ...(isOwner ? ["/api/admin/feedback","/api/admin/business-logo-requests"] : [])]) void queryClient.invalidateQueries({ queryKey: [key] });
         }} />
 
         {/* account tabs (inbox only) */}
@@ -351,6 +402,8 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
                   <button
                     key={id}
                     type="button"
+                    aria-pressed={act}
+                    aria-label={accountUnread[id] ? label+" ("+accountUnread[id]+")" : label}
                     className={`inbox-exp-seg-tray__btn${act ? " is-active" : ""}`}
                     onClick={() => {setAccount(id);setQueueFolder("active");setQueueWorkFilter("all");setFilter("all");setFolder("inbox");setQuery("");}}
                   >
@@ -359,7 +412,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
                         aria-hidden="true"
                         className={`inbox-exp-seg-tray__badge inbox-exp-seg-tray__badge--${id}`}
                       >
-                        {act ? (accountUnread[id] > 99 ? "99+" : accountUnread[id]) : null}
+                        {accountUnread[id] > 99 ? "99+" : accountUnread[id]}
                       </span>
                     )}
                     {label}
@@ -433,72 +486,18 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
           </div>
         )}
 
-        {/* Owner-only: public design guide (hosted separately; not product logic) */}
-        {inboxActive && account === "owner" && isOwner && !detailOpen && (
-          <div className="inbox-exp-chrome-pad" style={{ paddingTop: 0, paddingBottom: 0 }}>
-            <a
-              href="https://maxmackpdx-pride.github.io/zaylist-design-system/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inbox-exp-design-guide"
-              data-testid="owner-design-guide-link"
-            >
-              <span className="inbox-exp-design-guide__label">Design guide</span>
-              <span className="inbox-exp-design-guide__meta">Full system · share from the page <ArrowUpRight size={14} aria-hidden="true" /></span>
-            </a>
-          </div>
-        )}
-
-        {/* admin/owner queue folder tabs */}
-        {inboxActive && (account === "admin" || account === "owner") && !detailOpen && (
-          <div className="inbox-exp-chrome-pad inbox-exp-chrome-pad--queue">
-            <div className={`inbox-exp-seg-tray inbox-exp-seg-tray--compact${account === "admin" ? " inbox-exp-seg-tray--wrap" : ""}`}>
-              {(account === "admin"
-                ? ([
-                    ["active", "Queue"],
-                    ["inbox", "Inbox"],
-                    ["sent", "Sent"],
-                    ["archived","My archive"],
-                    ["completed", "Done"],
-                  ] as Array<[QueueFolder, string]>)
-                : ([
-                    ["active", "Active desk"],
-                    ["completed", "Done"],
-                  ] as Array<[QueueFolder, string]>)
-              ).map(([f, label]) => {
-                const act = queueFolder === f;
-                const badge =
-                  f === "inbox"
-                    ? (pendingAdmin.guideUnread ?? adminGuideUnread)
-                    : f === "active"
-                      ? (account === "owner" ? pendingAdmin.ownerCount || 0 : pendingAdmin.queueCount ?? pendingAdmin.count ?? 0)
-                      : 0;
-                const pillClass =
-                  account === "admin"
-                    ? "inbox-exp-queue-pill inbox-exp-queue-pill--admin"
-                    : "inbox-exp-queue-pill inbox-exp-queue-pill--owner inbox-exp-queue-pill--owner-desk";
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`${pillClass}${act ? " is-active" : ""}`}
-                    onClick={() => {
-                      setQueueFolder(f);
-                      setActiveId(null);
-                      setReply("");
-                    }}
-                  >
-                    {label}
-                    {badge > 0 && (
-                      <span className="inbox-exp-queue-pill__badge">
-                        {badge > 99 ? "99+" : badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {inboxActive && account !== "personal" && !detailOpen && (
+          <StaffFolders account={account} folder={queueFolder}
+            count={account === "owner" ? pendingAdmin.ownerCount || 0 : pendingAdmin.queueCount ?? pendingAdmin.count ?? 0}
+            unread={pendingAdmin.guideUnread ?? adminGuideUnread}
+            navigate={navigateFromSheet}
+            choose={value=>{
+              setQueueFolder(value);
+              setQueueWorkFilter("all");
+              setActiveId(null);
+              setReply("");
+              setQuery("");
+            }} />
         )}
 
         {/* body */}
@@ -573,24 +572,6 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
             </>
           ) : (
             <>
-              {inboxActive && account === "personal" && isAdmin && (accountUnread.admin || 0) > 0 && (
-                <button
-                  type="button"
-                  className="inbox-exp-jump inbox-exp-jump--magenta"
-                  onClick={() => {setAccount("admin");setQueueFolder("active");setQueueWorkFilter("all");}}
-                >
-                  {accountUnread.admin} item{accountUnread.admin === 1 ? "" : "s"} in the shared admin inbox <ArrowRight size={14} aria-hidden="true" />
-                </button>
-              )}
-              {inboxActive && account === "personal" && isOwner && (pendingAdmin.ownerCount || 0) > 0 && (
-                <button
-                  type="button"
-                  className="inbox-exp-jump inbox-exp-jump--purple"
-                  onClick={() => {setAccount("owner");setQueueFolder("active");}}
-                >
-                  {pendingAdmin.ownerCount} item{(pendingAdmin.ownerCount || 0) === 1 ? "" : "s"} on your Owner Desk <ArrowRight size={14} aria-hidden="true" />
-                </button>
-              )}
               {inboxActive && account==="personal" && folder==="inbox" && filter==="all" && !query && <ReportReceipts/>}
               {inboxActive && ((account==="personal" && folder==="deleted") || (account==="admin" && queueFolder==="archived")) &&
                 <ImportDeviceArchive key={account} guide={account==="admin"} onChange={()=>void queryClient.invalidateQueries({queryKey:[account==="admin"?"/api/admin/messages/archive":"/api/messages/archive"]})}/>}
@@ -628,24 +609,13 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
                 <QueueView
                   mode="admin"
                   initialWorkFilter={queueWorkFilter}
-                  initialBucket={initialAccount === account && queueFolder === initialQueueFolder ? initialQueueBucket : undefined}
-                  initialItem={initialAccount === account && queueFolder === initialQueueFolder ? initialQueueItem : undefined}
+                  initialBucket={initialAccount === account && queueFolder === (initialQueueFolder ?? "active") ? initialQueueBucket : undefined}
+                  initialItem={initialAccount === account && queueFolder === (initialQueueFolder ?? "active") ? initialQueueItem : undefined}
                   queueFolder={queueFolder}
-                  guideUnread={pendingAdmin.guideUnread ?? adminGuideUnread}
-                  ownerCount={isOwner ? (pendingAdmin.ownerCount || 0) : 0}
-                  onOpenGuideInbox={() => {
-                    setQueueFolder("inbox");
-                    setActiveId(null);
-                  }}
-                  onOpenOwnerDesk={isOwner ? () => {
-                    setAccount("owner");
-                    setQueueFolder("active");
-                    setActiveId(null);
-                  } : undefined}
                 />
               )}
               {inboxActive && account === "owner" && (
-                <QueueView mode="owner" initialItem={initialAccount === account && queueFolder === initialQueueFolder ? initialQueueItem : undefined} queueFolder={queueFolder === "completed" ? "completed" : "active"} />
+                <QueueView mode="owner" initialBucket={initialAccount === account && queueFolder === "active" ? initialQueueBucket : undefined} initialItem={initialAccount === account && queueFolder === (initialQueueFolder ?? "active") ? initialQueueItem : undefined} queueFolder={queueFolder === "completed" ? "completed" : "active"} />
               )}
               {view === "chats" && <GroupChatsView onOpen={openGroup}/>}
               {view === "stats" && !isAdmin && <MemberStatsView/>}
