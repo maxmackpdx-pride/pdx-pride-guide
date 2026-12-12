@@ -18,6 +18,8 @@
 .pb-place :is(fieldset, h2, h3, p, legend) { border: 0; margin: 0; padding: 0; }
 .pb-place :is(.pb-choices, .pb-intro, .pb-match) { gap: 8px; }
 .pb-place .pb-intro { margin-bottom: 4px; }
+/* Stage focus must keep the step counter above the heading in view. */
+.pb-place .pb-intro h2 { scroll-margin-block-start: 2.5rem; }
 .pb-place .pb-step { color: var(--pb-accent); font: 700 12px/1 var(--font-mono); letter-spacing: .1em; }
 .pb-place .pb-intro > svg { color: var(--pb-accent); }
 .pb-place :is(h2, h3) { color: var(--text-hi); font: 800 23px/1.05 var(--font-display); }

@@ -58,7 +58,7 @@ function CommunityForm({ current, onClose }: Props & { current?: CommunityDetail
   if (save.isSuccess) return <div className="bdraft-stack">
     <h2 role="status">{current ? "Changes saved" : "Community created"}</h2>
     <Link className="bdraft-save" href={"/z/" + encodeURIComponent(save.data.slug)}>Open {save.data.name}</Link>
-    <button className="bdraft-link" type="button" onClick={onClose}>Back to Scenez</button>
+    <button className="bdraft-link" type="button" onClick={onClose}>Done</button>
   </div>;
   return <form data-changed={dirty || undefined} onSubmit={submit} onChange={() => setDirty(true)} aria-busy={save.isPending}>
     <fieldset className="bdraft-stack" disabled={save.isPending}>

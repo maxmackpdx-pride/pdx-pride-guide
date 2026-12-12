@@ -96,7 +96,7 @@ function Trip({ spot, back, onClose }: Props & { spot: Spot; back: () => void })
       <p role="status">{anonymous ? "Anonymous check-in saved." : "Checked in. You can join the destination chat."}</p>
       <strong>{dates.map(date => formatBeachCheckinDateLabel(date)).join(" · ")} · {formatRiverBratsWindow(arrival, departure)} PT</strong>
       <Link className="bdraft-save" href={destination(spot.id,"Your Trip")}>Open your trip</Link>
-      <button className="bdraft-link" type="button" onClick={onClose}>Back to Outzide</button>
+      <button className="bdraft-link" type="button" onClick={onClose}>Done</button>
     </> : <>
       <button type="button" className="bdraft-link" onClick={() => { if (discard()) back(); }}>Change destination</button>
       {mine.map(item => <div key={item.id} className="bdraft-existing">

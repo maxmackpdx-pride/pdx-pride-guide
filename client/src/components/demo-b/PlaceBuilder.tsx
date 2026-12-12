@@ -164,7 +164,7 @@ function PlaceDraft({onClose}: Props) {
       <p>{receipt.message}</p>
     </div>
     {receipt.link && <Link className="pb-action" href={receipt.link}>View listing <ArrowRight size={18}/></Link>}
-    <button type="button" className="pb-action pb-soft" onClick={onClose}>Back to Placez</button>
+    <button type="button" className="pb-action pb-soft" onClick={onClose}>Done</button>
     <button type="button" className="pb-text" onClick={reset}>Add another place</button>
   </section>;
 

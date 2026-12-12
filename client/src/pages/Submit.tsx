@@ -847,7 +847,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                     Create another event
                   </Button>
                   <button type="button" onClick={finishSubmitFlow} className="submit-hub-link">
-                    {builder ? "Back to Eventz" : "Back to hub"}
+                    {builder ? "Done" : "Back to hub"}
                   </button>
                 </div>
               </div>
