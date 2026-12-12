@@ -1,3 +1,4 @@
+import { builderHref } from "./builders";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, EyeOff, House, MapPin, MessageCircle, Radio, UserRound } from "lucide-react";
@@ -36,7 +37,7 @@ export default function NightDark() {
     {!allowed && <div className="bn-status">
       <div><b>Ghost</b><small>You’re hidden · 18+</small></div>
       {!user ? <button type="button" className="bn-btn bn-primary" onClick={() => setLogin(true)}><Radio aria-hidden />Sign in</button>
-        : !name ? <Link className="bn-btn bn-primary" href="/dashboard?edit=profile">Set display name</Link>
+        : !name ? <Link className="bn-btn bn-primary" href={builderHref("profile")}>Set display name</Link>
         : gate.isPending ? <small role="status">Checking access…</small>
         : gate.isError ? <button className="bn-btn" type="button" onClick={() => void gate.refetch()}>Retry access</button>
         : !gate.data.signedIn ? <button className="bn-btn" type="button" onClick={() => void refreshUser()}>Refresh account</button>
@@ -67,7 +68,7 @@ export default function NightDark() {
       </div>
     </div>}
     <Link className="bn-row" href={map}><MessageCircle aria-hidden /><span>City Chat<small>Open on the ZayDark map</small></span><ArrowUpRight aria-hidden /></Link>
-    {user && <Link className="bn-row" href="/dashboard?edit=profile"><UserRound aria-hidden />Edit profile<ArrowUpRight aria-hidden /></Link>}
+    {user && <Link className="bn-row" href={builderHref("profile")}><UserRound aria-hidden />Edit profile<ArrowUpRight aria-hidden /></Link>}
     {login && !user && <AuthModal onClose={() => setLogin(false)}/>}
   </div>;
 }

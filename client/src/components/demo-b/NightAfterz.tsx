@@ -7,9 +7,9 @@ import { useInboxSheet } from "@/context/InboxSheetContext";
 import AuthModal from "@/components/AuthModal";
 import { useDrawerClock } from "@/components/drawers/useDrawerClock";
 import NightDrawer, { useAfterzNights } from "@/components/afterz/NightDrawer";
-import { base, privateRead, HostForm, readableStatus, type Gathering } from "@/components/afterz/AfterzInvitations";
+import { base, privateRead, readableStatus, type Gathering } from "@/components/afterz/AfterzInvitations";
 import type { AfterzListing } from "@/components/afterz/AfterzNightCard";
-import { useEligibleAfterzEvents, type EligibleAfterzEvent } from "@/components/afterz/NightOptions";
+import NightHostBuilder from "./NightHostBuilder";
 import { afterzWindowState } from "@shared/afterzWindow";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -32,20 +32,6 @@ function GuestLists({ account }: { account: number }) {
         <Link className="bn-row" key={person.id} href={"/u/" + encodeURIComponent(person.username)}>
           {person.displayName}<ArrowUpRight aria-hidden/>
         </Link>) : <p>Add people to your VIP list from their profiles.</p>}
-  </div>;
-}
-
-function PlanLater({ select }: { select: (event: EligibleAfterzEvent) => void }) {
-  "use memo";
-  const events = useEligibleAfterzEvents();
-  return <div className="bn-list">
-    <h3>Host after an event</h3>
-    {events.isError ? <button type="button" className="bn-btn" onClick={() => void events.refetch()}>Retry events</button>
-      : events.isPending ? <p role="status">Finding events…</p>
-      : !events.data.length ? <p>No upcoming events are available for hosting yet.</p>
-      : events.data.map(event => <button type="button" className="bn-row" key={event.id + "|" + event.date} onClick={() => select(event)}>
-          <span>{event.title}<small>{event.date}</small></span><ChevronRight aria-hidden />
-        </button>)}
   </div>;
 }
 
@@ -72,7 +58,7 @@ export default function NightAfterz() {
   const [login, setLogin] = useState(false);
   const [lists, setLists] = useState(false);
   const [room, setRoom] = useState<string | null>(null);
-  const [plan, setPlan] = useState<"now" | "later" | EligibleAfterzEvent | null>(null);
+  const [plan, setPlan] = useState<"now" | "later" | null>(null);
   const nights = useAfterzNights();
   const mine = useQuery<Gathering[]>({
     queryKey: [base, "mine", user?.id], queryFn: ({signal}) => privateRead(base, signal),
@@ -99,37 +85,32 @@ export default function NightAfterz() {
     setRoom(id);
   }
   if (room) return <NightDrawer roomId={room} onRoomChange={selectRoom} showWordmark={false} />;
-  const picked = typeof plan === "object" ? plan : null;
+  if (plan && user) return <NightHostBuilder start={plan} back={() => setPlan(null)} open={selectRoom} />;
   const busy = mine.isPending || nights.isPending || access.isPending;
   const failed = mine.isError || nights.isError || access.isError;
   return <>
     <nav className="bn-tabs" aria-label="Afterz">
       {(["Host", "Going", "Invites", "Info"] as const).map(name =>
         <button key={name} type="button" aria-pressed={tab === name} aria-label={name}
-          onClick={() => { setTab(name); setPlan(null); }}>
+          onClick={() => setTab(name)}>
           {name === "Info" ? <Info size={19} aria-hidden/> : name}
         </button>)}
     </nav>
-    {tab === "Host" && <>
+    {tab === "Host" &&
       <section className="bn-orbit-card">
         <i className="bn-orbit" aria-hidden />
         <small>Afterz / 18+ · {open ? "Until 6 AM" : "Opens at 9 PM"} PT</small>
         <h2>Host an Afterz</h2>
         <p>Text friends a link. You approve each spot.</p>
         <div className="bn-actions">
-          <button className="bn-btn bn-primary" type="button" onClick={() => user ? setPlan(plan === "now" ? null : "now") : setLogin(true)}>
-            {plan === "now" ? "Close form" : "Host now"}
+          <button className="bn-btn bn-primary" type="button" onClick={() => user ? setPlan("now") : setLogin(true)}>
+            Host now
           </button>
-          <button className="bn-btn" type="button" onClick={() => user ? setPlan(plan === "later" ? null : "later") : setLogin(true)}>
-            {plan === "later" ? "Close events" : picked ? "Change event" : "Plan for later"}
+          <button className="bn-btn" type="button" onClick={() => user ? setPlan("later") : setLogin(true)}>
+            Plan for later
           </button>
         </div>
-      </section>
-      {user && plan === "later" && <PlanLater select={setPlan}/>}
-      {user && (plan === "now" || picked) && <div className="afterz-drawer bn-host">
-        <HostForm key={picked ? picked.id + "|" + picked.date : "now"} eventId={picked?.id} occurrence={picked?.date} select={selectRoom} />
-      </div>}
-    </>}
+      </section>}
     {tab === "Info" ? <section className="bn-list">
         <h2>Invite only</h2>
         <p>Share a private link. Your guests request a spot and you decide who gets the address.</p>

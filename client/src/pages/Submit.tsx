@@ -165,13 +165,53 @@ const emptyPromoterForm = () => ({
   claimEventId: "", claimReason: "",
 });
 
-export default function Submit() {
+export type EventDraft = {
+  event: ReturnType<typeof emptyEventForm>;
+  submitterOrg: string;
+  proofUrl: string;
+  appReason: string;
+};
+
+export type EventFormProps = {
+  children: React.ReactNode;
+  flyer: React.ReactNode;
+  draft: EventDraft;
+  approved: boolean;
+  promoterPending: boolean;
+  uploading: boolean;
+  sending: boolean;
+  error: string | null;
+  clearError: () => void;
+  invalid: () => void;
+  submit: () => Promise<void>;
+  close?: () => void;
+};
+
+type SubmitProps = {
+  params?: Record<string, string | undefined>;
+  builder?: {
+    Form: React.ComponentType<EventFormProps>;
+    draft?: EventDraft;
+    onClose: () => void;
+    onSubmitted: () => void;
+  };
+};
+
+function PageEventForm({children, clearError, invalid, submit}: EventFormProps) {
+  "use memo";
+  return <form className="submit-guided-form" onInput={clearError} onInvalidCapture={invalid}
+    onSubmit={e => { e.preventDefault(); void submit(); }}>{children}</form>;
+}
+
+export default function Submit({builder}: SubmitProps = {}) {
+  "use memo";
   usePageSeo(
     "Promoter hub | Zaylist",
     "Submit events, claim listings, apply as a verified promoter, or tip Zaylist about something we missed.",
+    {skip: !!builder},
   );
   const { toast } = useToast();
-  const { user, loading } = useAuth();
+  const { user, loading, refreshUser } = useAuth();
   const intents = useRef(new Map<string, { fingerprint: string; token: string }>());
   const [receipt, setReceipt] = useState<{ id?: number; eventId?: number; title: string; desc: string } | null>(null);
   async function sendSubmission(body: { type: string; [field: string]: unknown }) {
@@ -201,9 +241,10 @@ export default function Submit() {
     : params.get("mode") === "apply" ? "apply" : params.get("mode") === "submit" ? "submit" : "landing";
   const venueForApply = params.get("venue") || "";
 
-  const [mode, setMode] = useState<PageMode>(initialMode);
+  const [mode, setMode] = useState<PageMode>(builder ? "submit" : initialMode);
   const [submitStep, setSubmitStep] = useState<SubmitStep>("promoter_app");
-  const [eventForm, setEventForm] = useState(emptyEventForm());
+  const [eventForm, setEventForm] = useState(() => builder?.draft?.event ?? emptyEventForm());
+  const [uploading, setUploading] = useState(false);
   const [suggestDate, setSuggestDate] = useState("");
   const [flyerReadStatus, setFlyerReadStatus] = useState<"idle" | "reading" | "filled" | "error">("idle");
 
@@ -212,6 +253,7 @@ export default function Submit() {
   // only when the user has not entered them yet.
   const handleFlyerUploaded = async (url: string) => {
     setEventForm(f => ({ ...f, posterImageUrl: url }));
+    if (builder && !url) { setFlyerReadStatus("idle"); return; }
     setFlyerReadStatus("reading");
     await apiRequest("POST", "/api/flyer-autofill", { uploadUrl: url })
       .then(async response => {
@@ -238,20 +280,26 @@ export default function Submit() {
   const [promoterForm, setPromoterForm] = useState({
     ...emptyPromoterForm(),
     claimEventId: claimPathEventId,
-    appReason: venueForApply ? `I want to promote/manage events at ${venueForApply}. ` : "",
+    proofUrl: builder?.draft?.proofUrl ?? "",
+    appReason: builder ? builder.draft?.appReason ?? "" : venueForApply ? `I want to promote/manage events at ${venueForApply}. ` : "",
   });
-  const [submitterOrg, setSubmitterOrg] = useState("");
+  const [submitterOrg, setSubmitterOrg] = useState(builder?.draft?.submitterOrg ?? "");
 
   const promoterStatus = user?.promoterStatus || "none";
   const isApproved = promoterStatus === "approved" || !!user?.isAdmin;
+  const [applicationSent, setApplicationSent] = useState(false);
+  const promoterPending = promoterStatus === "pending" || (!!builder && applicationSent);
+  const needsApplication = !isApproved && (!builder || !promoterPending);
 
   const { data: unclaimedEvents = [], isError: unclaimedError, refetch: refetchUnclaimed } = useQuery<Event[]>({
     queryKey: ["/api/events/unclaimed"],
+    enabled: !builder,
     queryFn: () => apiRequest("GET", "/api/events/unclaimed").then(r => r.json()),
   });
 
   const { data: allEvents = [] } = useQuery<Event[]>({
     queryKey: ["/api/events"],
+    enabled: !builder,
     queryFn: () => apiRequest("GET", "/api/events").then(r => r.json()),
   });
   const venueCount = new Set(allEvents.map(ev => ev.venueName)).size;
@@ -273,7 +321,7 @@ export default function Submit() {
   };
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || builder) return;
     const saved = sessionStorage.getItem(SUBMIT_RETURN_KEY);
     if (saved && user) {
       try {
@@ -283,7 +331,7 @@ export default function Submit() {
       } catch { /* ignore */ }
       sessionStorage.removeItem(SUBMIT_RETURN_KEY);
     }
-  }, [loading, user]);
+  }, [loading, user, builder]);
 
   // Reset transient success + dismissal state whenever the top-level mode changes.
   useEffect(() => {
@@ -493,6 +541,7 @@ export default function Submit() {
       setReceipt({ ...m, id: payload.id, eventId: autoApproved && Number.isSafeInteger(payload.eventId) && payload.eventId > 0 ? payload.eventId : undefined });
       toast({ title: m.title, description: m.desc });
       if (vars.type === "NEW_EVENT") {
+        builder?.onSubmitted();
         setEventSubmitSuccess({
           title: m.title,
           desc: m.desc,
@@ -520,6 +569,7 @@ export default function Submit() {
 
   const startAnotherEvent = () => {
     setEventForm(emptyEventForm());
+    if (builder) { setReceipt(null); setFlyerReadStatus("idle"); }
     setEventSubmitSuccess(null);
   };
 
@@ -528,14 +578,15 @@ export default function Submit() {
     setPromoterForm(emptyPromoterForm());
     setSubmitStep("promoter_app");
     setEventSubmitSuccess(null);
-    setMode("landing");
+    if (builder) builder.onClose();
+    else setMode("landing");
   };
 
   const [sendingApplication, setSendingApplication] = useState(false);
   const handleSubmitWithEvent = async () => {
     if (!user) { openAuth(); return; }
     setFormError(null);
-    if (!isApproved && promoterStatus !== "pending") {
+    if (!isApproved && !promoterPending) {
       setSendingApplication(true);
       const sent = await sendSubmission({
         type: "PROMOTER_APPLICATION",
@@ -549,6 +600,12 @@ export default function Submit() {
         return false;
       }).finally(() => setSendingApplication(false));
       if (!sent) return;
+      if (builder) {
+        // An accepted application covers event retries and "Create another event"
+        // while the account refresh catches up. Only the server can grant approval.
+        setApplicationSent(true);
+        void refreshUser().catch(() => {});
+      }
     }
     eventMutation.mutate({ type: "NEW_EVENT" });
   };
@@ -618,11 +675,32 @@ export default function Submit() {
     { label: "Connection", complete: promoterForm.claimReason.trim().length > 0 },
   ];
 
+  const EventForm = builder?.Form ?? PageEventForm;
+  const flyer = (
+    <label className="span">
+      Event flyer or poster <span className="submit-optional">Optional</span>
+      <ImageUploader
+        endpoint="/api/upload/poster"
+        fieldName="poster"
+        currentUrl={eventForm.posterImageUrl}
+        onUploaded={handleFlyerUploaded}
+        onUploadingChange={builder ? setUploading : undefined}
+        disabled={!!builder && (uploading || flyerReadStatus === "reading")}
+        label="Upload flyer"
+      />
+      <div className="submit-upload-status" aria-live="polite">
+        {flyerReadStatus === "reading" && "Reading your flyer. Fields will fill in a moment."}
+        {flyerReadStatus === "filled" && "Filled from your flyer. Double-check everything before submitting."}
+        {flyerReadStatus === "error" && "We could not read that flyer automatically. You can still complete the form."}
+      </div>
+    </label>
+  );
+
   return (
-    <div className="zine-page submit-page board-page board-page--makeover">
+    <div className={builder ? "submit-page submit-page--embedded" : "zine-page submit-page board-page board-page--makeover"}>
       {showAuth && !user && <AuthModal onClose={closeAuth} defaultTab="register" />}
 
-      {mode === "landing" ? (
+      {builder ? null : mode === "landing" ? (
         <BoardHero
           className="board-hero--room"
           accent="lime"
@@ -666,7 +744,7 @@ export default function Submit() {
 
       <div className="submit-page__body">
 
-        {mode !== "landing" && !flowSuccess && !eventSubmitSuccess && (
+        {!builder && mode !== "landing" && !flowSuccess && !eventSubmitSuccess && (
           <nav className="submit-intent-nav" aria-label="Submission type">
             <button type="button" onClick={backToLanding} className="submit-intent-nav__hub">
               All options
@@ -769,12 +847,13 @@ export default function Submit() {
                     Create another event
                   </Button>
                   <button type="button" onClick={finishSubmitFlow} className="submit-hub-link">
-                    Back to hub
+                    {builder ? "Back to Eventz" : "Back to hub"}
                   </button>
                 </div>
               </div>
             ) : (
               <>
+                {!builder && <>
                 <button type="button" className="submit-hub-link" style={{ marginBottom: 20 }} onClick={backToLanding}>
                   <ArrowLeft size={14} aria-hidden="true" /> Back to hub
                 </button>
@@ -784,14 +863,22 @@ export default function Submit() {
                   <StatusChipEl chip={submitChip} />
                   <span className="submit-chip-note__text">{submitNote}</span>
                 </div>
-                <form
-                  className="submit-guided-form"
-                  onInput={() => formError && setFormError(null)}
-                  onInvalidCapture={() => setFormError("Check the required fields marked with an asterisk, then try again.")}
-                  onSubmit={e => { e.preventDefault(); handleSubmitWithEvent(); }}
+                </>}
+                <EventForm
+                  flyer={flyer}
+                  draft={{event: eventForm, submitterOrg, proofUrl: promoterForm.proofUrl, appReason: promoterForm.appReason}}
+                  approved={isApproved}
+                  promoterPending={promoterPending}
+                  uploading={uploading || flyerReadStatus === "reading"}
+                  sending={sendingApplication || eventMutation.isPending}
+                  error={formError}
+                  clearError={() => { if (formError) setFormError(null); }}
+                  invalid={() => setFormError("Check the required fields marked with an asterisk, then try again.")}
+                  submit={handleSubmitWithEvent}
+                  close={builder?.onClose}
                 >
-                  <FormProgress items={submitProgress} />
-                  {!isApproved && (
+                  {!builder && <FormProgress items={submitProgress} />}
+                  {needsApplication && (
                     <ScrollReveal>
                       <FormSection
                         number={1}
@@ -838,7 +925,7 @@ export default function Submit() {
 
                   <ScrollReveal delay={isApproved ? 0 : 40}>
                     <FormSection
-                      number={isApproved ? 1 : 2}
+                      number={needsApplication ? 2 : 1}
                       title="Event basics"
                       help="Give people enough to know what the night is and whether it is for them."
                     >
@@ -851,28 +938,14 @@ export default function Submit() {
                           Description <span aria-hidden="true">*</span>
                           <textarea className="board-text-field" value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} required rows={4} placeholder="What's the vibe? Who is it for?" />
                         </label>
-                        <label className="span">
-                          Event flyer or poster <span className="submit-optional">Optional</span>
-                          <ImageUploader
-                            endpoint="/api/upload/poster"
-                            fieldName="poster"
-                            currentUrl={eventForm.posterImageUrl}
-                            onUploaded={handleFlyerUploaded}
-                            label="Upload flyer"
-                          />
-                          <div className="submit-upload-status" aria-live="polite">
-                            {flyerReadStatus === "reading" && "Reading your flyer. Fields will fill in a moment."}
-                            {flyerReadStatus === "filled" && "Filled from your flyer. Double-check everything before submitting."}
-                            {flyerReadStatus === "error" && "We could not read that flyer automatically. You can still complete the form."}
-                          </div>
-                        </label>
+                        {!builder && flyer}
                       </div>
                     </FormSection>
                   </ScrollReveal>
 
                   <ScrollReveal delay={60}>
                     <FormSection
-                      number={isApproved ? 2 : 3}
+                      number={needsApplication ? 3 : 2}
                       title="Place and time"
                       help="Use the public venue information people should use to find the event."
                     >
@@ -913,7 +986,7 @@ export default function Submit() {
 
                   <ScrollReveal delay={80}>
                     <FormSection
-                      number={isApproved ? 3 : 4}
+                      number={needsApplication ? 4 : 3}
                       title="Entry and event details"
                       help="Set access details, then add any tags or flags that help people decide."
                     >
@@ -984,7 +1057,7 @@ export default function Submit() {
                     </FormSection>
                   </ScrollReveal>
 
-                  <ScrollReveal delay={100}>
+                  {!builder && <ScrollReveal delay={100}>
                     <div className="submit-review-bar">
                       <div>
                         <strong>{isApproved ? "Ready to publish?" : "Ready for review?"}</strong>
@@ -1009,8 +1082,8 @@ export default function Submit() {
                           ? "Submit event"
                           : "Submit event for review"}
                     </Button>
-                  </ScrollReveal>
-                </form>
+                  </ScrollReveal>}
+                </EventForm>
               </>
             )}
           </section>

@@ -19,6 +19,7 @@ const EventzDrawer = lazy(() => import("../events/GuestEventzDrawer"));
 const PlacezDrawer = lazy(() => import("@/pages/PlacezBrowse"));
 
 const MobileHubBody = lazy(() => import("./MobileHubBody"));
+const BuilderHost = lazy(() => import("../demo-b/BuilderHost"));
 const WorldBody = lazy(() => import("../demo-b/WorldBody"));
 const WorldMap = lazy(() => import("../demo-b/WorldMap"));
 const colors: Record<DiscoveryRoom, string> = {
@@ -60,7 +61,7 @@ function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: Rea
 
 export default function MobileHome({ counts }: { counts: ReactNode }) {
   const { user, loading } = useAuth();
-  const { drawer: requested, discovery, initialType, closeDrawer, openRoom, query } = useHomeDrawer();
+  const { drawer: requested, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer();
   const drawer = requested === "hub" ? null : requested;
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
   const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? "full" : "peek");
@@ -77,6 +78,7 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
   const selected = drawer ? drawerIndex : world;
 
   useLayoutEffect(() => {
+    if (builder) return;
     body.current?.scrollTo(0, 0);
     if (drawer) {
       setWorld(drawerIndex);
@@ -87,7 +89,7 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
       setTab("hub");
       setHomeStop("full");
     }
-  }, [drawerIndex, drawer, requested, initialType]);
+  }, [drawerIndex, drawer, requested, initialType, builder]);
 
   function setStop(next: Stop) {
     if (next === "header") body.current?.scrollTo(0, 0);
@@ -174,6 +176,10 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
     if (index === 0) return open("hub");
     openRoom(worlds[index][0]);
   }
+  if (builder) return <Suspense fallback={<p role="status">Opening form…</p>}>
+    <BuilderHost key={builder + ":" + (user?.id ?? (loading ? "loading" : "guest"))}
+      builder={builder} onClose={closeBuilder} />
+  </Suspense>;
   const preview = discovery && drawer && (stop !== "full" || pulling);
   return (
     <div className="mobile-home" data-discovery={discovery || undefined} data-no-pull-to-refresh

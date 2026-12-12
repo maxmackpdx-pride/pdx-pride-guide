@@ -142,3 +142,28 @@
   .b-member .hb-tile {padding:11px}
   .b-member .hb-tabs button {font-size:13px;letter-spacing:.015em;padding:0}
 }
+
+/* Member submissions are available without a Work or Admin grant. */
+.b-member .hb-build {margin:0 0 14px;min-width:0}
+.b-member .hb-build-bar,.b-member .hb-build-options:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.b-member .hb-build-bar :is(button,a),.b-member .hb-build-options a {
+  display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;
+  padding:8px 12px;border:1px solid var(--hb-line);border-radius:13px;background:var(--hb-s1);
+  color:var(--text-hi);font:600 15px/1.2 var(--font-body);
+}
+.b-member .hb-build-bar :is(button,a) {justify-content:center;font:700 17px/1 var(--font-display);letter-spacing:.05em;text-transform:uppercase}
+.b-member .hb-build-bar button {color:var(--neon-cyan);background:var(--hb-next-deep);border-color:color-mix(in srgb,var(--neon-cyan) 38%,transparent)}
+.b-member .hb-build-bar button[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.b-member .hb-build-options:not([hidden]) {margin-top:8px}
+.b-member .hb-build-options a {min-height:58px}
+.b-member .hb-build-options svg {flex:none;color:var(--neon-cyan)}
+.b-member .hb-build-options :is([data-world=placez],[data-world=mizzed]) svg {color:var(--neon-magenta)}
+.b-member .hb-build-options :is([data-world=gigz],[data-world=scenez]) svg {color:var(--hb-violet-soft)}
+.b-member .hb-build-options :is([data-world=giftz],[data-world=artitz],[data-world=afterz]) svg {color:var(--amber)}
+.b-member .hb-build-options :is([data-world=ridez],[data-world=outzide]) svg {color:var(--neon-orange)}
+.b-member .hb-build-options :is([data-world=sellz],[data-world=needz]) svg {color:var(--green-acid)}
+.b-member .hb-build-options a:is(:hover,:focus-visible) {border-color:var(--neon-cyan)}
+@media(max-width:360px) {
+  .b-member .hb-build :is(button,a) {gap:6px;padding-inline:8px}
+  .b-member .hb-build-options a {font-size:14px}
+}

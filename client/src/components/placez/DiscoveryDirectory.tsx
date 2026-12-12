@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {Coffee, Compass, Heart, Search, SlidersHorizontal, Star, Utensils, Wine, X} from "lucide-react";
+import {Coffee, Compass, Heart, Plus, Search, SlidersHorizontal, Star, Utensils, Wine, X} from "lucide-react";
 import {Link} from "wouter";
 import AuthModal from "@/components/AuthModal";
 import PlaceModal from "@/components/PlaceModal";
@@ -15,6 +15,7 @@ import {PlaceArt, PlaceDetail, PlaceShare, PlaceStatus, SavePlace} from "./Disco
 import {pacificTime} from "./placezDiscovery";
 import {usePlacezClock} from "./usePlacezClock";
 import {requestPlacezPage} from "./nativeModel";
+import {builderHref} from "../demo-b/builders";
 import "./DiscoveryDirectory.css";
 
 const pageSize = 12;
@@ -158,7 +159,12 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const emptySaved = filters.category === "saved" && !saved;
   const count = shown.length;
   return <section id="pzr" className="pl-embedded pzr" aria-label="Placez">
-    <img className="pl-embedded-logo" src="/brand/tour/rev4/placez.webp" alt="Placez" width={1096} height={720} decoding="async"/>
+    <div className="pzr-masthead">
+      <img className="pl-embedded-logo" src="/brand/tour/rev4/placez.webp" alt="Placez" width={1096} height={720} decoding="async"/>
+      <Link className="pzr-add" href={builderHref("placez")} aria-label="Add a place">
+        <Plus size={18} aria-hidden="true"/>Add<span> a place</span>
+      </Link>
+    </div>
     <div className="pzr-tabs" ref={tabBar} role="tablist" aria-label="Place categories">
       {tabs.map((tab, index) => <button type="button" role="tab" key={tab} data-pzr-cat={tab}
         id={"pzr-tab-" + tab} aria-controls="pzrPanel" aria-selected={tab === filters.category}

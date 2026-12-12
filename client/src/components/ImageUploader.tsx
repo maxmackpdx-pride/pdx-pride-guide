@@ -9,6 +9,8 @@ interface Props {
   fieldName?: string;      // multer field name, default "poster"
   currentUrl?: string;
   onUploaded: (url: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
+  disabled?: boolean;
   label?: string;
   accept?: string;
   hint?: string;
@@ -16,17 +18,29 @@ interface Props {
   buttonClassName?: string;
 }
 
+async function uploadImage(endpoint: string, fieldName: string, file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append(fieldName, file);
+  const res = await fetch(endpoint, { method: "POST", body: fd, credentials: "include" });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(payload.error || "Upload failed");
+  return payload.url;
+}
+
 export default function ImageUploader({
   endpoint,
   fieldName = "poster",
   currentUrl,
   onUploaded,
+  onUploadingChange,
+  disabled = false,
   label = "Upload Image",
   accept = DEFAULT_ACCEPT,
   hint = FORMAT_HINT,
   className = "",
   buttonClassName = "",
 }: Props) {
+  "use memo";
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -35,15 +49,11 @@ export default function ImageUploader({
   const handleFile = async (file: File) => {
     if (!file) return;
     setUploading(true);
-    const fd = new FormData();
-    fd.append(fieldName, file);
-    try {
-      const res = await fetch(endpoint, { method: "POST", body: fd, credentials: "include" });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.error || "Upload failed");
-      setPreview(payload.url);
-      onUploaded(payload.url);
-    } catch (err) {
+    onUploadingChange?.(true);
+    await uploadImage(endpoint, fieldName, file).then(url => {
+      setPreview(url);
+      onUploaded(url);
+    }).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : "Upload failed";
       toast({
         title: "Upload failed",
@@ -52,9 +62,10 @@ export default function ImageUploader({
           : `${message}. Use ${FORMAT_HINT.toLowerCase()}.`,
         variant: "destructive",
       });
-    } finally {
+    }).finally(() => {
       setUploading(false);
-    }
+      onUploadingChange?.(false);
+    });
   };
 
   return (
@@ -62,6 +73,7 @@ export default function ImageUploader({
       <input
         ref={inputRef}
         type="file"
+        disabled={disabled}
         accept={accept}
         style={{ display: "none" }}
         onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
@@ -71,7 +83,7 @@ export default function ImageUploader({
           type="button"
           className={buttonClassName}
           onClick={() => inputRef.current?.click()}
-          disabled={uploading}
+          disabled={uploading || disabled}
           style={{
             fontFamily: "var(--font-display)", fontWeight: 900,
             fontSize: "0.75rem", letterSpacing: "0.1em", textTransform: "uppercase",
@@ -94,6 +106,7 @@ export default function ImageUploader({
         {preview && (
           <button
             type="button"
+            disabled={disabled}
             onClick={() => { setPreview(""); onUploaded(""); }}
             style={{ background: "none", border: "none", color: "var(--text-meta)", fontSize: "0.75rem", cursor: "pointer", fontFamily: "var(--font-display)" }}
           >

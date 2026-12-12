@@ -6,6 +6,7 @@ import { intentLabels, type BoardPost } from "@/lib/allBoards";
 import { boardIntentForSelection, filterBoardFeatures } from "@/lib/boardFeatures";
 import { Chips, Gallery, Photo, Products, SavePost, SearchBox, detailLink, matches } from "./MarketCards";
 import type { RoomProps, Saves } from "./MarketWorld";
+import { builderHref } from "./builders";
 
 const market = {
   artitz: ["Artitz", "The local art scene", "A little out of the ordinary.", "Discover local art posted in Sellz.", "Post your art"],
@@ -54,8 +55,8 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
   const results = filterBoardFeatures((savedOnly ? saved : inventory).filter(p =>
     (!gift || intent === "all" || p.intent === intent) && matches(p, query)),
     { sort, itemCategory: category });
-  const compose = gift ? "/boardz?board=giftz&compose=1&intent=" + (intent === "all" ? "giving" : intent)
-    : "/boardz?board=sellz&compose=1";
+  const compose = gift ? builderHref("giftz", intent === "all" ? "giving" : intent)
+    : builderHref(art ? "artitz" : "sellz");
   return <div data-section={section}>
     <nav className="mbm-segments" aria-label="Glitz market">
       {(Object.keys(market) as Section[]).map(id => <button type="button" key={id} data-metal={id}
@@ -126,8 +127,8 @@ export function Gigz({ params, posts, saves, forMember, ready }: RoomProps) {
       <button className="mbm-add" type="button" aria-expanded={add} onClick={() => setAdd(!add)}><Plus size={17} /> Add</button>
     </nav>
     {add && <div className="mbm-actions">
-      <Link href="/boardz?board=gigz&compose=1&intent=available">Create talent card</Link>
-      <Link href="/boardz?board=gigz&compose=1&intent=hiring">Post a gig</Link>
+      <Link href={builderHref("gigz", "available")}>Create talent card</Link>
+      <Link href={builderHref("gigz", "hiring")}>Post a gig</Link>
     </div>}
     <SearchBox label="Search Gigz" hint={mode === "hiring" ? "Role, pay or day" : "Name, skill or availability"}
       value={query} onChange={setQuery} />
@@ -213,7 +214,7 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
       {rooms.map(post => <HousingCard key={post.key} post={post} saves={saves} />)}
       {ready && !rooms.length && <p className="mbm-empty" role="status">No matching listings yet.</p>}
     </>}
-    <Link className="mbm-cta" href={"/boardz?board=housing&compose=1" + (intent === "all" ? "" : "&intent=" + intent)}>
+    <Link className="mbm-cta" href={builderHref("housing", intent === "all" ? undefined : intent)}>
       <Plus size={19} /> Post in My Hoüz
     </Link>
     <div className="mbm-actions">
@@ -238,7 +239,7 @@ export function Mizzed({ posts, saves, ready }: RoomProps) {
   const results = filterBoardFeatures(posts.filter(p => !since || Date.parse(p.createdAt) >= since),
     { source: world === "all" ? "" : world });
   return <>
-    <Link className="mbm-cta" href="/boardz?board=mizzed&compose=1">Post a Mizzed</Link>
+    <Link className="mbm-cta" href={builderHref("mizzed")}>Post a Mizzed</Link>
     <Chips label="Connection source" active={world} select={setWorld} options={worlds} />
     <Chips label="Posted within" active={when} select={chooseTime}
       options={{ all: "Any time", d1: "24 hours", d7: "7 days", d30: "30 days" }} />

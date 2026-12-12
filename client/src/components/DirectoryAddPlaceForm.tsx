@@ -1,89 +1,17 @@
 import { ArrowRight } from "lucide-react";
 import {useState} from 'react';
 import {useMutation} from '@tanstack/react-query';
-import {apiRequest,queryClient} from '@/lib/queryClient';
+import {queryClient} from '@/lib/queryClient';
 import {useAuth} from '@/context/AuthContext';
 import {useToast} from '@/hooks/use-toast';
 import AuthModal from './AuthModal';
 import {X} from 'lucide-react';
 import {DIRECTORY_TYPE_LABELS as TYPE_LABELS, isPlacezType} from '@shared/directoryTheme';
 import '../pages/Directory.css';
-const NEIGHBORHOOD_ORDER = [
-  "ALL",
-  "Downtown",
-  "Old Town",
-  "Pearl",
-  "NW",
-  "N",
-  "NE",
-  "Alberta",
-  "Inner East",
-  "Central Eastside",
-  "SE",
-  "Montavilla",
-  "Multiple",
-  "SW",
-  "Hawthorne",
-  "Belmont",
-  "Division",
-  "Mississippi",
-  "Alberta Arts District",
-];
-const FORM_NEIGHBORHOODS=NEIGHBORHOOD_ORDER.filter(n=>n!=="ALL");
-const blankDirectoryForm = (type = "bar") => ({
-  name: "",
-  type,
-  description: "",
-  address: "",
-  neighborhood: "SE",
-  website: "",
-  instagram: "",
-  hours: "",
-  phone: "",
-  queerOwned: false,
-  queerFriendly: true,
-  /**
-   * Whether the submitter runs this place or is just adding it to the map.
-   * "runs" files an ownership claim alongside the listing; "adding" does not.
-   */
-  relationship: "adding" as "runs" | "adding",
-  /** Only used when relationship is "runs": how they're connected. */
-  relationshipNote: "",
-});
-
-type DirectoryFormState = ReturnType<typeof blankDirectoryForm>;
-
-type DirectoryMatchPreview = {
-  businessId: number;
-  name: string;
-  type: string;
-  address: string | null;
-  neighborhood: string | null;
-  confidence: string;
-  reasons: string[];
-};
-
-type DirectorySubmitResult = {
-  title: string;
-  postId?: number;
-  desc: string;
-  heldForReview?: boolean;
-  potentialMatches?: DirectoryMatchPreview[];
-};
-
-function directoryMergePayload(form: DirectoryFormState) {
-  return {
-    description: form.description,
-    hours: form.hours || null,
-    phone: form.phone || null,
-    website: form.website || null,
-    instagram: form.instagram || null,
-    neighborhood: form.neighborhood || null,
-    queerOwned: form.queerOwned,
-    queerFriendly: form.queerFriendly,
-  };
-}
-
+import {
+  FORM_NEIGHBORHOODS, blankDirectoryForm, publishDirectoryPlace, claimDirectoryMatch,
+  type DirectoryMatchPreview, type DirectorySubmitResult,
+} from "./directory/placeSubmission";
 
 export default function DirectoryAddPlaceForm({isSpaces=false,embedded=false,readOnly=false,onClose,onView}:{isSpaces?:boolean;embedded?:boolean;readOnly?:boolean;onClose:()=>void;onView?:(id:number)=>void}) {
  const {user}=useAuth();
@@ -94,13 +22,7 @@ export default function DirectoryAddPlaceForm({isSpaces=false,embedded=false,rea
  const [claimingBusinessId,setClaimingBusinessId]=useState<number|null>(null);
   const createMutation = useMutation({
     mutationFn: async (opts?: { confirmDistinct?: boolean }) => {
-      const r = await apiRequest("POST", "/api/directory", {
-        ...form,
-        confirmDistinct: opts?.confirmDistinct ?? false,
-      });
-      const payload = await r.json();
-      if (!r.ok) throw new Error(payload.error || "Could not add place");
-      return payload;
+      return publishDirectoryPlace(form, opts?.confirmDistinct);
     },
     onSuccess: (payload) => {
       const heldForReview = !!payload.heldForReview;
@@ -158,14 +80,7 @@ export default function DirectoryAddPlaceForm({isSpaces=false,embedded=false,rea
 
   const claimMatchMutation = useMutation({
     mutationFn: async ({ businessId, claimReason }: { businessId: number; claimReason: string }) => {
-      const r = await apiRequest("POST", `/api/directory/${businessId}/claim`, {
-        claimReason,
-        pendingMerge: true,
-        mergePayload: directoryMergePayload(form),
-      });
-      const payload = await r.json();
-      if (!r.ok) throw new Error(payload.error || "Could not submit ownership request");
-      return payload;
+      return claimDirectoryMatch(form, businessId, claimReason);
     },
     onSuccess: () => {
       setClaimingBusinessId(null);

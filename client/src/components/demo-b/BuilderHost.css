@@ -1,0 +1,72 @@
+.b-builder {
+  --world-ink: var(--builder-accent);
+  --builder-width: 660px;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--z-oled);
+  color: var(--text-hi);
+  font: 500 16px/1.4 var(--font-body);
+}
+.b-builder__head {
+  box-sizing: border-box;
+  position: relative;
+  margin-inline: auto;
+  padding: 10px 14px 9px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  width: min(100%,var(--builder-width));
+  border-bottom: 1px solid var(--border-default);
+}
+.b-builder__head::before {
+  content:"";
+  position:absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--builder-accent) 30% 70%, transparent);
+}
+.b-builder__head h1 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  color: var(--builder-accent);
+  text-transform: uppercase;
+  font: 850 clamp(24px, 7vw, 32px)/1.05 var(--font-display);
+  outline: none;
+}
+.b-builder__head button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--z-black);
+  color: var(--text-hi);
+  cursor: pointer;
+}
+.b-builder__head button:hover { border-color: var(--builder-accent); }
+.b-builder__body {
+  margin-inline: auto;
+  width: min(100%,var(--builder-width));
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px 90px;
+  padding-bottom: max(18px,env(safe-area-inset-bottom,0px));
+}
+.b-builder :where(button,a,input,textarea,select,summary):focus-visible {
+  outline: 2px solid var(--builder-accent);
+  outline-offset: 2px;
+}
+.b-builder__wait { padding: 20px; text-align:center; }
+@media (max-width: 700px) {
+  .b-builder__body :where(input,textarea,select) { font-size: max(16px,1em); }
+}

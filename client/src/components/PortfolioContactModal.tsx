@@ -10,9 +10,12 @@ interface PortfolioContactModalProps {
   onClose: () => void;
   /** Default "message" matches About "Message me". "sponsor" is the pitch form. "order" is custom disco bodies. */
   variant?: PortfolioContactVariant;
+  /** Render the same Owner Desk form inside the Needz sheet, which owns focus and dismissal. */
+  resourceSheet?: (status: Status) => void;
 }
 
 type Status = "idle" | "sending" | "sent" | "error";
+const RESOURCE_PREFIX = "Needz resource suggestion\n";
 
 const MAX_FILES = 3;
 
@@ -53,11 +56,24 @@ const DISCO_GALLERY = [
   },
 ] as const;
 
+async function submitContact(form: FormData) {
+  const res = await fetch("/api/contact/message", {
+    method: "POST",
+    body: form,
+    credentials: "include",
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.error || "Could not send that. Try again in a bit.");
+  }
+}
+
 export default function PortfolioContactModal({
   onClose,
   variant = "message",
+  resourceSheet,
 }: PortfolioContactModalProps) {
-  const dialogRef = useModalA11y({ onClose });
+  const dialogRef = useModalA11y({ onClose, enabled: !resourceSheet });
   const isSponsor = variant === "sponsor";
   const isOrder = variant === "order";
   const [name, setName] = useState("");
@@ -96,41 +112,35 @@ export default function PortfolioContactModal({
       return;
     }
     setStatus("sending");
+    resourceSheet?.("sending");
     setError("");
-    try {
-      const form = new FormData();
-      form.append("kind", isSponsor ? "sponsor" : isOrder ? "order" : "message");
-      form.append("name", name.trim());
-      form.append("email", email.trim());
-      form.append("phone", phone.trim());
-      form.append("message", message.trim());
-      if (isSponsor) {
-        form.append("businessName", businessName.trim());
-        form.append("sponsorshipType", sponsorshipType.trim());
-        form.append("lengthNeeded", lengthNeeded.trim());
-      }
-      if (isOrder) {
-        form.append("size", size.trim());
-        form.append("hangingSpace", hangingSpace.trim());
-        form.append("ceilingHeight", ceilingHeight.trim());
-      }
-      form.append("company", honeypot);
-      files.forEach(f => form.append("attachments", f));
-
-      const res = await fetch("/api/contact/message", {
-        method: "POST",
-        body: form,
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || "Could not send that. Try again in a bit.");
-      }
-      setStatus("sent");
-    } catch (err) {
-      setStatus("error");
-      setError(err instanceof Error ? err.message : "Could not send that. Try again in a bit.");
+    const form = new FormData();
+    form.append("kind", isSponsor ? "sponsor" : isOrder ? "order" : "message");
+    form.append("name", name.trim());
+    form.append("email", email.trim());
+    form.append("phone", phone.trim());
+    form.append("message", (resourceSheet ? RESOURCE_PREFIX : "") + message.trim());
+    if (isSponsor) {
+      form.append("businessName", businessName.trim());
+      form.append("sponsorshipType", sponsorshipType.trim());
+      form.append("lengthNeeded", lengthNeeded.trim());
     }
+    if (isOrder) {
+      form.append("size", size.trim());
+      form.append("hangingSpace", hangingSpace.trim());
+      form.append("ceilingHeight", ceilingHeight.trim());
+    }
+    form.append("company", honeypot);
+    files.forEach(f => form.append("attachments", f));
+
+    await submitContact(form).then(() => {
+      setStatus("sent");
+      resourceSheet?.("sent");
+    }).catch((err: unknown) => {
+      setStatus("error");
+      resourceSheet?.("error");
+      setError(err instanceof Error ? err.message : "Could not send that. Try again in a bit.");
+    });
   };
 
   const title =
@@ -145,21 +155,8 @@ export default function PortfolioContactModal({
         ? "Made to order, custom, about a month to finish. $1600 for 18″. Tell me the size, the room, and how high your ceiling is."
         : "Goes straight to my Owner Desk, not personal email or the shared admin queue.";
 
-  return (
-    <div className="pcm-overlay" onClick={onClose}>
-      <div
-        ref={dialogRef}
-        className={`pcm-panel${isSponsor ? " pcm-panel--sponsor" : ""}${isOrder ? " pcm-panel--order" : ""}`}
-        onClick={e => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pcm-title"
-        tabIndex={-1}
-      >
-        <button type="button" className="pcm-close" onClick={onClose} aria-label="Close">
-          <X size={16} aria-hidden="true" />
-        </button>
-
+  const content = (
+    <>
         {status === "sent" ? (
           <div className="pcm-sent">
             <h2 id="pcm-title">
@@ -178,10 +175,10 @@ export default function PortfolioContactModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
-            <h2 id="pcm-title" className="pcm-title">
-              {title}
-            </h2>
-            <p className="pcm-sub">{sub}</p>
+            {!resourceSheet && <h2 id="pcm-title" className="pcm-title">{title}</h2>}
+            <p className="pcm-sub">{resourceSheet
+              ? "Tell us which organization to add, who it serves and how to reach it. Suggestions go to the Owner Desk for review. Leave out anyone’s private details."
+              : sub}</p>
 
             {isOrder && (
               <div className="pcm-gallery" aria-label="Examples of finished pieces">
@@ -356,7 +353,7 @@ export default function PortfolioContactModal({
                 value={message}
                 onChange={e => setMessage(e.target.value)}
                 required
-                maxLength={4000}
+                maxLength={resourceSheet ? 4000 - RESOURCE_PREFIX.length : 4000}
                 rows={isOrder ? 4 : 5}
                 placeholder={
                   isSponsor
@@ -400,7 +397,7 @@ export default function PortfolioContactModal({
               aria-hidden="true"
             />
 
-            {error && <p className="pcm-error">{error}</p>}
+            {error && <p role="alert" className="pcm-error">{error}</p>}
 
             <button
               type="submit"
@@ -413,10 +410,29 @@ export default function PortfolioContactModal({
                   ? "Send pitch"
                   : isOrder
                     ? "Send order inquiry"
-                    : "Send message"}
+                    : resourceSheet ? "Send suggestion" : "Send message"}
             </button>
           </form>
         )}
+    </>
+  );
+  if (resourceSheet) return content;
+  return (
+    <div className="pcm-overlay" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        className={`pcm-panel${isSponsor ? " pcm-panel--sponsor" : ""}${isOrder ? " pcm-panel--order" : ""}`}
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pcm-title"
+        tabIndex={-1}
+      >
+        <button type="button" className="pcm-close" onClick={onClose} aria-label="Close">
+          <X size={16} aria-hidden="true" />
+        </button>
+
+        {content}
       </div>
     </div>
   );

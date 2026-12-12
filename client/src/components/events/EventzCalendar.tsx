@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Bookmark, Plus, Search, Ticket } from "lucide-react";
 import { Link } from "wouter";
 import { roomPath } from "@shared/discoveryRooms";
+import { builderHref } from "../demo-b/builders";
 import type { EventListing } from "@shared/multiDayEvents";
 import { DemoBEventCards, EventSpotlight, type EventCardView } from "./DemoBEventCards";
 import "./EventzCalendar.css";
@@ -103,7 +104,7 @@ export default function EventzCalendar(props: Props) {
     </nav>
     <div className="ez-title">
       <h2>{mine ? "My schedule" : "What’s happening?"}</h2>
-      <Link href="/submit"><Plus size={15} aria-hidden />Post event</Link>
+      <Link href={props.demoB ? builderHref("eventz") : "/submit"}><Plus size={15} aria-hidden />Post event</Link>
     </div>
     <label className="ez-search"><Search size={18} aria-hidden />
       <input type="search" aria-label="Search events or venues" placeholder="Search events or venues"

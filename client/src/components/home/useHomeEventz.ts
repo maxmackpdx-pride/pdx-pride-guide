@@ -1,6 +1,6 @@
-import { useCallback } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useLocation, useSearch } from "wouter";
-import { readRoom, roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
+import { readBuilder, readRoom, roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
 
 export function useHomeDrawer() {
   const [path, navigate] = useLocation();
@@ -9,20 +9,32 @@ export function useHomeDrawer() {
   const params = new URLSearchParams(query);
   const name = params.get("drawer");
   const drawer = discovery ? readRoom(name) : name === "eventz" ? "eventz" : null;
+  const builder = discovery ? readBuilder(drawer, params.get("builder")) : null;
+  const previous = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!discovery) previous.current = null;
+    else if (!builder) previous.current = roomPath(drawer ?? "hub", new URLSearchParams(query));
+  }, [discovery, drawer, builder, query]);
+  function closeBuilder() {
+    if (!builder || !drawer) return;
+    const selection = new URLSearchParams(query);
+    selection.delete("builder");
+    navigate(previous.current ?? roomPath(drawer, selection), {replace:true});
+  }
   const initialType = drawer === "placez" ? params.get("type") ?? undefined : undefined;
-  const closeDrawer = useCallback(() => {
+  function closeDrawer() {
     if (!drawer) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("drawer");
-    if (discovery) for (const key of ["type", "tab", "q", "cat", "intent", "board", "sub"]) {
+    if (discovery) for (const key of ["builder", "type", "tab", "q", "cat", "intent", "board", "sub"]) {
       url.searchParams.delete(key);
     }
     navigate(url.pathname + url.search + url.hash, { replace: true });
-  }, [drawer, discovery, navigate]);
-  const openRoom = useCallback((room: DiscoveryRoom) => {
+  }
+  function openRoom(room: DiscoveryRoom) {
     if (discovery && room !== drawer) navigate(roomPath(room), { replace: !!drawer });
-  }, [discovery, drawer, navigate]);
-  return { drawer, discovery, initialType, closeDrawer, openRoom, query };
+  }
+  return { drawer, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query };
 }
 
 export function useHomeEventz() {

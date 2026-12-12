@@ -1,0 +1,75 @@
+.bdraft {
+  --outz-c: var(--builder-accent);
+  --bdraft-label: var(--evz-mist-cfd8de);
+  --bdraft-line: var(--border-strong);
+  color: var(--text-hi);
+  padding: 18px clamp(14px,4.5vw,26px) 30px;
+  overflow-wrap: anywhere;
+}
+.bdraft, .bdraft .bdraft-stack, .bdraft .pcm-sent, .bdraft form {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px;
+}
+.bdraft fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.bdraft :is(h2,h3) { margin: 0; color: var(--text-hi); font: 750 29px/1.08 var(--font-display); }
+.bdraft :is(h2,h3):focus { outline: none; }
+.bdraft p, .bdraft .pcm-sent p { color: var(--bdraft-label); font: 400 16px/1.4 var(--font-body); margin: 0; }
+.bdraft :is([role=alert], .pcm-error) { color: var(--yellow); }
+.bdraft :is(label,.pcm-field) {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; margin: 0; letter-spacing: 0;
+  color: var(--text-hi); text-transform: none; font: 600 16px/1.25 var(--font-body);
+}
+.bdraft :is(input[type],input:not([type]),textarea,select):not([type=checkbox],.pcm-honeypot) {
+  display: block; width: 100%; min-width: 0; min-height: 48px; color-scheme: dark;
+  border: 1px solid var(--bdraft-line); border-radius: 12px; background: var(--ink-850);
+  color: var(--text-hi); padding: 10px 12px; font: 400 16px/1.35 var(--font-body);
+}
+.bdraft :is(input,textarea,select):focus { border-color: var(--builder-accent); outline-color: var(--builder-accent); }
+.bdraft input::file-selector-button { background: var(--builder-accent); color: var(--z-oled); border-radius: 6px; padding: 6px 10px; border: 0; }
+.bdraft :is(button, a) { cursor: pointer; }
+.bdraft :is(.bdraft-save,.btn-neon,.meeting-scheduler__details .pdxBtn) {
+  display: flex; justify-content: center; align-items: center; width: 100%; min-height: 50px;
+  border: none; border-radius: 26px; background: var(--builder-accent); color: var(--z-oled);
+  padding: 12px 18px; font: 750 20px/1.1 var(--font-display); text-transform: uppercase; text-align: center;
+  text-decoration: none; letter-spacing: .02em;
+}
+.bdraft :is(.bdraft-link, .bdis-notice button) {
+  min-height: 44px; justify-self: start; background: none; border: 1px solid var(--bdraft-line); border-radius: 24px;
+  padding: 6px 15px; color: var(--builder-accent); font-weight: 600;
+}
+.bdraft button:disabled { opacity: .48; cursor: default; }
+.bdraft .bdraft-choice {
+  display: grid; align-items: center; grid-template-columns: minmax(0,1fr) 22px; gap: 10px; color: var(--bdraft-label);
+  width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border-default);
+  padding: 13px 0; font: 400 15px/1.3 var(--font-body);
+}
+.bdraft-choice strong { display: block; font: 750 22px/1.2 var(--font-display); color: var(--text-hi); margin-bottom: 4px; }
+.bdraft-choice svg, .bdraft-choice:hover strong { color: var(--builder-accent); }
+.bdraft-existing { border-inline-start: 3px solid var(--builder-accent); padding-inline: 12px; }
+.bdraft-existing button { margin: 6px 6px 0 0; }
+.bdraft .meeting-scheduler, .bdraft .meeting-scheduler__body, .bdraft .meeting-scheduler__details {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; padding: 0;
+}
+.bdraft .meeting-scheduler__header { display: flex; gap: 12px; padding: 0; }
+.bdraft .meeting-scheduler__icon { flex: none; color: var(--builder-accent); }
+.bdraft .meeting-scheduler h3 { font-size: 23px; margin-bottom: 6px; }
+.bdraft .meeting-scheduler__calendar { background: var(--ink-850); border-radius: 16px; padding: 8px; }
+.bdraft .meeting-scheduler__monthbar {
+  display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; text-align: center;
+}
+.bdraft .meeting-scheduler__monthbar button { min-height: 44px; display: grid; place-items: center; color: var(--builder-accent); }
+.bdraft :is(.meeting-scheduler__days, .meeting-scheduler__week) {
+  display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center; gap: 3px;
+}
+.bdraft .meeting-scheduler__week { font-size: 13px; color: var(--bdraft-label); margin-bottom: 6px; }
+.bdraft .meeting-scheduler__days button {
+  justify-self: center; width: min(100%,44px); height: auto; aspect-ratio: 1; display: grid; place-items: center;
+  padding: 0; border-radius: 50%; color: var(--text-hi); border: 1px solid var(--bdraft-line);
+}
+.bdraft .meeting-scheduler__days button:disabled { opacity: .31; border-color: transparent; }
+.bdraft .meeting-scheduler__days button.is-selected { color: var(--z-oled); background: var(--builder-accent); font-weight: 700; }
+.bdraft .meeting-scheduler__time-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.bdraft .meeting-scheduler__anonymous { display: flex; align-items: flex-start; gap: 12px; padding-block: 6px; }
+.bdraft .meeting-scheduler__anonymous input { width: 21px; height: 21px; flex: none; accent-color: var(--builder-accent); }
+.bdraft .meeting-scheduler__anonymous small, .bdraft .meeting-scheduler__summary span {
+  display: block; color: var(--bdraft-label); font: 400 15px/1.35 var(--font-body); margin-top: 5px;
+}

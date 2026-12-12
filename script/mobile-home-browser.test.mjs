@@ -157,3 +157,55 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   }
   assert.deepEqual(errors, []);
 });
+
+test("B builders stay in the app, gate writes and close to the originating room", {timeout: 60000}, async t => {
+  const root = path.resolve(import.meta.dirname, "../dist/public");
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args:["--disable-webgl"]});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:390, height:844}, reducedMotion:"reduce", isMobile:true, hasTouch:true, serviceWorkers:"block"});
+  const origin = "https://home.test";
+  const errors = [], writes = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.origin !== origin) return route.abort();
+    const name = url.pathname;
+    if (name.startsWith("/api/")) {
+      if (!["GET","HEAD"].includes(request.method()) && /submit|directory|housing|sellz|gifting|communities|gigs|afterz|messages/.test(name)) writes.push(name);
+      if (name === "/api/auth/session") return route.fulfill({status:401,json:{}});
+      if (name === "/api/home/stats") return route.fulfill({json:{eventCount:0,placesCount:0,newUsers90Days:0}});
+      return route.fulfill({json:[]});
+    }
+    const file = path.resolve(root,name === "/b" ? "index.html" : decodeURIComponent(name.slice(1)));
+    if (!file.startsWith(root + path.sep) || !(await stat(file).catch(() => null))?.isFile()) return route.abort();
+    return route.fulfill({path:file});
+  });
+  const link = name => page.getByRole("link", {name, exact:true});
+  const button = name => page.getByRole("button", {name, exact:true});
+  const form = page.locator(".b-builder");
+  await page.goto(origin + "/b?drawer=eventz");
+  await link("Post event").click();
+  await page.getByRole("dialog",{name:"Log in"}).waitFor();
+  assert.equal(page.url(),origin+"/b?drawer=eventz&builder=eventz");
+  await page.getByRole("dialog").getByRole("button",{name:"Close",exact:true}).click();
+  await link("Post event").waitFor();
+  assert.equal(page.url(),origin + "/b?drawer=eventz");
+  await page.goto(origin + "/b?drawer=placez");
+  await link("Add a place").click();
+  await form.getByRole("button", {name:"Sign in", exact:true}).waitFor();
+  await page.reload();
+  await form.getByRole("button", {name:"Create account", exact:true}).waitFor();
+  assert.equal(await form.getAttribute("data-builder"), "placez");
+  await button("Close builder").click();
+  await link("Add a place").waitFor();
+  assert.equal(page.url(),origin+"/b?drawer=placez");
+  await page.goto(origin+"/b?drawer=gigz&builder=profile");
+  await page.locator("[data-market=gigz]").waitFor();
+  assert.equal(await form.count(),0);
+  await page.goto(origin+"/b?drawer=hub&builder=profile");
+  await form.getByRole("button", {name:"Sign in",exact:true}).waitFor();
+  await button("Close builder").press("Escape");
+  await page.locator(".world-tour").waitFor();
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(errors,[]);
+});

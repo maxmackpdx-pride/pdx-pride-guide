@@ -231,7 +231,9 @@ function MyPickup({mine}:{mine:ReturnType<typeof useMyPickup>}) {
   </section>
 }
 
-function StartRide({intent,timing,select,pickupReady,home=false}:{
+type RideScope = "events" | "outzide" | "nearby";
+function StartRide({intent,timing,select,pickupReady,home=false,scope}:{
+  scope?: RideScope;
   home?:boolean;
   pickupReady:boolean;
   intent:Intent;timing:Timing;select:(o:RideSelection)=>void;
@@ -249,14 +251,28 @@ function StartRide({intent,timing,select,pickupReady,home=false}:{
   const [auth,setAuth]=useState(false);
   const target=term.trim().toLowerCase();
   const now=Date.now();
-  const eventList=(events.data??[]).filter(e=>{
+  const eventList=scope==="outzide" ? [] : (events.data??[]).filter(e=>{
     const start=parsePacificDateTime(e.dateStart), end=parsePacificDateTime(e.dateEnd||e.dateStart);
     return e.id>0&&start!=null&&end!=null&&end>=now&&
       (timing==="now"?start<=now+3*3600000:start>now)&&
       (e.title+" "+(e.venueName||"")).toLowerCase().includes(target);
   }).slice(0,12);
-  const outz=home ? [] : (catalog.data?.places??[]).filter(o=>o.name.toLowerCase().includes(target)).slice(0,12);
+  const outz=home || scope==="events" ? [] : (catalog.data?.places??[]).filter(o=>o.name.toLowerCase().includes(target)).slice(0,12);
   const selectedPlace=catalog.data?.places.find(o=>o.id===place);
+  // Only the discovery launcher sets scope. The original map combines its results.
+  if (scope === "nearby" && !user) return <section className="rz-fields">
+    <button type="button" className="rz-cta" onClick={()=>setAuth(true)}>Sign in to coordinate</button>
+    {auth && <AuthModal onClose={()=>setAuth(false)}/>}
+  </section>;
+  if (scope === "nearby" && intent === "offer") return <Nearby intent={intent} destination=""/>;
+  if (scope === "nearby" && !local) return <form className="rz-fields" onSubmit={e=>{
+    e.preventDefault();
+    if (target.length >= 2) setLocal(true);
+  }}>
+    <label>Where to?<input autoComplete="off" value={term} placeholder="Destination neighborhood" minLength={2} maxLength={40} required onChange={e=>setTerm(e.target.value)}/></label>
+    <p>Use a neighborhood, never a street address. Choose your pickup next.</p>
+    <button className="rz-cta" disabled={target.length<2}>Ride to {term.trim() || "a neighborhood"}</button>
+  </form>;
   if(local||place)return <section className="rz-fields">
     <button type="button" onClick={()=>{setLocal(false);setPlace("")}}><ChevronLeft size={16}/>Change destination</button>
     <strong>{local?(intent==="need"?"To "+term:"Nearby riders"):selectedPlace?.name}</strong>
@@ -264,19 +280,24 @@ function StartRide({intent,timing,select,pickupReady,home=false}:{
       local?(intent==="need"&&!pickupReady?<p>Check your pickup below before you post a new request.</p>:<Nearby intent={intent} destination={term}/>):<DestinationPost id={place} intent={intent} timing={timing}/>}
     {auth&&!user&&<AuthModal onClose={()=>setAuth(false)}/>}
   </section>;
+  const eventSearch = scope !== "outzide";
+  const destinationSearch = !home && scope !== "events";
+  const searching = (eventSearch && events.isPending) || (destinationSearch && catalog.isPending);
+  const placeholder = home || scope === "events" ? "Search an event or venue" : scope === "outzide" ? "Search Outzide" :
+    timing === "now" ? "Event, Outzide or neighborhood" : "Event or Outzide destination";
   return <section className="rz-fields">
-    <label>{home ? 'Which event are you leaving?' : 'Where to?'}<input type="search" autoComplete="off" value={term} placeholder={home?"Search an event or venue":timing==="now"?"Event, Outzide or neighborhood":"Event or Outzide destination"} maxLength={40} onChange={e=>setTerm(e.target.value)}/></label>
-    {!home&&timing==="now"&&(intent==="offer"||target.length>=2)&&<button type="button" className="rz-cta" onClick={()=>setLocal(true)}>
+    <label>{home ? 'Which event are you leaving?' : 'Where to?'}<input type="search" autoComplete="off" value={term} placeholder={placeholder} maxLength={40} onChange={e=>setTerm(e.target.value)}/></label>
+    {!scope&&!home&&timing==="now"&&(intent==="offer"||target.length>=2)&&<button type="button" className="rz-cta" onClick={()=>setLocal(true)}>
       {intent==="need"?"Ride to "+term.trim():"Find riders near me"}
     </button>}
-    {events.isError&&<button type="button" onClick={()=>void events.refetch()}>Retry events</button>}
-    {!home&&catalog.isError&&<button type="button" onClick={()=>void catalog.refetch()}>Retry Outzide</button>}
-    {events.isPending||(!home&&catalog.isPending)?<p role="status">Finding destinations…</p>:!outz.length&&!eventList.length&&<p>{home ? "No matching event. Try another name." : "No event or Outzide match. Try another name."}</p>}
-    {eventList.length>0&&<h3>Events</h3>}
+    {eventSearch&&events.isError&&<button type="button" onClick={()=>void events.refetch()}>Retry events</button>}
+    {destinationSearch&&catalog.isError&&<button type="button" onClick={()=>void catalog.refetch()}>Retry Outzide</button>}
+    {searching?<p role="status">Finding destinations…</p>:!outz.length&&!eventList.length&&<p>{home || scope==="events" ? "No matching event. Try another name." : scope==="outzide" ? "No matching destination. Try another name." : "No event or Outzide match. Try another name."}</p>}
+    {!scope&&eventList.length>0&&<h3>Events</h3>}
     {eventList.map(e=><button type="button" className="rz-result" key={e.id+"-"+e.dateStart} onClick={()=>select({eventId:e.id,title:e.title,occurrence:e.dateStart,kind:home?"home":"carpool",intent})}>
       <strong>{e.title}</strong><small>{formatPacificDateTime(e.dateStart,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · {e.venueName}</small>
     </button>)}
-    {outz.length>0&&<h3>Outzide</h3>}
+    {!scope&&outz.length>0&&<h3>Outzide</h3>}
     {outz.map(o=><button type="button" className="rz-result" key={o.id} onClick={()=>setPlace(o.id)}>{o.name}</button>)}
   </section>;
 }
@@ -296,7 +317,7 @@ type SeatRequest = Pick<
 > & { status: "pending" | "declined" };
 type RideSelection = Pick<EventOffer,"eventId"|"occurrence"|"title"|"kind"> & {intent?:Intent};
 // The preview and map share the same ride forms, permissions and private pickup state.
-export type RideChoice = { intent: Intent; timing: Timing; home?: boolean };
+export type RideChoice = { intent: Intent; timing: Timing; home?: boolean; scope?: RideScope };
 type RidePageProps = {
   launcher?: ComponentType<{ choice: RideChoice | null; choose: (choice: RideChoice | null) => void }>;
 };
@@ -422,7 +443,7 @@ function RideBoard({ launcher: Launcher }: RidePageProps) {
             <button type="button" aria-pressed={timing==="later"} onClick={()=>setTiming("later")}><Clock size={18} aria-hidden/>Later</button>
           </div>}
           </>}
-          {intent&&timing&&<StartRide key={intent+timing+(choice?.home?"home":"")} home={choice?.home} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
+          {intent&&timing&&<StartRide key={intent+timing+(choice?.home?"home":"")+(choice?.scope??"")} home={choice?.home} scope={choice?.scope} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
           {user&&<MyPickup mine={mine}/>}
         </div>
         <div className="md-ridez__panels">

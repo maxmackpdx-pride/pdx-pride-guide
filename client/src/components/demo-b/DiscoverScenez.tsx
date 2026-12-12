@@ -5,6 +5,7 @@ import { Link } from "wouter";
 import type { CommunitySummary, CommunityDetail } from "@shared/community";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
+import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
 import { CardHeartButton } from "@/components/CardHeartButton";
 import { sceneModel, sceneTypes } from "@/components/scenez/sceneModel";
@@ -67,7 +68,10 @@ export default function DiscoverScenez({ params }: RoomProps) {
   return <>
     <Tabs label="Scenez" items={[["explore","Explore"],["chats","Chats"],["news","News"]]} value={tab}
       select={next => {setTab(next);setLimit(10);setSearch("");}} />
-    <h2>{tab === "explore" ? "Find your scene" : tab === "chats" ? "Club rooms" : "Scene updates"}</h2>
+    {tab === "explore" ? <div className="bdis-tools">
+      <h2>Find your scene</h2>
+      <Link href={builderHref("scenez")} aria-label="Create a community">Create <ArrowUpRight size={17} /></Link>
+    </div> : <h2>{tab === "chats" ? "Club rooms" : "Scene updates"}</h2>}
     {gated ? <>
       <p>{tab === "chats" ? "Sign in to see your group chats in Inbox." : "Sign in to read posts from scenes you follow."}</p>
       <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in</button>
@@ -111,7 +115,6 @@ export default function DiscoverScenez({ params }: RoomProps) {
         <details className="bdis-join"><summary>How to join a scene</summary>
           <p>Open a scene to see its rules. Some groups let you join right away. Others review requests or require an invitation.</p>
         </details>
-        <Link href="/z" className="bdis-more">Create a community <ArrowUpRight size={17} /></Link>
       </>}
     </>}
     {auth && <AuthModal onClose={() => setAuth(false)} />}

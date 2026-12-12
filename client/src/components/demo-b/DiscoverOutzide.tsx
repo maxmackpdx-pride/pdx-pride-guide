@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Map as MapIcon, Mountain } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { outzPlacesWithCatalog, type OutzBrowseCatalogRow, type OutzSnapshot } from "@shared/outz";
+import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
 import { CardHeartButton } from "@/components/CardHeartButton";
 import type { DestinationSection } from "@/components/outz/MapDestinationCommunity";
@@ -21,7 +22,7 @@ const activities: Record<string,string> = {
 const kinds: Record<string,string> = {
   trailhead:"trail", campground:"camp", coastcamp:"camp", watercamp:"camp", "outdoor-stay":"stay", "camp-hike":"trail",
 };
-function destination(id: string, tab: DestinationSection) {
+export function destination(id: string, tab: DestinationSection) {
   const params = new URLSearchParams({ item:id });
   if (tab !== "Conditions") params.set("tab", tab);
   return "/outzide?" + params.toString();
@@ -60,6 +61,24 @@ function Credits({ rows }: {rows: Spot[]}) {
   </details>;
 }
 
+export function useDestinations() {
+  const snapshot = useQuery<{data:OutzSnapshot}>({queryKey:["/api/outz"]});
+  const catalog = useQuery<{places:CatalogRow[]}>({
+    queryKey:["/outzide-map/places.json"],
+    queryFn:() => apiRequest("GET","/outzide-map/places.json").then(r => r.json()), staleTime:300_000,
+  });
+  const source = catalog.data?.places ?? [];
+  const meta = new Map(source.map(p => [p.id, p]));
+  const rows = outzPlacesWithCatalog(snapshot.data?.data, source).map(place => {
+    const row = meta.get(place.id);
+    const type = row?.kind || place.kind;
+    const kind = kinds[type] || type;
+    return { id: place.id, name: place.name, area: row?.region || place.sourceName, photo: row?.photo,
+      kind, label: activities[kind] || "Outdoors", detail: place.detail };
+  });
+  return { catalog, snapshot, rows };
+}
+
 export default function DiscoverOutzide({ params }: RoomProps) {
   "use memo";
   const { user } = useAuth();
@@ -72,12 +91,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const [sort, setSort] = useState("catalog");
   const [search, setSearch] = useState(params.get("q") || "");
   const [limit, setLimit] = useState(12);
-  const [planning, setPlanning] = useState(false);
-  const snapshot = useQuery<{data:OutzSnapshot}>({queryKey:["/api/outz"]});
-  const catalog = useQuery<{places:CatalogRow[]}>({
-    queryKey:["/outzide-map/places.json"],
-    queryFn:() => apiRequest("GET","/outzide-map/places.json").then(r => r.json()), staleTime:300_000,
-  });
+  const { catalog, snapshot, rows: places } = useDestinations();
   const hearts = useHearts();
   const saved = new Set((hearts.data || []).filter(h => h.kind === "outz").map(h => h.ref));
   const follow = useMutation({
@@ -88,26 +102,18 @@ export default function DiscoverOutzide({ params }: RoomProps) {
         .map(path => cache.invalidateQueries({queryKey:[path]})));
     },
   });
-  const source = catalog.data?.places ?? [];
-  const meta = new Map(source.map(p => [p.id, p]));
   const term = search.trim().toLowerCase();
-  const rows = outzPlacesWithCatalog(snapshot.data?.data, source).map(place => {
-    const row = meta.get(place.id);
-    const type = row?.kind || place.kind;
-    const kind = kinds[type] || type;
-    return { id: place.id, name: place.name, area: row?.region || place.sourceName, photo: row?.photo,
-      kind, label: activities[kind] || "Outdoors", detail: place.detail };
-  }).filter(row => (!kind || row.kind === kind) && (tab !== "saved" || saved.has(row.id)) &&
+  const rows = places.filter(row => (!kind || row.kind === kind) && (tab !== "saved" || saved.has(row.id)) &&
     [row.name,row.area,row.label,row.detail].join(" ").toLowerCase().includes(term));
   if (sort === "az") rows.sort((a,b) => a.name.localeCompare(b.name));
   const visible = rows.slice(0, limit);
-  const picks = !kind && !term && tab === "browse" && !planning && sort === "catalog" ?
+  const picks = !kind && !term && tab === "browse" && sort === "catalog" ?
     visible.filter(p => p.photo?.src).slice(0,5) : [];
-  const target = tab === "mates" ? "Buddy Finder" : planning ? "Your Trip" : "Conditions";
+  const target = tab === "mates" ? "Buddy Finder" : "Conditions";
   const waiting = catalog.isPending || (tab === "saved" && user && hearts.isPending);
   return <>
     <Tabs label="Outzide" value={tab} items={[["browse","Discover"],["mates","Trail Mate"],["saved","Saved"]]}
-      select={next => {setTab(next);setPlanning(false);setLimit(12);}} />
+      select={next => {setTab(next);setLimit(12);}} />
     <div className="bdis-tools">
       <h2>{tab === "mates" ? "Trail Mate" : tab === "saved" ? "Your trail list" : "Get out there."}</h2>
       <Link href="/outzide"><MapIcon size={17} /> Map</Link>
@@ -115,8 +121,8 @@ export default function DiscoverOutzide({ params }: RoomProps) {
     {tab === "saved" && !user ? <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in to see saved spots</button> : <>
       {tab === "mates" ? <p>Pick a destination to open Buddy Finder and see who else wants to go.</p> :
         <div className="bdis-tools bdis-plan">
-          <p>{planning ? "Choose a destination to open Your Trip." : "Find a trail, a ride or someone to go with."}</p>
-          <button type="button" aria-pressed={planning} onClick={() => setPlanning(!planning)}>{planning ? "Cancel" : "Plan a trip"}</button>
+          <p>Find a trail, a ride or someone to go with.</p>
+          <Link href={builderHref("outzide")}>Plan a trip</Link>
         </div>}
       <SearchBox label="Search spots or trails" value={search} onChange={value => {setSearch(value);setLimit(12);}} />
       <div className="bdis-filters">

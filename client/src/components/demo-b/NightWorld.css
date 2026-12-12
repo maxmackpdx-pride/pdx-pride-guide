@@ -167,3 +167,56 @@
   .b-night .bn-mode h2 { min-height: 34px; }
   .b-night .bn-orbit-card > small { max-width: 68%; }
 }
+
+/* In-sheet builders */
+.b-night .bn-host, .b-night .bn-host form, .b-night .bn-host label {
+  display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 12px;
+}
+.b-night .bn-host form {
+  margin-top: 2px; padding: 14px; border: 1px solid var(--bn-line);
+  border-radius: 16px; background: var(--ink-850);
+}
+.b-night .bn-host p { margin: 0; }
+.b-night .bn-host label { gap: 6px; }
+.b-night .bn-host label:has([type="checkbox"]) {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer;
+}
+.b-night .bn-host :is(input:not([type=checkbox],[type=range]), select),
+.b-night[data-night="ridez"] .event-planning :is(input:not([type=checkbox]),select) {
+  width: 100%; min-width: 0; min-height: 46px; padding: 10px;
+  border: 1px solid var(--bn-line); border-radius: 12px;
+  background: var(--ink-750); color: var(--text-hi); font: 500 16px/1.25 var(--font-body);
+}
+.b-night .bn-host input { accent-color: var(--bn-gold); }
+.b-night .bn-host input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+.b-night .bn-host button:disabled { cursor: default; opacity: .55; }
+.b-night .bn-host .bn-orbit-card { margin: 0; }
+.b-night .bn-host .bn-orbit-card h2 { font-size: clamp(24px,7.5vw,34px); }
+.b-night .bn-host [role=alert] { color: var(--bn-gold); }
+.b-night .bn-host .az-poster-preview button {
+  min-height: 44px; padding-inline: 8px; color: var(--bn-gold); text-decoration: underline;
+}
+.b-night .bn-plan .bn-when { margin-left: auto; display: flex; gap: 5px; }
+.b-night .bn-plan .bn-when button { width: auto; padding-inline: 9px; }
+.b-night .rz-live .bn-tabs { margin: 0; }
+.b-night .rz-live .bn-tabs button[aria-pressed=true] { background: transparent; color: var(--md-accent); }
+.b-night[data-night="ridez"] .event-planning {
+  padding-inline: 0; grid-template-columns: minmax(0,1fr); --ac: var(--md-accent);
+}
+.b-night[data-night="ridez"] .event-planning :is(form,label,button,.ridez-choices) { min-width: 0; }
+.b-night[data-night="ridez"] .event-planning button { min-height: 44px; }
+.b-night[data-night="ridez"] .event-planning form > button {
+  justify-content: center; background: var(--md-accent); color: var(--z-oled);
+  text-decoration: none; border-radius: 12px; font-weight: 700;
+}
+@media (max-width:359px) {
+  .b-night .bn-plan { gap: 7px; }
+  .b-night .bn-plan h2 { font-size: 21px; }
+  .b-night .bn-plan .bn-when button { padding-inline: 7px; }
+}
+.b-night[data-night="ridez"] .event-planning label:has(input[type=checkbox]) {
+  display: flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer;
+}
+.b-night[data-night="ridez"] .event-planning input[type=checkbox] {
+  flex-shrink: 0; width: 20px; height: 20px; min-height: 20px; accent-color: var(--md-accent);
+}

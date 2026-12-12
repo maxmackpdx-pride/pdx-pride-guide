@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, ChevronRight, Heart, HeartHandshake, House, Map, Phone, Search, ShoppingBasket, Users } from "lucide-react";
 import { Link } from "wouter";
 import HeartButton from "@/components/HeartButton";
+import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
 import { useHearts } from "@/hooks/useHearts";
@@ -126,6 +127,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       })}
       {rows.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n + 12)}>More services</button>}
     </>}
+    {!urgent && !mine && <Link href={builderHref("needz")} className="bdis-more">Suggest a resource <ArrowUpRight size={17} /></Link>}
     {detail && <Suspense fallback={<p role="status">Opening provider…</p>}>
       <Resources embeddedDetail={{ name: detail.org.name, communitySlug: detail.community?.slug }} onEmbeddedClose={() => setDetail(null)} />
     </Suspense>}

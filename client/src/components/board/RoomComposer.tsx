@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useModalA11y } from "@/hooks/useModalA11y";
-import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button, RoomKicker } from "@/components/ds";
 import { ROOMS, type RoomKey } from "@/lib/rooms";
@@ -11,7 +11,7 @@ import "./RoomComposer.css";
  * and 8% bloom, a close button, the room kicker, a title and one intro line. The
  * room keeps its own fields (children), its rules sentence and its verb.
  */
-export default function RoomComposer({ id, room, accent, kicker, title, intro, onClose, children, testId }: {
+export type RoomComposerProps = {
   id: string;
   room: RoomKey;
   /** Overrides the room accent (Gigz tints availability differently from gigs). */
@@ -22,7 +22,17 @@ export default function RoomComposer({ id, room, accent, kicker, title, intro, o
   onClose: () => void;
   children: ReactNode;
   testId?: string;
-}) {
+};
+
+/** A sheet that already owns navigation and focus can host the same posting fields inline. */
+export const RoomComposerFrame = createContext<ComponentType<RoomComposerProps> | null>(null);
+
+export default function RoomComposer(props: RoomComposerProps) {
+  const Frame = useContext(RoomComposerFrame) ?? RoomDialog;
+  return <Frame {...props} />;
+}
+
+function RoomDialog({ id, room, accent, kicker, title, intro, onClose, children, testId }: RoomComposerProps) {
   const dialogRef = useModalA11y({ onClose });
   const color = accent ?? (room === "gigz" ? "var(--room-gigz-ink)" : ROOMS[room].accent);
   return createPortal(<div className="room-composer-backdrop" onClick={onClose}><section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} onClick={event => event.stopPropagation()} id={id} data-testid={testId} className="gifting-form-panel gifting-form-panel--makeover room-composer pdx-glass-rebind" style={{ "--c": color } as CSSProperties}>

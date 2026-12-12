@@ -31,5 +31,37 @@ export function roomPath(room: DiscoveryRoom, source?: URLSearchParams) {
       if (value && values.includes(value)) params.set(key, value);
     }
   }
+  const builder = readBuilder(room, source?.get("builder") ?? null);
+  if (builder) {
+    if (room === "boardz") {
+      params.set("board", builder);
+      if (builder !== "giftz") params.delete("intent");
+    }
+    params.set("builder", builder);
+  }
   return "/b?" + params.toString();
+}
+
+// Only form names and public listing types belong in a shareable /b URL.
+// Never record form contents, recipients, locations, or private identifiers.
+export const builderRooms = {
+  eventz: "eventz", placez: "placez", profile: "hub",
+  giftz: "boardz", sellz: "boardz", artitz: "boardz",
+  housing: "houz", gigz: "gigz", mizzed: "mizzed",
+  scenez: "scenez", outzide: "outzide", needz: "needz",
+} as const satisfies Record<string, DiscoveryRoom>;
+export type BuilderName = keyof typeof builderRooms;
+
+export function readBuilder(room: DiscoveryRoom | null, form: string | null): BuilderName | null {
+  if (!room || !form || !Object.prototype.hasOwnProperty.call(builderRooms, form)) return null;
+  const key = form as BuilderName;
+  return builderRooms[key] === room ? key : null;
+}
+
+export function builderHref(name: BuilderName, intent?: string) {
+  const room = builderRooms[name];
+  const params = new URLSearchParams({builder:name});
+  if (room === "boardz") params.set("board", name);
+  if (intent && (name === "giftz" || name === "gigz" || name === "housing")) params.set("intent", intent);
+  return roomPath(room, params);
 }

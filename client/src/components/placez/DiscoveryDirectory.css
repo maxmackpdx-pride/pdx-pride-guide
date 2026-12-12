@@ -251,3 +251,29 @@
   #pzr .pzr-no-logo { font-size: 18px; }
   #pzr .pzr-body { padding: 10px; }
 }
+
+#pzr .pzr-masthead { position: relative; }
+#pzr .pzr-add {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--ice) 10%, var(--pzr-s1));
+  color: var(--ice);
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--ice) 45%, transparent);
+  font: 700 16px/1 var(--pzr-d);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+#pzr .pzr-add svg { margin-right: 3px; }
+#pzr .pzr-add span { margin-left: .2em; }
+#pzr .pzr-add:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+@container (max-width: 444px) {
+  #pzr .pzr-add span { display: none; }
+}

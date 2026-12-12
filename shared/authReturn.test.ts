@@ -65,3 +65,23 @@ test("Every B world can resume with only public category selectors", () => {
     assert.equal(publicItemPath(path + "&email=private#hidden"), path);
   }
 });
+
+import { builderHref, builderRooms, readBuilder, type BuilderName } from "./discoveryRooms";
+
+test("B builders resume in their own room without saving draft data or destinations", () => {
+  for (const builder of Object.keys(builderRooms) as BuilderName[]) {
+    const href = builderHref(builder);
+    const url = new URL(href, "https://www.zaylist.com");
+    assert.equal(url.searchParams.get("drawer"), builderRooms[builder]);
+    assert.equal(readBuilder(builderRooms[builder], url.searchParams.get("builder")), builder);
+    assert.equal(publicItemPath(href + "&draft=private&recipient=12&lat=45&lng=-122&next=/admin"), href);
+    assert.equal(readBuilder(null,builder),null);
+  }
+  assert.equal(builderHref("giftz", "grab"), "/b?drawer=boardz&board=giftz&intent=grab&builder=giftz");
+  assert.equal(builderHref("gigz", "hiring"), "/b?drawer=gigz&intent=hiring&builder=gigz");
+  assert.equal(builderHref("housing", "managed"), "/b?drawer=houz&intent=managed&builder=housing");
+  assert.equal(builderHref("housing", "private"), builderHref("housing"));
+  for (const value of ["placez", "constructor", "__proto__", "/admin", "eventz%26next%3Dadmin"]) {
+    assert.equal(publicItemPath("/b?drawer=hub&builder="+value), "/b?drawer=hub");
+  }
+});

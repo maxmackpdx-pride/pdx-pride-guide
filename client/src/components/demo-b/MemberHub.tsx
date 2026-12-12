@@ -16,6 +16,8 @@ import type { MyZaylistEntry } from "@/lib/zaylistApi";
 import { hubAdminHref, hubAdminNavItems } from "@/lib/hubAdminNav";
 import { MemberDeck, useMemberDeck } from "./MemberDeck";
 import MemberProfile from "./MemberProfile";
+import MemberBuilders from "./MemberBuilders";
+import { builderHref } from "./builders";
 import "./MemberHub.css";
 
 type Tab = "hub" | "deck";
@@ -99,7 +101,8 @@ function Work() {
     <section className="hb-work"><h3>Organizer tools</h3><div className="hb-actions">
       {canPush && <Link href={"/hub?tab=work&tool=push"+(event?"&event="+event.id:"")}>Push notification</Link>}
       {!!workspace.data?.venues.length && <Link href="/hub?tab=work&tool=venues">Manage venues</Link>}
-      <Link href="/submit">List an event</Link>
+      <Link href={builderHref("eventz")}>List an event</Link>
+      <Link href={builderHref("placez")}>Add a place</Link>
       <Link href="/dashboard?view=posts">My posts</Link>
     </div></section>
   </div>;
@@ -158,6 +161,7 @@ export default function MemberHub({tab,onTab,entries}:Props) {
       {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>{setTools("work");onTab("hub");}}>Work</button>}
       {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>{setTools("admin");onTab("hub");}}>Admin</button>}
     </nav>
+    {current==="hub" && <MemberBuilders/>}
     {current==="deck" ? <MemberDeck deck={deck} passes={passes}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
       <Overview deck={deck} entries={entries} onTab={onTab} passes={passes} now={now}/>}
     <div className="hb-links">
