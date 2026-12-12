@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useSearch } from "wouter";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import { boardCategories, type BoardPayload, type BoardPost } from "@/lib/allBoards";
-import { boardFeaturePosts } from "@/lib/boardFeatures";
+import { ListingNavigation, ListingDetail, listingPosts, type Listing } from "./MarketCards";
 import { Glitz, Gigz, Houz, Mizzed } from "./MarketRooms";
 import "./Market.css";
 
@@ -24,7 +24,7 @@ export type Saves = {
 };
 export type RoomProps = {
   params: URLSearchParams;
-  posts: BoardPost[];
+  posts: Listing[];
   saves: Saves;
   mine: boolean;
   setMine: (mine: boolean) => void;
@@ -38,6 +38,24 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
   const [auth, setAuth] = useState(false);
   const [owner, setOwner] = useState<number | null>(null);
   const mine = !!user && owner === user.id;
+  const [selection, select] = useState<{ key: string; section?: string } | null>(null);
+  const origin = useRef<{ button: HTMLElement; scroller: Element; top: number } | null>(null);
+  function open(post: Listing, button: HTMLElement) {
+    if (!origin.current) {
+      const scroller = button.closest(".mobile-home__body") ?? document.documentElement;
+      origin.current = { button, scroller, top: scroller.scrollTop };
+    }
+    select({ key: post.key, section: button.closest<HTMLElement>("[data-section]")?.dataset.section });
+  }
+  useLayoutEffect(() => {
+    const before = origin.current;
+    if (!before) return;
+    before.scroller.scrollTop = selection ? 0 : before.top;
+    if (!selection) {
+      before.button.focus({ preventScroll: true });
+      origin.current = null;
+    }
+  }, [selection]);
   const { board, Body } = rooms[world];
   const categories = boardCategories.filter(c => c.id === board || (world === "boardz" && c.id === "sellz"));
   // Match the main Boards query keys, including the signed-in viewer and owner scope.
@@ -55,7 +73,7 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     }),
   });
   const posts = feeds.flatMap((feed, i) => feed.data
-    ? boardFeaturePosts(categories[i].id, feed.data, user?.id, mine)
+    ? listingPosts(categories[i].id, feed.data, user?.id, mine)
     : []).filter(p => !p.isDemo);
   const bookmarks = useQuery<string[]>({
     queryKey: ["/api/boards/saved", user?.id],
@@ -87,7 +105,8 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     saved, pending: save.isPending || (!!user && (bookmarks.isPending || savedError)),
     toggle: post => forMember(() => save.mutate(post)),
   };
-  return <>
+  const current = posts.find(p => p.key === selection?.key);
+  return <ListingNavigation.Provider value={open}>
     {(failed.length > 0 || savedError) && <div className="mbm-notice" role="alert">
       {failed.length ? "Some posts couldn’t load." : "Saved posts couldn’t load."}
       <button type="button" onClick={() => {
@@ -96,12 +115,19 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
       }}>Retry</button>
     </div>}
     {save.isError && <p className="mbm-notice" role="alert">Couldn’t update your saved posts. Try again.</p>}
+    <div hidden={!!selection}>
     <Body {...{ params, posts, saves, mine, forMember }}
       setMine={show => setOwner(show && user ? user.id : null)}
       ready={!loading && !failed.length && !savedError} />
     {loading && <p className="mbm-empty" role="status">Loading posts…</p>}
+    </div>
+    {selection && (current
+      ? <ListingDetail key={current.key} post={current} posts={posts} section={selection.section}
+          saves={saves} forMember={forMember} close={() => select(null)} />
+      : <div className="mbm-empty" role="status">This post is no longer available.
+          <button type="button" onClick={() => select(null)}>Back to listings</button></div>)}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
-  </>;
+  </ListingNavigation.Provider>;
 }
 
 export default function MarketWorld({ world }: { world: World }) {

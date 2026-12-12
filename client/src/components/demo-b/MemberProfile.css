@@ -26,3 +26,40 @@
 @media(max-width:359px) {.b-profile .mc-tools {grid-template-columns:minmax(0,1fr)}}
 
 .b-profile .mc-tools .pp-send-profile:has(>button[aria-expanded=true]) {grid-column:1/-1}
+
+/* Keep MemberCard's permissioned actions, events, sharing and safety controls
+   in their original DOM. Place the public member fields beside those actions. */
+.b-profile .bp-layout {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;
+  padding:0 20px 16px;overflow-wrap:anywhere;
+  background:radial-gradient(ellipse 75% 134px at 50% 110px,color-mix(in srgb,var(--bp-lime) 26%,transparent),transparent);
+}
+.b-profile .bp-layout :is(.mc,.mc-body) {display:contents}
+.b-profile .bp-layout > *,.b-profile .bp-layout .mc-cover,.b-profile .bp-layout .mc-body > * {grid-column:1/-1;min-width:0}
+.b-profile .bp-layout .mc-cover {order:-9;margin-inline:-20px}
+.b-profile .bp-layout .mc-face {order:-8}
+.b-profile .bp-name {order:-7;font:700 28px/1.13 var(--font-body);letter-spacing:-.025em}
+.b-profile .bp-layout #mc-handle {order:-6}
+.b-profile .bp-layout[data-named] .mc .mc-body h1#mc-handle {font:500 15px/1.3 var(--font-body);letter-spacing:0;color:var(--evz-gray-c6c6cf);margin-top:4px}
+.b-profile .bp-layout .mc-town {order:-5;font-size:14px}
+.b-profile .bp-about {order:-4}
+.b-profile .bp-about small {display:block;margin:4px auto;color:var(--evz-gray-c6c6cf)}
+.b-profile .bp-about p {margin:10px 0;white-space:pre-wrap}
+.b-profile .bp-layout .mc-social {order:-3}
+.b-profile .bp-layout .mc-main {order:-2}
+.b-profile .bp-layout[data-owner] .mc .mc-main {grid-column:2}
+.b-profile .bp-layout .bp-schedule {
+  grid-column:1;order:-2;display:flex;justify-content:center;align-items:center;
+  gap:6px;min-height:48px;margin:12px 0 15px;border:1px solid var(--ink-border-strong);
+  border-radius:26px;text-decoration:none;color:var(--text-hi);font-weight:650;
+}
+.b-profile .bp-layout[data-owner] .mc .mc-main {order:-1}
+.b-profile .bp-layout .mc footer {order:3}
+.b-profile .bp-updates {order:2;text-align:left}
+.b-profile .bp-updates p {margin:10px 0;font-size:15px;color:var(--evz-gray-c6c6cf);white-space:pre-wrap}
+.b-profile .bp-updates details {border-top:1px solid var(--ink-border-strong)}
+.b-profile .bp-updates :is(summary,a) {min-height:46px;align-content:center;font-weight:600;cursor:pointer}
+.b-profile .bp-updates a {display:block;color:var(--bp-lime);text-decoration:none}
+@media(max-width:359px) {
+  .b-profile .bp-layout .bp-schedule,.b-profile .bp-layout .mc-main button {font-size:15px}
+}

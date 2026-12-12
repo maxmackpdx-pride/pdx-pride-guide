@@ -108,6 +108,13 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await actions.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("dialog", { name: "Log in" }).getByPlaceholder("Username or email").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    const tickets = page.getByRole("link", { name: "Eventz posters" });
+    await tickets.click();
+    await page.getByRole("region", { name: "Eventz directory" }).waitFor();
+    assert.equal(page.url(), origin + "/b?drawer=eventz&view=posters");
+    await page.getByRole("link", { name: "Close Eventz" }).click();
+    await actions.waitFor();
+    assert.equal(page.url(), origin + "/b");
     await actions.getByRole("link", { name: "Eventz" }).click();
     await page.getByRole("region", { name: "Eventz directory" }).waitFor();
     assert.equal(page.url(), origin + "/b?drawer=eventz");

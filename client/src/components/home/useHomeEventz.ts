@@ -26,7 +26,7 @@ export function useHomeDrawer() {
     if (!drawer) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("drawer");
-    if (discovery) for (const key of ["builder", "type", "tab", "q", "cat", "intent", "board", "sub"]) {
+    if (discovery) for (const key of ["builder", "view", "event", "type", "tab", "q", "cat", "intent", "board", "sub"]) {
       url.searchParams.delete(key);
     }
     navigate(url.pathname + url.search + url.hash, { replace: true });

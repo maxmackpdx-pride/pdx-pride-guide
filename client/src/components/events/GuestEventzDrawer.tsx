@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
 import { useSavedEvents } from "@/hooks/useSavedEvents";
@@ -13,7 +14,7 @@ import { isEventTonight } from "@shared/eventsTonight";
 import { EVENT_TYPE_FILTERS, EVENT_TYPE_PICKER_LABELS, getEventTypeTagsForEvent, jsonTagsToSubmitLabels } from "@shared/eventTypeTags";
 import { createEventSearch } from "@shared/eventSearch";
 import { listingKey, type EventListing } from "@shared/multiDayEvents";
-import { isEventSchedulePast, pacificCalendarDate, pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
+import { getMissedConnectionWindow, isEventSchedulePast, pacificCalendarDate, pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
 import { hasPublicEventFlags } from "@shared/publicEventVisibility";
 import EventzCalendar from "./EventzCalendar";
 import { DemoBEventDetail } from "./DemoBEventCards";
@@ -64,7 +65,7 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
         scheduleError={props.scheduleError || hearts.isError}
         retrySchedule={() => { props.retrySchedule(); void hearts.refetch(); }} />
     </div>
-    {selected && <DemoBEventDetail key={selected.key} row={selected} related={related} onTools={props.onOpen}
+    {selected && <DemoBEventDetail key={selected.key} row={selected} related={related} onTools={props.onOpen} onChat={props.onChat}
       onRelated={event => setTrail(previous => [...previous,listingKey(event)])}
       onBack={() => setTrail(previous => previous.slice(0,-1))} />}
   </>;
@@ -76,6 +77,22 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   const saved = useSavedEvents();
   const going = useEventRsvp();
   const [selected, setSelected] = useState<EventListing | null>(null);
+  const [chat, setChat] = useState(false);
+  const search = useSearch();
+  const posters = demoB && new URLSearchParams(search).get("view") === "posters";
+  const [visit, setVisit] = useState(0);
+  // A second ticket tap is a fresh visit, even when Wouter's URL is unchanged.
+  useEffect(() => {
+    if (!posters) return;
+    const revisit = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("drawer") === "eventz" && params.get("view") === "posters" && !params.has("builder")) {
+        setVisit(n => n + 1);
+      }
+    };
+    window.addEventListener("pushState", revisit);
+    return () => window.removeEventListener("pushState", revisit);
+  }, [posters]);
   const [auth, setAuth] = useState(false);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -102,19 +119,22 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
     const start = parsePacificDateTime(event.dateStart);
     if (!day || start == null) return [];
     const past = isEventSchedulePast(event.dateStart, event.dateEnd, now);
-    if (past && start < now - 7 * 86400000) return [];
+    const window = past && demoB ? getMissedConnectionWindow(event.dateStart,event.dateEnd,now) : null;
+    if (past && (demoB ? !window?.canPost : start < now - 7 * 86400000)) return [];
     return [{
+      minutesLeft: window ? Math.ceil((window.closesAt - now) / 60000) : undefined,
       event, day, start, past, key: listingKey(event), time: eventTimeLabel(event.dateStart),
       tonight: isEventTonight(event, now),
       tags: [...tags(event.eventTypes), ...getEventTypeTagsForEvent(event)], poster: listingPosterUrl(event),
       facts: eventPrice(event.admission) + " · " + eventAge(event.ageRequirement),
       saved: saved.savedIds.has(event.id), going: going.myEventIds.has(event.id),
     }];
-  }), [feed.data, now, saved.savedIds, going.myEventIds]);
+  }), [feed.data, now, saved.savedIds, going.myEventIds, demoB]);
 
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
-    <Calendar items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
+    <Calendar key={posters ? "posters-" + visit : "discover"} posters={posters} items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
+      onChat={event => {setChat(true); setSelected(event);}}
       signedIn={!!user} onSignIn={() => setAuth(true)} onOpen={setSelected}
       loading={feed.isLoading} error={feed.isError} retry={() => void feed.refetch()}
       scheduleLoading={going.loading || saved.loading} scheduleError={going.error || saved.error}
@@ -123,8 +143,8 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
       onSave={id => user ? saved.toggleSave(id) : setAuth(true)} />
     {auth && <AuthModal onClose={() => setAuth(false)} />}
     {selected && <Suspense fallback={<p role="status">Opening event…</p>}>
-      <Expanded key={selected.id} event={selected} onClose={() => setSelected(null)}
-        onOpenEvent={setSelected} onEventUpdated={setSelected} documentMeta={false} />
+      <Expanded key={selected.id} event={selected} openChat={chat} onClose={() => {setChat(false); setSelected(null);}}
+        onOpenEvent={event => {setChat(false); setSelected(event);}} onEventUpdated={setSelected} documentMeta={false} />
     </Suspense>}
   </>;
 }

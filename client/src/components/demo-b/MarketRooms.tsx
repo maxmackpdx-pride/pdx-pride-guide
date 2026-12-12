@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronDown, MapPin, Plus, Sparkles } from "lucide-react";
 import { intentLabels, type BoardPost } from "@/lib/allBoards";
 import { boardIntentForSelection, filterBoardFeatures } from "@/lib/boardFeatures";
-import { Chips, Gallery, Photo, Products, SavePost, SearchBox, detailLink, matches } from "./MarketCards";
+import { Chips, Gallery, Photo, Products, SavePost, SearchBox, ListingLink, matches, type Listing } from "./MarketCards";
 import type { RoomProps, Saves } from "./MarketWorld";
+import { memberProfileHref } from "@/lib/avatarLinks";
 import { builderHref } from "./builders";
 
 const market = {
@@ -19,6 +20,33 @@ type Section = keyof typeof market;
 // Artitz is a discovery view over real Sellz inventory. It has no separate production API.
 const artwork = /\b(arts?|artwork|paintings?|sculptures?|ceramics?|drawings?|illustrations?|prints?|photography|linocuts?|murals?|collage|watercolou?rs?|pottery|mixed media)\b/i;
 
+function Artists({ posts, saves }: { posts: Listing[]; saves: Saves }) {
+  const groups = new Map<string, Listing[]>();
+  for (const post of posts) {
+    if (!post.handle) continue;
+    const group = groups.get(post.handle) ?? [];
+    group.push(post);
+    groups.set(post.handle, group);
+  }
+  return <div className="mbm-artists">
+    {Array.from(groups, ([handle, works]) => {
+      const profile = memberProfileHref(handle);
+      return <details key={handle}>
+        <summary>
+          <span className="mbm-artstrip">{works.filter(p => p.photo).slice(0, 3).map(p =>
+            <Photo key={p.key} src={p.photo} />)}</span>
+          <span className="mbm-kicker">Artist · {works.length} {works.length === 1 ? "piece" : "pieces"}</span>
+          <strong>{works[0].seller || handle}</strong>
+          <ChevronDown size={18} />
+        </summary>
+        {profile && <Link href={profile}>View profile <ArrowUpRight size={16} /></Link>}
+        <Products posts={works} saves={saves} />
+      </details>;
+    })}
+    {!groups.size && <p className="mbm-empty" role="status">No artists match these filters yet.</p>}
+  </div>;
+}
+
 export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }: RoomProps) {
   const board = params.get("board");
   const [tab, setTab] = useState<Exclude<Section, "mine">>(
@@ -28,7 +56,8 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
     document.dispatchEvent(new CustomEvent("glitz:metal", { detail: section }));
   }, [section]);
   const [intent, setIntent] = useState<string>(boardIntentForSelection(params.get("intent"), "giftz"));
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [view, setView] = useState<"browse" | "saved" | "artists">("browse");
+  const savedOnly = view === "saved";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("newest");
@@ -43,7 +72,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
     else { setMine(false); setTab(next); }
     setCategory("");
     setIntent("all");
-    setSavedOnly(false);
+    setView("browse");
     setSort("newest");
     setQuery("");
   };
@@ -78,8 +107,9 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
       {status.isError && <button type="button" onClick={() => void status.refetch()}>Retry</button>}
     </p>}
     {!mine && <div className="mbm-tabs">
-      <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>{art ? "Discover" : "Browse"}</button>
-      <button type="button" aria-pressed={savedOnly} onClick={() => forMember(() => setSavedOnly(true))}>Saved {saved.length}</button>
+      <button type="button" aria-pressed={view === "browse"} onClick={() => setView("browse")}>{art ? "Discover" : "Browse"}</button>
+      {art && <button type="button" aria-pressed={view === "artists"} onClick={() => setView("artists")}>Artists</button>}
+      <button type="button" aria-pressed={savedOnly} onClick={() => forMember(() => setView("saved"))}>Saved {saved.length}</button>
       <span><MapPin size={13} /> Portland</span>
     </div>}
     <div className="mbm-tools">
@@ -92,6 +122,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
     </div>
     {gift && <Chips label="Giftz type" active={intent} select={setIntent}
       options={{ all: "All", giving: "Giving", iso: "In search of", grab: "Open grab" }} />}
+    {view === "artists" ? <Artists posts={results} saves={saves} /> : <>
     {!mine && !savedOnly && <Gallery key={section} posts={results} saves={saves} art={art} />}
     <div className="mbm-row">
       <h3>{mine ? "Your listings" : savedOnly ? "Saved" : art ? "Find your next obsession" : "Explore the market"}</h3>
@@ -110,35 +141,43 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
         : art ? "No artwork listed right now." : "No listings right now."}
       {art && <button type="button" onClick={() => choose("sellz")}>See all Sellz</button>}
     </div>}
+    </>}
   </div>;
 }
 
-export function Gigz({ params, posts, saves, forMember, ready }: RoomProps) {
+export function Gigz({ params, posts, saves, forMember, ready, mine, setMine }: RoomProps) {
   const [mode, setMode] = useState(params.get("intent") === "hiring" ? "hiring" : "available");
   const [add, setAdd] = useState(false);
   const [query, setQuery] = useState("");
   const results = filterBoardFeatures(posts.filter(p =>
-    (mode === "saved" ? saves.saved.has(p.key) : p.intent === mode) && matches(p, query)), {});
+    (mine || (mode === "saved" ? saves.saved.has(p.key) : p.intent === mode)) && matches(p, query)), {});
   return <>
     <nav className="mbm-tabs" aria-label="Gigz">
       {Object.entries({ available: "Talent", hiring: "Find work", saved: "Saved" }).map(([key, label]) =>
-        <button type="button" key={key} aria-pressed={mode === key}
-          onClick={() => key === "saved" ? forMember(() => setMode(key)) : setMode(key)}>{label}</button>)}
+        <button type="button" key={key} aria-pressed={!mine && mode === key}
+          onClick={() => {
+            const show = () => { setMine(false); setMode(key); };
+            if (key === "saved") forMember(show);
+            else show();
+          }}>{label}</button>)}
       <button className="mbm-add" type="button" aria-expanded={add} onClick={() => setAdd(!add)}><Plus size={17} /> Add</button>
     </nav>
     {add && <div className="mbm-actions">
       <Link href={builderHref("gigz", "available")}>Create talent card</Link>
       <Link href={builderHref("gigz", "hiring")}>Post a gig</Link>
     </div>}
+    {mine && <h3>My posts</h3>}
     <SearchBox label="Search Gigz" hint={mode === "hiring" ? "Role, pay or day" : "Name, skill or availability"}
       value={query} onChange={setQuery} />
     <Products posts={results} saves={saves} />
     {ready && !results.length && <p className="mbm-empty" role="status">{query ? "No matches. Try a different skill or day."
-      : mode === "saved" ? "Heart a card to save it here."
+      : mine ? "Your gig and talent posts will appear here." : mode === "saved" ? "Heart a card to save it here."
       : mode === "hiring" ? "No open gigs right now." : "No talent cards yet. Add yours."}</p>}
     <div className="mbm-actions">
       <Link href="/boardz?board=gigz">Gigz board <ArrowUpRight size={16} /></Link>
-      <Link href="/boardz?board=gigz&mine=1">My posts <ArrowUpRight size={16} /></Link>
+      <button type="button" aria-pressed={mine} onClick={() => forMember(() => { setMine(!mine); setQuery(""); })}>
+        {mine ? "All posts" : "My posts"} <ArrowUpRight size={16} />
+      </button>
       <Link href="/inbox">Messages <ArrowUpRight size={16} /></Link>
       <Link href="/settings/notifications">Notifications <ArrowUpRight size={16} /></Link>
     </div>
@@ -153,7 +192,7 @@ function HousingCard({ post, saves }: { post: BoardPost; saves: Saves }) {
   return <article className="mbm-room" data-kind={post.intent}>
     <Photo src={post.photo} />
     <SavePost post={post} saves={saves} />
-    {looking ? <Link href={detailLink(post)} className="mbm-seeker">
+    {looking ? <ListingLink post={post} className="mbm-seeker">
       <span className="mbm-faces" aria-hidden>
         {people.length ? people.map(person => <span key={person.id}>{person.name.slice(0, 1)}
           <Photo src={person.photoUrl ?? undefined} /></span>) :
@@ -163,7 +202,7 @@ function HousingCard({ post, saves }: { post: BoardPost; saves: Saves }) {
       <strong>{p.displayName || post.title}</strong>
       <span>{[post.area, post.detail].filter(Boolean).join(" · ")}</span>
       {post.value && <b>{post.value}</b>}
-    </Link> : <details>
+    </ListingLink> : <details>
       <summary>
         <span className="mbm-kicker">{intentLabels[post.intent]}</span>
         <strong>{post.title}</strong>
@@ -176,7 +215,7 @@ function HousingCard({ post, saves }: { post: BoardPost; saves: Saves }) {
         {post.area && <p>Area <b>{post.area}</b></p>}
         {p.deposit && <p>Deposit <b>{p.deposit}</b></p>}
         {p.moveIn && <p>Move-in <b>{p.moveIn}</b></p>}
-        <Link href={detailLink(post)}>View listing <ArrowUpRight size={16} /></Link>
+        <ListingLink post={post}>View listing <ArrowUpRight size={16} /></ListingLink>
       </div>
     </details>}
   </article>;
@@ -186,9 +225,12 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
   const [intent, setIntent] = useState<string>(boardIntentForSelection(params.get("intent"), "housing"));
   const [area, setArea] = useState("");
   const [move, setMove] = useState("");
+  const [budget, setBudget] = useState("");
+  const budgets = Array.from(new Set(posts.flatMap(p => p.value ? [p.value] : []))).sort((a, b) =>
+    a.localeCompare(b, "en", {numeric: true}));
   const areas = Array.from(new Set(posts.flatMap(p => p.housing?.areas ?? []))).sort();
   const filtered = filterBoardFeatures(posts.filter(p =>
-    (intent === "all" || p.intent === intent) && (!area || p.housing?.areas.includes(area))
+    (intent === "all" || p.intent === intent) && (!budget || p.value === budget) && (!area || p.housing?.areas.includes(area))
     && (p.housing?.moveIn || p.housing?.moveTimeline || "").toLowerCase().includes(move.trim().toLowerCase())), {});
   const looking = filtered.filter(p => p.intent === "looking");
   const rooms = filtered.filter(p => p.intent !== "looking");
@@ -202,7 +244,11 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
     </>}
     <Chips label="Housing type" active={intent} select={setIntent}
       options={{ all: "All", looking: "Looking", offering: "Rooms", forming: "Forming", managed: "Managed" }} />
-    <div className="mbm-tools">
+    <div className="mbm-tools mbm-hz-filters">
+      {budgets.length > 0 && <select aria-label="Rent or budget" value={budget} onChange={e => setBudget(e.target.value)}>
+        <option value="">Budget</option>
+        {budgets.map(b => <option key={b}>{b}</option>)}
+      </select>}
       <SearchBox label="Search move-in dates" hint="Move-in" value={move} onChange={setMove} />
       <select value={area} onChange={e => setArea(e.target.value)} aria-label="Housing area">
         <option value="">All areas</option>
@@ -246,12 +292,12 @@ export function Mizzed({ posts, saves, ready }: RoomProps) {
     <div className="mbm-row"><h3>Mizzed <span>Connections</span></h3><small>Every world, one board</small></div>
     {results.map(post => <article key={post.key} className="mbm-paper" data-source={post.source}>
       <SavePost post={post} saves={saves} />
-      <Link href={detailLink(post)}>
+      <ListingLink post={post}>
         <strong>{post.title}</strong>
         <span className="mbm-clamp">{post.description}</span>
         <small>{[worlds[post.source || "spot"], post.value, post.area, post.detail].filter(Boolean).join(" · ")}</small>
         <b>{post.isMine ? "My post" : "That was me"} <ArrowUpRight size={15} /></b>
-      </Link>
+      </ListingLink>
     </article>)}
     {ready && !results.length && <p className="mbm-empty" role="status">No matching connections yet.</p>}
   </>;

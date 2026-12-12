@@ -182,7 +182,7 @@
   display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer;
 }
 .b-night .bn-host :is(input:not([type=checkbox],[type=range]), select),
-.b-night[data-night="ridez"] .event-planning :is(input:not([type=checkbox]),select) {
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning :is(input:not([type=checkbox]),select) {
   width: 100%; min-width: 0; min-height: 46px; padding: 10px;
   border: 1px solid var(--bn-line); border-radius: 12px;
   background: var(--ink-750); color: var(--text-hi); font: 500 16px/1.25 var(--font-body);
@@ -200,12 +200,12 @@
 .b-night .bn-plan .bn-when button { width: auto; padding-inline: 9px; }
 .b-night .rz-live .bn-tabs { margin: 0; }
 .b-night .rz-live .bn-tabs button[aria-pressed=true] { background: transparent; color: var(--md-accent); }
-.b-night[data-night="ridez"] .event-planning {
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning {
   padding-inline: 0; grid-template-columns: minmax(0,1fr); --ac: var(--md-accent);
 }
-.b-night[data-night="ridez"] .event-planning :is(form,label,button,.ridez-choices) { min-width: 0; }
-.b-night[data-night="ridez"] .event-planning button { min-height: 44px; }
-.b-night[data-night="ridez"] .event-planning form > button {
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning :is(form,label,button,.ridez-choices) { min-width: 0; }
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning button { min-height: 44px; }
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning form > button {
   justify-content: center; background: var(--md-accent); color: var(--z-oled);
   text-decoration: none; border-radius: 12px; font-weight: 700;
 }
@@ -214,9 +214,57 @@
   .b-night .bn-plan h2 { font-size: 21px; }
   .b-night .bn-plan .bn-when button { padding-inline: 7px; }
 }
-.b-night[data-night="ridez"] .event-planning label:has(input[type=checkbox]) {
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning label:has(input[type=checkbox]) {
   display: flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer;
 }
-.b-night[data-night="ridez"] .event-planning input[type=checkbox] {
+.b-night:is([data-night="ridez"],[data-night="afterz"]) .event-planning input[type=checkbox] {
   flex-shrink: 0; width: 20px; height: 20px; min-height: 20px; accent-color: var(--md-accent);
 }
+
+/* The host rail, joined nights, and ride waypoints share the drawer accent. */
+.b-night .bn-party {
+  padding: 12px; margin-block: 12px; border-radius: 16px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--md-accent) 9%,var(--ink-850)), var(--ink-850) 72%);
+  border: 1px solid color-mix(in srgb,var(--md-accent) 23%,transparent);
+}
+.b-night .bn-party .bn-invite { padding: 1px 0 9px; border-bottom: none; }
+.b-night .bn-party .bn-invite strong { font-size: 24px; }
+.b-night .bn-party .bn-actions { margin-top: 4px; }
+.b-night .bn-party .bn-btn { font-size: 16px; padding-inline: 5px; }
+.b-night .bn-trip-tools { display: flex; gap: 9px; margin-top: 9px; }
+.b-night .bn-trip-tools > * { flex: 1; }
+.b-night .bn-rail {
+  display: flex; gap: 10px; overflow-x: auto; padding: 1px 0 5px;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+}
+.b-night .bn-rail > :is(a,button) {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  flex: none; width: min(76%, 213px); min-height: 126px; text-align: left;
+  gap: 6px; padding: 12px; border-radius: 14px; scroll-snap-align: start;
+  border: 1px solid color-mix(in srgb,var(--md-accent) 23%,transparent);
+  background: linear-gradient(130deg, color-mix(in srgb,var(--md-accent) 10%,var(--ink-850)),var(--ink-850));
+  color: var(--text-hi); text-decoration: none;
+}
+.b-night .bn-rail strong { font: 700 21px/1.1 var(--font-display); }
+.b-night .bn-rail span {
+  display: flex; gap: 4px; align-items: center; color: var(--md-accent);
+  font: 700 15px/1.2 var(--font-body); margin-top: auto;
+}
+.b-night .bn-rail small { color: var(--text-body); }
+.b-night .rz-live .bn-list { min-width: 0; padding: 0; }
+.b-night .rz-live .bn-list h3 { margin-bottom: 9px; }
+.b-night .zd-live-room .md-room-chat { display: grid; grid-template-columns: minmax(0,1fr); padding-block: 6px 14px; }
+.b-night .zd-live-room .md-city-history {
+  min-height: 116px; max-height: clamp(160px,34dvh,310px); overflow-y: auto;
+  overscroll-behavior: contain; overflow-wrap: anywhere;
+}
+.b-night .md-city-history:focus-visible { outline: 2px solid var(--md-accent); outline-offset: -2px; }
+.b-night .md-room-chat form { display: flex; gap: 8px; }
+.b-night .md-room-chat form input { flex: 1; min-width: 0; background: var(--ink-750); color: var(--text-hi); padding: 0 10px; border: 1px solid var(--bn-line); }
+.b-night .md-room-chat form button { min-width: 64px; padding-inline: 10px; background: var(--bn-metal); color: var(--text-hi); font-weight: 700; }
+.b-night .bn-linked { padding: 15px; }
+.b-night .bn-linked > small { color: var(--bn-gold); font-weight: 700; }
+.b-night .bn-linked h2 { margin: 6px 0 10px; }
+.b-night .bn-linked .bn-btn { width: 100%; }
+.b-night .bn-linked .bn-btn + .bn-btn { margin-top: 8px; }
+.b-night .bn-linked .bn-btn svg { color: inherit; }

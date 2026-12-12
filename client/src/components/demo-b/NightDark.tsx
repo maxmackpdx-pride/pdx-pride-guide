@@ -1,3 +1,5 @@
+import { PartyChats } from "./NightRooms";
+import CityChat from "@/components/map-drawers/CityChat";
 import { builderHref } from "./builders";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -20,7 +22,7 @@ export default function NightDark() {
   const { user, refreshUser } = useAuth();
   const { openSheet, open: inboxOpen } = useInboxSheet();
   const [login, setLogin] = useState(false);
-  const [nights, setNights] = useState(false);
+  const [view, setView] = useState<"swipe" | "nights" | "city">("swipe");
   const name = user?.displayName?.trim();
   const gate = useQuery<{signedIn: boolean; adultOptIn: boolean}>({
     queryKey: [consent, user?.id], enabled: !!user && !!name,
@@ -46,19 +48,22 @@ export default function NightDark() {
     {confirm.isError && !allowed && <p role="alert">Couldn’t confirm access. Try again.</p>}
     <nav className="bn-tabs" aria-label="ZayDark">
       <Link href={map}>Map</Link>
-      <button type="button" aria-pressed={!nights} onClick={() => setNights(false)}>Swipe</button>
-      <button type="button" aria-pressed={nights} onClick={() => setNights(true)}>Nights</button>
+      <button type="button" aria-pressed={view === "swipe"} onClick={() => setView("swipe")}>Swipe</button>
+      <button type="button" aria-pressed={view === "nights"} onClick={() => setView("nights")}>Nights</button>
       <button type="button" onClick={e => user ? openSheet({ view: "inbox", account: "personal" }, e.currentTarget) : setLogin(true)}>Inbox</button>
     </nav>
-    {nights ? <>
+    {view === "nights" ? <>
       <Link className="bn-row" href="/b?drawer=afterz">
         <House aria-hidden/><span>Host a private night<small>Approve each guest before sharing the address</small></span><ChevronRight aria-hidden />
       </Link>
+      {allowed && !inboxOpen && <PartyChats />}
       <Link className="bn-row" href="/b?drawer=eventz">
         <MapPin aria-hidden /><span>Tonight in Portland<small>Find an event</small></span><ChevronRight aria-hidden />
       </Link>
     </> : allowed && user && name ? (
-      !inboxOpen && <ZayLive key={user.id + ":" + name} account={user.id} name={name}/>
+      !inboxOpen && (view === "city"
+        ? <CityChat key={user.id + ":" + name} userId={user.id} displayName={name}/>
+        : <ZayLive key={user.id + ":" + name} account={user.id} name={name}/>)
     ) : <div className="bn-shadow">
       <EyeOff aria-hidden />
       <div>
@@ -67,7 +72,14 @@ export default function NightDark() {
         <small>No GPS. You decide when to go live.</small>
       </div>
     </div>}
-    <Link className="bn-row" href={map}><MessageCircle aria-hidden /><span>City Chat<small>Open on the ZayDark map</small></span><ArrowUpRight aria-hidden /></Link>
+    {allowed ? <>
+      {view !== "city" && <button className="bn-row" type="button" onClick={() => setView("city")}>
+        <MessageCircle aria-hidden /><span>City Chat<small>{view === "swipe" ? "Opening chat ends Live. The room sees your display name." : "Chat with Portland using your display name"}</small></span><ChevronRight aria-hidden />
+      </button>}
+      <button className="bn-row" type="button" onClick={e => openSheet({view:"chats", account:"personal"},e.currentTarget)}>
+        <MessageCircle aria-hidden /><span>All chats<small>Your group conversations in Inbox</small></span><ChevronRight aria-hidden />
+      </button>
+    </> : <Link className="bn-row" href={map}><MessageCircle aria-hidden /><span>City Chat<small>Open on the ZayDark map</small></span><ArrowUpRight aria-hidden /></Link>}
     {user && <Link className="bn-row" href={builderHref("profile")}><UserRound aria-hidden />Edit profile<ArrowUpRight aria-hidden /></Link>}
     {login && !user && <AuthModal onClose={() => setLogin(false)}/>}
   </div>;

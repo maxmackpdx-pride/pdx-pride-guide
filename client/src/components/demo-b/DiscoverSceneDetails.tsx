@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowUpRight } from "lucide-react";
+import { Link } from "wouter";
+import type { CommunityDetail, CommunitySummary } from "@shared/community";
+import { useAuth } from "@/context/AuthContext";
+import { apiRequest, parseApiError } from "@/lib/queryClient";
+import CommunityPageInvitation from "@/components/CommunityPageInvitation";
+import CommunityChatControls from "@/components/CommunityChatControls";
+import { sceneModel } from "@/components/scenez/sceneModel";
+import { Art, Retry } from "./DiscoverCommon";
+
+type Props = {
+  scene: CommunitySummary; signIn: () => void; onFollow: (scene: CommunitySummary) => void; saving: boolean;
+};
+
+export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }: Props) {
+  "use memo";
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const [limit,setLimit] = useState(4);
+  const href = "/z/" + encodeURIComponent(scene.slug);
+  const path = "/api/communities/" + encodeURIComponent(scene.slug);
+  const queryKey = [path, user?.id];
+  const detail = useQuery<CommunityDetail>({
+    queryKey, queryFn:() => apiRequest("GET",path).then(response => response.json()), retry:false,
+  });
+  const join = useMutation({
+    mutationFn: async () => (await apiRequest("POST",path + "/join",{})).json() as Promise<CommunityDetail>,
+    onSuccess: result => {
+      cache.setQueryData(queryKey,result);
+      for (const key of ["/api/communities", "/api/chats/mine", "/api/card-notifications","/api/hub/feed","/api/hub/feed/head"]) {
+        void cache.invalidateQueries({queryKey:[key]});
+      }
+    },
+    retry:false, gcTime:0,
+  });
+  const group = detail.data;
+  if (detail.isError) return <Retry retry={() => void detail.refetch()}>This scene couldn’t load.</Retry>;
+  if (!group) return <p role="status">Opening {scene.name}…</p>;
+  if (group.visibility === "private" && !(user && group.viewerRole)) return <p role="alert">Private scene.</p>;
+  const model = sceneModel(group);
+  const upcoming = group.events.upcoming;
+  const pending = group.viewerMembershipStatus === "pending";
+  const blocked = group.viewerMembershipStatus === "removed" || group.viewerMembershipStatus === "rejected";
+  return <article className="bdis-scene-detail">
+    <Art src={model.logo || model.customArt} />
+    <div>
+      <small>{model.kind} · {group.memberCount} {group.memberCount === 1 ? "member" : "members"}</small>
+      <h2>{group.name}</h2>
+      {group.neighborhood && <p>{group.neighborhood}</p>}
+    </div>
+    <p>{group.description}</p>
+    {!!group.rules.length && <details open={!group.viewerRole}>
+      <summary>Group rules</summary>
+      <ol>{group.rules.map((rule,i) => <li key={i}>{rule}</li>)}</ol>
+    </details>}
+    {user && group.viewerRole ? <>
+      <p role="status">{group.canManage ? "You manage this scene." : "You’re a member."}</p>
+      <button type="button" disabled={saving} aria-pressed={group.viewerFollowing} onClick={() => onFollow(group)}>
+        {group.viewerFollowing ? "Unfollow updates" : "Follow updates"}
+      </button>
+    </> : pending ? <p role="status">Request pending. This group reviews new members.</p> :
+      blocked ? <p>Contact a group moderator about your membership.</p> :
+      group.membershipPolicy === "invite" ? <p>Membership is by invitation.</p> :
+      <button type="button" className="bdis-primary" disabled={join.isPending}
+        onClick={() => user ? join.mutate() : signIn()}>
+        {join.isPending ? "Sending…" : group.membershipPolicy === "request" ? "Request to join" : "Join scene"}
+      </button>}
+    {join.isError && <p role="alert">{parseApiError(join.error,"Join request failed. Please try again.")}</p>}
+    {user && (group.chat?.joined || group.chat?.canJoin || group.viewerRole === "owner") &&
+      <CommunityChatControls community={group} />}
+    {!!upcoming.length && <section className="bdis-board">
+      <h3>Upcoming meetups</h3>
+      {upcoming.slice(0,4).map(event => <Link key={event.id} href={event.url}>
+        <strong>{event.title}</strong>
+        <span>{event.dateStart.slice(0,10)} · {event.venueName}</span>
+      </Link>)}
+    </section>}
+    {!!group.posts.length && <section className="bdis-board">
+      <h3>On the board</h3>
+      {group.posts.slice(0,limit).map(post => <div key={post.id}>
+        <strong>{post.title}</strong><p>{post.body}</p>
+      </div>)}
+      {group.posts.length > limit && <button type="button" onClick={() => setLimit(n => n + 4)}>More posts</button>}
+    </section>}
+    <Link href={href} className="bdis-more">
+      {group.canManage ? "Open moderator desk and posts" : group.viewerRole ? "Post or reply in this scene" : "Full scene page"}
+      <ArrowUpRight size={16} />
+    </Link>
+    <CommunityPageInvitation community={group} />
+  </article>;
+}

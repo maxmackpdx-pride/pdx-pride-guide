@@ -63,6 +63,7 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
   const { user, loading } = useAuth();
   const { drawer: requested, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer();
   const drawer = requested === "hub" ? null : requested;
+  const hubTab = requested === "hub" ? new URLSearchParams(query).get("tab") : null;
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
   const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? "full" : "peek");
   const [drawerStop, setDrawerStop] = useState<Stop>(entry(drawer));
@@ -86,10 +87,10 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
       body.current?.focus({ preventScroll: true });
     } else if (requested === "hub") {
       setWorld(0);
-      setTab("hub");
+      setTab(hubTab === "deck" ? "deck" : "hub");
       setHomeStop("full");
     }
-  }, [drawerIndex, drawer, requested, initialType, builder]);
+  }, [drawerIndex, drawer, requested, initialType, builder, hubTab]);
 
   function setStop(next: Stop) {
     if (next === "header") body.current?.scrollTo(0, 0);
@@ -188,6 +189,11 @@ export default function MobileHome({ counts }: { counts: ReactNode }) {
       <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />
       {discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? worlds[drawerIndex][1] : guest ? "Explore Zaylist" : "Hub"}
+        onFocusCapture={e => {
+          if (discovery && drawer === "placez" && (e.target.id === "pzSearch" || e.target.id === "pzrFilter")) {
+            setDrawerStop("full");
+          }
+        }}
         onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
           <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"

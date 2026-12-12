@@ -174,3 +174,53 @@
   .bdis-strips > * { transition: height .34s ease; }
   .calm-mode .bdis-strips > * { transition: none; }
 }
+
+/* In-sheet destination actions, food lookup and group details. */
+.bdis .bdis-place { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.bdis-place > a { flex: 1; }
+.bdis-post-links { display: flex; justify-content: space-around; border-top: 1px solid var(--bdis-edge); }
+.bdis-post-links button {
+  min-height: 44px; flex: 1; padding: 4px; cursor: pointer;
+  color: var(--bdis-accent); font: 600 14px/1.15 var(--font-body);
+}
+.bdis-post-links button + button { border-left: 1px solid var(--bdis-edge); }
+.bdis .bdis-scene-browse:not([hidden]), .bdis-group, .bdis-detail,
+.bdis-scene-detail, .bdis-board, .bdis-food, .bdis-food-stop, .bdis-scene-detail form {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+}
+.bdis-scene-browse[hidden] { display: none; }
+.bdis :is(.bdis-food, .bdis-group, .bdis-board) h3 { font: 750 23px/1.1 var(--font-display); }
+.bdis-food-types { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+.bdis .bdis-food-types button, .bdis-scene-detail button, .bdis-contacts a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 8px 14px;
+  color: var(--text-hi); font: 600 16px/1.22 var(--font-body); border: 1px solid var(--bdis-edge);
+  border-radius: 22px; background: var(--z-black); text-decoration: none;
+}
+.bdis .bdis-food-types button { font-size: clamp(13px, 4.1cqi, 16px); padding-inline: 2px; }
+.bdis .bdis-food-types button[aria-pressed=true], .bdis-scene-detail .bdis-primary {
+  background: var(--bdis-accent); color: var(--z-oled); border-color: var(--bdis-accent);
+}
+.bdis-food-stop, .bdis-scene-detail details, .bdis-scene-detail .z-community-card__claim-area {
+  border: 1px solid var(--bdis-edge); border-radius: 16px; padding: 12px 14px; background: var(--ink-850);
+}
+.bdis-food-stop { gap: 8px; }
+.bdis :is(.bdis-food-stop,.bdis-scene-detail) summary { padding-block: 12px; font-weight: 600; cursor: pointer; }
+.bdis-food > a, .bdis-contacts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--bdis-accent); min-height: 44px; }
+.bdis-contacts a { color: var(--bdis-accent); font-size: 15px; }
+.bdis-detail .bdis-tools { position: sticky; top: 0; background: var(--z-oled); z-index: 3; padding-block: 6px; }
+.bdis-scene-detail > img { max-width: 100%; width: 230px; height: 98px; object-fit: contain; object-position: left; }
+.bdis-scene-detail small { display: block; margin-bottom: 5px; color: var(--bdis-accent); text-transform: uppercase; font: 600 13px/1.4 var(--font-mono); }
+.bdis-scene-detail ol { padding-left: 20px; list-style: decimal; }
+.bdis-scene-detail li + li { margin-top: 6px; }
+.bdis-scene-detail button[aria-pressed=true] { border-color: var(--bdis-accent); }
+.bdis-scene-detail :is(textarea,input,select) {
+  width: 100%; color: var(--text-hi); padding: 10px; border: 1px solid var(--bdis-edge); border-radius: 8px;
+  min-height: 44px; background: var(--z-black); font: 400 16px/1.32 var(--font-body);
+}
+.bdis-scene-detail textarea { min-height: 96px; }
+.bdis-scene-detail :is(.z-community-page-options,form > div) { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.bdis-scene-detail > div > :is(button,label) { margin: 0 8px 8px 0; }
+.bdis-board > :is(a,div) { border-top: 1px solid var(--bdis-edge); padding-top: 12px; }
+.bdis-board > a { text-decoration: none; color: var(--bdis-accent); }
+.bdis-board strong { display: block; font: 700 20px/1.22 var(--font-display); margin-bottom: 5px; }
+.bdis-board span { color: var(--bdis-muted); }

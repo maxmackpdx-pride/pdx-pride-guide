@@ -277,3 +277,40 @@
 @container (max-width: 444px) {
   #pzr .pzr-add span { display: none; }
 }
+
+#pzrDetail #pzrContact:not([hidden]), #pzrDetail .pzr-d-retry {
+  display: grid;
+  margin: -10px 0 20px;
+  border-radius: 14px;
+  padding: 12px;
+  border: 1px solid var(--pzr-hair);
+  overflow-wrap: anywhere;
+}
+#pzrDetail .pzr-d-retry { gap: 10px; margin-top: 0; }
+#pzrDetail .pzr-act[aria-expanded=true] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 10%, var(--z-oled));
+}
+#pzrDetail :is(#pzrContact,#pzrSteward) a {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--ice);
+  min-height: 44px;
+  font: 600 16px/1.25 var(--pzr-b);
+}
+#pzr .pzr-unavailable {
+  position: sticky;
+  bottom: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--pzr-s2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 3;
+}

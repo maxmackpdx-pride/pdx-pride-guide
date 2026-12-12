@@ -1,6 +1,42 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/context/AuthContext";
+import { apiRequest } from "@/lib/queryClient";
 import { ArrowUpRight, Car, ChevronLeft, ChevronRight, House, MapPin } from "lucide-react";
 import { Link } from "wouter";
 import { RidezPage, type RideChoice } from "@/components/map-drawers/RidezPages";
+
+type Waypoint = {
+  id: number; title: string; eventId: number; lat: number | null; lng: number | null;
+  leaveBy: number | null; remaining: number; kind: "carpool" | "home" | "afterz";
+};
+const waypoints = "/api/night/ride-waypoints";
+const time = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" });
+
+// The ride board owns polling and permissions. Share its account-scoped result,
+// and map only the public event. A pickup or private destination never enters a URL.
+function RideVenues() {
+  "use memo";
+  const { user } = useAuth();
+  const offers = useQuery<Waypoint[]>({
+    queryKey: [waypoints, user?.id], enabled: !!user, gcTime: 0, staleTime: 15_000,
+    queryFn: () => apiRequest("GET", waypoints).then(r => r.json()),
+  });
+  if (!user || !offers.isSuccess) return null;
+  const mapped = offers.data.filter(o => o.remaining > 0 && Number.isSafeInteger(o.eventId) && o.eventId > 0 &&
+    Number.isFinite(o.lat) && Number.isFinite(o.lng)).slice(0, 12);
+  if (!mapped.length) return null;
+  return <section className="bn-list" aria-label="Map a ride">
+    <h3>Map a ride</h3>
+    <div className="bn-rail">
+      {mapped.map(o => <Link key={o.id} href={"/placez/map?mode=mapz&event=" + o.eventId}>
+        <small>{o.kind === "carpool" ? "Going" : "Departing"} · {o.remaining} {o.remaining === 1 ? "seat" : "seats"}</small>
+        <strong>{o.title}</strong>
+        {o.leaveBy != null && Number.isFinite(o.leaveBy) && <small>Leave by {time.format(o.leaveBy)} PT</small>}
+        <span><MapPin aria-hidden size={16}/> Event map</span>
+      </Link>)}
+    </div>
+  </section>;
+}
 
 // Demo B's two launch panels drive the same destination/event planner as the map.
 const modes = [
@@ -54,6 +90,7 @@ function RideLaunch({ choice, choose }: { choice: RideChoice | null; choose: (ne
     <button className="bn-home" type="button" onClick={() => choose({intent: "need", timing: "now", home: true, scope: "events"})}>
       <House aria-hidden />Ride home<ChevronRight aria-hidden />
     </button>
+    <RideVenues />
   </>;
 }
 

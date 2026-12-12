@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Coffee, X } from "lucide-react";
 import { useLocation, useSearch } from "wouter";
+import { readRoom, discoveryRooms } from "@shared/discoveryRooms";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useHubPanel } from "@/context/HubPanelContext";
@@ -27,6 +28,10 @@ const guides = {
   sellz: ["Sellz", "Find a second life", "Shop secondhand finds or list something of your own.", "--room-sellz"],
   needz: ["Needz", "Start with your situation", "Choose from 15 guides and copy a question to ask when you reach out for help.", "--neon-green"],
 } as const;
+const glitz = ["Glitz", "Shop the community", "Find gifts, secondhand listings and local art together in Giftz, Sellz and Artitz.", "--neon-cyan"] as const;
+const discoveryGuides = discoveryRooms.map(room =>
+  room === "boardz" ? glitz : guides[room === "houz" ? "housing" : room]);
+const standardGuides = Object.values(guides);
 type Room = keyof typeof guides;
 type Panel = Room | "welcome";
 const routes = new Map<string,Room>([
@@ -45,6 +50,12 @@ const modes = new Map<string,Room>([
 // cards, prefilled searches, account screens and task routes keep priority.
 function browsingRoom(path: string, search: string) {
   const p = new URLSearchParams(search);
+  if (path === "/b") {
+    if (window.location.hash || [...p.keys()].some(key => !/^(drawer|utm_.*|gclid|fbclid)$/.test(key))) return;
+    const drawer = p.has("drawer") ? readRoom(p.get("drawer")) : "hub";
+    if (!drawer) return;
+    return drawer === "houz" ? "housing" as const : drawer;
+  }
   if (path === "/placez/map" && p.get("drawer")==="ridez" && !window.location.hash && [...p.keys()].every(k=>k==="mode" || k==="drawer")) return "ridez" as const;
   if (window.location.hash || [...p.keys()].some(k => !/^(mode|board|layer|tab|utm_.*|gclid|fbclid)$/.test(k))) return;
   if (p.has("tab") && (path !== "/hub" || !["hub","deck"].includes(p.get("tab")!))) return;
@@ -75,7 +86,8 @@ function busy() {
 }
 const tint = (token: string) => ({ "--wn-tint": "var(" + token + ")" } as CSSProperties);
 
-function Welcome({ close, storage }: { close: () => void; storage: string }) {
+function Welcome({ close, storage, discovery }: { close: () => void; storage: string; discovery: boolean }) {
+  const entries = discovery ? discoveryGuides : standardGuides;
   const modal = useRef<HTMLDialogElement>(null);
   const {venmoUrl,venmoHandle} = useTipLinks();
   useEffect(() => {
@@ -113,8 +125,8 @@ function Welcome({ close, storage }: { close: () => void; storage: string }) {
           <p><b>Share</b> Send a link or save a scannable card for a friend.</p>
         </div>
         <details>
-          <summary>Explore all {Object.keys(guides).length} worlds</summary>
-          <div className="wn-guide">{Object.values(guides).map(([name,,copy,token]) =>
+          <summary>Explore all {entries.length} worlds</summary>
+          <div className="wn-guide">{entries.map(([name,,copy,token]) =>
             <p key={name} style={tint(token)}><b>{name}</b> {copy}</p>)}</div>
         </details>
         <label className="wn-pref"><input type="checkbox" defaultChecked={!read(storage+"skip")} onChange={e=>write(storage+"skip", !e.target.checked)}/>Show a tip on my first visit to each world</label>
@@ -133,7 +145,10 @@ export default function WhatsNew2() {
   const search = useSearch();
   const {open: inboxOpen} = useInboxSheet();
   const {isOpen: hubOpen} = useHubPanel();
-  const room = browsingRoom(location.replace(/\/+$/, "") || "/", search);
+  const path = location.replace(/\/+$/, "") || "/";
+  const room = browsingRoom(path, search);
+  // Landing on a specific world must never put a welcome dialog over it.
+  const isWorldLink = path === "/b" && room !== "hub";
   const allowed = !loading && user && user.accountStatus !== "suspended" &&
     (!COMMUNITY_STANDARDS_GATE_ENABLED || userHasCurrentCommunityStandards(user));
   const storage = allowed ? "zaylist:whats-new:2.0:" + user.id + ":" : "";
@@ -149,6 +164,7 @@ export default function WhatsNew2() {
     let timer = 0;
     const show = (manual = false) => {
       if (busy()) return;
+      if (!manual && isWorldLink && !read(storage+"welcome")) return;
       const welcome = manual || (!!room && !read(storage+"welcome"));
       if (!welcome && (!room || read(storage+"skip") || read(storage+room))) return;
       if (!firstRunOwner()) ownsSlot.current = claimFirstRun("welcome");
@@ -172,7 +188,7 @@ export default function WhatsNew2() {
       window.clearTimeout(timer);
       dismiss();
     };
-  }, [storage,location,search,room,inboxOpen,hubOpen,dismiss]);
+  }, [storage,location,search,room,isWorldLink,inboxOpen,hubOpen,dismiss]);
 
   useEffect(() => {
     if (!panel) return;
@@ -201,8 +217,8 @@ export default function WhatsNew2() {
   },[panel,dismiss]);
 
   if (!panel || !storage || hubOpen || inboxOpen) return null;
-  if (panel === "welcome") return createPortal(<Welcome storage={storage} close={dismiss}/>,document.body);
-  const [name,title,body,token] = guides[panel];
+  if (panel === "welcome") return createPortal(<Welcome storage={storage} close={dismiss} discovery={path === "/b"}/>,document.body);
+  const [name,title,body,token] = path === "/b" && panel === "boardz" ? glitz : guides[panel];
   return createPortal(
     <aside id="wnTip" style={tint(token)} aria-label="World tip">
       <div role="status" aria-live="polite" aria-atomic="true"><small>{name}</small><h2>{title}</h2><p>{body}</p></div>

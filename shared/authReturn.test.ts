@@ -85,3 +85,28 @@ test("B builders resume in their own room without saving draft data or destinati
     assert.equal(publicItemPath("/b?drawer=hub&builder="+value), "/b?drawer=hub");
   }
 });
+
+import { accountMenuHref } from "./discoveryRooms";
+
+test("B menu stays in the same app, and sign-in only retains public views", () => {
+  for (const [href,expected] of [
+    ["/dashboard?edit=profile","/b?drawer=hub&builder=profile"],
+    ["/hub?tab=deck","/b?drawer=hub&tab=deck"],
+    ["/hub?tab=work","/b?drawer=hub&tab=work"],
+    ["/hub?tab=admin","/b?drawer=hub&tab=admin"],
+    ["/gigz","/b?drawer=gigz"], ["/sellz","/b?drawer=boardz&board=sellz"],
+    ["/mizzed","/b?drawer=mizzed"], ["/giftz","/b?drawer=boardz&board=giftz"],
+    ["/dashboard?section=settings","/dashboard?section=settings"],
+  ]) {
+    assert.equal(accountMenuHref("/b",href),expected);
+    assert.equal(accountMenuHref("/b/",href),expected);
+    assert.equal(accountMenuHref("/",href),href);
+    assert.equal(accountMenuHref("/boardz",href),href);
+  }
+  assert.equal(publicItemPath("/b?drawer=afterz&event=74&invite=abc"),"/b?drawer=afterz");
+  assert.equal(publicItemPath("/b?drawer=hub&tab=work"),"/b?drawer=hub");
+  assert.equal(publicItemPath("/b?drawer=hub&tab=admin"),"/b?drawer=hub");
+  assert.equal(publicItemPath("/b?drawer=hub&tab=deck&recipient=1"),"/b?drawer=hub&tab=deck");
+  assert.equal(publicItemPath("/b?drawer=eventz&view=posters&uid=78"),"/b?drawer=eventz&view=posters");
+  assert.equal(publicItemPath("/b?drawer=eventz&view=private&uid=78"),"/b?drawer=eventz");
+});

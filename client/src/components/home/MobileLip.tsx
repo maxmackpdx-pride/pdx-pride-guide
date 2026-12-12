@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useLocation } from "wouter";
@@ -26,12 +26,15 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
   const { openSheet } = useInboxSheet();
   const unread = useUnreadCount();
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const discovery = location === "/b" || location === "/b/";
+  const lastJoin = useRef(joinRequest);
   const close = () => setOverlay(null);
   const search = () => setOverlay("search");
   useSiteSearchHotkey(search);
 
   useEffect(() => {
-    if (joinRequest) setOverlay("register");
+    if (joinRequest && joinRequest !== lastJoin.current) setOverlay("register");
+    lastJoin.current = joinRequest;
   }, [joinRequest]);
 
   // The mobile home replaces Nav, including its direct Join and story links.
@@ -54,7 +57,8 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
             <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
           </svg>
         </button>
-        <Link href="/events" className="mobile-lip__control" aria-label="Eventz flyer wall">
+        <Link href={discovery ? "/b?drawer=eventz&view=posters" : "/events"}
+          className="mobile-lip__control" aria-label={discovery ? "Eventz posters" : "Eventz flyer wall"}>
           <svg viewBox="0 0 32 24" width="30" height="23" aria-hidden="true">
             <path d="M2 9V7a2 2 0 0 1 2-2h24a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z" />
             <path d="M22.5 7.5v1.8M22.5 11.1v1.8M22.5 14.7v1.8" />

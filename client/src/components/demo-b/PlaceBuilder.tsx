@@ -25,11 +25,20 @@ const actions: [Action, string, string][] = [
 const types = Object.entries(DIRECTORY_TYPE_LABELS).filter(([key]) => isPlacezType(key) && key !== "campground");
 const draft = () => ({...blankDirectoryForm(), neighborhood: ""});
 
+function matchPreviews(value: unknown): DirectoryMatchPreview[] {
+  if (!Array.isArray(value) || !value.every(item => Number.isSafeInteger(item?.businessId) && item.businessId > 0
+    && typeof item.name === "string" && item.name.trim()
+    && (item.address == null || typeof item.address === "string")
+    && (item.neighborhood == null || typeof item.neighborhood === "string"))) {
+    throw Error("Could not check the directory. Try again.");
+  }
+  return value.slice(0, 5);
+}
+
 async function comparePlaces({name, type, neighborhood, address}: DirectoryFormState) {
   const result = await apiRequest("POST", "/api/directory/matches", {name, type, neighborhood, address});
   const data = await result.json();
-  if (!Array.isArray(data?.potentialMatches)) throw Error("Could not check the directory. Try again.");
-  return data.potentialMatches.slice(0, 5) as DirectoryMatchPreview[];
+  return matchPreviews(data?.potentialMatches);
 }
 
 async function suggestPlace({name, type, address, neighborhood, description, hours, phone, website, instagram}: DirectoryFormState) {
@@ -37,7 +46,7 @@ async function suggestPlace({name, type, address, neighborhood, description, hou
     name, type, address, neighborhood, description, hours, phone, website, instagram,
   });
   const submission = await result.json();
-  if (!Number.isSafeInteger(submission?.id) || submission.status !== "PENDING") {
+  if (!Number.isSafeInteger(submission?.id) || submission.id < 1 || submission.status !== "PENDING") {
     throw Error("We couldn’t confirm your suggestion. Check with the team before resubmitting.");
   }
   return submission.id as number;
@@ -72,7 +81,12 @@ function PlaceDraft({onClose}: Props) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [discard, setDiscard] = useState(false);
   const [error, setError] = useState("");
+  const [reauth, setReauth] = useState(false);
+  const feedback = useRef<HTMLParagraphElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (error) feedback.current?.scrollIntoView({block: "nearest"});
+  }, [error]);
   const stage = discard ? "discard" : receipt ? "receipt" : !matches ? "place" : merge ? "merge" : duplicate ? "duplicate" : "review";
   useEffect(() => {
     heading.current?.focus({preventScroll: true});
@@ -103,8 +117,8 @@ function PlaceDraft({onClose}: Props) {
         relationshipNote: action === "owner" ? form.relationshipNote.trim() : "",
       }, !!duplicate);
       if (result?.heldForReview) {
+        if (result.potentialMatches != null) setMatches(matchPreviews(result.potentialMatches));
         setDuplicate(result.heldReason || "We found a likely duplicate. Check the matches before publishing.");
-        if (Array.isArray(result.potentialMatches)) setMatches(result.potentialMatches.slice(0, 5));
         return null;
       }
       if (!Number.isSafeInteger(result?.id) || result.id < 1) {
@@ -119,7 +133,14 @@ function PlaceDraft({onClose}: Props) {
       setReceipt(result);
       for (const path of ["/api/directory", "/api/placez"]) void client.invalidateQueries({queryKey: [path]});
     },
-    onError: err => setError(parseApiError(err, "Could not submit this place. Check the details and try again.")),
+    onError: err => {
+      if (err instanceof Error && /^401:/.test(err.message)) {
+        setError("Your session expired. Sign in again, then retry.");
+        setReauth(true);
+        return;
+      }
+      setError(parseApiError(err, "Could not submit this place. Check the details and try again."));
+    },
   });
   const pending = submit.isPending;
   useBuilderClose(() => {
@@ -256,11 +277,12 @@ function PlaceDraft({onClose}: Props) {
           <small>Give the reviewer at least 10 characters. This stays off the public listing.</small>
         </label>}
       </>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p ref={feedback} role="alert">{error}</p>}
       <button type="submit" className="pb-action">
         {!matches && <Search size={18} aria-hidden="true"/>}
         {pending ? matches ? "Submitting…" : "Checking…" : submitLabel}
       </button>
     </fieldset>
+    {reauth && <AuthModal defaultTab="login" onClose={() => setReauth(false)}/>}
   </form>;
 }

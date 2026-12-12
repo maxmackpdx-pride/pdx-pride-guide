@@ -79,3 +79,10 @@
   .b-inbox .inbox-dropdown__reader {overflow-y:auto}
   .b-inbox .inbox-overlay__scroll {flex:1 0 200px}
 }
+.b-inbox .wi-row[data-world="Placez"] {--wi:color-mix(in srgb,var(--neon-blue) 44%,var(--text-hi))}
+.b-inbox .wi-row[data-world="Needz"] {--wi:var(--green-acid)}
+.b-inbox .wi-row[data-world="ZayDark"] {--wi:color-mix(in srgb,var(--room-zaydark) 65%,var(--text-hi))}
+.b-inbox .inbox-exp-thread__head {gap:10px;padding:12px 14px}
+.b-inbox .inbox-exp-thread__identity {min-width:0}
+.b-inbox .inbox-exp-thread__name {font-size:19px;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.b-inbox .inbox-exp-composer__input {min-width:0;min-height:44px;max-height:9em;resize:none;line-height:1.35}

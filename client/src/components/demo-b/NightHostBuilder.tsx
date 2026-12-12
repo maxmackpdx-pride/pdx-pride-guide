@@ -5,7 +5,7 @@ import { base } from "@/components/afterz/AfterzInvitations";
 import NightOptions, { defaultOptions, useEligibleAfterzEvents, type EligibleAfterzEvent } from "@/components/afterz/NightOptions";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 
-type Props = { start: "now" | "later"; back: () => void; open: (id: string) => void };
+type Props = { start: "now" | "later" | EligibleAfterzEvent; back: () => void; open: (id: string) => void };
 
 // The production service supports private links and event-linked gatherings.
 // The room owns location sharing and guest approval. Neither belongs in the invite.
@@ -14,10 +14,12 @@ export default function NightHostBuilder({ start, back, open }: Props) {
   const events = useEligibleAfterzEvents();
   const cache = useQueryClient();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState<"event" | "details" | "review">(start === "now" ? "details" : "event");
+  const [step, setStep] = useState<"event" | "details" | "review">(start === "later" ? "event" : "details");
   const [title, setTitle] = useState("");
   const [search, setSearch] = useState("");
-  const [options, setOptions] = useState(defaultOptions);
+  const [options, setOptions] = useState<typeof defaultOptions>(() => typeof start === "object"
+    ? { ...defaultOptions, eventId: start.id, occurrence: start.date }
+    : defaultOptions);
   const [uploading, setUploading] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [requestId] = useState(() => crypto.randomUUID());

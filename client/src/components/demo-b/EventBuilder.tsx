@@ -81,6 +81,7 @@ function Review({draft, applying}: {draft: EventDraft; applying: boolean}) {
       <p className="eb-copy">{draft.appReason}</p>{draft.proofUrl && <p>{draft.proofUrl}</p>}
     </details>}
     {event.isHouseParty && <p className="eb-alert">This house party will be public. Anyone can see the listing and attend.</p>}
+    {listings.isPending && <p role="status">Checking for similar events…</p>}
     {similar && <div className="eb-alert">A listing with this title already exists on this date at {similar.venueName}.{" "}
       <Link href={eventPath(similar.id,similar.title,similar.dayOfWeek,date)} target="_blank" rel="noopener noreferrer">Check the listing</Link>
       <p>Similar entries may go to review.</p>
@@ -168,7 +169,13 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
         <p>{approved ? "Verified promoter. Your event can go live immediately unless it needs a duplicate check." :
           promoterPending ? "Your promoter application is pending. This event goes to review." :
           "Your promoter application and event go to review together."}</p>
-        {stage === "Details" ? <div className="eb-fields">{children}</div> : <Review draft={draft} applying={applying}/>}
+        {stage === "Details" ? <div className="eb-fields">
+          {draft.event.posterImageUrl && <details className="eb-reference">
+            <summary>Check the flyer</summary>
+            <img src={draft.event.posterImageUrl} alt="Your uploaded flyer for checking the details"/>
+          </details>}
+          {children}
+        </div> : <Review draft={draft} applying={applying}/>}
       </>}
       {(error || issue) && <div className="eb-alert" role="alert">{issue || error}</div>}
       <div className="eb-actions">

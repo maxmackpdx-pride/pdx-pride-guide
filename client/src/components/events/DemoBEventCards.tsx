@@ -1,17 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
 import { Link } from "wouter";
 import { roomPath } from "@shared/discoveryRooms";
 import { eventPath } from "@shared/eventSlug";
-import { parsePacificDateTime } from "@shared/missedConnections";
+import { pacificCalendarDate, parsePacificDateTime } from "@shared/missedConnections";
+import { publicHttpUrl } from "@shared/safeHttpUrl";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { eventDateLabel, eventTimeLabel } from "@/lib/eventDisplay";
 import { shareEventLink, shareToastTitle } from "@/lib/shareEvent";
 import { useToast } from "@/hooks/use-toast";
 import EventFlyerArt from "./EventFlyerArt";
+import EventWeather from "./EventWeather";
 import { EventFrontHeart, EventGoingButton, EventPrivateSaveButton } from "./EventParticipation";
 import type { CalendarItem as Item } from "./EventzCalendar";
 import "./DemoBEventCards.css";
+
+const Rides = lazy(() => import("./EventPlanning"));
+const Connections = lazy(() => import("../MissedConnectionsPanel"));
 
 const views = ["Mini", "Wide", "Posters"] as const;
 export type EventCardView = typeof views[number];
@@ -28,6 +33,12 @@ function when(row: Item) {
 
 function shortTime(row: Item) {
   return weekday.format(row.start) + " " + Number(row.day.slice(-2)) + " · " + row.time.replace(":00", "").replace(" ", "");
+}
+
+function postingTime(minutes: number) {
+  const hours = Math.ceil(minutes / 60);
+  return (hours > 24 ? Math.floor(hours / 24) + "d " + hours % 24 + "h" :
+    minutes > 60 ? hours + "h" : minutes + "m") + " left";
 }
 
 function Art({row, fit = false, onMissing}: {row: Item; fit?: boolean; onMissing?: () => void}) {
@@ -94,7 +105,9 @@ function MiniGrid({rows, posters, onOpen}: {rows: Item[]; posters: boolean; onOp
     onKeyDown={e => { if (e.key === "Escape" && active) {e.preventDefault(); setActive(null);} }}>
     {rows.map(row => {
       const up = !posters && active === row.key;
-      const name = row.event.title + ", " + when(row) + " at " + row.event.venueName;
+      const deadline = row.minutesLeft && postingTime(row.minutesLeft);
+      const name = row.event.title + ", " + when(row) + " at " + row.event.venueName +
+        (deadline ? ", " + deadline + " to post in Mizzed" : "");
       return <article key={row.key} style={tone(row)} className={posters ? "ezb-card ezb-poster" : "ezb-card ezb-mini"}
         data-interest={row.interested || undefined} data-active={up || undefined} data-past={row.past || undefined}>
         <button type="button" className="ezb-open" aria-expanded={posters ? undefined : up}
@@ -105,11 +118,12 @@ function MiniGrid({rows, posters, onOpen}: {rows: Item[]; posters: boolean; onOp
             requestAnimationFrame(() => button.closest(".ezb-mini")?.scrollIntoView({block:"nearest", inline:"nearest"}));
           }}>
           <Art row={row} fit={posters} />
+          {deadline && <span className="ezb-deadline">{deadline}</span>}
           <span className="ezb-plate">
             <strong>{row.event.title}</strong>
             <span className="ezb-time">{posters || up ? when(row) : shortTime(row)}</span>
             {(posters || up) && <><span className="ezb-place">{row.event.venueName}</span><span className="ezb-facts">{row.facts}{row.going ? " · Going" : ""}</span></>}
-            {up && <span className="ezb-view">View event <ChevronRight size={14} aria-hidden /></span>}
+            {up && <span className="ezb-view">{row.past ? "View Mizzed" : "View event"} <ChevronRight size={14} aria-hidden /></span>}
           </span>
         </button>
         {(posters || up) && !row.past && <EventFrontHeart listing={row.event} className="ezb-heart" />}
@@ -188,15 +202,22 @@ function DetailClock({row}: {row: Item}) {
   return <Countdown start={row.start} end={parsePacificDateTime(row.event.dateEnd)} now={now} />;
 }
 
-export function DemoBEventDetail({row, related, onBack, onTools, onRelated}: {
-  row: Item; related: Item[]; onBack: () => void; onTools: (event: Item["event"]) => void; onRelated: Open;
+export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelated}: {
+  row: Item; related: Item[]; onBack: () => void; onTools: (event: Item["event"]) => void;
+  onChat: (event: Item["event"]) => void; onRelated: Open;
 }) {
   "use memo";
   const {event} = row;
   const [inspect, setInspect] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [panel, setPanel] = useState<"rides" | "mizzed" | null>(row.past ? "mizzed" : null);
   const back = useRef<HTMLButtonElement>(null);
   const path = eventPath(event.id, event.title, event.dayOfWeek, row.day);
+  const shareable = canSharePublicEvent(event);
+  const ticket = publicHttpUrl(event.ticketUrl);
+  const end = parsePacificDateTime(event.dateEnd);
+  const nextDate = pacificCalendarDate(event.dateEnd);
+  const showPanel = row.past ? panel === "mizzed" : panel === "rides";
   const {toast} = useToast();
   useLayoutEffect(() => {
     const node = back.current;
@@ -214,7 +235,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onRelated}: {
     onKeyDown={e => {
       if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) {
         e.preventDefault();
-        if (inspect) setInspect(false); else onBack();
+        if (inspect) setInspect(false); else if (showPanel) setPanel(null); else onBack();
       }
     }}>
     <header className="ezb-head">
@@ -233,15 +254,29 @@ export function DemoBEventDetail({row, related, onBack, onTools, onRelated}: {
       {row.past ? "Ended" : <DetailClock row={row} />}
     </div>
     <h2>{event.title}</h2>
-    <div className="ezb-meta">{row.time}{parsePacificDateTime(event.dateEnd) != null && " to " + eventTimeLabel(event.dateEnd)}</div>
+    <div className="ezb-meta">{row.time}{end != null && end > row.start && " to " +
+      (nextDate !== row.day ? eventDateLabel(event.dateEnd) + " · " : "") + eventTimeLabel(event.dateEnd)}</div>
     <div className="ezb-venue"><strong>{event.venueName}</strong>{event.address || event.neighborhood}</div>
+    {!row.past && <EventWeather event={event} mode="face" />}
     <div className="ezb-info">{row.facts}{event.neighborhood && event.address ? " · " + event.neighborhood : ""}</div>
+    {row.minutesLeft && <span className="ezb-until">{postingTime(row.minutesLeft)} to post in Mizzed</span>}
     <div className="ezb-actions">
-      {row.past ? <Link href={roomPath("mizzed")}>Find someone in Mizzed</Link> : <EventGoingButton eventId={event.id} past={false} />}
-      {!row.past && <><Link href={roomPath("ridez")}>Ridez</Link><Link href={roomPath("afterz")}>Afterz</Link></>}
+      {row.past ? <button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "mizzed")}>
+        {showPanel ? "Hide Mizzed connections" : "Find someone in Mizzed"}
+      </button> : <EventGoingButton eventId={event.id} past={false} />}
+      {!row.past && ticket && <a className="ezb-ticket" href={ticket} target="_blank" rel="noopener noreferrer">Tickets &amp; RSVP <ArrowUpRight size={16} aria-hidden /></a>}
+      {!row.past && <><button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "rides")}>Ridez</button>
+        <Link href={roomPath("afterz") + "&event=" + encodeURIComponent(String(event.id))}>Afterz</Link></>}
+      {showPanel && <div className="ezb-panel">
+        <Suspense fallback={<p role="status">Opening {row.past ? "Mizzed" : "Ridez"}…</p>}>
+          {row.past ? <Connections mode="event" eventId={event.id} compact /> :
+            <Rides section="rides" eventId={event.id} occurrenceDate={row.day} initialIntent="need" />}
+        </Suspense>
+      </div>}
       {!row.past && <EventPrivateSaveButton eventId={event.id} />}
-      {canSharePublicEvent(event) && <button type="button" onClick={share}><Share2 size={16} aria-hidden/>Share</button>}
-      <Link href={path + "&chat=1"}>Event chat</Link>
+      {shareable && <button type="button" onClick={share}><Share2 size={16} aria-hidden/>Share</button>}
+      <button className={row.past !== shareable ? "ezb-full" : undefined}
+        type="button" onClick={() => onChat(event)}>Event chat</button>
       <button type="button" className="ezb-tools" onClick={() => onTools(event)}>Lineup &amp; event tools<ChevronRight size={17} aria-hidden/></button>
     </div>
     {event.description && <p className="ezb-description">{event.description}</p>}

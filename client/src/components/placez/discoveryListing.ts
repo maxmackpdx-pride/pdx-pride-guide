@@ -103,6 +103,11 @@ const storefronts: Record<number, string> = {
   121: "echo-theater", 125: "symbiop", 129: "steam-portland",
 };
 
+const moodTerms: Record<string, string> = {
+  coffee: "coffee and conversation", eat: "food something good to eat",
+  night: "night out", different: "explore something different",
+};
+
 export function discoveryListing(place: Business, time: ReturnType<typeof pacificTime>) {
   const model = nativePlacezModel(place);
   const locations = resolveBusinessLocations(place);
@@ -115,8 +120,13 @@ export function discoveryListing(place: Business, time: ReturnType<typeof pacifi
   const category = categoryFor[place.type] || "culture";
   const tags = directorySubcategories(place);
   const community = tags.some(tag => tag.id === "community-events");
-  const mood = category === "cafes" ? "coffee" : category === "food" ? "eat"
-    : category === "bars" || category === "culture" ? "night" : "different";
+  const moods = [category === "cafes" ? "coffee" : category === "food" ? "eat"
+    : category === "bars" || category === "culture" ? "night" : "different"];
+  if (category === "culture" || community) moods.push("different");
+  if (tags.some(tag => tag.id === "nightlife" || tag.id === "drag-shows")) moods.push("night");
+  if (tags.some(tag => tag.id === "pub-food")) moods.push("eat");
+  const searchContext = searchable([area, categories[category], community && "community", model.descriptor,
+    ...moods.map(id => moodTerms[id])].filter(Boolean).join(" "));
   const logo = resolveDirectoryLogo(place.name, place.imageUrl) || model.wideLogoUrl || model.logoUrl;
   const image = model.wideImageUrl || model.imageUrl;
   const primary = image && !image.includes("/directory-logos/") && image !== logo ? image : null;
@@ -124,28 +134,48 @@ export function discoveryListing(place: Business, time: ReturnType<typeof pacifi
   const storefront = !primary && slug && searchable(place.name).replaceAll(" ", "-") === slug ? slug : null;
   const photo = storefront ? "/placez-photos/" + storefront + ".webp" : primary;
   const thumbnail = storefront ? "/placez-photos/" + storefront + "-thumb.webp" : photo;
-  return {place, model, category, area, tags, community, mood, status, locations, open, logo, photo, thumbnail};
+  return {place, model, category, area, tags, community, moods, searchContext, status, locations, open, logo, photo, thumbnail};
 }
 export type Listing = ReturnType<typeof discoveryListing>;
 
-export function findListings(items: Listing[], filters: DiscoveryFilters, day: number) {
+// Compute neighborhood counts from the same candidates as the list, ignoring
+// only the selected neighborhood. An empty intersection can still be cleared.
+export function matchingListings(items: Listing[], filters: DiscoveryFilters) {
   const terms = searchable(filters.query).split(" ").filter(Boolean);
-  const {category, area, owned, open, mood, sort, type} = filters;
-  const matches = items.filter(item => {
+  const {category, area, owned, open, mood, type} = filters;
+  return items.filter(item => {
     const {place} = item;
     const inTab = category === "all" || (category === "saved" && place.isFollowing)
       || (category === "community" && item.community) || category === item.category;
     return inTab && (!type || place.type === type) && (!area || area === item.area)
-      && (!owned || place.queerOwned) && (!open || item.open) && (!mood || mood === item.mood)
-      && matchesSearch(place, terms.filter(term => !searchable(item.area || "").includes(term)));
+      && (!owned || place.queerOwned) && (!open || item.open) && (!mood || item.moods.includes(mood))
+      && (!terms.length || matchesSearch({...place, locations: item.locations}, terms.filter(term => !item.searchContext.includes(term))));
   });
-  const mix = (item: Listing) => (item.place.id * 37 + day * 13) % 97;
+}
+
+const portlandDay = new Intl.DateTimeFormat("en-US", {timeZone: "America/Los_Angeles", day: "numeric"});
+const statusRank: Record<string, number> = {"is-open": 0, "is-soon": 1, "is-closed": 2};
+
+export function findListings(items: Listing[], filters: DiscoveryFilters, clock: number) {
+  const matches = matchingListings(items, filters);
+  const query = searchable(filters.query);
+  const day = Number(portlandDay.format(clock));
+  const {sort} = filters;
+  const mix = (item: Listing) => (item.photo ? 0 : 100) + (item.logo ? 0 : 100) + (item.place.id * 37 + day * 13) % 97;
+  const relevance = (item: Listing) => {
+    const name = searchable(item.place.name);
+    return name === query ? 0 : name.startsWith(query) ? 1 : name.includes(query) ? 2 : 3;
+  };
   return matches.sort((a, b) => {
+    if (query) {
+      const rank = relevance(a) - relevance(b);
+      if (rank) return rank;
+    }
     if (sort === "az") return a.place.name.localeCompare(b.place.name);
-    if (sort === "open" && a.open !== b.open) return a.open ? -1 : 1;
+    if (sort === "open") return (statusRank[a.status.kind] ?? 3) - (statusRank[b.status.kind] ?? 3)
+      || a.place.name.localeCompare(b.place.name);
     if (sort === "saved") return (b.place.followerCount || 0) - (a.place.followerCount || 0)
       || a.place.name.localeCompare(b.place.name);
-    return Number(!!b.photo) - Number(!!a.photo) || Number(!!b.logo) - Number(!!a.logo)
-      || mix(a) - mix(b) || a.place.id - b.place.id;
+    return mix(a) - mix(b) || a.place.id - b.place.id;
   });
 }

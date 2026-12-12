@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Map as MapIcon, Mountain } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { outzPlacesWithCatalog, type OutzBrowseCatalogRow, type OutzSnapshot } from "@shared/outz";
 import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
@@ -12,6 +12,8 @@ import { useHearts } from "@/hooks/useHearts";
 import { apiRequest } from "@/lib/queryClient";
 import { Art, Retry, SearchBox, Tabs, type RoomProps } from "./DiscoverCommon";
 
+const DestinationCard = lazy(() => import("@/pages/OutzidePlacesPage").then(module => ({default:module.DestinationCardById})));
+type Counts = { placeId:string; buddy:number; carpool:number; total:number };
 type Photo = { src: string; variants?: {src: string; width: number}[]; author?: string; license?: string;
   licenseUrl?: string; sourceUrl?: string; modifications?: string };
 type CatalogRow = OutzBrowseCatalogRow & { region?: string; photo?: Photo; art?: string };
@@ -32,8 +34,7 @@ function picture(photo?: Photo) {
   if (path) return path.startsWith("/") ? path : "/outzide-map/" + path;
 }
 type Spot = { id: string; name: string; label: string; area: string; photo?: Photo; kind: string };
-function Spotlight({ spots }: {spots: Spot[]}) {
-  const [, navigate] = useLocation();
+function Spotlight({ spots, view }: {spots: Spot[]; view:(id:string,trigger:HTMLElement)=>void}) {
   const [selected, setSelected] = useState("");
   const active = spots.find(x => x.id === selected) ?? spots[Math.min(2, spots.length-1)];
   return <div className="bdis-strips" role="group" aria-label="Featured destinations">
@@ -41,7 +42,14 @@ function Spotlight({ spots }: {spots: Spot[]}) {
       const open = active === spot;
       return <button key={spot.id} className={open ? "bdis-open" : undefined} type="button"
         aria-expanded={open} aria-label={(open ? "View " : "Preview ") + spot.name}
-        onClick={() => open ? navigate(destination(spot.id,"Conditions")) : setSelected(spot.id)}>
+        onKeyDown={event => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          const next = (i + (event.key === "ArrowUp" ? -1 : 1) + spots.length) % spots.length;
+          setSelected(spots[next].id);
+          event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus({preventScroll:true});
+        }}
+        onClick={event => open ? view(spot.id,event.currentTarget) : setSelected(spot.id)}>
         <Art src={picture(spot.photo)} />
         {open ? <span><small>{spot.label}</small><strong>{spot.name}</strong>View destination <ArrowUpRight size={15}/></span> :
           <span>{String(i+1).padStart(2,"0")}</span>}
@@ -73,7 +81,7 @@ export function useDestinations() {
     const row = meta.get(place.id);
     const type = row?.kind || place.kind;
     const kind = kinds[type] || type;
-    return { id: place.id, name: place.name, area: row?.region || place.sourceName, photo: row?.photo,
+    return { id: place.id, name: place.name, area: row?.region || place.sourceName, photo: row?.photo, art:row?.art,
       kind, label: activities[kind] || "Outdoors", detail: place.detail };
   });
   return { catalog, snapshot, rows };
@@ -84,6 +92,23 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const { user } = useAuth();
   const cache = useQueryClient();
   const [auth, setAuth] = useState(false);
+  const [card,setCard] = useState<{id:string; tab:DestinationSection} | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!card && trigger.current) {
+      if (trigger.current.isConnected) trigger.current.focus({preventScroll:true});
+      trigger.current = null;
+    }
+  },[card]);
+  function open(id:string, node:HTMLElement, tab:DestinationSection = "Conditions") {
+    trigger.current = node;
+    setCard({id,tab});
+  }
+  function selectCard(event:MouseEvent<HTMLAnchorElement>, id:string, tab:DestinationSection) {
+    if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.button !== 0) return;
+    event.preventDefault();
+    open(id,event.currentTarget,tab);
+  }
   const initialTab = params.get("tab");
   const initialKind = params.get("sub");
   const [tab, setTab] = useState<string>(initialTab === "mates" || initialTab === "saved" ? initialTab : "browse");
@@ -92,6 +117,12 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const [search, setSearch] = useState(params.get("q") || "");
   const [limit, setLimit] = useState(12);
   const { catalog, snapshot, rows: places } = useDestinations();
+  const counts = useQuery<{items:Counts[]}>({
+    queryKey:["/api/outz/board/counts",user?.id],
+    queryFn: () => apiRequest("GET","/api/outz/board/counts").then(response => response.json()),
+    staleTime:15_000, retry:false,
+  });
+  const byPlace = new Map((counts.data?.items || []).map(item => [item.placeId,item]));
   const hearts = useHearts();
   const saved = new Set((hearts.data || []).filter(h => h.kind === "outz").map(h => h.ref));
   const follow = useMutation({
@@ -106,20 +137,25 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const rows = places.filter(row => (!kind || row.kind === kind) && (tab !== "saved" || saved.has(row.id)) &&
     [row.name,row.area,row.label,row.detail].join(" ").toLowerCase().includes(term));
   if (sort === "az") rows.sort((a,b) => a.name.localeCompare(b.name));
+  if (sort === "active") rows.sort((a,b) => (byPlace.get(b.id)?.total || 0) - (byPlace.get(a.id)?.total || 0));
+  if (sort === "catalog" && tab === "mates") rows.sort((a,b) => (byPlace.get(b.id)?.buddy || 0) - (byPlace.get(a.id)?.buddy || 0));
   const visible = rows.slice(0, limit);
   const picks = !kind && !term && tab === "browse" && sort === "catalog" ?
     visible.filter(p => p.photo?.src).slice(0,5) : [];
   const target = tab === "mates" ? "Buddy Finder" : "Conditions";
   const waiting = catalog.isPending || (tab === "saved" && user && hearts.isPending);
   return <>
-    <Tabs label="Outzide" value={tab} items={[["browse","Discover"],["mates","Trail Mate"],["saved","Saved"]]}
+    <Tabs label="Outzide" value={tab} items={[["browse","Discover"],["mates","Trail Mate"],["saved",user && saved.size ? "Saved · " + saved.size : "Saved"]]}
       select={next => {setTab(next);setLimit(12);}} />
     <div className="bdis-tools">
       <h2>{tab === "mates" ? "Trail Mate" : tab === "saved" ? "Your trail list" : "Get out there."}</h2>
       <Link href="/outzide"><MapIcon size={17} /> Map</Link>
     </div>
     {tab === "saved" && !user ? <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in to see saved spots</button> : <>
-      {tab === "mates" ? <p>Pick a destination to open Buddy Finder and see who else wants to go.</p> :
+      {tab === "mates" ? <details className="bdis-join" open>
+          <summary>How Trail Mate works</summary>
+          <p>Pick a destination to see Buddy Finder posts or write your own. Check in with your profile to open the destination chat.</p>
+        </details> :
         <div className="bdis-tools bdis-plan">
           <p>Find a trail, a ride or someone to go with.</p>
           <Link href={builderHref("outzide")}>Plan a trip</Link>
@@ -131,22 +167,34 @@ export default function DiscoverOutzide({ params }: RoomProps) {
           {Object.entries(activities).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <select aria-label="Sort destinations" value={sort} onChange={event => {setSort(event.target.value);setLimit(12);}}>
-          <option value="catalog">Directory order</option><option value="az">Name A–Z</option>
+          <option value="catalog">{tab === "mates" && counts.isSuccess ? "Buddy posts" : "Directory order"}</option>
+          {(counts.isSuccess || sort === "active") && <option value="active">Most board posts</option>}<option value="az">Name A–Z</option>
         </select>
       </div>
       {catalog.isError && <Retry retry={() => void catalog.refetch()}>Destination catalog unavailable.</Retry>}
       {snapshot.isError && <Retry retry={() => void snapshot.refetch()}>Destination updates unavailable.</Retry>}
       {hearts.isError && user && <Retry retry={() => void hearts.refetch()}>Your saved spots couldn’t load.</Retry>}
-      {picks.length > 1 && <Spotlight spots={picks}/>}
+      {picks.length > 1 && <Spotlight spots={picks} view={open}/>}
       {waiting ? <p role="status">Loading destinations…</p> :
         <p role="status">{rows.length ? `${rows.length} ${rows.length === 1 ? "destination" : "destinations"}` :
         tab === "saved" && !saved.size ? "Heart a destination to keep it here." : "No destinations match your filters."}</p>}
+      {!waiting && !rows.length && <button className="bdis-more" type="button" onClick={() => {
+        setSearch("");setKind("");setSort("catalog");setTab("browse");setLimit(12);
+      }}>Reset filters</button>}
       <div className="bdis-grid">{visible.map(spot =>
         <article className="bdis-place" key={spot.id}>
-          <Link href={destination(spot.id,target)}>
-            <span className="bdis-landscape"><Mountain size={42} aria-hidden /><Art src={picture(spot.photo)} /></span>
+          <Link href={destination(spot.id,target)} onClick={event => selectCard(event,spot.id,target)}>
+            <span className="bdis-landscape"><Mountain size={42} aria-hidden /><Art src={picture(spot.photo) || (spot.art ? "/outzide-map/" + spot.art : undefined)} /></span>
             <small>{spot.label}</small><strong>{spot.name}</strong><span>{spot.area}</span>
           </Link>
+          <div className="bdis-post-links">
+            <button type="button" onClick={event => open(spot.id,event.currentTarget,tab === "mates" ? "Your Trip" : "Buddy Finder")}>
+              {tab === "mates" ? "Check in" : "Buddies" + (byPlace.get(spot.id)?.buddy ? " · " + byPlace.get(spot.id)?.buddy : "")}
+            </button>
+            <button type="button" onClick={event => open(spot.id,event.currentTarget,"Carpool")}>
+              Rides{byPlace.get(spot.id)?.carpool ? " · " + byPlace.get(spot.id)?.carpool : ""}
+            </button>
+          </div>
           <CardHeartButton active={saved.has(spot.id)} aria-label={(saved.has(spot.id) ? "Unsave " : "Save ") + spot.name}
             disabled={follow.isPending || (!!user && !hearts.isSuccess)}
             onClick={() => user ? follow.mutate({id:spot.id, remove:saved.has(spot.id)}) : setAuth(true)} />
@@ -156,6 +204,9 @@ export default function DiscoverOutzide({ params }: RoomProps) {
       {rows.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n+12)}>More destinations</button>}
       <Credits rows={visible}/>
     </>}
+    {card && <Suspense fallback={<p role="status">Opening destination…</p>}>
+      <DestinationCard placeId={card.id} initial={card.tab} onClose={() => setCard(null)} />
+    </Suspense>}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;
 }

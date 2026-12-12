@@ -50,6 +50,9 @@
 .eb .eb-drop img { max-height: 176px !important; max-width: 100% !important; object-fit: contain !important; border-radius: 10px; }
 .eb .eb-drop .submit-upload-status { font:500 15px/1.35 var(--font-body); color:var(--eb-text); }
 .eb .eb-drop .submit-upload-status:empty { display:none; }
+.eb .eb-reference { padding-inline:14px; background:var(--eb-face); border:1px solid var(--eb-line); border-radius:14px; }
+.eb .eb-reference summary { display:list-item; cursor:pointer; min-height:44px; padding-block:12px; font:700 17px/1.2 var(--font-display); text-transform:uppercase; color:var(--eb-tone); }
+.eb .eb-reference img { display:block; margin:0 auto 14px; max-width:100%; max-height:60dvh; object-fit:contain; }
 .eb .eb-fields .submit-form-section {
   --submit-section-accent: var(--eb-tone); border: 1px solid var(--eb-line);
   padding: 0; min-width: 0; background: var(--eb-face); border-radius: 14px;

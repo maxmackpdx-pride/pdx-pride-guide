@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, ChevronRight, Heart, HeartHandshake, House, Map, Phone, Search, ShoppingBasket, Users } from "lucide-react";
 import { Link } from "wouter";
 import HeartButton from "@/components/HeartButton";
+import DiscoverFood from "./DiscoverFood";
 import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
@@ -33,15 +34,6 @@ function description({ org, category }: ResourceCardRow) {
   return [org.name, org.desc, org.sub, org.scope, org.addr, category.name, ...org.aliases || [], ...org.serviceTags || []].join(" ");
 }
 
-function FoodFinder() {
-  return <form className="bdis-zip" action="https://foodfinder.oregonfoodbank.org/" method="get" target="_blank" rel="noopener noreferrer">
-    <label>ZIP code<input aria-label="ZIP code" name="q" type="text" required pattern="[0-9]{5}" inputMode="numeric"
-      maxLength={5} autoComplete="postal-code" placeholder="97215" /></label>
-    <button type="submit">Open Food Finder <ArrowUpRight size={17} aria-hidden /></button>
-    <small>Search Oregon Food Bank by ZIP code. Choose a food type on their site.</small>
-  </form>;
-}
-
 export default function DiscoverNeedz({ params }: RoomProps) {
   "use memo";
   const { user } = useAuth();
@@ -49,6 +41,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
   const hearts = useHearts();
   const [auth, setAuth] = useState(false);
   const [detail, setDetail] = useState<ResourceCardRow | null>(null);
+  const [service, setService] = useState("");
   const [area, setArea] = useState("ALL");
   const [search, setSearch] = useState(params.get("q") || "");
   const [section, setSection] = useState(() => {
@@ -70,10 +63,13 @@ export default function DiscoverNeedz({ params }: RoomProps) {
   const rows: ResourceCardRow[] = urgent ? rankForCrisis(all, term, description, matches)
     : (mine ? all : local).filter(row => (!mine || saved.has(row.org.name)) && matches(row) &&
       (!categoryIds.length || categoryIds.includes(row.category.id) || row.org.categoryIds?.some(id => categoryIds.includes(id))));
+  const options = Array.from(new Set(rows.flatMap(row => row.org.serviceTags ?? []))).sort();
+  const services = !service || urgent ? rows : rows.filter(row => row.org.serviceTags?.includes(service));
   const home = !section && !term;
-  const food = topic?.id === "food" || /\b(grocer\w*|food|pantr\w*|snap|ebt)\b/.test(term);
+  const food = topic?.id === "food" || /\b(grocer\w*|food|pantr\w*|snap|ebt|produce|meals?|hungry|hunger)\b/.test(term);
   const choose = (next: string) => {
     setSection(next);
+    setService("");
     setSearch("");
     setLimit(12);
     heading.current?.focus({ preventScroll: true });
@@ -82,7 +78,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
   return <>
     <div className="bdis-tools">
       {section ? <button type="button" onClick={() => choose("")}><ArrowLeft size={18} /> Back</button> :
-        <select aria-label="Service area" value={area} onChange={event => {setArea(event.target.value); setLimit(12);}}>
+        <select aria-label="Service area" value={area} onChange={event => {setArea(event.target.value); setService(""); setLimit(12);}}>
           <option value="ALL">Oregon + Vancouver</option><option value="OR">Oregon</option><option value="VAN">Vancouver, WA</option>
         </select>}
       <button type="button" aria-pressed={mine} onClick={() => user ? choose(mine ? "" : "saved") : setAuth(true)}>
@@ -90,13 +86,13 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       </button>
     </div>
     <h2 ref={heading} tabIndex={-1}>{topic?.title || (mine ? "Saved services" : section ? "All resources" : <>What do you <em>need?</em></>)}</h2>
-    <SearchBox value={search} onChange={value => {setSearch(value);setLimit(12);}} label="Search services or organizations" />
+    <SearchBox value={search} onChange={value => {setSearch(value);setService("");setLimit(12);}} label="Search services or organizations" />
     <div className="bdis-tools bdis-aid">
       <Link href="/needz?door=talk"><Phone size={17} aria-hidden /> Talk to someone</Link>
       <Link href={mapBrowseHref("rezources")}><Map size={17} aria-hidden /> Map</Link>
     </div>
     {urgent ? <Link className="bdis-alert" href="/needz?door=talk">Open crisis lines and support options <ArrowUpRight size={18}/></Link> : <>
-      {food && <FoodFinder />}
+      {food && !mine && <DiscoverFood />}
       {!mine && section !== "all" && <ResourceGuides key={area + section + term}
         rows={local} categories={categoryIds} search={term} expand={section === "unsure"}
         fallback={!rows.length} onOpen={setDetail} />}
@@ -112,9 +108,15 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       {mine && hearts.isError && <Retry retry={() => void hearts.refetch()}>Saved services unavailable.</Retry>}
       {communities.isError && (mine || section === "people" || section === "all") &&
         <Retry retry={() => void communities.refetch()}>Community groups could not load.</Retry>}
-      {(!mine || hearts.isSuccess) && <p role="status">{rows.length ? `${rows.length} ${rows.length === 1 ? "service" : "services"}` :
+      {!urgent && (options.length > 1 || service) && <select aria-label="Filter services" value={service}
+        onChange={event => {setService(event.target.value);setLimit(12);}}>
+        <option value="">All services</option>
+        {service && !options.includes(service) && <option value={service}>{service}</option>}
+        {options.map(label => <option key={label}>{label}</option>)}
+      </select>}
+      {(!mine || hearts.isSuccess) && <p role="status">{services.length ? `${services.length} ${services.length === 1 ? "service" : "services"}` :
         mine && !term ? "Heart a service to save it here." : "No matching services. Try a different search or area."}</p>}
-      {rows.slice(0, limit).map(row => {
+      {services.slice(0, limit).map(row => {
         const { org, community } = row;
         return <article className="bdis-service" key={community?.slug || org.name}>
           <button type="button" onClick={() => setDetail(row)}>
@@ -125,7 +127,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
             href: resourceMapHref(org.name, community?.slug) }} onRequireAuth={() => setAuth(true)} />
         </article>;
       })}
-      {rows.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n + 12)}>More services</button>}
+      {services.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n + 12)}>More services</button>}
     </>}
     {!urgent && !mine && <Link href={builderHref("needz")} className="bdis-more">Suggest a resource <ArrowUpRight size={17} /></Link>}
     {detail && <Suspense fallback={<p role="status">Opening provider…</p>}>

@@ -73,6 +73,10 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
   const index = worldIndex === undefined ? localIndex : wrap(worldIndex);
   const [id, title, path] = worlds[index];
   const name = discovery && id === "boardz" ? "Glitz" : title;
+  const neighbor = (step: number) => {
+    const [room, label] = worlds[wrap(index + step)];
+    return discovery && room === "boardz" ? "Glitz" : label;
+  };
   const href = worldHref(path, discovery);
   const canvas = useRef<HTMLCanvasElement>(null);
   const destination = useRef<HTMLAnchorElement>(null);
@@ -290,7 +294,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         e.preventDefault();
         e.stopPropagation();
       }}>
-      <button type="button" onClick={() => step(-1)} aria-label={"Previous world, " + worlds[wrap(index-1)][1]}>
+      <button type="button" onClick={() => step(-1)} aria-label={"Previous world, " + neighbor(-1)}>
         <ChevronLeft size={23} aria-hidden/>
       </button>
       <div className="world-slider2__rail" role="slider" tabIndex={0} aria-label="Choose a world"
@@ -298,7 +302,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         onPointerDown={start} onPointerMove={track} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
         <canvas ref={canvas} aria-hidden/>
       </div>
-      <button type="button" onClick={() => step(1)} aria-label={"Next world, " + worlds[wrap(index+1)][1]}>
+      <button type="button" onClick={() => step(1)} aria-label={"Next world, " + neighbor(1)}>
         <ChevronRight size={23} aria-hidden/>
       </button>
       <span className="world-slider2__count" aria-hidden>{String(index + 1).padStart(2, "0")}<span>/{worlds.length}</span></span>

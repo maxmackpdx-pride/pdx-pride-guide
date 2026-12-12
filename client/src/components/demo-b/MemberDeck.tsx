@@ -10,9 +10,12 @@ import { boardBrowseHref } from "@/lib/boardBrowseHref";
 import { boardFeaturePosts } from "@/lib/boardFeatures";
 import { eventPath } from "@shared/eventSlug";
 import { placePath } from "@shared/placeSlug";
+import { sceneModel } from "@/components/scenez/sceneModel";
+import type { CommunitySummary } from "@shared/community";
 import { getEventScheduleTiming, parsePacificDateTime } from "@shared/missedConnections";
 import type { HubFollowedPlace } from "@shared/peopleHub";
 
+const ResourceMark = lazy(()=>import("./MemberResourceMark"));
 const GuestSpots = lazy(() => import("@/components/zaylist/GuestSpots"));
 const day = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles", month:"short", day:"numeric", weekday:"short"});
 type SavedEvent = {id:number; title:string; venueName:string; dateStart:string; dateEnd:string; image?:string|null};
@@ -30,6 +33,10 @@ export function useMemberDeck(now:number) {
     queryFn:()=>read<Records>("/api/hub/deck"), staleTime:0, refetchOnMount:"always"});
   const saves = useQuery({queryKey:["/api/boards/saved",user?.id], enabled:!!user,
     queryFn:()=>read<string[]>("/api/boards/saved"), staleTime:0});
+  const scenes = useQuery({
+    queryKey:["/api/communities",user?.id], enabled:!!user,
+    queryFn:()=>read<CommunitySummary[]>("/api/communities"), staleTime:0, refetchOnMount:"always",
+  });
   const keys = new Set(saves.data);
   for (const heart of hearts.data || []) {
     if (heart.kind==="board") keys.add(heart.ref);
@@ -69,7 +76,16 @@ export function useMemberDeck(now:number) {
         subtitle:board.label, href:boardBrowseHref(board.id,"post="+post.id)});
     }
   });
-  const queries = [records,saves,hearts,...feeds];
+  // The Scenez heart follows an active membership. Read the viewer’s current
+  // projection instead of treating a pending invitation as a save.
+  if (scenes.isFetchedAfterMount && scenes.isSuccess) for (const scene of scenes.data) {
+    if (scene.viewerMembershipStatus!=="active" || !scene.viewerFollowing || !scene.viewerRole) continue;
+    const key = "scene:"+scene.id;
+    const model = sceneModel(scene);
+    cards.set(key,{key,label:"Scenez",title:scene.name,image:model.logo,
+      subtitle:model.kind,href:"/z/"+encodeURIComponent(scene.slug)});
+  }
+  const queries = [records,saves,hearts,scenes,...feeds];
   return {cards:[...cards.values()], loading:queries.some(q=>q.isLoading), failed:queries.some(q=>q.isError),
     retry:()=>queries.forEach(q=>{if (q.isError) void q.refetch();})};
 }
@@ -78,7 +94,10 @@ function Artwork({card}:{card:Card}) {
   const [broken,setBroken] = useState(false);
   return <span className="deck-art" aria-hidden="true">
     <i>{card.label==="Needz"?"+":card.title.slice(0,1)}</i>
-    {card.image && !broken && <>
+    {card.label==="Needz" && !broken && <Suspense fallback={null}>
+      <ResourceMark name={card.title} broken={()=>setBroken(true)}/>
+    </Suspense>}
+    {card.label!=="Needz" && card.image && !broken && <>
       {card.label==="Eventz" && <img className="deck-fill" src={card.image} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
       <img src={card.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setBroken(true)}/>
     </>}
@@ -94,8 +113,9 @@ function Cards({cards}:{cards:Card[]}) {
     </Link>)}</div>;
 }
 
-export function MemberDeck({deck,passes}:{deck:ReturnType<typeof useMemberDeck>;passes:string}) {
-  const [filter,setFilter] = useState("All");
+export function MemberDeck({deck,passes,filter,setFilter}:{
+  deck:ReturnType<typeof useMemberDeck>;passes:string;filter:string;setFilter:(next:string)=>void;
+}) {
   const {cards,loading,failed,retry} = deck;
   const labels = ["All", ...new Set(cards.map(c=>c.label))];
   const active = labels.includes(filter) ? filter : "All";

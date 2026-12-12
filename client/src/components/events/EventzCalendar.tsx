@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Bookmark, Plus, Search, Ticket } from "lucide-react";
 import { Link } from "wouter";
 import { roomPath } from "@shared/discoveryRooms";
@@ -10,10 +10,13 @@ import "./EventzCalendar.css";
 export type CalendarItem = {
   event: EventListing; day: string; time: string; start: number; past: boolean; tonight: boolean;
   key: string; tags: string[]; poster?: string; facts: string; saved: boolean; going: boolean; interested?: boolean;
+  minutesLeft?: number;
 };
 type Item = CalendarItem;
 type Props = {
   demoB?: boolean;
+  posters?: boolean;
+  onChat: (event: EventListing) => void;
   items: Item[]; categories: string[]; today: string; makeSearch: (text: string) => (event: EventListing) => boolean;
   signedIn: boolean; onSignIn: () => void; onOpen: (event: EventListing, button?: HTMLButtonElement) => void;
   loading: boolean; error: boolean; retry: () => void;
@@ -44,7 +47,7 @@ export default function EventzCalendar(props: Props) {
   "use memo";
   const {items, today, onOpen, onSave, saving, signedIn, onSignIn} = props;
   const [mine, setMine] = useState(false);
-  const [cardView, setCardView] = useState<EventCardView>("Mini");
+  const [cardView, setCardView] = useState<EventCardView>(props.posters ? "Posters" : "Mini");
   const [period, setPeriod] = useState<Period>("Coming up");
   const [day, setDay] = useState("");
   const [query, setQuery] = useState("");
@@ -54,6 +57,16 @@ export default function EventzCalendar(props: Props) {
   const [pastLimit, setPastLimit] = useState(10);
   const [monthIndex, setMonthIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const ready = !props.loading && !props.error;
+  useLayoutEffect(() => {
+    if (!ready || !props.posters) return;
+    const frame = requestAnimationFrame(() => {
+      heading.current?.scrollIntoView({block:"start"});
+      heading.current?.focus({preventScroll:true});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready,props.posters]);
   const calendar = useMemo(() => Array.from({length: 63}, (_, i) => dateInfo(today, i)), [today]);
   const sunday = calendar.findIndex(d => d.name === "Sun");
   const friday = Math.max(0, sunday - 2);
@@ -149,9 +162,9 @@ export default function EventzCalendar(props: Props) {
     </>}
     {loading ? <p role="status">Loading events…</p> : error ? <p role="alert">Events couldn’t load.{" "}
       <button type="button" onClick={props.error ? props.retry : props.retrySchedule}>Try again</button></p> : <>
-      {props.demoB && !mine && !query && !kind && !day && period === "Coming up" &&
+      {props.demoB && !props.posters && !mine && !query && !kind && !day && period === "Coming up" &&
         <EventSpotlight rows={results.filter(row => row.poster).slice(0,5)} onOpen={onOpen} />}
-      <h3 aria-live="polite">{mine ? "On your schedule" : day ? dateInfo(day).short : "Upcoming events"} <span>{results.length}</span></h3>
+      <h3 ref={heading} tabIndex={props.posters ? -1 : undefined} aria-live="polite">{mine ? "On your schedule" : day ? dateInfo(day).short : "Upcoming events"} <span>{results.length}</span></h3>
       {!results.length ? <p role="status">{mine && !query && !kind ? "No upcoming events saved." : "No upcoming events match."}{" "}
         <button type="button" onClick={() => reset()}>All events</button></p> :
         props.demoB ? <DemoBEventCards rows={results.slice(0,limit)} view={cardView} onView={setCardView} onOpen={onOpen}/> :
@@ -159,7 +172,8 @@ export default function EventzCalendar(props: Props) {
           <Flyer key={row.key} row={row} open={onOpen} save={onSave} saving={saving} />)}</div>}
       {limit < results.length && <button type="button" className="ez-more" onClick={() => setLimit(limit + 10)}>Load more</button>}
       {!mine && !day && period === "Coming up" && past.length > 0 &&
-        <><h3>Last 7 days</h3>{props.demoB ? <DemoBEventCards rows={past.slice(0,pastLimit)} view="Mini" onOpen={onOpen}/> :
+        <><h3>Last 7 days</h3>{props.demoB ? <><p className="ezb-archive-note">Post a Mizzed connection up to seven days after an event ends.</p>
+          <DemoBEventCards rows={past.slice(0,pastLimit)} view="Mini" onOpen={onOpen}/></> :
           <div className="ez-flyers">{past.slice(0,pastLimit).map(row =>
             <Flyer key={row.key} row={row} open={onOpen} save={onSave} saving={saving} />)}</div>}
           {pastLimit < past.length && <button type="button" className="ez-more" onClick={() => setPastLimit(pastLimit + 10)}>More past events</button>}</>}

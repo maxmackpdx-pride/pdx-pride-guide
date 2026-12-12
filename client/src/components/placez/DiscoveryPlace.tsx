@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
-import {ArrowUpRight, ChevronRight, Heart, MapPin, MessageCircle, Navigation, Share2, Users, X} from "lucide-react";
+import {ArrowUpRight, CalendarDays, ChevronRight, Heart, MapPin, MessageCircle, Navigation, Share2, Users, X} from "lucide-react";
 import {Link} from "wouter";
 import {useAuth} from "@/context/AuthContext";
 import {useToast} from "@/hooks/use-toast";
@@ -9,6 +9,7 @@ import type {Business} from "@/pages/Directory";
 import {placePath} from "@shared/placeSlug";
 import {accent, categories, type Listing} from "./discoveryListing";
 import {openPlaceShare} from "./placezShare";
+import {builderHref} from "../demo-b/builders";
 import VenueClaimForm from "./VenueClaimForm";
 
 function Logo({item}: {item: Listing}) {
@@ -74,6 +75,11 @@ function publicWebsite(value: string | null) {
   } catch { return null; }
 }
 
+function instagramUrl(value: string | null) {
+  const handle = value?.trim().match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/|@)?([a-z\d._]{1,30})\/?(?:\?.*)?$/i)?.[1];
+  return handle && !handle.startsWith(".") && !handle.endsWith(".") ? "https://www.instagram.com/" + handle + "/" : null;
+}
+
 function directions(address: string) {
   return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(address);
 }
@@ -83,19 +89,27 @@ type DetailProps = SaveProps & {
   items: Listing[];
   onSelect: (id: number) => void;
   onClose: () => void;
-  onMore: () => void;
+  onMore: (page: number) => void;
+  saveFailed: boolean;
+  retryDetails?: () => void;
   onRequireAuth: () => void;
 };
 
-export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onMore, onRequireAuth}: DetailProps) {
+export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onMore, onRequireAuth, saveFailed, retryDetails}: DetailProps) {
   "use memo";
   const {user} = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [steward, setSteward] = useState(false);
+  const [panel, setPanel] = useState<"contact" | "steward" | null>(null);
+  const steward = panel === "steward";
+  const contact = panel === "contact";
   const {place, model, locations, tags, category} = item;
   const multiple = locations.length > 1;
   const website = publicWebsite(place.website);
+  const instagram = instagramUrl(place.instagram);
+  const manage = !!user && (place.isOwner || place.canEditVenue);
   const phone = model.phone?.replace(/[^+0-9]/g, "");
+  const branches = multiple ? locations.filter(location => location.phone) : [];
+  const canContact = !!(website || instagram || phone || branches.length);
   const destination = !multiple && (model.address || (model.latitude != null && model.longitude != null
     ? model.latitude + "," + model.longitude : null));
   const map = "/placez/map?mode=mapz&place=" + place.id;
@@ -108,6 +122,9 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
     node.querySelector<HTMLButtonElement>(".pzr-d-close")?.focus({preventScroll: true});
     return () => node.close();
   }, []);
+  useEffect(() => {
+    if (panel) dialog.current?.querySelector("#pzr" + (panel === "contact" ? "Contact" : "Steward"))?.scrollIntoView({block: "nearest"});
+  }, [panel]);
   return createPortal(<dialog id="pzrDetail" className="pzr-layer" ref={dialog} aria-labelledby="pzrDName"
     onCancel={e => {e.preventDefault(); onClose();}}
     onClick={e => {if (e.target === e.currentTarget) onClose();}}>
@@ -121,22 +138,36 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
         <h2 className="pzr-d-name" id="pzrDName">{place.name}</h2>
         <p className="pzr-d-kind">{place.description || model.descriptor}</p>
         <PlaceStatus item={item} detail/>
+        {retryDetails && <div role="alert" className="pzr-d-retry">Some details may be out of date.
+          <button type="button" className="pzr-btn" onClick={retryDetails}>Try again</button>
+        </div>}
         <div className="pzr-d-acts">
           {destination ? <a className="pzr-act" href={directions(destination)} target="_blank" rel="noopener noreferrer">
             <Navigation/>Directions</a> : !multiple && website ?
             <a className="pzr-act" href={website} target="_blank" rel="noopener noreferrer"><ArrowUpRight/>Website</a>
             : <Link className="pzr-act" href={map}><MapPin/>View map</Link>}
-          {phone ? <a className="pzr-act" href={"tel:" + phone}><MessageCircle/>Ask about it</a>
-            : website && (destination || multiple) ? <a className="pzr-act" href={website} target="_blank" rel="noopener noreferrer">
-              <MessageCircle/>Ask about it</a> : <button type="button" className="pzr-act" onClick={onMore}><ChevronRight/>More info</button>}
-          <button type="button" className="pzr-act" aria-expanded={steward} aria-controls="pzrSteward" onClick={() => setSteward(!steward)}>
-            <Users/>{place.ownerId ? "Follow" : "Follow or claim"}</button>
+          {canContact ? <button type="button" className="pzr-act" aria-expanded={contact} aria-controls="pzrContact"
+            onClick={() => setPanel(contact ? null : "contact")}><MessageCircle/>Ask about it</button>
+            : <button type="button" className="pzr-act" onClick={() => onMore(3)}><CalendarDays/>Venue events</button>}
+          <button type="button" className="pzr-act" aria-expanded={steward} aria-controls="pzrSteward"
+            onClick={() => setPanel(steward ? null : "steward")}>
+            <Users/>{manage ? "Manage" : place.ownerId ? "Follow" : "Follow or claim"}</button>
         </div>
+        {saveFailed && <p role="alert" className="pzr-d-note">Could not update saved places. Try again.</p>}
+        {canContact && <div id="pzrContact" hidden={!contact}>
+          <h3 className="pzr-kicker">Contact {place.name}</h3>
+          {phone && <a href={"tel:" + phone}>Call {model.phone}</a>}
+          {branches.map(branch => <a key={branch.address} href={"tel:" + branch.phone?.replace(/[^+0-9]/g, "")}>Call {branch.label} · {branch.phone}</a>)}
+          {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={16}/></a>}
+          {website && <a href={website} target="_blank" rel="noopener noreferrer">Visit website <ArrowUpRight size={16}/></a>}
+        </div>}
         <div id="pzrSteward" hidden={!steward}>
           <button type="button" className="pzr-btn" disabled={saving} onClick={() => onSave(place)}>
             {place.isFollowing ? "Unfollow" : "Follow this place"}</button>
+          {manage && <button type="button" className="pzr-btn" onClick={() => onMore(1)}>Manage venue details</button>}
           <VenueClaimForm placeId={place.id} claimed={!!place.ownerId} locations={locations.length}
             userId={user?.id} onRequireAuth={onRequireAuth}/>
+          <Link href={builderHref("placez")}>Add a place <ArrowUpRight size={16}/></Link>
         </div>
         <h3 className="pzr-kicker">Where</h3>
         {multiple ? locations.map(location => <p className="pzr-d-line" key={location.address}>
@@ -148,6 +179,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
           <Link href={map} aria-label={"View " + place.name + " on the map"}>Mapz <ArrowUpRight size={15} aria-hidden="true"/></Link>
           {website && <a href={website} target="_blank" rel="noopener noreferrer">Website <ArrowUpRight size={15} aria-hidden="true"/></a>}
           {phone && <a href={"tel:" + phone}>{model.phone}</a>}
+          {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={15} aria-hidden="true"/></a>}
         </div>
         {!multiple && model.hours && <>
           <h3 className="pzr-kicker">Hours · Pacific</h3><p className="pzr-d-line">{model.hours}</p>
@@ -157,7 +189,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
           {tags.map(tag => <li key={tag.id}>{tag.label}</li>)}
         </ul>
         {place.isFollowing && <p className="pzr-d-friends">Saved by you</p>}
-        <button type="button" className="pzr-more" onClick={onMore}>
+        <button type="button" className="pzr-more" onClick={() => onMore(1)}>
           <span><b>Venue details</b><small>Locations and upcoming events</small></span><ChevronRight size={20}/>
         </button>
         {!!related.length && <h3 className="pzr-kicker">More {categories[category]}</h3>}

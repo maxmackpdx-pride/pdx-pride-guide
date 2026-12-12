@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { BarChart3, ChevronRight, ClipboardList, ShieldCheck, Users } from "lucide-react";
 import { eventPath } from "@shared/eventSlug";
 import { parsePacificDateTime } from "@shared/missedConnections";
@@ -20,6 +20,8 @@ import MemberBuilders from "./MemberBuilders";
 import { builderHref } from "./builders";
 import "./MemberHub.css";
 
+const StatsView = lazy(()=>import("@/components/inbox/panel/StatsView"));
+
 type Tab = "hub" | "deck";
 type Props = {tab:Tab; onTab:(tab:Tab)=>void; entries?:MyZaylistEntry[]};
 const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"});
@@ -30,11 +32,19 @@ function Recent() {
   const unread = useUnreadCount();
   const {threads, loading, inboxError, archiveQuery} = useInboxThreads(null);
   const rows = inboxError || archiveQuery.isError || loading ? [] : visibleThreads(threads,"inbox","all","").slice(0,2);
-  return <button type="button" className="hb-tile hb-recent hb-wide" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>
-    <span className="hb-row"><span className="hb-k">Recent</span>{unread>0 && <span className="hb-badge">{unread} new</span>}</span>
-    {rows.map(t=><span key={t.id} className="hb-line"><b>{t.name}</b> · {t.subject && t.subject!=="(no subject)" ? t.subject : "Message"} · {t.at}</span>)}
-    {!rows.length && <span className="hb-line">{loading?"Loading messages…":"Open your inbox"}</span>}
-  </button>;
+  return <section className="hb-tile hb-activity hb-wide" aria-label="Recent messages">
+    <button className="hb-row hb-recent" type="button" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>
+      <span className="hb-k">Recent</span>
+      {unread>0 ? <span className="hb-badge">{unread} new</span> : <span>Inbox <ChevronRight size={14} aria-hidden/></span>}
+    </button>
+    {rows.map(t=><button key={t.id} className="hb-line" type="button"
+      onClick={e=>openSheet({view:"inbox",account:"personal",threadId:t.id},e.currentTarget)}>
+      <b>{t.name}</b><span>{t.subject && t.subject!=="(no subject)" ? t.subject : "Message"}</span><small>{t.at}</small>
+    </button>)}
+    {!rows.length && <button type="button" className="hb-line" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>
+      {loading?"Loading messages…":"Open your inbox"}
+    </button>}
+  </section>;
 }
 
 function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> & {deck:ReturnType<typeof useMemberDeck>;passes:string;now:number}) {
@@ -83,6 +93,7 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
 
 function Work() {
   const {canWork,canPush,workspace} = useHubAccess();
+  const {openSheet} = useInboxSheet();
   const [id,choose] = useState<number>();
   if (!canWork) return null;
   const events = workspace.data?.events || [];
@@ -103,7 +114,7 @@ function Work() {
       {!!workspace.data?.venues.length && <Link href="/hub?tab=work&tool=venues">Manage venues</Link>}
       <Link href={builderHref("eventz")}>List an event</Link>
       <Link href={builderHref("placez")}>Add a place</Link>
-      <Link href="/dashboard?view=posts">My posts</Link>
+      <button type="button" onClick={e=>openSheet({account:"personal",view:"posts"},e.currentTarget)}>My posts</button>
     </div></section>
   </div>;
 }
@@ -112,6 +123,7 @@ function Staff() {
   const {user} = useAuth();
   const {canAdmin} = useHubAccess();
   const {openSheet} = useInboxSheet();
+  const [report,setReport] = useState(false);
   if (!user || !canAdmin) return null;
   const owner = !!user.isPrimaryOwner;
   const items = hubAdminNavItems(!!user.canManageTeam,owner,!!user.canViewUsers,!!user.canManageCatalog);
@@ -119,6 +131,7 @@ function Staff() {
     <Link key={i.section} href={hubAdminHref(i.section)}>{i.label}</Link>);
   return <div className="hb-staff">
     <details><summary><ShieldCheck/>Inbox & reviews<ChevronRight/></summary>
+      <button type="button" onClick={e=>openSheet({account:"admin",view:"inbox",queueFolder:"inbox"},e.currentTarget)}>Staff messages</button>
       <button type="button" onClick={e=>openSheet({account:"admin",view:"inbox",queueFolder:"active"},e.currentTarget)}>Review queue</button>
       {owner && <button type="button" onClick={e=>openSheet({account:"owner",view:"inbox"},e.currentTarget)}>Owner inbox</button>}
     </details>
@@ -131,9 +144,12 @@ function Staff() {
       {user.canPush && <Link href="/admin?tab=push">Broadcasts</Link>}
       {owner && <Link href="/hub?tab=admin&tool=planning">Planning requests</Link>}
     </details>
-    <details><summary><BarChart3/>Insights<ChevronRight/></summary>
+    <details onToggle={e=>setReport(e.currentTarget.open)}><summary><BarChart3/>Insights<ChevronRight/></summary>
       <button type="button" onClick={e=>openSheet({account:"admin",view:"stats"},e.currentTarget)}>Analytics</button>
       <Link href="/admin?tab=overview">Site overview</Link>
+      {report && (owner || user.canViewUsers) && <div className="hb-report">
+        <Suspense fallback={<p role="status">Loading reports…</p>}><StatsView/></Suspense>
+      </div>}
     </details>
   </div>;
 }
@@ -141,7 +157,10 @@ function Staff() {
 export default function MemberHub({tab,onTab,entries}:Props) {
   const {user} = useAuth();
   const {canWork,canAdmin} = useHubAccess();
-  const [tools,setTools] = useState<"work"|"admin"|null>(null);
+  const [,navigate] = useLocation();
+  const search = new URLSearchParams(useSearch());
+  const tools = search.get("drawer")==="hub" ? search.get("tab") : null;
+  const [filter,setFilter] = useState("All");
   const [now,tick] = useState(()=>Date.now());
   useEffect(()=>{
     const timer = window.setInterval(()=>tick(Date.now()),30000);
@@ -156,13 +175,13 @@ export default function MemberHub({tab,onTab,entries}:Props) {
   return <div className="mh-body zl-root b-member">
     <HubWeather/>
     <nav className="hb-tabs" aria-label="Your Hub">
-      <button type="button" aria-pressed={current==="hub"} onClick={()=>{setTools(null);onTab("hub");}}>Hub</button>
-      <button type="button" aria-pressed={current==="deck"} onClick={()=>{setTools(null);onTab("deck");}}>Deck{!deck.loading && !deck.failed && <b>{deck.cards.length}</b>}</button>
-      {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>{setTools("work");onTab("hub");}}>Work</button>}
-      {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>{setTools("admin");onTab("hub");}}>Admin</button>}
+      <button type="button" aria-pressed={current==="hub"} onClick={()=>onTab("hub")}>Hub</button>
+      <button type="button" aria-pressed={current==="deck"} onClick={()=>onTab("deck")}>Deck{!deck.loading && !deck.failed && <b>{deck.cards.length}</b>}</button>
+      {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>navigate("/b?drawer=hub&tab=work")}>Work</button>}
+      {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>navigate("/b?drawer=hub&tab=admin")}>Admin</button>}
     </nav>
     {current==="hub" && <MemberBuilders/>}
-    {current==="deck" ? <MemberDeck deck={deck} passes={passes}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
+    {current==="deck" ? <MemberDeck deck={deck} passes={passes} filter={filter} setFilter={setFilter}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
       <Overview deck={deck} entries={entries} onTab={onTab} passes={passes} now={now}/>}
     <div className="hb-links">
       <MemberProfile username={user.username}>My profile</MemberProfile>
