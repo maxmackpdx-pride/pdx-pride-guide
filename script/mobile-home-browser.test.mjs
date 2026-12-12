@@ -254,6 +254,19 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await swipe(map, -200);
   assert.notEqual(await map.getAttribute("viewBox"), bounds);
   assert.equal(page.url(), origin + "/b?drawer=placez");
+  // A mouse or trackpad drag on the masthead used to drag the logo file.
+  await grip.press("ArrowUp");
+  const masthead = page.locator("#home-drawer img.pl-embedded-logo");
+  await masthead.waitFor();
+  await page.locator(".mobile-home__sheet").evaluate(el =>
+    Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))));
+  const box = await masthead.boundingBox();
+  await page.mouse.move(box.x + box.width * .8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, {steps: 12});
+  await page.mouse.up();
+  await page.locator('.mobile-home[data-room="afterz"]').waitFor();
+  assert.equal(page.url(), origin + "/b?drawer=afterz");
   assert.deepEqual(errors, []);
 });
 

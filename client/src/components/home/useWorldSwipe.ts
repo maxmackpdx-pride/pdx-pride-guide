@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, type DragEvent, type MouseEvent, type PointerEvent } from "react";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { discoveryRooms } from "@shared/discoveryRooms";
 
@@ -16,7 +16,7 @@ type Actions = {
 
 function localGesture(target: Element, root: HTMLElement) {
   if (!root.contains(target) || target.closest(
-    'input,textarea,select,[contenteditable]:not([contenteditable=false]),dialog,[role=dialog],[role=slider],.mobile-world-dock,.b-map,.maplibregl-map,[data-local-gesture]'
+    'input,textarea,select,[contenteditable]:not([contenteditable=false]),dialog,[role=dialog],[role=slider],.mobile-world-dock,.b-map,.maplibregl-map,[data-local-gesture],[draggable=true]'
   )) return true;
   for (let el: Element | null = target; el && el !== root; el = el.parentElement) {
     if (el.classList.contains("world-tour__rail")) return false;
@@ -91,7 +91,15 @@ export function useWorldSwipe({index, select, preview, cancelGrip, page}: Action
       e.stopPropagation();
     }
   }
+  // Native image/link dragging can cancel the pointer before the swipe
+  // threshold. Preserve ordinary taps and intentionally draggable widgets.
+  function dragStart(e: DragEvent<HTMLElement>) {
+    if (contact.current && e.target instanceof Element && e.target.closest("img,a[href]")) {
+      e.preventDefault();
+    }
+  }
   return {
+    onDragStartCapture:dragStart,
     onPointerDownCapture:start, onPointerMoveCapture:move, onPointerUpCapture:end,
     onPointerCancelCapture:abort, onLostPointerCaptureCapture:(e:PointerEvent<HTMLElement>) => {
       if (e.currentTarget === e.target && contact.current?.id === e.pointerId) abort();

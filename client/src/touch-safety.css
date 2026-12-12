@@ -5,6 +5,10 @@ html, body, #root, .mobile-home__sheet, .mobile-home__body,
   overscroll-behavior-x: none;
 }
 
+:is(.mobile-home__sheet, .map-room-drawer) :is(img, a[href]):not([draggable=true], [data-local-gesture] *) {
+  -webkit-user-drag: none;
+}
+
 @media (any-pointer: coarse) {
   /* Zero specificity so a draggable button keeps its own touch-action. */
   :where(a[href], button, summary, [role="button"]) {
