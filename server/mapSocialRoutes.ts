@@ -1,3 +1,4 @@
+import { registerZayDarkProfileShares } from "./zaydarkProfileShares";
 import { registerCityChat } from "./zaydarkCityChat";
 import type {Express,Request,Response} from 'express';
 import type Database from 'better-sqlite3';
@@ -44,10 +45,12 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
   if(consent&&!adultOptIn){delete req.session.zaydarkMapConsent;await saveSession(req);}
   return {signedIn,adultOptIn};
  };
- registerCityChat(app,options.db,async req => {
+ const eligible=async(req:Request) => {
   if (!(await gate(req)).adultOptIn) return false;
   return !!(await options.getUserById(req.session.userId!))?.displayName?.trim();
- },sameOrigin);
+ };
+ registerCityChat(app,options.db,eligible,sameOrigin);
+ registerZayDarkProfileShares(app,options.db,eligible,sameOrigin);
  app.get('/api/maps/v1/zaydark/consent',async(req,res)=>{
   noStore(res);
   try{res.json(await gate(req));}catch{res.status(503).json({error:'Session unavailable'});}

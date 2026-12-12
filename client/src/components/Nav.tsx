@@ -437,16 +437,13 @@ function NotifyMenu({
     if (deleting !== null) return;
     setDeleting(id);
     setError("");
-    try {
-      const response = await fetch(`/api/messages/${id}/inbox`, { method: "DELETE", credentials: "include" });
+    await fetch(`/api/messages/${id}/inbox`, { method: "DELETE", credentials: "include" }).then(async response => {
       if (!response.ok) throw new Error("Could not delete notification.");
       queryClient.setQueryData<ApiMessageRow[]>(["/api/messages/inbox", userId], previous => previous?.filter(row => row.id !== id));
       await queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
-    } catch {
+    }).catch(() => {
       setError("Could not delete notification. Try again.");
-    } finally {
-      setDeleting(null);
-    }
+    }).finally(() => setDeleting(null));
   };
 
   return (

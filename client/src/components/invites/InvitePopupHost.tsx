@@ -148,7 +148,7 @@ export default function InvitePopupHost() {
   const current = visible[0];
 
   // Deck has its own inline invitation actions. Leave requests pending while managing the Hub.
-  if (!user || !current || location === "/hub" || location === "/admin") return null;
+  if (!user || !current || location === "/hub" || location === "/admin" || location.startsWith("/u/")) return null;
 
   const snooze = (key: string) => {
     setError("");
@@ -170,15 +170,12 @@ export default function InvitePopupHost() {
     if (busy) return;
     setBusy(true);
     setError("");
-    try {
-      await fn();
+    await Promise.resolve().then(fn).then(() => {
       after();
       finish(current.key);
-    } catch (e) {
+    }).catch(e => {
       setError(parseApiError(e, "That didn't go through. Try again."));
-    } finally {
-      setBusy(false);
-    }
+    }).finally(() => setBusy(false));
   };
 
   const actions = (primary: string, onPrimary: () => void, secondary: string, onSecondary: () => void) => (

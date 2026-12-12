@@ -17,20 +17,15 @@ import "./invite-popup.css";
  *            Their spot lands as a pending comp invite — the recipient
  *            pop-up in this same family.
  *
- * The invite-friends option rides on BOTH modes: the friends list
- * (people you follow) is pickable in each, next to the people around
- * the event.
- *
- * "Around me" is built only from surfaces that exist today: the event's
- * attendance list (people going to this event) and your friends.
- * Production has no live nearby-people feed; nothing here invents one.
+ * Private VIPs are a shortcut to selecting recipients. Nothing is selected
+ * by default and both invitation modes retain their existing permissions.
  */
 
 type Person = {
   username: string;
   displayName: string;
   userId?: number;
-  source: "event" | "friend";
+  source: "event" | "friend" | "vip";
 };
 type Attendee = {
   userId?: number;
@@ -72,14 +67,21 @@ export default function AroundInvitePopup({
   }, [onClose]);
 
   const attendees = useQuery({
-    queryKey: ["/api/events", eventId, "attendance", "around-invite"],
+    queryKey: ["/api/events", eventId, "attendance", "around-invite", user?.id],
     queryFn: () => read<Attendee[]>(`/api/events/${eventId}/attendance`),
     staleTime: 30_000,
   });
   const friends = useQuery({
-    queryKey: ["/api/users/me/people/following", "around-invite"],
+    queryKey: ["/api/users/me/people/following", "around-invite", user?.id],
     queryFn: () => read<{ people: Friend[] }>("/api/users/me/people/following"),
     staleTime: 30_000,
+  });
+
+  const vip = useQuery({
+    queryKey: ["/api/afterz/vip", user?.id],
+    queryFn: () => read<{ members: { id: number; username: string; displayName: string }[] }>("/api/afterz/vip"),
+    enabled: !!user,
+    staleTime: 0,
   });
 
   const people = useMemo(() => {
@@ -92,6 +94,13 @@ export default function AroundInvitePopup({
       seen.add(key);
       out.push(p);
     };
+    for (const member of vip.data?.members ?? [])
+      push({
+        username: member.username,
+        displayName: member.displayName,
+        userId: member.id,
+        source: "vip",
+      });
     for (const a of attendees.data ?? [])
       if (!a.masked)
         push({
@@ -107,7 +116,12 @@ export default function AroundInvitePopup({
         source: "friend",
       });
     return out;
-  }, [attendees.data, friends.data, user?.username]);
+  }, [attendees.data, friends.data, vip.data, user?.username]);
+  const vipList = people.filter((p) => p.source === "vip");
+  const followed = new Set(friends.data?.people.map(f => f.username.toLowerCase()));
+  // Event shares can only be messaged to people this account follows.
+  const allowed = (p: Person) => mode === "direct" || followed.has(p.username.toLowerCase());
+  const targets = people.filter(p => picked.has(p.username) && allowed(p));
   const atEvent = people.filter((p) => p.source === "event");
   const friendList = people.filter((p) => p.source === "friend");
 
@@ -134,7 +148,6 @@ export default function AroundInvitePopup({
   };
 
   const send = async () => {
-    const targets = people.filter((p) => picked.has(p.username));
     if (!targets.length || busy) return;
     setBusy(true);
     setError("");
@@ -177,7 +190,8 @@ export default function AroundInvitePopup({
     <label key={p.username} className="inv-around-person">
       <input
         type="checkbox"
-        checked={picked.has(p.username)}
+        disabled={busy || !allowed(p)}
+        checked={picked.has(p.username) && allowed(p)}
         onChange={() => toggle(p.username)}
       />
       <span>
@@ -205,17 +219,17 @@ export default function AroundInvitePopup({
             Invite people around you
           </h3>
           <div className="inv-around-modes" role="group" aria-label="How to invite">
-            <button type="button" aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>
+            <button type="button" aria-pressed={mode === "ask"} disabled={busy} onClick={() => setMode("ask")}>
               Ask to be invited
             </button>
-            <button type="button" aria-pressed={mode === "direct"} onClick={() => setMode("direct")}>
+            <button type="button" aria-pressed={mode === "direct"} disabled={busy} onClick={() => setMode("direct")}>
               Just invite
             </button>
           </div>
           <p className="inv-pop-note">
             {mode === "ask"
-              ? "They get the invite and ask. You still say yes or no, like every Afterz."
-              : "They go straight onto the event's list. No asking — their spot waits for them to accept."}
+              ? "Share the event with people you follow. You still approve each Afterz request."
+              : "They go straight onto the event's list. Their spot waits for them to accept."}
           </p>
           {mode === "ask" ? (
             <div className="inv-around-share">
@@ -226,6 +240,13 @@ export default function AroundInvitePopup({
             </div>
           ) : null}
           {link ? <p className="inv-pop-note">{link}</p> : null}
+          {vip.isError && <p className="inv-pop-error" role="alert">
+            Could not load Afterz VIP. <button type="button" onClick={() => void vip.refetch()}>Retry</button>
+          </p>}
+          {vipList.length > 0 && <>
+            <h4>Afterz VIP</h4>
+            <div className="inv-around-people">{vipList.map(personRow)}</div>
+          </>}
           {atEvent.length ? (
             <>
               <h4>Around you at this event</h4>
@@ -238,11 +259,11 @@ export default function AroundInvitePopup({
               <div className="inv-around-people">{friendList.map(personRow)}</div>
             </>
           ) : null}
-          {!atEvent.length && !friendList.length ? (
+          {!people.length ? (
             <p className="inv-pop-note">
-              {attendees.isPending || friends.isPending
+              {attendees.isPending || friends.isPending || vip.isLoading
                 ? "Loading people…"
-                : "No one to show yet — no one is on this event's list and your friends list is empty."}
+                : "No people to invite yet."}
             </p>
           ) : null}
           {error ? <p className="inv-pop-error" role="alert">{error}</p> : null}
@@ -251,12 +272,12 @@ export default function AroundInvitePopup({
             <button
               type="button"
               className="inv-pop-btn inv-pop-btn-primary"
-              disabled={busy || !picked.size}
+              disabled={busy || !targets.length}
               onClick={() => void send()}
             >
               {mode === "ask"
-                ? `Send invites${picked.size ? ` (${picked.size})` : ""}`
-                : `Add to the list${picked.size ? ` (${picked.size})` : ""}`}
+                ? `Send invites${targets.length ? ` (${targets.length})` : ""}`
+                : `Add to the list${targets.length ? ` (${targets.length})` : ""}`}
             </button>
             <button type="button" className="inv-pop-btn inv-pop-btn-ghost" onClick={onClose}>
               Done

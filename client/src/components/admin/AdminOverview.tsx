@@ -106,12 +106,11 @@ function BroadcastPanel({ reach }: { reach: number }) {
     }
     if (!preview || sending || !body.trim() || !reach) return;
     setSending(true);
-    try {
-      const res = await apiRequest("POST", "/api/admin/push/broadcast", {
-        title: title.trim(),
-        body: body.trim(),
-        url: url.trim() || "/events",
-      });
+    await apiRequest("POST", "/api/admin/push/broadcast", {
+      title: title.trim(),
+      body: body.trim(),
+      url: url.trim() || "/events",
+    }).then(async res => {
       const data = await res.json();
       setPreview(false);
       setTitle("");
@@ -121,11 +120,9 @@ function BroadcastPanel({ reach }: { reach: number }) {
         title: "Broadcast sent",
         description: `Delivered to ${data.sent} device${data.sent === 1 ? "" : "s"} across ${data.usersTargeted} member${data.usersTargeted === 1 ? "" : "s"}${data.usersOptedOut ? ` · ${data.usersOptedOut} muted` : ""}${data.failed ? ` · ${data.failed} failed` : ""}.`,
       });
-    } catch (err) {
+    }).catch(err => {
       toast({ title: "Broadcast failed", description: parseApiError(err, "Could not send broadcast."), variant: "destructive" });
-    } finally {
-      setSending(false);
-    }
+    }).finally(() => setSending(false));
   };
 
   const titleLeft = 80 - title.length;

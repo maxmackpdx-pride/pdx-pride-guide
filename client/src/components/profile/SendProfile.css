@@ -1,0 +1,38 @@
+.pp-send-profile {
+  min-width: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  color: var(--text-body);
+  font: var(--fw-medium) var(--body-sm)/var(--lh-body) var(--font-body);
+  overflow-wrap: anywhere;
+}
+.pp-send-profile button,
+.pp-send-profile select {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--mc-line, var(--profile-rule));
+  background: var(--z-oled);
+  color: var(--mc-accent, var(--profile-acc-t));
+  font: inherit;
+  cursor: pointer;
+}
+.pp-send-profile :disabled { opacity: .6; cursor: wait; }
+.pp-send-profile > div:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  max-width: 28rem;
+  padding-block: 12px;
+}
+.pp-send-profile :is(label, p, a) { grid-column: 1 / -1; margin: 0; }
+.pp-send-profile select { display: block; width: 100%; margin-top: 6px; font-size: 16px; color: var(--text-hi); }
+.pp-send-profile a { color: var(--mc-accent, var(--profile-acc-t)); }
+.pp-send-profile button.pp-send-profile__confirm { background: var(--mc-accent, var(--profile-acc)); color: var(--text-inverse); }
+.pp-send-profile > p { margin-block: 8px; }

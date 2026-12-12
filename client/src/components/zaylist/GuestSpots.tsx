@@ -212,13 +212,10 @@ export default function GuestSpots() {
             className="zl-btn zl-btn--small zl-btn--primary"
             type="button"
             onClick={async () => {
-              try {
-                const r = await zaylistApi.claimInvites();
+              await zaylistApi.claimInvites().then(async r => {
                 setClaimNote(r.claimed ? `${r.claimed} spot${r.claimed === 1 ? "" : "s"} claimed.` : r.verificationRequested ? "Check your email for your private invitation link." : "No invitations waiting.");
                 await queryClient.invalidateQueries({ queryKey: ["/api/me/zaylist"] });
-              } catch (e) {
-                setClaimNote(zaylistError(e, "Claiming did not go through."));
-              }
+              }).catch(e => setClaimNote(zaylistError(e, "Claiming did not go through.")));
             }}
           >
             Email my link

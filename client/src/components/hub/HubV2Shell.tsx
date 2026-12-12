@@ -134,7 +134,6 @@ export default function HubV2Shell({
   const dragBaseYRef = useRef(0);
   const dragMovedRef = useRef(false);
   const dragActiveRef = useRef(false);
-  const drawerOpenRef = useRef(false);
   const memberNav = MEMBER_NAV.filter((item) => !item.posterOnly || canPostToFeed);
   const adminNav = hubAdminNavItems(canManageTeam, isPrimaryOwner, canViewUsers, canManageCatalog);
 
@@ -143,8 +142,6 @@ export default function HubV2Shell({
   const isHubRoute = location === "/dashboard" || location.startsWith("/admin");
   const routeMenuMode: HubChromeMode = isAdminChrome ? "admin" : "member";
   const [drawerMenuMode, setDrawerMenuMode] = useState<HubChromeMode>(routeMenuMode);
-
-  drawerOpenRef.current = mobileDrawerOpen;
 
   const setDrawerY = useCallback((px: number | null) => {
     const el = drawerRef.current;
@@ -170,6 +167,32 @@ export default function HubV2Shell({
     collapseHRef.current = sheetH;
     drawer.style.setProperty("--drawer-collapse", `${sheetH}px`);
   }, []);
+
+  const setDragging = useCallback((on: boolean) => {
+    drawerRef.current?.classList.toggle("is-dragging", on);
+    setDrawerDragging(on);
+  }, []);
+
+  /** Fully close: clear drag + snap closed so leftover --drawer-y never leaves the sheet covering the tab bar. */
+  const closeMobileDrawer = useCallback(() => {
+    dragActiveRef.current = false;
+    setDragging(false);
+    setMobileDrawerOpen(false);
+    measureDrawerCollapse();
+    const h = collapseHRef.current;
+    if (h > 0) setDrawerY(h);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (dragActiveRef.current) return;
+        setDrawerY(null);
+        measureDrawerCollapse();
+      });
+    });
+  }, [setDragging, setDrawerY, measureDrawerCollapse]);
+
+  useEffect(() => {
+    closeMobileDrawer();
+  }, [section, isAdminChrome, closeMobileDrawer]);
 
   const goMemberMode = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -226,12 +249,6 @@ export default function HubV2Shell({
   };
 
   useEffect(() => {
-    closeMobileDrawer();
-    // closeMobileDrawer is stable enough for section/route changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, isAdminChrome]);
-
-  useEffect(() => {
     if (!mobileDrawerOpen) {
       setDrawerMenuMode(routeMenuMode);
     }
@@ -252,28 +269,6 @@ export default function HubV2Shell({
     const t = window.setTimeout(() => setDrawerBounceHint(false), 920);
     return () => window.clearTimeout(t);
   }, [location, isHubRoute, calmMode]);
-
-  const setDragging = useCallback((on: boolean) => {
-    drawerRef.current?.classList.toggle("is-dragging", on);
-    setDrawerDragging(on);
-  }, []);
-
-  /** Fully close: clear drag + snap closed so leftover --drawer-y never leaves the sheet covering the tab bar. */
-  const closeMobileDrawer = useCallback(() => {
-    dragActiveRef.current = false;
-    setDragging(false);
-    setMobileDrawerOpen(false);
-    measureDrawerCollapse();
-    const h = collapseHRef.current;
-    if (h > 0) setDrawerY(h);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (dragActiveRef.current) return;
-        setDrawerY(null);
-        measureDrawerCollapse();
-      });
-    });
-  }, [setDragging, setDrawerY, measureDrawerCollapse]);
 
   const setMobileDrawerOpenSafe = useCallback((open: boolean) => {
     if (!open) {
@@ -399,7 +394,7 @@ export default function HubV2Shell({
     if (collapse <= 0) return;
 
     dragStartYRef.current = e.clientY;
-    dragBaseYRef.current = drawerOpenRef.current ? 0 : collapse;
+    dragBaseYRef.current = mobileDrawerOpen ? 0 : collapse;
     dragMovedRef.current = false;
     dragActiveRef.current = true;
     setDragging(true);
@@ -419,7 +414,7 @@ export default function HubV2Shell({
     const onUp = (ev: PointerEvent) => {
       dragActiveRef.current = false;
       try {
-        target.releasePointerCapture?.(ev.pointerId);
+        if (target.releasePointerCapture) target.releasePointerCapture(ev.pointerId);
       } catch {
         /* already released */
       }
@@ -457,14 +452,13 @@ export default function HubV2Shell({
 
   const renderModeToggle = (
     menuMode: HubChromeMode,
-    onMember: (e: React.MouseEvent) => void,
-    onAdmin: (e: React.MouseEvent) => void,
+    drawer: boolean,
   ) =>
     isAdmin ? (
       <div className="hub-v2-mode" role="group" aria-label="Hub mode">
         <button
           type="button"
-          onClick={onMember}
+          onClick={drawer ? goDrawerMemberMode : goMemberMode}
           className={`hub-v2-mode-btn${menuMode === "member" ? " is-active is-member" : ""}`}
           aria-pressed={menuMode === "member"}
         >
@@ -472,7 +466,7 @@ export default function HubV2Shell({
         </button>
         <button
           type="button"
-          onClick={onAdmin}
+          onClick={drawer ? goDrawerAdminMode : goAdminMode}
           className={`hub-v2-mode-btn${menuMode === "admin" ? " is-active is-admin" : ""}`}
           aria-pressed={menuMode === "admin"}
         >
@@ -490,7 +484,7 @@ export default function HubV2Shell({
               key={item.key}
               type="button"
               onClick={() => pickSection(item.key)}
-              style={{ ["--nav-accent" as string]: NAV_ACCENTS[item.key] || "var(--panel-cyan)" }}
+              style={{ "--nav-accent": NAV_ACCENTS[item.key] || "var(--panel-cyan)" } as React.CSSProperties}
               className={`navi${section === item.key ? " on" : ""}`}
             >
               {item.icon}
@@ -514,7 +508,7 @@ export default function HubV2Shell({
               key={item.section}
               type="button"
               onClick={() => pickSection(item.section)}
-              style={{ ["--nav-accent" as string]: "var(--panel-cyan)" }}
+              style={{ "--nav-accent": "var(--panel-cyan)" } as React.CSSProperties}
               className={`navi${section === item.section ? " on" : ""}`}
             >
               {ADMIN_ICONS[item.section] ?? <HubIconAdmin size={18} />}
@@ -535,8 +529,8 @@ export default function HubV2Shell({
     </nav>
   );
 
-  const desktopModeToggle = renderModeToggle(routeMenuMode, goMemberMode, goAdminMode);
-  const drawerModeToggle = renderModeToggle(drawerMenuMode, goDrawerMemberMode, goDrawerAdminMode);
+  const desktopModeToggle = renderModeToggle(routeMenuMode, false);
+  const drawerModeToggle = renderModeToggle(drawerMenuMode, true);
   const desktopNav = renderNav(routeMenuMode);
   const drawerNav = renderNav(drawerMenuMode);
 

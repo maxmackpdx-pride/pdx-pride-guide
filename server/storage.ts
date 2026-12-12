@@ -11098,7 +11098,7 @@ export const storage: IStorage = {
     }
 
     const hostedEventsAll = sqlite.prepare(`
-      SELECT e.id, e.title, e.venue_name AS venueName, e.day_of_week AS dayOfWeek,
+      SELECT e.id, (e.is_public = 1 AND e.is_private = 0) AS publicListing, e.title, e.venue_name AS venueName, e.day_of_week AS dayOfWeek,
              e.date_start AS dateStart, e.date_end AS dateEnd, e.admission, e.ticket_url AS ticketUrl,
              e.poster_image_url AS posterImageUrl, e.neighborhood AS neighborhood
       FROM event_hosts eh

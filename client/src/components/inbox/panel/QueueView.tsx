@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -842,14 +842,14 @@ export default function QueueView({
     aggregateQuery.data?.claims
     ?? [] as Array<{ queueKind: string; entityId: number; assigneeUsername: string | null; assigneeUserId: number }>;
 
-  const claimFor = (kind: QueueRowKind, entityId: number) => {
+  const claimFor = useCallback((kind: QueueRowKind, entityId: number) => {
     const mapKind =
       kind === "promoter_request" ? "promoter"
         : kind === "spotted" ? "missed_connection"
           : kind === "gig_pending" ? "gig_pending"
             : kind;
     return queueClaims.find((c) => c.queueKind === mapKind && c.entityId === entityId);
-  };
+  }, [queueClaims]);
 
   const claimKindFor = (kind: QueueRowKind) => {
     if (kind === "promoter_request") return "promoter";
@@ -910,7 +910,7 @@ export default function QueueView({
       counts[b.id] = base.filter((r) => b.kinds.includes(r.kind)).length;
     }
     return counts;
-  }, [rows, user?.id, queueClaims, mode]);
+  }, [rows, user, claimFor, mode]);
 
   const claimMutation = useMutation({
     mutationFn: async ({ kind, entityId, takeover }: { kind: string; entityId: number; takeover?: boolean }) => {

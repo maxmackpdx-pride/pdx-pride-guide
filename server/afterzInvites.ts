@@ -27,6 +27,17 @@ export function registerAfterzInvites(
   catalog?: NightCatalog,
 ) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS afterz_vips (
+      owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      member_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY(owner_id, member_id), CHECK(owner_id <> member_id)
+    );
+    CREATE TRIGGER IF NOT EXISTS afterz_vips_on_block AFTER INSERT ON member_blocks
+    BEGIN
+      DELETE FROM afterz_vips
+        WHERE (owner_id=NEW.blocker_user_id AND member_id=NEW.blocked_user_id)
+           OR (owner_id=NEW.blocked_user_id AND member_id=NEW.blocker_user_id);
+    END;
     CREATE TABLE IF NOT EXISTS afterz_gatherings (
       id TEXT PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       title TEXT NOT NULL, closes_at INTEGER NOT NULL, request_key TEXT NOT NULL, UNIQUE(host_id, request_key)
@@ -102,7 +113,8 @@ export function registerAfterzInvites(
     db.prepare("SELECT 1 FROM users WHERE id=? AND status='active'").get(id)
       ? id
       : 0;
-  app.use(route, (req, res, next) => {
+  const vip = "/api/afterz/vip";
+  app.use([route, vip], (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     res.vary("Cookie");
     if (
@@ -113,6 +125,50 @@ export function registerAfterzInvites(
       return res.status(403).json({ error: "Open this gathering in Zaylist." });
     next();
   });
+  // A private shortlist only. Saving someone never creates a guest entry,
+  // grants gathering access, or sends a message.
+  app.use(vip, auth, (req, res, next) => {
+    const owner = liveUser(req.session.userId);
+    if (!owner)
+      return res.status(403).json({ error: "An active account is required." });
+    res.locals.vipOwner = owner;
+    next();
+  });
+  const availableMember = `u.status='active'
+    AND (u.shadow_banned=0 OR julianday(u.shadow_ban_until)<=julianday('now'))
+    AND NOT EXISTS (SELECT 1 FROM member_blocks b
+      WHERE (b.blocker_user_id=@owner AND b.blocked_user_id=u.id)
+         OR (b.blocked_user_id=@owner AND b.blocker_user_id=u.id))`;
+  app.get(vip, (_req, res) => {
+    const members = db.prepare(`SELECT u.id,u.username,
+      COALESCE(NULLIF(u.display_name,''),u.username) AS displayName
+      FROM afterz_vips v JOIN users u ON u.id=v.member_id
+      WHERE v.owner_id=@owner AND ${availableMember}
+      ORDER BY displayName COLLATE NOCASE,u.id`).all({ owner: res.locals.vipOwner });
+    res.json({ members });
+  });
+  const changeVip: RequestHandler = (req, res) => {
+    const owner = res.locals.vipOwner;
+    const member = Number(req.params.userId);
+    if (!/^[1-9]\d*$/.test(String(req.params.userId)) ||
+        !Number.isSafeInteger(member) || member === owner)
+      return res.status(400).json({ error: "Choose another member." });
+    if (req.method === "DELETE") {
+      db.prepare("DELETE FROM afterz_vips WHERE owner_id=? AND member_id=?").run(owner, member);
+      return res.json({ vip: false });
+    }
+    const added = db.transaction(() => {
+      if (!db.prepare(`SELECT 1 FROM users u WHERE u.id=@member AND ${availableMember}`)
+          .get({ owner, member })) return false;
+      db.prepare("INSERT OR IGNORE INTO afterz_vips(owner_id,member_id) VALUES(?,?)").run(owner, member);
+      return true;
+    }).immediate();
+    if (!added) return res.status(404).json({ error: "Member unavailable." });
+    res.json({ vip: true });
+  };
+  app.put(vip + "/:userId", changeVip);
+  app.delete(vip + "/:userId", changeVip);
+
   app.get(route, auth, (req, res) => {
     const userId = liveUser(req.session.userId);
     if (!userId)
@@ -257,7 +313,7 @@ export function registerAfterzInvites(
       closesAt: g.closesAt,
       role,
       requests,
-      reminded: !!who && nights.reminded(g.id,who),
+      reminded: who ? nights.reminded(g.id, who) : undefined,
       ...(who && nights.adult(who) && nights.get(g.id)
         ? {
             night: nights.get(g.id),

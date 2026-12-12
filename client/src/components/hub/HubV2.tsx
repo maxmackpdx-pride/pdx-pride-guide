@@ -96,8 +96,7 @@ function HubRightRail({
   const { data: suggestions = [] } = useQuery<PeopleHubUser[]>({
     queryKey: ["/api/users/me/people", "discover", "rail", demo ? "demo" : "live"],
     queryFn: async () => {
-      try {
-        const res = await apiRequest("GET", "/api/users/me/people/discover");
+      return apiRequest("GET", "/api/users/me/people/discover").then(async res => {
         if (!res.ok) {
           if (demo) return getLocalDemoWhoToFollow();
           return [];
@@ -105,10 +104,7 @@ function HubRightRail({
         const list = (await res.json()) as PeopleHubUser[];
         if (demo && list.length === 0) return getLocalDemoWhoToFollow();
         return list.slice(0, 3);
-      } catch {
-        if (demo) return getLocalDemoWhoToFollow();
-        return [];
-      }
+      }).catch(() => demo ? getLocalDemoWhoToFollow() : []);
     },
   });
 

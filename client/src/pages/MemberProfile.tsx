@@ -2,7 +2,8 @@ import PageRecovery from "@/components/PageRecovery";
 import { DEFAULT_PROFILE_ACCENT } from "@shared/profileConstants";
 import { profileShareImagePath } from "@shared/profileShare";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useRoute } from "wouter";
+import { useRoute, useSearch } from "wouter";
+import MemberCard from "@/components/profile/MemberCard";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, parseApiError, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -57,6 +58,7 @@ import {parseSocialLinks, socialCardsFor} from "./profile/helpers";
 export default function MemberProfile() {
   const [routeMatch, routeParams] = useRoute("/u/:username");
   const username = routeParams?.username || "";
+  const expanded = new URLSearchParams(useSearch()).get("view") === "full";
   const { toast } = useToast();
   const { user: viewer } = useAuth();
   usePageSeo(
@@ -128,7 +130,7 @@ export default function MemberProfile() {
       return res.json() as Promise<AttendanceSummaryMap>;
     },
     staleTime: 30_000,
-    enabled: !!apiData && !!(apiData.activity?.goingTo?.length || apiData.activity?.hostedEvents?.length),
+    enabled: expanded && !!apiData && !!(apiData.activity?.goingTo?.length || apiData.activity?.hostedEvents?.length),
   });
 
   const data = useMemo(() => {
@@ -311,7 +313,12 @@ export default function MemberProfile() {
       className={`pp-page pp-page--reimagined profile-page pp-foundation pdx-glass-rebind${apiData.profileWallEnabled ? " profile-wall-enabled" : ""}`}
       style={{ ...profileCssVars(accent), "--c": accent } as React.CSSProperties}
     >
-      <div className="pp-shell">
+      {!expanded ? <MemberCard key={username+":"+viewer?.id}
+        profile={apiData} viewerId={viewer?.id} owner={isOwner}
+        onEdit={()=>setEditOpen(true)} onMessage={()=>setMsgOpen(true)}
+        onLogin={()=>setShowAuth(true)} onFollow={()=>followMutation.mutate()}
+        pending={followMutation.isPending} openEvent={openEvent}
+      /> : <div className="pp-shell">
         <ProfileHero
           data={data}
           accent={accent}
@@ -415,7 +422,7 @@ export default function MemberProfile() {
 
         {!isOwner && <SafetyGuide context="profile" compact />}
         <ProfileFooter username={data.username} />
-      </div>
+      </div>}
 
       <Suspense fallback={<div className="pp-dialog-loading" role="status">Opening…</div>}>
       {editOpen && isOwner && viewer && <ProfileEditDrawer open={editOpen} onOpenChange={setEditOpen} ownerUserId={viewer.id} />}

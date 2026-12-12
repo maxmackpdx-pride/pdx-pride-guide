@@ -90,7 +90,8 @@ export default function HostHub() {
   const requested = params.get("tab") || (invited ? "deck" : "hub");
   const waiting = requested === "work" && !showWork && (workspace.isPending || push.isPending);
   const tab = tabs.some(([key]) => key === requested) ? requested : "hub";
-  const link = (name: string, tool?: string, selection = event?.id) =>
+  const selectedEventId = event?.id;
+  const link = (name: string, tool?: string, selection = selectedEventId) =>
     "/hub?tab=" + name + (tool ? "&tool=" + tool : "") +
     (name === "work" && selection ? "&event=" + selection : "") + returnPath;
   const tool = params.get("tool");

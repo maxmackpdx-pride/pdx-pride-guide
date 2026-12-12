@@ -50,14 +50,13 @@ export default function PushComposer({events = [], selectedEvent, focused=false}
     const payload=JSON.stringify(message);
     if (request.current.payload!==payload) request.current={payload,key:crypto.randomUUID()};
     setBusy(true);setError("");
-    try {
-      const response = await apiRequest("POST","/api/hub/push",{...message,requestKey:request.current.key});
+    await apiRequest("POST","/api/hub/push",{...message,requestKey:request.current.key}).then(async response => {
       const result = await response.json() as Receipt;
       qc.setQueryData(["/api/hub/push/receipt",user?.id,result.id],result);
       setReceiptId(result.id); setReview(null); setTitle(""); setBody(""); request.current={payload:"",key:""};
       await qc.invalidateQueries({queryKey:["/api/hub/push"]});
-    } catch (e) { setError(parseApiError(e,"Could not send this push")); }
-    finally { setBusy(false); }
+    }).catch(e => setError(parseApiError(e,"Could not send this push")))
+      .finally(() => setBusy(false));
   }
   return <section className="zl-section zl-push" aria-label="Push notification">
     {!focused && <button type="button" className="zl-disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -111,12 +110,11 @@ export function PushMemberships() {
   return <details className="zl-access"><summary>Sender access</summary>
     <form onSubmit={async e => {
       e.preventDefault();setBusy(true);setNote("");
-      try {
-        const res=await apiRequest("PUT","/api/hub/push/access",{username,tier});
+      await apiRequest("PUT","/api/hub/push/access",{username,tier}).then(async res => {
         const saved=await res.json() as {username:string;tier:PushTier|null};
         setNote(`@${saved.username} · ${saved.tier || "no"} sender access`);setUsername("");
-      } catch(e){setNote(parseApiError(e,"Could not update access"));}
-      finally{setBusy(false);}
+      }).catch(e => setNote(parseApiError(e,"Could not update access")))
+        .finally(() => setBusy(false));
     }}>
       <label className="zl-label">Account username<input className="zl-input" value={username} onChange={e=>setUsername(e.target.value)} required/></label>
       <label className="zl-label">Sender access<select className="zl-select" value={tier} onChange={e=>setTier(e.target.value)}>

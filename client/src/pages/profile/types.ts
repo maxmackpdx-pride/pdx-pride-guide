@@ -2,6 +2,7 @@ import type {ProfileLayout} from "@shared/profileLayout";
 /* Contract types for GET /api/users/:username (server/storage.ts:getPublicProfile). */
 
 export type ProfileEvent = {
+  publicListing?: 0 | 1;
   provenance?:"rsvp"|"host";
   id: number;
   title: string;
