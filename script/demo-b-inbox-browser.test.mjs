@@ -146,3 +146,49 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   assert.ok(reads.includes("/api/messages/14/read"));
   assert.ok(!requests.some(path => path.startsWith("/api/admin/")));
 });
+
+test("Hub work opens the right tool for each assignment and Back restores the selected event", {
+  skip: !base && "Set ZAYLIST_LOCAL_PREVIEW to a built Express server", timeout: 90_000,
+}, async t => {
+  assert.ok(["127.0.0.1","localhost"].includes(new URL(base).hostname));
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
+  t.after(() => browser.close());
+  const page = await browser.newPage({baseURL:base, viewport:{width:390,height:844}, hasTouch:true,
+    isMobile:true, reducedMotion:"reduce", serviceWorkers:"block"});
+  await isolateMobilePreview(page);
+  await page.addInitScript(() => {
+    for (const key of ["welcome", "skip"]) localStorage.setItem("zaylist:whats-new:2.0:912:"+key,"1");
+  });
+  const assignments = [
+    {id:187, title:"Assignment 1", canManageTeam:true, canManageList:true},
+    {id:213, title:"Assignment 2", canManageTeam:false, canManageList:false},
+  ];
+  const responses = {
+    "/api/auth/session": {...member, promoterStatus:"approved"},
+    "/api/home/stats": {eventCount:2, placesCount:3, newUsers90Days:1},
+    "/api/hub/workspace": {events:assignments, venues:[], personal:{}},
+    "/api/hub/push": {allowed:false},
+    "/api/hub/feed": {items:[], nextCursor:null},
+    "/api/hub/deck": {events:[], places:[]},
+    "/api/card-notifications": {outzide:[],placez:[],scenez:[]},
+    "/api/me/zaylist": {entries:[]},
+  };
+  await page.route("**/api/**", route =>
+    route.fulfill({json:responses[new URL(route.request().url()).pathname] ?? []}));
+  await page.goto("/b?drawer=hub&tab=work",{waitUntil:"domcontentloaded"});
+  const selection = page.getByRole("combobox",{name:"Event",exact:true});
+  for (const [name,id] of [["Team & door tools","187"],["Door & bar","213"]]) {
+    await selection.selectOption(id);
+    await page.getByRole("link",{name,exact:true}).tap();
+    const back = page.getByRole("button",{name:"Back to Work"});
+    await back.waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("event"),id);
+    assert.equal(await page.locator(".hw-header,.hw-tabs,.hub-v2-drawer,nav.z-mobile-dock,header.site-header").count(),0);
+    await page.getByText("Event Mode",{exact:true}).first().waitFor();
+    await back.tap();
+    assert.equal(await selection.inputValue(),id);
+  }
+  await page.goto("/hub?tab=work&event=8821&tool=team",{waitUntil:"domcontentloaded"});
+  await page.getByText("This assignment is unavailable.",{exact:true}).waitFor();
+  assert.equal(await page.getByText("Event Mode",{exact:true}).count(),0);
+});

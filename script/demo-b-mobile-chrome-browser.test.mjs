@@ -25,9 +25,6 @@ test('2.0 phone: Flyer Wall, account routes and both maps own their chrome', {
       serviceWorkers: 'block',
     });
     const page = await context.newPage();
-    // Keep the built preview isolated. A live closures refresh fans out to third-party sites.
-    await page.route(url => /^https?:$/.test(url.protocol) &&
-      (url.origin !== new URL(base).origin || url.pathname === "/api/outz/closures"), route => route.abort("blockedbyclient"));
     await isolateMobilePreview(page);
     page.setDefaultTimeout(20_000);
     const open = async (url) => {

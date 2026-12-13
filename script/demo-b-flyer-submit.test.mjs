@@ -137,7 +137,8 @@ test("a hosted archive link opens the exact read-only Eventz card without live t
   assert.equal((await page.goto(url)).status(), 200);
   const card = page.locator(".ezb-detail");
   await card.getByRole("heading", { name: event.title, exact: true }).waitFor();
-  assert.equal(await card.locator(".ezb-actions, .ezb-heart").count(), 0);
+  // Live recommendations below the archive have their own hearts.
+  assert.equal(await card.locator(":scope > .ezb-actions, :scope > .ezb-hero .ezb-heart").count(), 0);
   assert.equal(await page.locator("header.site-header,nav.z-mobile-dock").count(), 0);
 });
 
