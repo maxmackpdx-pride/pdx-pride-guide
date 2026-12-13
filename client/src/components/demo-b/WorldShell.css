@@ -23,6 +23,21 @@
     padding-block: 5px;
   }
 }
+/* Short guest drawers need space for the raised rim and bottom remote.
+   Keep the action and navigation hit areas at their full size. */
+@container guest-tour (height < 264px) {
+  .mobile-home[data-tour] [data-stop=half] .world-tour { --tour-art: 76px; }
+}
+@container guest-tour (height < 424px) {
+  .mobile-home[data-tour][data-room] [data-stop=full] .world-tour {
+    --tour-art: clamp(48px, 100cqh - 345px, 78px);
+    --tour-margin: 14px;
+    gap: 6px;
+  }
+  .mobile-home[data-tour] [data-stop=full] .world-tour h2 { font-size: 23px; }
+  .mobile-home[data-tour] [data-stop=full] .world-tour ul { margin-top: 5px; }
+  .mobile-home[data-tour] [data-stop=full] .world-tour li > :is(span, a) { padding-block: 3px; }
+}
 .mobile-home[data-tour][data-room=gigz] .world-tour li svg:first-child,
 .mobile-home[data-tour][data-room=gigz] .world-tour li a:active { color: var(--b-gigz); }
 .mobile-home[data-tour][data-room=gigz] .world-tour__position [data-current] {
