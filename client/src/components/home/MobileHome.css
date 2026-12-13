@@ -142,7 +142,7 @@
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  background: #000;
+  background: var(--z-black);
   opacity: 0;
   border-radius: inherit;
   transition: opacity .16s ease;
@@ -159,12 +159,12 @@
   inset-inline: 0;
   pointer-events: none;
   text-align: center;
-  text-shadow: 0 1px 6px black;
+  text-shadow: 0 1px 6px var(--z-black);
   font: 600 12px/1.4 var(--font-body, sans-serif);
 }
 .mobile-home__destination strong {
   display: block;
-  color: color-mix(in srgb, var(--world-ink) 74%, white);
+  color: color-mix(in srgb, var(--world-ink) 74%, var(--text-hi));
   text-transform: uppercase;
   font: 800 23px/1.2 var(--font-display,sans-serif);
 }
