@@ -210,7 +210,10 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
   const {event} = row;
   const [inspect, setInspect] = useState(false);
   const [missing, setMissing] = useState(false);
-  const [panel, setPanel] = useState<"rides" | "mizzed" | null>(row.past ? "mizzed" : null);
+  // Profile-only archive records have no live chat, tools or participation endpoints.
+  const archive = event.id < 0;
+  const mizzed = row.past && !archive && !!row.minutesLeft;
+  const [panel, setPanel] = useState<"rides" | "mizzed" | null>(mizzed ? "mizzed" : null);
   const back = useRef<HTMLButtonElement>(null);
   const path = eventPath(event.id, event.title, event.dayOfWeek, row.day);
   const shareable = canSharePublicEvent(event);
@@ -260,10 +263,11 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
     {!row.past && <EventWeather event={event} mode="face" />}
     <div className="ezb-info">{row.facts}{event.neighborhood && event.address ? " · " + event.neighborhood : ""}</div>
     {row.minutesLeft && <span className="ezb-until">{postingTime(row.minutesLeft)} to post in Mizzed</span>}
-    <div className="ezb-actions">
-      {row.past ? <button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "mizzed")}>
+    {!archive && <div className="ezb-actions">
+      {mizzed && <button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "mizzed")}>
         {showPanel ? "Hide Mizzed connections" : "Find someone in Mizzed"}
-      </button> : <EventGoingButton eventId={event.id} past={false} />}
+      </button>}
+      {!row.past && <EventGoingButton eventId={event.id} past={false} />}
       {!row.past && ticket && <a className="ezb-ticket" href={ticket} target="_blank" rel="noopener noreferrer">Tickets &amp; RSVP <ArrowUpRight size={16} aria-hidden /></a>}
       {!row.past && <><button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "rides")}>Ridez</button>
         <Link href={roomPath("afterz") + "&event=" + encodeURIComponent(String(event.id))}>Afterz</Link></>}
@@ -278,7 +282,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
       <button className={row.past !== shareable ? "ezb-full" : undefined}
         type="button" onClick={() => onChat(event)}>Event chat</button>
       <button type="button" className="ezb-tools" onClick={() => onTools(event)}>Lineup &amp; event tools<ChevronRight size={17} aria-hidden/></button>
-    </div>
+    </div>}
     {event.description && <p className="ezb-description">{event.description}</p>}
     {related.length > 0 && <><h3>More Eventz</h3>
       <DemoBEventCards view="Posters" rows={related} onOpen={onRelated} />

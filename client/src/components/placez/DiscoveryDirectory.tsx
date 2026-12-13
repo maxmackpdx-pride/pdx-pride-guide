@@ -1,8 +1,14 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
-import {useEffect, useRef, useState} from "react";
+import {ActiveDrawer} from "@/components/home/DrawerHistory";
+import {useContext, useEffect, useRef, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Coffee, Compass, Heart, Plus, Search, SlidersHorizontal, Star, Utensils, Wine, X} from "lucide-react";
-import {Link} from "wouter";
+import {Link, useLocation, useSearch} from "wouter";
+import {closeDrawerDestination} from "@/lib/drawerRoutes";
+import {directoryResourcePath} from "@/lib/directoryResources";
+import {directoryBrowseHref, directorySelection} from "./directoryEntry";
+import {placePath} from "@shared/placeSlug";
+import type {CommunitySummary} from "@shared/community";
 import AuthModal from "@/components/AuthModal";
 import PlaceModal from "@/components/PlaceModal";
 import {useAuth} from "@/context/AuthContext";
@@ -111,9 +117,14 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const {toast} = useToast();
   const clock = usePlacezClock();
   const client = useQueryClient();
-  const [filters, setFilters] = useState(() => initialFilters(initialType));
+  const [path, navigate] = useLocation();
+  const params = new URLSearchParams(useSearch());
+  const activeId = directorySelection(path, params);
+  const current = useContext(ActiveDrawer);
+  const [filters, setFilters] = useState(() => ({
+    ...initialFilters(initialType || params.get("type") || ""), query: params.get("q") || "",
+  }));
   const [limit, setLimit] = useState(pageSize);
-  const [activeId, setActiveId] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [auth, setAuth] = useState(false);
   const tabBar = useRef<HTMLDivElement>(null);
@@ -132,7 +143,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const shown = findListings(items, filters, clock);
   const selected = items.find(item => item.place.id === activeId);
   const detail = useQuery<Business | null>({
-    queryKey: ["/api/directory", activeId, user?.id], enabled: !!selected, staleTime: 30000,
+    queryKey: ["/api/directory", activeId, user?.id], enabled: activeId !== null, staleTime: 30000,
     queryFn: async () => {
       let data: Business;
       try {
@@ -142,12 +153,28 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
         throw error;
       }
       if (!data || data.id !== activeId) throw Error("Place details unavailable");
-      return visiblePlace(data) ? data : null;
+      return data;
     },
   });
-  const active = detail.data === null ? null : selected && detail.data?.id === selected.place.id
-    ? discoveryListing({...selected.place, ...detail.data, isFollowing: selected.place.isFollowing}, time)
-    : selected;
+  // Some older directory bookmarks belong to community and support
+  // providers. Resolve them by their own record instead of opening a venue.
+  const linkedGroup = detail.data?.type === "group";
+  const groups = useQuery<CommunitySummary[]>({
+    queryKey: ["/api/communities", user?.id], enabled: linkedGroup,
+    queryFn: () => apiRequest("GET", "/api/communities").then(r => r.json()),
+  });
+  const scene = linkedGroup && groups.data?.find(row => row.sourcePlaceId === activeId);
+  const redirect = scene ? "/z/" + encodeURIComponent(scene.slug)
+    : detail.data && directoryResourcePath(detail.data);
+  useEffect(() => {
+    if (current && redirect) navigate(redirect, {replace:true, state:window.history.state});
+  }, [current, navigate, redirect]);
+  const active = detail.data === undefined ? selected : detail.data && visiblePlace(detail.data)
+    ? discoveryListing({...detail.data, isFollowing:selected?.place.isFollowing ?? detail.data.isFollowing}, time)
+    : null;
+  const open = (place: Business) => {
+    navigate(placePath(place.id, place.name), {state:{fromDrawer:true}});
+  };
   const save = useMutation({
     mutationFn: async (place: Business) => {
       const response = await apiRequest(place.isFollowing ? "DELETE" : "POST", "/api/directory/" + place.id + "/follow");
@@ -179,7 +206,10 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   useEffect(() => {
     tabBar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({block: "nearest", inline: "nearest"});
   }, [filters.category]);
-  const close = () => {setActiveId(null); setExpanded(false);};
+  const close = () => {
+    setExpanded(false);
+    closeDrawerDestination(navigate, directoryBrowseHref(params));
+  };
   const emptySaved = filters.category === "saved" && !saved;
   const count = shown.length;
   const noOpen = filters.open && !count && matchingListings(items, {...filters, open: false}).length > 0;
@@ -211,7 +241,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
       <div className="pzr-head">
         <h2 className="pzr-title" id="pzrTitle">{filters.query ? "Matches" : filters.category === "all" ? "Explore" : categories[filters.category]}</h2>
         <span className="pzr-count" id="pzrCount" aria-live="polite">{result.isSuccess && (count + (count === 1 ? " place" : " places"))}</span>
-        {!!count && <button type="button" id="pzrRandom" onClick={() => setActiveId(shown[Math.floor(Math.random() * count)].place.id)}>
+        {!!count && <button type="button" id="pzrRandom" onClick={() => open(shown[Math.floor(Math.random() * count)].place)}>
           <Star aria-hidden="true"/>Surprise me</button>}
       </div>
       {result.isLoading && <p role="status">Loading places…</p>}
@@ -234,7 +264,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
         {shown.slice(0, limit).map(item => <article className="pzr-card" key={item.place.id} data-pzr-id={item.place.id}
           style={accent(filters.category === "community" ? "community" : item.category)}>
           <button type="button" className="pzr-card-open" aria-label={"View details for " + item.place.name}
-            onClick={() => setActiveId(item.place.id)}>
+            onClick={() => open(item.place)}>
             <PlaceArt item={item}/>
             <span className="pzr-body">
               <span className="pzr-kick">{item.tags[0]?.label || item.model.category}</span>
@@ -249,18 +279,30 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
       </div>
       {count > limit && <button type="button" className="pzr-next" onClick={() => setLimit(limit + pageSize)}>
         Show {Math.min(pageSize, count - limit)} more</button>}
-      <nav className="pzr-links" aria-label="More Placez"><Link href="/directory/a-z">A–Z directory</Link>
-        <Link href={fullMapHref("placez")}>Mapz</Link><Link href="/b?drawer=boardz">Boardz</Link></nav>
+      <nav className="pzr-links" aria-label="More Placez"><Link href="/directory/a-z" state={{fromDrawer:true}}>A–Z directory</Link>
+        <Link href={fullMapHref("placez")} state={{fromDrawer:true}}>Mapz</Link>
+        <Link href="/b?drawer=boardz" state={{fromDrawer:true}}>Boardz</Link>
+        <Link href="/b?drawer=needz" state={{fromDrawer:true}}>Needz</Link></nav>
     </div>
-    {active && (expanded ? <PlaceModal place={active.place} onClose={close} onRequireAuth={() => setAuth(true)}/>
-      : <PlaceDetail key={active.place.id} item={active} items={items} onSelect={setActiveId}
+    {current && active && (expanded ? <PlaceModal place={active.place} onClose={close} onRequireAuth={() => setAuth(true)}/>
+      : <PlaceDetail key={active.place.id} item={active} items={items} onSelect={id => {
+            const related = items.find(item => item.place.id === id);
+            if (related) open(related.place);
+          }}
           onClose={close} onSave={toggleSave} saving={save.isPending} onRequireAuth={() => setAuth(true)}
           saveFailed={save.isError && save.variables?.id === active.place.id}
           retryDetails={detail.isError ? () => {void detail.refetch();} : undefined}
           onMore={page => {requestPlacezPage(active.place.id, page); setExpanded(true);}}/>)}
-    {activeId != null && !active && <div role="alert" className="pzr-unavailable">This place is no longer listed.
-      <button className="pzr-btn" type="button" onClick={() => {close(); void result.refetch();}}>Refresh places</button>
-    </div>}
-    {auth && <AuthModal portalTargetSelector="#pzrDetail[open], .placez-fullscreen[open]" onClose={() => setAuth(false)} defaultTab="register"/>}
+    {activeId != null && !active && !redirect && (
+      detail.isPending || (linkedGroup && groups.isPending)
+        ? <div role="status" className="pzr-unavailable">Opening place…</div>
+        : <div role="alert" className="pzr-unavailable">
+          {detail.isError || (linkedGroup && groups.isError) ? <>Could not load this listing.
+            <button type="button" className="pzr-btn" onClick={() => linkedGroup ? void groups.refetch() : void detail.refetch()}>Retry</button>
+          </> : "This place is no longer listed."}
+          <button className="pzr-btn" type="button" onClick={close}>Back</button>
+        </div>
+    )}
+    {current && auth && <AuthModal portalTargetSelector="#pzrDetail[open], .placez-fullscreen[open]" onClose={() => setAuth(false)} defaultTab="register"/>}
   </section>;
 }

@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { boardBrowseHref } from "./boardBrowseHref";
+import { boardListHref, boardRoom, needsBoardPage, selectedBoardPost } from "./boardRoom";
+import { outzMissedSource } from "./outzBoardPost";
+
+test("Boardz handoffs retain their typed ID and drawer across numeric and shared links", () => {
+  for (const [board, room] of Object.entries({
+    housing:"houz", mizzed:"mizzed", gigz:"gigz", giftz:"boardz", sellz:"boardz", outz:"outzide",
+  })) {
+    for (const search of ["board=" + board + "&post=72", "post=" + board + "%3A72", "board=all&post=" + board + ":72"]) {
+      const params = new URLSearchParams(search);
+      assert.deepEqual(selectedBoardPost(params), {category:board, id:72});
+      assert.equal(boardRoom(params), room);
+      assert.equal(needsBoardPage(params), false);
+    }
+  }
+  for (const post of ["-1", "gigz:3e4", "outz:0", "sellz:9007199254740993", "other:3", "gigz:3:4"]) {
+    assert.equal(selectedBoardPost(new URLSearchParams({board:"gigz",post})), null);
+  }
+});
+
+test("housing tools preserve the requested intent and scope when closing directly opened cards", () => {
+  const url = boardBrowseHref("housing", "post=41&view=tools&type=FORMING&join=1");
+  const params = new URL(url, "https://test.invalid").searchParams;
+  assert.equal(boardRoom(params), "houz");
+  assert.equal(needsBoardPage(params), false);
+  assert.equal(params.get("join"), "1");
+  const list = new URL(boardListHref(params, "housing"), "https://test.invalid");
+  assert.equal(list.searchParams.get("intent"), "forming");
+  assert.equal(list.searchParams.get("mine"), "1");
+  assert.equal(list.searchParams.has("post"), false);
+  assert.equal(list.searchParams.has("join"), false);
+  assert.equal(needsBoardPage(list.searchParams), false);
+  assert.equal(needsBoardPage(new URLSearchParams("board=housing&saved=1")), false);
+});
+
+test("contextual composers, archives and advanced filters keep the full tool in the drawer", () => {
+  for (const input of ["board=mizzed&compose=1&event=38", "board=housing&tags=pets", "archive=1", "board=all&saved=1"]) {
+    assert.equal(needsBoardPage(new URLSearchParams(input)), true);
+  }
+  for (const input of ["board=gigz", "board=mizzed&compose=1", "board=sellz", "board=giftz&intent=iso"]) {
+    assert.equal(needsBoardPage(new URLSearchParams(input)), false);
+  }
+});
+
+test("an Outzide connection points to the exact destination wall post", () => {
+  const {href} = outzMissedSource("silver-falls", "Silver Falls", 991);
+  const url = new URL(href, "https://test.invalid");
+  assert.equal(url.pathname, "/outzide");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {item:"silver-falls", tab:"Mizzed", wallPost:"991"});
+});

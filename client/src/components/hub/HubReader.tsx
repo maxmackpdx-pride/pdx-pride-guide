@@ -110,7 +110,10 @@ export default function HubReader({ panelOpen = true, onClose, canPostToFeed, em
         {embedded ? <h2>Updates</h2> : <div><h2>HUB</h2><p>Portland, right now.</p></div>}
         <div className="hub-reader__utilities">
           {(!embedded || canPost) && <button className="hub-reader__action pdx-glass-rebind hub-reader__post" type="button" aria-label="Create a Hub post" disabled={!!user && !canPost} onClick={() => compose("text")}><Pencil size={16} aria-hidden /><span>Post</span></button>}
-          <button type="button" aria-label={embedded ? "Refresh updates" : "Refresh Hub"} className="hub-reader__icon" disabled={feed.isFetching || !user && !demo} onClick={() => void feed.refetch()}>
+          <button type="button" aria-label={embedded ? "Refresh updates" : "Refresh Hub"} className="hub-reader__icon" disabled={feed.isFetching || !user && !demo} onClick={() => {
+            void feed.refetch();
+            if (user) void cache.invalidateQueries({ queryKey: ["/api/card-notifications", user.id] });
+          }}>
             <RefreshCw size={19} className={feed.isFetching ? "hub-reader__refreshing" : ""} aria-hidden />
           </button>
           {onClose && <button type="button" aria-label="Close Hub" className="hub-reader__icon" onClick={onClose}><X size={22} aria-hidden /></button>}

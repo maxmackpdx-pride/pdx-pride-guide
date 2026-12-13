@@ -9,8 +9,8 @@ test('destination counters map every existing post kind without cross-category l
  assert.equal(outzBoardIntent('TRIP_NOTE'),null);
 });
 test('closed destination counters open distinct intents and real wall uses same filter',()=>{
- const face=readFileSync('client/src/components/outz/native/NativeOutzideFace.tsx','utf8');
- for(const label of ['Carpool','Mizzed','Buddy Finder'])assert.ok(face.includes(`onOpen('${label}')`));
+ const face=readFileSync('client/src/components/demo-b/DiscoverOutzide.tsx','utf8');
+ for(const label of ['Carpool','Mizzed','Buddy Finder'])assert.match(face,new RegExp('onClick=.+open\\(spot.id,event.currentTarget,.*"'+label+'"\\)'));
  const page=readFileSync('client/src/pages/OutzidePlacesPage.tsx','utf8');
  assert.ok(page.includes('boardIntent={boardIntent}'));
  const wall=readFileSync('client/src/pages/OutzPlace.tsx','utf8');

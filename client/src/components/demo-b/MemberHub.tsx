@@ -1,3 +1,4 @@
+import { assignmentTool, workAssignment } from "./hubDestinations";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { BarChart3, ChevronRight, ClipboardList, ShieldCheck, Users } from "lucide-react";
@@ -55,14 +56,15 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
   const {openSheet} = useInboxSheet();
   const {upcoming,loading,error,retry} = usePlacezDrawerPlans();
   const rooms = useMyGroupChats();
-  const count = rooms.data?.reduce((total,r)=>total+(r.unreadCount || 0),0);
+  const count = rooms.data?.reduce((total,r)=>total+(r.unreadCount ?? 0),0);
   const next = upcoming[0]?.event;
   const start = next ? parsePacificDateTime(next.dateStart) : null;
   const ms = start==null ? null : start-now;
   const ready = next && entries?.some(e=>e.state==="accepted" && e.eventId===next.id);
   return <div className="hb-grid">
     {error ? <button type="button" className="hb-tile hb-next" onClick={()=>void retry()}>Schedule unavailable. Retry</button> :
-      <Link className="hb-tile hb-next" href={next ? eventPath(next.id,next.title) : "/b?drawer=eventz"}>
+      <Link className="hb-tile hb-next" state={next ? {eventFromBrowse:true} : undefined}
+        href={next ? eventPath(next.id,next.title,next.dayOfWeek,upcoming[0].occurrenceDate) : "/b?drawer=eventz"}>
         <span className="hb-k">Up next{start!=null && " · "+when.format(start)}</span>
         <span className="hb-t">{loading ? "Loading…" : next?.title || "Find your next event"}</span>
         <span className="hb-m">{next ? [next.venueName,ready && "pass ready in Deck"].filter(Boolean).join(" · ") : !loading && "Browse Eventz"}</span>
@@ -85,7 +87,7 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
     <Recent/>
     <button type="button" className="hb-tile hb-rooms" onClick={e=>openSheet({view:"chats",account:"personal"},e.currentTarget)}>
       <span className="hb-k">Rooms</span><span className="hb-dots" aria-hidden><i/><i/><i/></span>
-      <span className="hb-n">{count!=null && !rooms.isError ? <>{count}<small>unread</small></> : <small>Open chats</small>}</span>
+      <span className="hb-n">{count && !rooms.isError ? <>{count}<small>unread</small></> : <small>Open chats</small>}</span>
     </button>
     <button type="button" className="hb-tile hb-night" onClick={()=>onTab("deck")}>
       <span className="hb-k">Deck</span>
@@ -98,25 +100,33 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
 function Work() {
   const {canWork,canPush,workspace} = useHubAccess();
   const {openSheet} = useInboxSheet();
-  const [id,choose] = useState<number>();
+  const [,navigate] = useLocation();
+  const params = new URLSearchParams(useSearch());
   if (!canWork) return null;
   const events = workspace.data?.events || [];
-  const event = events.find(e=>e.id===id) || events[0];
+  const event = workAssignment(events, params.get("event"));
+  function choose(id: string) {
+    params.set("event",id);
+    navigate("/b?"+params, {replace:true, state:window.history.state});
+  }
   return <div className="hb-grid">
-    {event && <section className="hb-work"><h3>My assignments</h3>
-      <select value={event.id} aria-label="Event" onChange={e=>choose(Number(e.target.value))}>
+    {events.length > 0 && <section className="hb-work"><h3>My assignments</h3>
+      <select value={event?.id ?? ""} aria-label="Event" onChange={e=>choose(e.target.value)}>
+        {!event && <option disabled value="">Assignment unavailable. Select another event</option>}
         {events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}
       </select>
-      <div className="hb-actions">
-        <Link href={"/hub?tab=work&tool=list&event="+event.id}>{event.canManageList?"Guest list & passes":"My guest spots"}</Link>
-        <Link href={"/hub?tab=work&tool=event&event="+event.id}>Event details</Link>
-        {(event.canManageTeam || event.canManageList) && <Link href={"/hub?tab=work&event="+event.id}>Team & door tools</Link>}
-      </div>
+      {event && <div className="hb-actions">
+        <Link state={{fromDrawer:true}} href={"/hub?tab=work&tool=list&event="+event.id}>{event.canManageList?"Guest list & passes":"My guest spots"}</Link>
+        <Link state={{fromDrawer:true}} href={"/hub?tab=work&tool=event&event="+event.id}>Event details</Link>
+        <Link state={{fromDrawer:true}} href={"/hub?tab=work&tool="+assignmentTool(event)+"&event="+event.id}>
+          {assignmentTool(event)==="team" ? "Team & door tools" : "Door & bar"}
+        </Link>
+      </div>}
     </section>}
     <section className="hb-work"><h3>Organizer tools</h3><div className="hb-actions">
-      {canPush && <Link href={"/hub?tab=work&tool=push"+(event?"&event="+event.id:"")}>Push notification</Link>}
-      {!!workspace.data?.venues.length && <Link href="/hub?tab=work&tool=venues">Manage venues</Link>}
-      <Link href={builderHref("eventz")}>List an event</Link>
+      {canPush && <Link state={{fromDrawer:true}} href={"/hub?tab=work&tool=push"+(event?"&event="+event.id:"")}>Push notification</Link>}
+      {!!workspace.data?.venues.length && <Link state={{fromDrawer:true}} href="/hub?tab=work&tool=venues">Manage venues</Link>}
+      <Link href={builderHref("eventz")} state={{builderFromBrowse:true}}>List an event</Link>
       <Link href={builderHref("placez")}>Add a place</Link>
       <button type="button" onClick={e=>openSheet({account:"personal",view:"posts"},e.currentTarget)}>My posts</button>
     </div></section>
@@ -141,12 +151,12 @@ function Staff() {
     </details>
     <details><summary><Users/>People & access<ChevronRight/></summary>
       {group(["tbl-team","tbl-users","tbl-promoters"])}
-      {owner && <Link href="/hub?tab=admin&tool=people">Push memberships</Link>}
+      {owner && <Link state={{fromDrawer:true}} href="/hub?tab=admin&tool=people">Push memberships</Link>}
     </details>
     <details><summary><ClipboardList/>Listings & claims<ChevronRight/></summary>
       {group(["tbl-events","tbl-werk","tbl-claims","tbl-ads"])}
       {user.canPush && <Link href="/admin?tab=push">Broadcasts</Link>}
-      {owner && <Link href="/hub?tab=admin&tool=planning">Planning requests</Link>}
+      {owner && <Link state={{fromDrawer:true}} href="/hub?tab=admin&tool=planning">Planning requests</Link>}
     </details>
     <details onToggle={e=>setReport(e.currentTarget.open)}><summary><BarChart3/>Insights<ChevronRight/></summary>
       <button type="button" onClick={e=>openSheet({account:"admin",view:"stats"},e.currentTarget)}>Analytics</button>

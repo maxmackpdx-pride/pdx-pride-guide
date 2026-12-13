@@ -121,7 +121,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await page.getByRole("dialog", { name: "Log in" }).getByPlaceholder("Username or email").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
     await tickets.click();
-    const poster = page.getByRole("button", { name: "Open Test Night", exact: true });
+    const poster = page.getByRole("link", { name: "Open Test Night", exact: true });
     await poster.waitFor();
     assert.equal(page.url(), origin + "/flyer-wall");
     await poster.click();

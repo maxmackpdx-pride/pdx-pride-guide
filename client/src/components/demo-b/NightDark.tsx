@@ -4,8 +4,9 @@ import CityChat from "@/components/map-drawers/CityChat";
 import { builderHref } from "./builders";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ChevronRight, EyeOff, House, MapPin, MessageCircle, Radio, UserRound } from "lucide-react";
+import { ArrowUpRight, ChevronRight, EyeOff, HeartHandshake, House, MapPin, MessageCircle, Radio, UserRound } from "lucide-react";
 import { Link } from "wouter";
+import { roomPath } from "@shared/discoveryRooms";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import AuthModal from "@/components/AuthModal";
@@ -81,6 +82,9 @@ export default function NightDark() {
         <MessageCircle aria-hidden /><span>All chats<small>Your group conversations in Inbox</small></span><ChevronRight aria-hidden />
       </button>
     </> : <Link className="bn-row" href={map}><MessageCircle aria-hidden /><span>City Chat<small>Open on the ZayDark map</small></span><ArrowUpRight aria-hidden /></Link>}
+    <Link className="bn-row" href={roomPath("needz")} state={{ fromDrawer: true }}>
+      <HeartHandshake aria-hidden /><span>Needz<small>Find support or talk to someone</small></span><ChevronRight aria-hidden />
+    </Link>
     {user && <Link className="bn-row" href={builderHref("profile")}><UserRound aria-hidden />Edit profile<ArrowUpRight aria-hidden /></Link>}
     {login && !user && <AuthModal onClose={() => setLogin(false)}/>}
   </div>;

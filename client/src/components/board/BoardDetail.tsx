@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import {DestinationCardRenderer} from '@/components/outz/MapDestinationCommunity';
 import BoardPostOverlay from './BoardPostOverlay';
 import HousingPostOverlay from '@/components/housing/HousingPostOverlay';
 import SpottedDetailModal from '@/components/SpottedDetailModal';
@@ -38,12 +40,10 @@ export default function BoardDetail({
     },
     retry: 1,
   });
-  // OutZide wall posts have no per-post endpoint; the detail renders from
-  // the same board feed Boards.tsx already fetched (same query key, so it
-  // dedupes and deep links fetch it on their own).
+  const DestinationCard = useContext(DestinationCardRenderer);
   const outzFeed = useQuery<OutzBoardPost[]>({
-    queryKey: [cat.endpoint, "all-boards", user?.id],
-    queryFn: () => apiRequest("GET", cat.endpoint).then((r) => r.json()),
+    queryKey: [cat.endpoint, "post", selected.id, user?.id],
+    queryFn: () => apiRequest("GET", cat.endpoint + "?post=" + selected.id).then((r) => r.json()),
     enabled: selected.category === "outz",
     retry: 1,
   });
@@ -53,7 +53,7 @@ export default function BoardDetail({
       return (
         <div className="ab-detail-status" role="status">
           <BrowseStatus
-            title={outzFeed.isError ? "This post could not load" : "Loading post…"}
+            title={outzFeed.isPending ? "Loading post…" : outzFeed.isError ? "This post could not load" : "This post is no longer available"}
             description={
               outzFeed.isError
                 ? "It may have closed, or the connection may be interrupted."
@@ -81,11 +81,23 @@ export default function BoardDetail({
           isMine={row.isMine}
           isDemo={row.isDemo}
           external
-          source={outzMissedSource(row.placeId, row.placeName)}
+          source={outzMissedSource(row.placeId, row.placeName, row.id)}
           onClose={onClose}
         />
       );
-    // Buddy and ride posts keep the place-first behavior handled by Boards.
+    // A destination-free post has no card to open. It must never fall
+    // through to Sellz, which can have a completely different post at this ID.
+    if (DestinationCard && !row.isDemo && row.placeId && row.placeId !== "__openplans") {
+      return <DestinationCard placeId={row.placeId} wallPostId={String(row.id)}
+        initial={outzBoardIntent(row.postKind) === "ride" ? "Carpool" : "Buddy Finder"} onClose={onClose} />;
+    }
+    return <article className="ab-detail-status">
+      <h2>{row.placeName || "Open plans"}</h2>
+      {row.isDemo && <small>Demo post</small>}
+      <p>{row.body}</p>
+      {row.tripDate && <time dateTime={row.tripDate}>{row.tripDate}</time>}
+      <button type="button" className="eb-tool" onClick={onClose}>Back</button>
+    </article>;
   }
   if (!ownQuery)
     return (

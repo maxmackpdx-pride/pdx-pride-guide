@@ -1,3 +1,5 @@
+import { assignmentTool, workAssignment } from "@/components/demo-b/hubDestinations";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import { roomPath } from "@shared/discoveryRooms";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
@@ -45,7 +47,7 @@ function guestInvitation() {
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
 
-export default function HostHub() {
+export default function HostHub({ embedded = false }: { embedded?: boolean }) {
   const { user, loading } = useAuth();
   const { openSheet } = useInboxSheet();
   const { canAdmin, canWork, canPush, workspace, push } = useHubAccess();
@@ -82,8 +84,7 @@ export default function HostHub() {
   const data = workspace.data;
   const events = data?.events || [];
   const viewed = preview ? previewEventsForRole(events, preview) : events;
-  const eventId = Number(params.get("event"));
-  const event = viewed.find(e => e.id === eventId) || viewed[0];
+  const event = workAssignment(viewed, params.get("event"));
   const showAdmin = canAdmin && (!layers || layers.administration);
   const showWork = canWork && (!layers || layers.hosting);
   const showPush = canPush && !preview;
@@ -102,7 +103,10 @@ export default function HostHub() {
   const link = (name: string, tool?: string, selection = selectedEventId) =>
     "/hub?tab=" + name + (tool ? "&tool=" + tool : "") +
     (name === "work" && selection ? "&event=" + selection : "") + returnPath;
-  const tool = params.get("tool");
+  const singleTool = embedded && !invited && !fromInbox && !preview &&
+    ((requested === "work" && (params.has("event") || params.has("tool"))) ||
+     (requested === "admin" && params.has("tool")));
+  const tool = params.get("tool") ?? (singleTool && requested === "work" && params.has("event") && event ? assignmentTool(event) : null);
   const adminNav = hubAdminNavItems(!!user.canManageTeam, owner, !!user.canViewUsers, !!user.canManageCatalog);
   const people = adminNav.filter(i => ["tbl-team","tbl-users","tbl-promoters"].includes(i.section));
   const records = adminNav.filter(i => ["tbl-events","tbl-werk","tbl-claims","tbl-ads"].includes(i.section));
@@ -142,9 +146,30 @@ export default function HostHub() {
     </> };
     if (tool === "event" && event && !preview) detail = { title: "Event details", body:
       <div className="zl-rail"><HostCard key={event.id} event={event} otherEvents={viewed}/></div> };
-    if (eventId && event?.id !== eventId && (tool === "list" || tool === "event")) {
+    if (event && !preview && (tool === "door" || (tool === "team" && assignmentTool(event) === "team"))) {
+      detail = { title: event.title, body: <>
+        {tool === "team" && <EventTeam key={"team-"+event.id} event={event} otherEvents={viewed}/>}
+        <RosterChat key={"roster-"+event.id} kind="events" id={event.id}/>
+        <Row label="Event Mode" hint="Door & bar" onClick={() => setScanner(event.id)}/>
+        {door && door.id === event.id && <EventMode eventId={event.id} eventTitle={event.title} onClose={() => setScanner(null)}/>}
+      </> };
+    }
+    if (!event && (tool === "list" || tool === "event" || tool === "team" || tool === "door")) {
       detail = { title: "My assignments", body: <p role="status">{workspace.isPending ? "Checking your assignments…" : "This assignment is unavailable."}</p> };
     }
+  }
+
+  if (singleTool) {
+    const work = requested === "work";
+    const fallback = "/b?drawer=hub&tab=" + requested + (work && event ? "&event=" + event.id : "");
+    return <div className="zl-root hw-root"><div className="zl-wrap hw-wrap">
+      <button className="hw-back" type="button" onClick={() => closeDrawerDestination(navigate, fallback)}>
+        <ArrowLeft size={16} aria-hidden/>Back to {work ? "Work" : "Admin"}
+      </button>
+      {detail ? <Group title={detail.title}>{detail.body}</Group> :
+        <p role="status">{waiting || (work && (workspace.isPending || push.isPending))
+          ? "Checking your assignments…" : "This tool is unavailable."}</p>}
+    </div></div>;
   }
 
   return <div className="zl-root hw-root"><div className="zl-wrap hw-wrap">

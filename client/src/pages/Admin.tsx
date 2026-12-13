@@ -1783,6 +1783,7 @@ function AdminWorkspace() {
         canManageCatalog={canManageCatalog}
         canViewUsers={canViewUsers}
         chromeMode="admin"
+        hideMobileDrawer
         pendingCount={pendingCount}
         calmMode={calmMode}
         onToggleCalm={toggleCalmMode}

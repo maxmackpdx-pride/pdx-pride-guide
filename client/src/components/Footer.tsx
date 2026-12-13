@@ -56,7 +56,7 @@ function FooterLinks({ folder }: { folder: (typeof FOOTER_FOLDERS)[number] }) {
     <ul className="site-footer__list">
       {folder.links.map(([href, label]) => (
         <li key={`${folder.id}-${label}`}>
-          <Link href={href} className="site-footer__link">{label}</Link>
+          <Link href={href} state={{ fromDrawer: true }} className="site-footer__link">{label}</Link>
         </li>
       ))}
     </ul>

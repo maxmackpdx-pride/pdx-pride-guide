@@ -193,7 +193,6 @@
   z-index: 55;
 }
 .mobile-home[data-full-map] .mobile-home__sheet { pointer-events: auto; }
-.zaylist-unified-map:has(.mobile-home[data-full-map]) .zaylist-maps-root :is(#discovery-drawer,.drawer-toggle) { display: none; }
 
 .mobile-home[data-full-map] > .mobile-world-dock { pointer-events: auto; }
 .mobile-home[data-discovery] .mobile-home__grip { touch-action: pinch-zoom; }

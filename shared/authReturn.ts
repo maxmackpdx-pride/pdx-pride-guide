@@ -23,6 +23,11 @@ export function publicItemPath(value: string): string | undefined {
   if (url.origin !== origin) return;
   if (path === "/b" || path === "/b/") {
     const room = readRoom(url.searchParams.get("drawer"));
+    // Work and Admin are signed-in destinations. The public return marker
+    // can restore Hub without carrying a previous account's staff context.
+    if (room === "hub" && ["work", "admin"].includes(url.searchParams.get("tab") ?? "")) {
+      url.searchParams.delete("tab");
+    }
     return room ? roomPath(room, url.searchParams) : "/b";
   }
   if (!/^\/(?:(?:events|directory|outzide)(?:\/[\w%-]+){0,2}|boardz|needz|scenez|z\/[\w-]+)\/?$/.test(path)) return;

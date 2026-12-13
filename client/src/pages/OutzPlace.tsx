@@ -161,8 +161,9 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
   });
   const wallKey = ["/api/outz/wall", placeId,user?.id] as const;
   const wallQuery = useQuery<WallPost[]>({
-    queryKey: wallKey,
-    queryFn: () => apiRequest("GET", `/api/outz/wall?place=${encodeURIComponent(placeId!)}`).then(r => r.json()),
+    queryKey: wallPostId ? [...wallKey, wallPostId] : wallKey,
+    queryFn: () => apiRequest("GET", `/api/outz/wall?place=${encodeURIComponent(placeId!)}` +
+      (wallPostId ? "&post=" + encodeURIComponent(wallPostId) : "")).then(r => r.json()),
     enabled: Boolean(placeId),
   });
   const linkedPost=useRef<HTMLElement|null>(null);

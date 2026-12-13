@@ -137,7 +137,7 @@ export default function HubPeople() {
               const logo = resolveDirectoryLogo(place.name, place.imageUrl);
               return (
                 <div key={`place-${place.id}`} className="hub-thread hub-people-row rowin">
-                  <Link href={placePath(place.id, place.name)} className="hub-thread__link">
+                  <Link state={{fromDrawer:true}} href={placePath(place.id, place.name)} className="hub-thread__link">
                     {logo ? (
                       <img
                         src={logo}

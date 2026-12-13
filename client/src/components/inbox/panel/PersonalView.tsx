@@ -58,7 +58,8 @@ const openRow = (fn: () => void) => ({
     },
   });
 
-export function GroupChatsView({onOpen, renderRow, hideEmpty = false}:{
+export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
+  matches?:(row:GroupChatRow)=>boolean;
   onOpen:(row:GroupChatRow)=>void;
   renderRow?:(row:GroupChatRow, status:string, open:()=>void)=>ReactNode;
   hideEmpty?:boolean;
@@ -83,7 +84,9 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false}:{
       kind: "AFTERZ", id: room.id, title: room.title, state: "OPEN", opensAt: null,
       closesAt: new Date(room.closesAt).toISOString(), href: "/map?mode=afterz&gathering=" + encodeURIComponent(room.id),
     }));
-  const groupChats = [...privateRows, ...shared];
+  // Apply search only after server membership and private invitation gates.
+  const permitted = [...privateRows, ...(groupsFailed ? [] : shared)];
+  const groupChats = matches ? permitted.filter(matches) : permitted;
 
   const hasPreOpen = groupChats.some((g) => g.state === "BEFORE" && g.opensAt);
   useEffect(() => {

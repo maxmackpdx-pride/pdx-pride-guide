@@ -80,7 +80,7 @@ export default function AzIndexList({ groups, label }: { groups: AzGroup[]; labe
           <ul className="az-cols">
             {group.entries.map((entry, i) => (
               <li key={`${entry.name}-${i}`} className="az-entry">
-                {entry.href ? <Link href={entry.href}>{entry.name}</Link> : <span>{entry.name}</span>}
+                {entry.href ? <Link href={entry.href} state={{fromDrawer:true}}>{entry.name}</Link> : <span>{entry.name}</span>}
                 {entry.tags.map((tag) => (
                   <span key={tag} className="az-tag">
                     ({tag})

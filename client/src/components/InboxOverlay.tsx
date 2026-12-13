@@ -3,7 +3,7 @@ import { toast } from "@/hooks/use-toast";
 import {ImportDeviceArchive} from "./inbox/useThreadArchive";
 import { ArrowRight } from "lucide-react";
 import { useHubAccess } from "@/components/hub/useHubAccess";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { SlidersHorizontal, ChevronDown, Search, ChevronLeft, Archive } from "lucide-react";
@@ -12,7 +12,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import HeaderDropdown from "@/components/ui/header-dropdown";
 import { useInboxThreads } from "@/components/inbox/useInboxThreads";
 import { useAdminGuideThreads } from "@/components/inbox/useAdminGuideThreads";
-import type { Folder, QueueFolder, Thread, LineupDecision } from "@/components/inbox/types";
+import type { QueueFolder, Thread, LineupDecision } from "@/components/inbox/types";
 import { C } from "@/components/inbox/panel/sheet";
 import ThreadAvatar from "@/components/inbox/ThreadAvatar";
 import MemberStatsView from "@/components/inbox/panel/MemberStatsView";
@@ -34,7 +34,7 @@ import "@/components/inbox/inbox.css";
 import "@/components/inbox/message-reactions.css";
 import "@/components/inbox/inbox-dropdown.css";
 
-import { MemberAlerts, MemberInboxHeader, MemberMessages, NewMessage, PeerHandle, conversations, memberRows, renderMemberGroup } from "./demo-b/MemberInbox";
+import { MemberAlerts, MemberInboxHeader, MemberMessages, NewMessage, PeerHandle, conversations, memberRows, renderMemberGroup, groupMatches, type MailFolder } from "./demo-b/MemberInbox";
 
 type View = "inbox" | "chats" | "posts" | "stats" | "alerts";
 type Account = "personal" | "admin" | "owner";
@@ -43,6 +43,7 @@ type InboxOverlayProps = {
   open: boolean;
   trigger: RefObject<HTMLElement | null>;
   onClose: () => void;
+  onNavigate?: () => void;
   initialView?: View;
   initialAccount?: Account;
   initialQueueFolder?: "active" | "inbox";
@@ -51,6 +52,7 @@ type InboxOverlayProps = {
   initialThreadId?: string | null;
   initialGroup?: InboxGroupChatTarget;
   cardPortal?: HTMLElement | null;
+  drawerHost?: HTMLElement | null;
 };
 
 const ACCOUNTS: Array<[Account, string, string]> = [
@@ -128,15 +130,10 @@ type HousingThreadGate = {
   canNudge: boolean;
 };
 
-export default function InboxOverlay({ open, trigger, onClose, initialView, initialAccount, initialThreadId, initialGroup, cardPortal, initialQueueFolder, initialQueueBucket, initialQueueItem }: InboxOverlayProps) {
+export default function InboxOverlay({ open, trigger, onClose, onNavigate = onClose, initialView, initialAccount, initialThreadId, initialGroup, cardPortal, drawerHost, initialQueueFolder, initialQueueBucket, initialQueueItem }: InboxOverlayProps) {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
-  const [drawerHost,setDrawerHost] = useState<HTMLElement|null>(null);
-  useLayoutEffect(()=>{
-    if (!open || cardPortal) { setDrawerHost(null); return; }
-    setDrawerHost(document.querySelector<HTMLElement>(".mobile-home"));
-  },[open,cardPortal]);
-  const worldPanel = Boolean(drawerHost?.hasAttribute("data-discovery") && !cardPortal);
+  const worldPanel = Boolean(drawerHost?.hasAttribute("data-discovery"));
   const [composing,setComposing]=useState(false);
   const [find,setFind] = useState(false);
   const queryClient = useQueryClient();
@@ -144,7 +141,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   const [view, setView] = useState<View>("inbox");
   const channel = view==="chats" ? "inbox" : view;
   const [selectedAccount, setAccount] = useState<Account>("personal");
-  const [folder, setFolder] = useState<Folder>("inbox");
+  const [folder, setFolder] = useState<MailFolder>("all");
   const [queueWorkFilter, setQueueWorkFilter] = useState("all");
   const [queueFolder, setQueueFolder] = useState<QueueFolder>("active");
   const [filter, setFilter] = useState("all");
@@ -167,12 +164,12 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   const {
     threads,
     loading:loadingThreads, archiveQuery, inboxError, sentError, refetchInbox, refetchSent,
+    activeLoading, activeAvailable, activeError, retryActive,
     sendMessage,
     toggleReaction,
     setRead,
     archive,
     unarchive,
-    deletedCount,
     revealSelf,
     resolveLineup,
   } = useInboxThreads(adminMailActive ? null : activeId);
@@ -244,7 +241,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
     if (!open) {
       setView("inbox");
       setAccount("personal");
-      setFolder("inbox");
+      setFolder("all");
       setQueueFolder("active");
       setFilter("all");
       setFilterOpen(false);
@@ -264,7 +261,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
     } else {
       setAccount("personal");
     }
-    setFolder("inbox");
+    setFolder("all");
     setQueueFolder(initialAccount==="admin" && isAdmin ? initialQueueFolder ?? "active" : "active");
     setQueueWorkFilter("all");
     setFilter("all");
@@ -315,6 +312,18 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
     return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",poll);};
   },[open,user,account,channel,composing,activeId,activeGroup,queryClient]);
 
+  // A list preview cannot authorize a detail view. Wait for the thread and
+  // archive gates before acknowledging a read, including on notification links.
+  const personalThread = account === "personal" && channel === "inbox" && !!activeId;
+  const lastRead = useRef<number | null>(null);
+  useEffect(() => {
+    if (!open || !personalThread) { lastRead.current = null; return; }
+    if (!activeAvailable || loadingThreads || archiveQuery.isError || !activeThread?.unread ||
+        activeThread.archived || !activeThread.latestMessageId || activeThread.latestMessageId === lastRead.current) return;
+    lastRead.current = activeThread.latestMessageId;
+    void setRead(activeThread.id, false).catch(()=>{ lastRead.current = null; });
+  }, [open,personalThread,activeAvailable,loadingThreads,archiveQuery.isError,activeThread,setRead]);
+
   if (!open) return null;
 
   // Local preview shares the same frame and keeps real messages behind sign-in.
@@ -337,13 +346,13 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
 
   const beginCompose = () => {setFilterOpen(false);setComposing(true);};
   const toggleFind = () => {
-    if (find) {setFolder("inbox");setFilter("all");setQuery("");setFilterOpen(false);}
+    if (find) {setFolder("all");setFilter("all");setQuery("");setFilterOpen(false);}
     setFind(!find);
   };
 
   const inboxActive = channel === "inbox";
   const personalActive = inboxActive && account === "personal";
-  const searchVisible = inboxActive && (account === "personal" || adminMailActive);
+  const searchVisible = inboxActive && adminMailActive;
   const visibleAccounts = ACCOUNTS.filter(([id]) => id === "personal" || (id === "admin" && isAdmin) || (id === "owner" && isOwner));
 
   const active = threads.filter((t) => !t.archived);
@@ -353,22 +362,26 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
     owner: isOwner ? pendingAdmin.ownerCount || 0 : 0,
   };
   const listRows = memberRows;
-  const folderCount = (f: Folder) => listRows(threads,f,filter,query).length;
+  const folderCount = (f: MailFolder) => listRows(threads,f,filter,query).length;
   const catCount = (id:string) => listRows(threads,folder,id,query).length;
   const activeFilterLabel = (FILTERS.find((f) => f[0] === filter)?.[1] || "All").toUpperCase();
 
-  // Open the thread in place (no navigation) and mark it read so the badge resets.
+  // Open in place without discarding a filter or the source drawer.
   const openThread = (id: string) => {
     setView("inbox");
     setActiveGroup(null);
     setActiveId(id);
     setReply("");
     if (adminMailActive) void setAdminGuideRead(id);
-    else void setRead(id, false);
   };
   const closeThread = () => {
     setActiveId(null);
     setReply("");
+    if (initialThreadId && /^\/inbox\/?$/.test(window.location.pathname)) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("thread");
+      setLocation(url.pathname + url.search + url.hash, { replace:true, state:window.history.state });
+    }
   };
   const openGroup = (row: GroupChatRow) => {
     setView("chats");
@@ -386,7 +399,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
     });
   };
   const closeGroup = () => setActiveGroup(null);
-  const detailOpen = Boolean((inboxActive && activeThread) || (view==="chats" && activeGroup));
+  const detailOpen = Boolean(personalThread || (inboxActive && activeThread) || (view==="chats" && activeGroup));
   const send = async () => {
     const body = reply.trim();
     if (!body || !activeId) return;
@@ -401,14 +414,15 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   };
   const refresh = () => {
     if(activeId && !adminMailActive)void queryClient.invalidateQueries({queryKey:["/api/messages/thread",activeId,user.id]});
-    void queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
+    void queryClient.invalidateQueries({queryKey:["/api/chats/mine",user.id]});
+    void queryClient.invalidateQueries({queryKey:["/api/afterz/gatherings","mine",user.id]});
     for (const key of ["/api/messages/inbox", "/api/messages/sent", "/api/messages/unread-count",
       ...(isAdmin ? ["/api/admin/pending-count","/api/admin/queue"] : []),
       ...(isOwner ? ["/api/admin/feedback","/api/admin/business-logo-requests"] : [])]) void queryClient.invalidateQueries({ queryKey: [key] });
   };
   const navigateFromSheet = (href: string) => {
-    onClose();
-    setLocation(href);
+    onNavigate();
+    setLocation(href, {state:{fromDrawer:true}});
   };
 
   return (
@@ -433,7 +447,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
                     aria-pressed={act}
                     aria-label={accountUnread[id] ? label+" ("+accountUnread[id]+")" : label}
                     className={`inbox-exp-seg-tray__btn${act ? " is-active" : ""}`}
-                    onClick={() => {setAccount(id);setQueueFolder("active");setQueueWorkFilter("all");setFilter("all");setFolder("inbox");setQuery("");}}
+                    onClick={() => {setAccount(id);setQueueFolder("active");setQueueWorkFilter("all");setFilter("all");setFolder("all");setQuery("");}}
                   >
                     {accountUnread[id] > 0 && (
                       <span
@@ -462,20 +476,22 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
           <div className="inbox-exp-chrome-pad inbox-exp-chrome-pad--toolbar">
             <div className="inbox-exp-seg-tray inbox-exp-seg-tray--compact">
               {([
+                ["all", "All"],
                 ["inbox", "Received"],
                 ["sent", "Sent"],
                 ["deleted", "Archived"],
-              ] as Array<[Folder, string]>).map(([f, label]) => {
+              ] as Array<[MailFolder, string]>).map(([f, label]) => {
                 const act = folder === f;
                 return (
                   <button
                     key={f}
                     type="button"
                     className={`inbox-exp-folder-pill${act ? " is-active" : ""}`}
+                    aria-pressed={act}
                     onClick={() => setFolder(f)}
                   >
                     {label}
-                    <span className="inbox-exp-folder-pill__count">{folderCount(f)}</span>
+                    {f !== "all" && <span className="inbox-exp-folder-pill__count">{folderCount(f)}</span>}
                   </button>
                 );
               })}
@@ -539,6 +555,14 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
 
           {view==="chats" && activeGroup ? (
             <InboxGroupChat target={activeGroup} onBack={closeGroup} />
+          ) : personalThread && (activeError || archiveQuery.isError || !activeAvailable || !activeThread || loadingThreads) ? (
+            <div className="wi-compose">
+              <button type="button" onClick={closeThread}>Back to inbox</button>
+              {activeLoading || loadingThreads ? <p role="status">Opening conversation…</p> :
+                <p role="alert">This conversation is unavailable. <button type="button" onClick={()=>{
+                  void retryActive(); void refetchInbox(); void refetchSent(); void archiveQuery.refetch();
+                }}>Retry</button></p>}
+            </div>
           ) : inboxActive && activeThread ? (
             <>
             {housingThread && housingGateError && <p role="alert">Could not load this housing request. <button type="button" onClick={() => void reloadHousingGate()}>Retry</button></p>}
@@ -609,23 +633,29 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
             <>
               {inboxActive && !composing && ((account==="personal" && folder==="deleted") || (account==="admin" && queueFolder==="archived")) &&
                 <ImportDeviceArchive key={account} guide={account==="admin"} onChange={()=>void queryClient.invalidateQueries({queryKey:[account==="admin"?"/api/admin/messages/archive":"/api/messages/archive"]})}/>}
-              {view==="alerts" && <MemberAlerts chats={()=>{setAccount("personal");setView("chats");}} close={onClose}
-                unread={archiveQuery.isError || inboxError || loadingThreads ? [] : conversations(threads.filter(t=>t.unread))}
+              {view==="alerts" && <MemberAlerts close={onNavigate}
+                failed={archiveQuery.isError || inboxError} loading={loadingThreads}
+                retry={()=>{void refetchInbox();void archiveQuery.refetch();}}
+                unread={conversations(threads.filter(t=>t.unread))}
                 openDirect={id=>{
                   setAccount("personal"); setView("inbox"); setActiveGroup(null); setReply("");
-                  setActiveId(id); void setRead(id,false);
+                  setActiveId(id);
                 }}/>}
               {personalActive && (composing ?
                 <NewMessage key={user.id} cancel={()=>setComposing(false)} sent={()=>{
-                  setComposing(false);setFind(false);setFolder("inbox");setFilter("all");setQuery("");
+                  setComposing(false);setFind(false);setFolder("all");setFilter("all");setQuery("");
                   refresh();toast({title:"Message sent"});
                 }}/> :
                 <section className="wi-mail" aria-label="Mail conversations">
-                  {!find && <GroupChatsView onOpen={openGroup} hideEmpty={worldPanel} renderRow={worldPanel ? renderMemberGroup : undefined}/>}
-                  {worldPanel && <div className="wi-conversation-heading">
-                    <h3>All conversations</h3>
-                    <button type="button" aria-expanded={find} onClick={toggleFind}>{find ? "Done" : "Search & filter"} {!find && <span aria-hidden="true">›</span>}</button>
-                  </div>}
+                  {worldPanel && <button type="button" className="wi-conversation-heading" aria-expanded={find} onClick={toggleFind}>
+                    <strong>All conversations</strong>
+                    <span>{find ? "Done" : "Search & filter"} {!find && <span aria-hidden="true">›</span>}</span>
+                  </button>}
+                  {find && <input type="search" className="wi-find" value={query} onChange={e=>setQuery(e.target.value)}
+                    aria-label="Search conversations" placeholder="Search conversations"/>}
+                  {(!find || (folder==="all" && filter==="all")) && <GroupChatsView onOpen={openGroup}
+                    matches={find ? row=>groupMatches(row,query) : undefined}
+                    hideEmpty={worldPanel || find} renderRow={worldPanel ? renderMemberGroup : undefined}/>}
                   <MemberMessages worldPanel={worldPanel} rows={find ? memberRows(threads,folder,filter,query) : conversations(threads)}
                     open={openThread} loading={loadingThreads} filtered={find}
                     failed={archiveQuery.isError || ((!find || folder!=="sent") && inboxError) || ((!find || folder!=="inbox") && sentError)}
@@ -673,7 +703,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
         </Tabs.Content>
 
         {/* bottom search */}
-        {searchVisible && !detailOpen && !composing && (find || !personalActive) && (
+        {searchVisible && !detailOpen && !composing && (
           <div className="inbox-exp-search">
             <div className="inbox-exp-search__field">
               <Search size={17} color={C.faint} />
@@ -682,7 +712,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Search messages"
-                placeholder={personalActive ? "Search conversations" : "Search messages"}
+                placeholder="Search messages"
               />
             </div>
           </div>

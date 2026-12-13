@@ -20,6 +20,7 @@
 .dbfw .dbfw-heart { position: absolute; z-index: 1; top: 3px; right: 3px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .33); color: var(--text-hi, white); }
 .dbfw .dbfw-heart svg { width: 17px; height: 17px; }
 .dbfw-slot { border: 2px dashed rgb(255 255 255 / .27); border-radius: 4px; background: rgb(34 34 34 / .13); color: var(--neon-red); }
+.dbfw-slot:only-child { grid-column: 2; }
 .dbfw-slot:focus-visible, .dbfw-art:focus-visible { outline: 2px solid var(--text-hi, white); outline-offset: 4px; }
 .dbfw-tape { pointer-events: none; position: absolute; z-index: 2; left: 50%; top: -4px; width: 24%; height: 7px; transform: translateX(-50%) rotate(-4deg); background: repeating-linear-gradient(90deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 4px), color-mix(in srgb, currentColor 58%, transparent); }
 .dbfw .dbfw-sheet > .ab-pin { --c: var(--dbfw-pin-blue, rgb(61 155 255)); --ab-accent: var(--dbfw-pin-blue, rgb(61 155 255)); top: -31px; transform-origin: 50% 83%; scale: .76; }
@@ -31,5 +32,30 @@
 .dbfw-pile i { display: block; position: absolute; inset: 0 19px; border-radius: 2px; background: color-mix(in srgb, var(--neon-red) 65%, var(--z-black)); transform: translateX(-17px) rotate(-12deg); }
 .dbfw-pile i:nth-child(2) { background: color-mix(in srgb, var(--dbfw-pin-blue, rgb(61 155 255)) 72%, var(--z-black)); transform: rotate(-4deg); }
 .dbfw-pile i:nth-child(3) { background: color-mix(in srgb, var(--neon-orange) 65%, var(--z-black)); transform: translateX(17px) rotate(9deg); }
+
+/* The phone wall has its own scroll area and an always-reachable Back,
+   just like the full-height Demo B ticket panel. */
+@media (max-width: 959px) {
+  .dbfw {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+  .dbfw-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(env(safe-area-inset-top, 0px) + 40px) 20px 12px;
+  }
+  .dbfw-grid { gap: 18px 12px; }
+  .dbfw-sheet, .dbfw-slot { scale: .9; }
+  .dbfw-sheet[data-landscape=true] { width: calc(100% + clamp(34px, 33%, 52px)); }
+  .dbfw .dbfw-sheet > .ab-pin { scale: calc(.75 / .9); }
+  .dbfw .dbfw-heart { top: 0; right: 0; width: 48px; height: 48px; background: radial-gradient(circle, rgb(0 0 0 / .36) 0 15px, transparent 16px); }
+  .dbfw-return { margin: 12px 18px 0; }
+  .dbfw-return > .dbfw-back { min-height: 48px; background: rgb(255 255 255 / .09); border: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) { .dbfw .ab-pin * { animation: none !important; } }

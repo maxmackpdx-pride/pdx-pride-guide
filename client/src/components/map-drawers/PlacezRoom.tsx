@@ -9,6 +9,8 @@
  * ONLY, no events (board law).
  */
 import { useMemo, useState } from "react";
+import { Link, useLocation } from "wouter";
+import { roomPath } from "@shared/discoveryRooms";
 import { MAP_DRAWER_ROOMS } from "./config";
 import { MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
 import { DrawerBoard } from "./DrawerBoard";
@@ -38,6 +40,7 @@ function nextDays(events: DrawerTopEvent[], days: number, now: number) {
 }
 
 function FavoritesPage() {
+  const [, navigate] = useLocation();
   const {user}=useAuth();
   const hearts = useHearts();
   const events = useDrawerEvents();
@@ -55,7 +58,7 @@ function FavoritesPage() {
               title={h.title}
               meta={h.subtitle ?? undefined}
               imageUrl={h.image}
-              onOpen={() => { window.location.assign(h.href); }}
+              onOpen={() => /^\/(?!\/)/.test(h.href) ? navigate(h.href, {state:{fromDrawer:true}}) : window.location.assign(h.href)}
             />
             {event && <CountdownChip dateStart={event.dateStart} />}
           </div>
@@ -66,6 +69,7 @@ function FavoritesPage() {
 }
 
 function DirectoryPage({ match, empty }: { match: (type: string) => boolean; empty: string }) {
+  const [, navigate] = useLocation();
   const directory = useDrawerDirectory();
   if (directory.isPending) return <p className="md-status" role="status">Loading…</p>;
   if(directory.isError)return <button onClick={()=>void directory.refetch()}>Retry directory</button>;
@@ -79,7 +83,7 @@ function DirectoryPage({ match, empty }: { match: (type: string) => boolean; emp
           name={b.name}
           meta={[b.neighborhood, b.address].filter(Boolean).join(" · ") || null}
           imageUrl={b.imageUrl}
-          onOpen={() => { window.location.assign(`/directory/${b.id}`); }}
+          onOpen={() => navigate(`/directory/${b.id}`, {state:{fromDrawer:true}})}
         />
       ))}
     </div>
@@ -120,7 +124,7 @@ export default function PlacezRoom() {
           tile === "FAVORITES" ? <FavoritesPage />
           : tile === "RIDEZ" ? <RidezPage />
           : tile === "RESTAURANTS" ? <DirectoryPage match={t => /restaurant|food|cafe|kitchen|bar & grill/.test(t)} empty="No restaurants in the directory yet." />
-          : tile === "NEEDZ" ? <><a className="md-action" href="/needz">Find help by situation</a><DirectoryPage match={t => /resource|nonprofit|mutual|pantry|shelter|clinic|support/.test(t)} empty="Open Needz for services and step-by-step guides." /></>
+          : tile === "NEEDZ" ? <><Link className="md-action" href={roomPath("needz")} state={{ fromDrawer: true }}>Find help by situation</Link><DirectoryPage match={t => /resource|nonprofit|mutual|pantry|shelter|clinic|support/.test(t)} empty="Open Needz for services and step-by-step guides." /></>
           : <DirectoryPage match={t => /shop|store|salon|service|repair|studio/.test(t)} empty="No services or shops in the directory yet." />,
       }
     : null;

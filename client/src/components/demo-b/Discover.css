@@ -91,6 +91,18 @@
 
 /* Needz */
 .bdis-aid a:first-child { flex: 1; }
+.bdis-support {
+  --rg-door-yellow: var(--bdis-accent);
+  --res-control-border: var(--bdis-edge);
+  --res-caption: var(--bdis-muted);
+  --res-secondary-text: var(--bdis-muted);
+  --res-text: var(--text-hi);
+}
+.bdis .bdis-support .rg-talk-group .rg-support-numbers { grid-template-columns: minmax(0,1fr); }
+.bdis .bdis-support .rg-talk-option-main { display: grid; gap: 12px; }
+.bdis .bdis-support .rg-talk-option-actions { margin: 0; flex-wrap: wrap; }
+.bdis .bdis-support .rg-talk-option-actions a { min-height: 44px; }
+.bdis .bdis-support .rg-talk-group:first-child { margin-top: 0; padding-top: 0; border: 0; }
 .bdis .bdis-alert { color: var(--text-hi); border-color: var(--bdis-red); }
 .bdis .needz-guides { margin: 0; padding: 14px; }
 .bdis .ng-menu { grid-template-columns: minmax(0,1fr); }

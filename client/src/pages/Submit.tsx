@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import type { Event } from "@shared/schema";
 import EventTypeTag from "@/components/EventTypeTag";
 import PageHeader from "@/components/PageHeader";
@@ -234,11 +234,12 @@ export default function Submit({builder}: SubmitProps = {}) {
   const [flowSuccess, setFlowSuccess] = useState<FlowSuccess | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [location] = useLocation();
-  const params = new URLSearchParams(window.location.search);
-  const claimPathEventId = location.match(/^\/submit\/claim\/(\d+)$/)?.[1] || "";
-  const initialMode: PageMode = (claimPathEventId || params.get("mode") === "claim")
-    ? "claim"
-    : params.get("mode") === "apply" ? "apply" : params.get("mode") === "submit" ? "submit" : "landing";
+  const params = new URLSearchParams(useSearch());
+  const requested = params.get("mode");
+  const claimPathEventId = location.match(/^\/submit\/claim\/(\d+)\/?$/)?.[1]
+    || (requested === "claim" ? params.get("eventId")?.match(/^\d+$/)?.[0] : "") || "";
+  const initialMode: PageMode = claimPathEventId || requested === "claim" ? "claim"
+    : requested === "apply" || requested === "suggest" || requested === "submit" ? requested : "landing";
   const venueForApply = params.get("venue") || "";
 
   const [mode, setMode] = useState<PageMode>(builder ? "submit" : initialMode);
@@ -351,12 +352,11 @@ export default function Submit({builder}: SubmitProps = {}) {
   }, [loading, user, mode, authDismissed]);
 
   useEffect(() => {
-    const eventId = location.match(/^\/submit\/claim\/(\d+)$/)?.[1];
-    if (eventId) {
+    if (!builder && claimPathEventId) {
       setMode("claim");
-      setPromoterForm(f => ({ ...f, claimEventId: eventId }));
+      setPromoterForm(f => ({ ...f, claimEventId: claimPathEventId }));
     }
-  }, [location]);
+  }, [claimPathEventId, builder]);
 
   const toggleType = (t: string) => setEventForm(f => ({
     ...f, selectedTypes: f.selectedTypes.includes(t) ? f.selectedTypes.filter(x => x !== t) : [...f.selectedTypes, t],

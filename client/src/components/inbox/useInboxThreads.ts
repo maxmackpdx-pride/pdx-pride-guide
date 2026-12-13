@@ -20,12 +20,9 @@ function isRead(row: ApiMessageRow): boolean {
   return Boolean(row.isRead ?? row.is_read);
 }
 
-function partyForRow(row: ApiMessageRow, folder: Folder, userId: number): InboxPartyAvatar {
-  const tab = folder === "inbox" ? "inbox" : "sent";
-  if (row.fromUserId === userId) {
-    return senderAvatar(row);
-  }
-  return counterpartyAvatar(row, tab);
+// Sent list rows carry to_* fields only. Always use the server-projected peer.
+function partyForRow(row: ApiMessageRow, folder: Folder): InboxPartyAvatar {
+  return counterpartyAvatar(row, folder === "inbox" ? "inbox" : "sent");
 }
 
 function displayNameFromParty(party: InboxPartyAvatar, anonymous: boolean): string {
@@ -41,23 +38,22 @@ function handleFromParty(party: InboxPartyAvatar, anonymous: boolean): string {
   return `@${party.username}`;
 }
 
-function previewMessage(row: ApiMessageRow, folder: Folder, userId: number): ThreadMessage {
+function previewMessage(row: ApiMessageRow, folder: Folder): ThreadMessage {
   return {
     id: String(row.id),
     body: row.body,
     at: formatThreadTime(row.createdAt || row.created_at),
     self: folder === "sent",
-    party: partyForRow(row, folder, userId),
+    party: partyForRow(row, folder),
   };
 }
 
-function buildListThread(row: ApiMessageRow, folder: Folder, userId: number, archived: boolean): Thread {
+function buildListThread(row: ApiMessageRow, folder: Folder, archived: boolean): Thread {
   const contextType = contextTypeOf(row);
   const anonymous = contextType === "MISSED_CONNECTION";
-  const party = partyForRow(row, folder, userId);
+  const party = partyForRow(row, folder);
   const name = displayNameFromParty(party, anonymous && (party.displayName === "Anonymous" || party.username === "Anonymous"));
-  const preview = previewMessage(row, folder, userId);
-  preview.self = folder === "sent";
+  const preview = previewMessage(row, folder);
 
   return {
     id: threadIdOf(row),
@@ -169,7 +165,7 @@ export function useInboxThreads(activeThreadId: string | null) {
     queryKey: ["/api/messages/thread", activeThreadId,userId],
     queryFn: async () => {
       const r = await fetch(`/api/messages/thread/${encodeURIComponent(activeThreadId!)}`, { credentials: "include" });
-      if (!r.ok) throw new Error("Could not load thread");
+      if (!r.ok) throw new Error(`${r.status}: Could not load thread`);
       return r.json() as Promise<{
         messages: ApiMessageRow[];
         reveal: {
@@ -203,14 +199,14 @@ export function useInboxThreads(activeThreadId: string | null) {
       const id = threadIdOf(row);
       if (!id) continue;
       list.push({
-        ...buildListThread(row, "inbox", userId, archivedIds.has(id)),
+        ...buildListThread(row, "inbox", archivedIds.has(id)),
         unread: forcedUnread[id] ?? (!isRead(row)),
       });
     }
     for (const row of sent) {
       const id = threadIdOf(row);
       if (!id) continue;
-      list.push(buildListThread(row, "sent", userId, archivedIds.has(id)));
+      list.push(buildListThread(row, "sent", archivedIds.has(id)));
     }
     return list.map(t => ({ ...t, ...threadOverrides[t.id] }));
   }, [inbox, sent, user, userId, archivedIds, forcedUnread, threadOverrides]);
@@ -242,7 +238,7 @@ export function useInboxThreads(activeThreadId: string | null) {
         reactions: Array.isArray(m.reactions) ? m.reactions : [],
       };
     });
-    const party = counterpart?.party ?? partyForRow(activePayload.messages[0], folder, userId);
+    const party = counterpart?.party ?? partyForRow(activePayload.messages[0], folder);
     const bothRevealed = activePayload.reveal?.bothRevealed;
     const masked = anonymous && !bothRevealed;
     const reveal = threadRevealFromApi(activePayload.reveal);
@@ -393,6 +389,7 @@ export function useInboxThreads(activeThreadId: string | null) {
     listError: inboxError || sentError,
     activeLoading,
     activeError,
+    activeAvailable: Boolean(activePayload?.messages?.length) && !activeError,
     retryList: async () => {
       await Promise.all([refetchInbox(), refetchSent()]);
     },

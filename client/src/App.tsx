@@ -4,7 +4,7 @@ import type { BoardCategory } from "@/lib/allBoards";
 import MapWorldRedirect from "@/components/MapWorldRedirect";
 import { homeBootLogoHtml } from "@shared/homeBoot";
 import { Switch, Route, Router, Redirect, Link, useLocation, useSearch } from "wouter";
-import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import BrowseScrollRestoration from "./components/BrowseScrollRestoration";
@@ -15,6 +15,9 @@ import { ThemeProvider } from "./context/ThemeContext";
 import CalmAccountSync from "./components/CalmAccountSync";
 import InvitePopupHost from "./components/invites/InvitePopupHost";
 import Nav from "./components/Nav";
+import DrawerHistory, { ActiveDrawer, navigateDrawer } from "./components/home/DrawerHistory";
+import { drawerRoute } from "./lib/drawerRoutes";
+import type { DiscoveryRoom } from "@shared/discoveryRooms";
 import MobileBottomNav from "./components/MobileBottomNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { routeBoundaryKey } from "./lib/routeBoundaryKey";
@@ -29,6 +32,7 @@ import { lazyWithReload } from "./lib/lazyWithReload";
 // idle (DeferredMount), so they never compete with first paint or the
 // route's own data fetch. Gates and the toaster load immediately, just
 // asynchronously. Core chrome (Nav, MobileBottomNav, providers) stays static.
+const MobileHome = lazyWithReload(() => import("./components/home/MobileHome"));
 const MappedDestinationCard = lazyWithReload(() => import("./pages/OutzidePlacesPage").then(module => ({ default: module.DestinationCardById })));
 const PullToRefresh = lazyWithReload(() => import("./components/PullToRefresh"));
 const Footer = lazyWithReload(() => import("./components/Footer"));
@@ -164,15 +168,17 @@ const isMobileViewport = () => homeViewport.matches;
 function AppLayout() {
   const [location] = useLocation();
   const pathname = location.split("?")[0];
+  const active = useContext(ActiveDrawer);
   const hub = isHubPath(location);
   // Root scope also reaches portaled account dialogs. Identity/data accents stay local.
   useEffect(() => {
+    if (!active) return;
     const path = pathname;
     document.documentElement.dataset.actionContext = path === "/admin" ? "admin"
       : path === "/outzide/rooster-rock" ? "rooster"
       : path === "/outzide/sauvie-island" ? "sauvie"
       : isHubPath(path) || path.startsWith("/settings/") ? "hub" : "public";
-  }, [pathname]);
+  }, [pathname, active]);
   const profile = isProfilePath(location);
   const routePath = pathname.replace(/\/+$/, "") || "/";
   const roomShaderRoute = ["/directory", "/flyer-wall", "/scenez", "/outzide/places"].includes(routePath);
@@ -180,42 +186,30 @@ function AppLayout() {
   const unifiedMap = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/share/");
   const mapSurface = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
-  // /b uses the same drawer shell at every width, within the live providers.
-  const mobileHome = routePath === "/b" || routePath === "/events" || routePath.startsWith("/events/") || (mobile && (routePath === "/" || routePath === "/inbox"));
-  // These destinations keep their URLs and content. On phones they are
-  // reached from 2.0, so they must not remount the 1.0 site navigation.
-  const standaloneWorld = routePath === "/flyer-wall" ? "eventz"
-    : ["/hub", "/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath) ? "hub" : null;
-  const mobileStandalone = mobile && standaloneWorld !== null;
+  const search = useSearch();
+  const destination = mobile && !unifiedMap ? drawerRoute(routePath, new URLSearchParams(search)) : null;
+  const world = destination && !destination.embedded;
+  const mobileHome = !!world || routePath === "/b" || routePath === "/events" || routePath.startsWith("/events/") ||
+    (mobile && (routePath === "/" || routePath === "/inbox"));
+  // The wall and maps have their own surfaces. Existing tools, forms and
+  // detail routes keep their original Switch and params inside the drawer.
+  const mobileStandalone = mobile && !mobileHome && !unifiedMap;
+  const embeddedRoom: DiscoveryRoom | null = mobileStandalone && routePath !== "/flyer-wall"
+    ? destination?.room ?? "hub" : null;
   const legacyChrome = !mobileHome && !unifiedMap && !mobileStandalone;
-  const hideFooter = mobileHome || mobileStandalone || livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
+  const hideFooter = mobileHome || mobileStandalone || unifiedMap || mapSurface;
   const mobileFooter = routePath === "/" || routePath === "/about";
   return (
     <div
       data-glass-scene
-      className={`min-h-screen flex flex-col app-shell${mobileHome ? " app-shell--mobile-home" : ""}${hub ? " app-shell--hub" : ""}${profile ? " app-shell--profile" : ""}${livingMap ? " app-shell--mapz-demo" : ""}${mapSurface ? " app-shell--map-surface" : ""}${mobileFooter ? "" : " app-shell--no-mobile-footer"}`}
+      className={`min-h-screen flex flex-col app-shell${mobileHome || embeddedRoom ? " app-shell--mobile-home" : ""}${hub ? " app-shell--hub" : ""}${profile ? " app-shell--profile" : ""}${livingMap ? " app-shell--mapz-demo" : ""}${mapSurface ? " app-shell--map-surface" : ""}${mobileFooter ? "" : " app-shell--no-mobile-footer"}`}
       style={{ background: "var(--z-black, #050506)" }}
     >
-      {!roomShaderRoute && !mobileHome && (
+      {!roomShaderRoute && !mobileHome && !embeddedRoom && (
         <Suspense fallback={null}>
           <SiteWallpaper />
         </Suspense>
       )}
-      <DeferredMount>
-        <Suspense fallback={null}>
-          <RideCheckReminder />
-        </Suspense>
-      </DeferredMount>
-      <DeferredMount>
-        <Suspense fallback={null}>
-          <NightConsent />
-        </Suspense>
-      </DeferredMount>
-      <DeferredMount>
-        <Suspense fallback={null}>
-          <InboxDailyReminder />
-        </Suspense>
-      </DeferredMount>
       {legacyChrome && (
         <Suspense fallback={null}>
           <PullToRefresh />
@@ -224,12 +218,31 @@ function AppLayout() {
       {legacyChrome && <Nav />}
       {legacyChrome && routePath !== "/admin" && <MobileBottomNav />}
       <main className="flex-1">
-        {mobileStandalone && standaloneWorld === "hub" && (
-          <Link className="z2-account-return" href="/b?drawer=hub">← Back to Hub</Link>
-        )}
-
         <RouteBoundary>
           <Suspense fallback={routePath === "/" ? <div dangerouslySetInnerHTML={{ __html: homeBootLogoHtml }} /> : livingMap ? <MapBootLoader map="mapz" /> : routePath === "/outzide" ? <MapBootLoader map="outz" /> : <SpectrumLoader variant="full" label="Loading page" />}>
+            {world ? <Home mobile /> : embeddedRoom ? (
+              <MobileHome counts={null} pageRoom={embeddedRoom}>
+                {["/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath) &&
+                  <Link className="z2-account-return" href="/b?drawer=hub">← Back to Hub</Link>}
+                <PageRoutes mobileHome />
+                {(routePath === "/about" || routePath === "/aboutz") && <Footer />}
+              </MobileHome>
+            ) : <PageRoutes mobileHome={mobileHome} />}
+          </Suspense>
+        </RouteBoundary>
+      </main>
+      {!hideFooter && <div className="site-pre-footer-edge" aria-hidden="true" />}
+      {!hideFooter && (
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+function PageRoutes({ mobileHome }: { mobileHome: boolean }) {
+  return (
             <Switch>
             {CardFrontPreview && <Route path="/dev/card-fronts" component={CardFrontPreview}/>}
             {/* Z/ is Communities only. Old product addresses remain redirects. */}
@@ -323,7 +336,7 @@ function AppLayout() {
             <Route path="/admin" component={Admin} />
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/hub/help" component={HubHelp} />
-            <Route path="/hub" component={HostHub} />
+            <Route path="/hub"><HostHub embedded={mobileHome} /></Route>
             <Route path="/settings/notifications" component={NotificationSettings} />
             <Route path="/reset-password" component={ResetPassword} />
             <Route path="/inbox"><Home mobile={mobileHome} /></Route>
@@ -362,16 +375,6 @@ function AppLayout() {
             </Route>
             <Route component={NotFound} />
             </Switch>
-          </Suspense>
-        </RouteBoundary>
-      </main>
-      {!hideFooter && <div className="site-pre-footer-edge" aria-hidden="true" />}
-      {!hideFooter && (
-        <Suspense fallback={null}>
-          <Footer />
-        </Suspense>
-      )}
-    </div>
   );
 }
 
@@ -424,7 +427,7 @@ export default function App() {
           <Suspense fallback={null}>
             <CommunityStandardsGate />
           </Suspense>
-          <Router>
+          <Router aroundNav={navigateDrawer}>
             <InboxSheetProvider>
               <HubPanelProvider>
               <BrowseScrollRestoration />
@@ -436,7 +439,22 @@ export default function App() {
               </DeferredMount>
               <RiverBratsIntroOnBeaches />
               <DestinationCardRenderer.Provider value={MappedDestinationCard}>
-                <AppLayout />
+                <DeferredMount>
+                  <Suspense fallback={null}>
+                    <RideCheckReminder />
+                  </Suspense>
+                </DeferredMount>
+                <DeferredMount>
+                  <Suspense fallback={null}>
+                    <NightConsent />
+                  </Suspense>
+                </DeferredMount>
+                <DeferredMount>
+                  <Suspense fallback={null}>
+                    <InboxDailyReminder />
+                  </Suspense>
+                </DeferredMount>
+                <DrawerHistory><AppLayout /></DrawerHistory>
               </DestinationCardRenderer.Provider>
               <Suspense fallback={null}>
                 <Toaster />

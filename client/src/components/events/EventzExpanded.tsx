@@ -355,7 +355,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
         <div className="evz-x__heading-copy">
           <h2 className="evz-x__title">{event.title}</h2>
           <p className="evz-x__when">{shortWhen} · {venue
-            ? <Link href={placePath(venue.id, venue.name)}>{event.venueName}</Link>
+            ? <Link state={{fromDrawer:true}} href={placePath(venue.id, venue.name)}>{event.venueName}</Link>
             : <strong>{event.venueName}</strong>}</p>
           <div className="evz-x__chips">
             <span className="evz-x__chip" data-claimed={claimed}>{claimed ? "Claimed" : "Unclaimed"}</span>
@@ -544,7 +544,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
             ) : (
               <div className="evz-x__rail">
                 {restaurants.map((place) => (
-                  <Link key={place.id} href={placePath(place.id, place.name)} className="evz-x__railcard">
+                  <Link key={place.id} state={{fromDrawer:true}} href={placePath(place.id, place.name)} className="evz-x__railcard">
                     {place.imageUrl
                       ? <img src={place.imageUrl} alt="" loading="lazy" className="evz-x__railimg" />
                       : <span className="evz-x__railfill" aria-hidden="true" />}

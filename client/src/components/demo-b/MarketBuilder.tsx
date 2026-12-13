@@ -142,7 +142,7 @@ function MemberBuilder({ builder, onClose, intent, displayName }: Omit<DraftProp
   if (published !== null) return <div className="mbuild-message">
     <Check size={32} aria-hidden />
     <h3 role="status">Posted</h3>
-    <Link href={`/boardz?board=${category}&post=${category}%3A${published}`}>View your post <ArrowUpRight size={17} /></Link>
+    <Link state={{fromDrawer:true}} href={`/boardz?board=${category}&post=${category}%3A${published}`}>View your post <ArrowUpRight size={17} /></Link>
     <button type="button" onClick={onClose}>Done</button>
   </div>;
   return <RoomComposerFrame.Provider value={InlineForm}>

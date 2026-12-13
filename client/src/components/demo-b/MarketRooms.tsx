@@ -56,7 +56,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
     document.dispatchEvent(new CustomEvent("glitz:metal", { detail: section }));
   }, [section]);
   const [intent, setIntent] = useState<string>(boardIntentForSelection(params.get("intent"), "giftz"));
-  const [view, setView] = useState<"browse" | "saved" | "artists">("browse");
+  const [view, setView] = useState<"browse" | "saved" | "artists">(params.get("saved") === "1" ? "saved" : "browse");
   const savedOnly = view === "saved";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -146,11 +146,13 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
 }
 
 export function Gigz({ params, posts, saves, forMember, ready, mine, setMine }: RoomProps) {
-  const [mode, setMode] = useState(params.get("intent") === "hiring" ? "hiring" : "available");
+  const [mode, setMode] = useState(params.get("saved") === "1" ? "saved"
+    : params.get("intent") === "hiring" ? "hiring"
+    : params.get("board") === "gigz" && !params.get("intent") ? "all" : "available");
   const [add, setAdd] = useState(false);
   const [query, setQuery] = useState("");
   const results = filterBoardFeatures(posts.filter(p =>
-    (mine || (mode === "saved" ? saves.saved.has(p.key) : p.intent === mode)) && matches(p, query)), {});
+    (mine || mode === "all" || (mode === "saved" ? saves.saved.has(p.key) : p.intent === mode)) && matches(p, query)), {});
   return <>
     <nav className="mbm-tabs" aria-label="Gigz">
       {Object.entries({ available: "Talent", hiring: "Find work", saved: "Saved" }).map(([key, label]) =>
@@ -166,15 +168,17 @@ export function Gigz({ params, posts, saves, forMember, ready, mine, setMine }: 
       <Link href={builderHref("gigz", "available")}>Create talent card</Link>
       <Link href={builderHref("gigz", "hiring")}>Post a gig</Link>
     </div>}
-    {mine && <h3>My posts</h3>}
+    {(mine || mode === "all") && <h3>{mine ? "My posts" : "Gigz board"}</h3>}
     <SearchBox label="Search Gigz" hint={mode === "hiring" ? "Role, pay or day" : "Name, skill or availability"}
       value={query} onChange={setQuery} />
     <Products posts={results} saves={saves} />
     {ready && !results.length && <p className="mbm-empty" role="status">{query ? "No matches. Try a different skill or day."
       : mine ? "Your gig and talent posts will appear here." : mode === "saved" ? "Heart a card to save it here."
-      : mode === "hiring" ? "No open gigs right now." : "No talent cards yet. Add yours."}</p>}
+      : mode === "all" ? "No gigs or talent cards yet." : mode === "hiring" ? "No open gigs right now." : "No talent cards yet. Add yours."}</p>}
     <div className="mbm-actions">
-      <Link href="/boardz?board=gigz">Gigz board <ArrowUpRight size={16} /></Link>
+      {mode === "all" && !mine
+        ? <Link state={{fromDrawer:true}} href="/b?drawer=gigz">Talent <ArrowUpRight size={16} /></Link>
+        : <Link state={{fromDrawer:true}} href="/boardz?board=gigz">Gigz board <ArrowUpRight size={16} /></Link>}
       <button type="button" aria-pressed={mine} onClick={() => forMember(() => { setMine(!mine); setQuery(""); })}>
         {mine ? "All posts" : "My posts"} <ArrowUpRight size={16} />
       </button>
@@ -264,8 +268,8 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
       <Plus size={19} /> Post in My Hoüz
     </Link>
     <div className="mbm-actions">
-      <Link href="/boardz?board=housing&mine=1">My posts <ArrowUpRight size={16} /></Link>
-      <Link href="/boardz?board=housing&saved=1">Saved <ArrowUpRight size={16} /></Link>
+      <Link state={{fromDrawer:true}} href="/boardz?board=housing&mine=1">My posts <ArrowUpRight size={16} /></Link>
+      <Link state={{fromDrawer:true}} href="/boardz?board=housing&saved=1">Saved <ArrowUpRight size={16} /></Link>
     </div>
   </>;
 }

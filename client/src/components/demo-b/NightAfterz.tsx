@@ -2,7 +2,7 @@ import { fullMapHref } from "@/components/demo-b/fullMap";
 import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, Info, MapPin } from "lucide-react";
-import { Link, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { formatPacificDateTime } from "@/lib/countdown";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
@@ -132,14 +132,20 @@ export default function NightAfterz() {
   "use memo";
   const { user } = useAuth();
   const { openSheet } = useInboxSheet();
+  const [path,navigate] = useLocation();
   const search = useSearch();
+  const params = new URLSearchParams(search);
+  const invitation = params.get("gathering");
   const selectedEvent = linkedEventId(search);
   const { open } = afterzWindowState(useDrawerClock());
   const cache = useQueryClient();
-  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(search).get("tab") === "invites" ? "Invites" : "Host");
+  const [tab, setTab] = useState<Tab>(() => params.get("tab") === "invites" ? "Invites" : "Host");
   const [login, setLogin] = useState(false);
   const [lists, setLists] = useState(false);
-  const [room, setRoom] = useState<string | null>(null);
+  const [localRoom, setRoom] = useState<string | null>(null);
+  // The existing invitation drawer resolves the opaque ID and guest role
+  // on the server. A shared invite need not be in the viewer's own list.
+  const room = invitation || localRoom;
   const [plan, setPlan] = useState<"now" | "later" | EligibleAfterzEvent | null>(null);
   const nights = useAfterzNights();
   const mine = useMyGatherings();
@@ -162,6 +168,14 @@ export default function NightAfterz() {
   function selectRoom(id: string | null) {
     setPlan(null);
     setRoom(id);
+    if (invitation) {
+      const next = new URLSearchParams(search);
+      next.delete("gathering");
+      if (path === "/map" && !next.has("mode")) next.set("mode", "afterz");
+      navigate(path + (next.size ? "?" + next : "") + window.location.hash, {
+        replace:true, state:window.history.state,
+      });
+    }
   }
   if (room) return <NightDrawer roomId={room} onRoomChange={selectRoom} showWordmark={false} />;
   if (plan && user) return <NightHostBuilder start={plan} back={() => setPlan(null)} open={selectRoom} />;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import BoardPushPin from "@/components/board/BoardPushPin";
@@ -7,6 +7,7 @@ import { EventFrontHeart } from "@/components/events/EventParticipation";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { apiRequest } from "@/lib/queryClient";
 import { listingPosterUrl } from "@/lib/dsEvent";
+import { builderHref } from "@shared/discoveryRooms";
 import { createEventSearch } from "@shared/eventSearch";
 import { eventPath } from "@shared/eventSlug";
 import { listingKey, type EventListing } from "@shared/multiDayEvents";
@@ -56,11 +57,17 @@ function Sheet({ item, index }: { item: EventListing; index: number }) {
 }
 
 export default function DemoBFlyerWall() {
-  const [, navigate] = useLocation();
   const search = useSearch();
+  return <Wall key={search} search={search} />;
+}
+
+function Wall({ search }: { search: string }) {
+  const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
   const archived = params.get("past") === "1";
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [visit] = useState(() => window.history.state?.flyerView);
+  const [limit, setLimit] = useState<number>(visit?.limit ?? PAGE_SIZE);
   const [archiveQuery, setArchiveQuery] = useState(() => params.get("q") || "");
   const [archivePeriod, setArchivePeriod] = useState("all");
   const [archiveTags, setArchiveTags] = useState(new Set<string>());
@@ -96,46 +103,67 @@ export default function DemoBFlyerWall() {
       });
   }, [data, archived, matchText, sort]);
 
+  // Save only the wall's position on its own history entry. A fresh ticket
+  // tap starts at the first row, even if another wall is in browser history.
+  function rememberWall() {
+    const flyerView = { limit, top: scroller.current?.scrollTop ?? 0 };
+    window.history.replaceState({ ...window.history.state, flyerView }, "");
+  }
+  useLayoutEffect(() => {
+    if (!isPending && visit && scroller.current) scroller.current.scrollTop = visit.top;
+  }, [isPending, visit]);
+
   function viewPast(past: boolean) {
+    if (!past && window.history.state?.pileFromWall) return window.history.back();
     const next = new URLSearchParams(search);
     if (past) next.set("past", "1"); else next.delete("past");
-    navigate("/flyer-wall" + (next.size ? "?" + next.toString() : ""));
-    setLimit(PAGE_SIZE);
+    rememberWall();
+    navigate("/flyer-wall" + (next.size ? "?" + next.toString() : ""),
+      { state: { flyerFromZaylist: true, pileFromWall: past } });
     window.scrollTo(0, 0);
   }
 
   const sheets = events.slice(0, limit);
   const slots = new Set([1, 5, 6]);
-  const slotCount = archived ? 0 : sheets.length >= 6 ? slots.size : Math.min(1, sheets.length);
+  const slotCount = archived || isPending || isError ? 0 : sheets.length >= 6 ? slots.size : 1;
   let index = 0;
   return <section className="dbfw boardz-punk-scope" aria-label="Flyer Wall">
     <h1 className="sr-only">Flyer Wall</h1>
-    {isPending && <p className="dbfw-status" role="status">Loading flyers…</p>}
-    {isError && <p className="dbfw-status" role="alert">Flyers couldn’t load. <button onClick={() => void refetch()}>Retry</button></p>}
-    {!isPending && !isError && !events.length && <p className="dbfw-status">{archived ? "No pulled flyers from the last seven days." : "No upcoming flyers yet."}</p>}
-    {archived && !isPending && !isError && <Suspense fallback={<p role="status">Opening the pile…</p>}>
-      <PulledFlyerArchive events={[]} pastEvents={events} pastView now={now}
-        onEnterPast={() => viewPast(true)} onExitPast={() => viewPast(false)}
-        onOpen={item => navigate(eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart)),
-          { state: { eventFromBrowse: true } })}
-        query={archiveQuery} setQuery={setArchiveQuery} fday={archivePeriod} setFday={setArchivePeriod}
-        tags={archiveTags} setTags={setArchiveTags}
-        onClear={() => { setArchiveQuery(""); setArchivePeriod("all"); setArchiveTags(new Set()); }}/>
-    </Suspense>}
-    {!archived && <div className="dbfw-grid" aria-label="Event flyers">
-      {Array.from({ length: sheets.length + slotCount }, (_, cell) => {
-        if ((!archived && slots.has(cell) && (slotCount === 3 || cell === 1)) || !sheets[index]) {
-          return <Link key={"submit-" + cell} href="/submit" className="dbfw-slot" aria-label="Submit an event"><span className="dbfw-tape" aria-hidden="true"/></Link>;
-        }
-        const item = sheets[index++];
-        return <Sheet key={listingKey(item)} item={item} index={cell} />;
-      })}
-    </div>}
-    <div className="dbfw-actions">
-      {!archived && !isPending && !isError && limit < events.length && <button type="button" onClick={() => setLimit(n => n + 12)}>Load more</button>}
-      {!archived && !isPending && !isError && <button className="dbfw-pile" type="button" onClick={() => viewPast(true)}>
-        <span aria-hidden="true"><i/><i/><i/></span>The Pile · Past 7 Days
-      </button>}
+    <div className="dbfw-scroll" ref={scroller} data-no-pull-to-refresh
+      onClickCapture={e => { if ((e.target as Element).closest(".dbfw-art,.dbfw-slot")) rememberWall(); }}>
+      {isPending && <p className="dbfw-status" role="status">Loading flyers…</p>}
+      {isError && <p className="dbfw-status" role="alert">Flyers couldn’t load. <button onClick={() => void refetch()}>Retry</button></p>}
+      {!isPending && !isError && !events.length && <p className="dbfw-status">{archived ? "No pulled flyers from the last seven days." : "No upcoming flyers yet."}</p>}
+      {archived && !isPending && !isError && <Suspense fallback={<p role="status">Opening the pile…</p>}>
+        <PulledFlyerArchive events={[]} pastEvents={events} pastView now={now}
+          onEnterPast={() => viewPast(true)} onExitPast={() => viewPast(false)}
+          onOpen={item => {
+            rememberWall();
+            navigate(eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart)),
+              { state: { eventFromBrowse: true } });
+          }}
+          query={archiveQuery} setQuery={setArchiveQuery} fday={archivePeriod} setFday={setArchivePeriod}
+          tags={archiveTags} setTags={setArchiveTags}
+          onClear={() => { setArchiveQuery(""); setArchivePeriod("all"); setArchiveTags(new Set()); }}/>
+      </Suspense>}
+      {!archived && <div className="dbfw-grid" aria-label="Event flyers">
+        {Array.from({ length: sheets.length + slotCount }, (_, cell) => {
+          if ((!archived && slots.has(cell) && (slotCount === 3 || cell === 1)) || !sheets[index]) {
+            return <Link key={"submit-" + cell} href={builderHref("eventz")} state={{ builderFromBrowse: true }}
+              className="dbfw-slot" aria-label="Submit an event"><span className="dbfw-tape" aria-hidden="true"/></Link>;
+          }
+          const item = sheets[index++];
+          return <Sheet key={listingKey(item)} item={item} index={cell} />;
+        })}
+      </div>}
+      <div className="dbfw-actions">
+        {!archived && !isPending && !isError && limit < events.length && <button type="button" onClick={() => setLimit(n => n + 12)}>Load more</button>}
+        {!archived && !isPending && !isError && <button className="dbfw-pile" type="button" onClick={() => viewPast(true)}>
+          <span aria-hidden="true"><i/><i/><i/></span>The Pile · Past 7 Days
+        </button>}
+      </div>
+    </div>
+    <div className="dbfw-actions dbfw-return">
       <Link href="/b?drawer=eventz" className="dbfw-back" onClick={event => {
         if (window.history.state?.flyerFromZaylist) { event.preventDefault(); window.history.back(); }
       }}>Back</Link>

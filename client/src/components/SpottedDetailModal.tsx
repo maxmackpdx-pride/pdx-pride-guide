@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { useInlineBoardCard } from "@/components/board/BoardCardContinuity";
 import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
@@ -140,7 +141,7 @@ export default function SpottedDetailModal({
         <p className="board-copy-sm board-detail-modal__body" style={{ position: "relative", zIndex: 1 }}>
           {body}
         </p>
-        {source && <div className="mizzed-source-link"><span>FROM THE {source.label.toUpperCase()} CARD</span><div>{source.image && <img src={source.image} alt="" />}<div><strong>{source.title}</strong><small>{source.note}</small><a href={source.href}>Open source card <ArrowUpRight size={14} aria-hidden="true" /></a></div></div></div>}
+        {source && <div className="mizzed-source-link"><span>FROM THE {source.label.toUpperCase()} CARD</span><div>{source.image && <img src={source.image} alt="" />}<div><strong>{source.title}</strong><small>{source.note}</small><Link state={{fromDrawer:true}} href={source.href}>Open source card <ArrowUpRight size={14} aria-hidden="true" /></Link></div></div></div>}
         {isDemo && <p className="board-demo-notice" role="note">Demo connection — example only. Private replies are disabled.</p>}
         {external && !isDemo && <p className="board-demo-notice" role="note">Posted on the OutZide destination card. Open the source card to reply there.</p>}
         {isDemo || external ? null : isMine ? <div className="board-detail-modal__actions" style={{position:"relative",zIndex:1}}>

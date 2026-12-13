@@ -1,3 +1,4 @@
+import mapHost from '../shared/mapHostEntry.json';
 import mapRelease from "../shared/mapReleaseLock.json";
 import express from 'express';
 import { mapzPrecompressed,staticTextPrecompressed,mutableStaticRevalidate,missingStaticNotFound } from './mapzStatic';
@@ -64,7 +65,10 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
     const mapMode=new URL(req.originalUrl,'https://www.zaylist.com').searchParams.get('mode');
     const outdoorMap=mapMode ? mapMode==='outzide' : requestPath.startsWith('/outzide');
     if(mapEntry && !outdoorMap){
-      baseIndexHtml=baseIndexHtml.replace('</head>',`<link rel="modulepreload" href="${mapRelease.base}${mapRelease.entry}">${mapRelease.styles.map(file=>`<link rel="preload" as="style" href="${mapRelease.base}${file}">`).join('')}</head>`);
+      const explicitRoom = new URL(req.originalUrl, 'https://www.zaylist.com').searchParams.has('mapRoom');
+      const preload = explicitRoom ? `<link rel="modulepreload" href="${mapRelease.base}${mapHost.entry}">`
+        : `<link rel="modulepreload" media="(max-width:959px)" href="${mapRelease.base}${mapHost.entry}"><link rel="modulepreload" media="(min-width:960px)" href="${mapRelease.base}${mapRelease.entry}">`;
+      baseIndexHtml=baseIndexHtml.replace('</head>',`${preload}${mapRelease.styles.map(file=>`<link rel="preload" as="style" href="${mapRelease.base}${file}">`).join('')}</head>`);
     }
     if (process.env.LOCAL_PREVIEW === "1") {
       baseIndexHtml = baseIndexHtml.replace(
@@ -136,7 +140,7 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
     res.set('Cache-Control','no-cache').redirect(307,`/directory-logos/${req.params.file}`);
   });
   for(const family of ['giftz','sellz'])app.get(`${mapRelease.base}card-assets/boardz/punk/${family}.svg`,(_req,res)=>res.set('Cache-Control','no-cache').redirect(307,`/boardz/punk/${family}.svg`));
-  for(const category of ['nonprofit','healthcare','realestate'])app.get(`${mapRelease.base}waypoints/package/placez-${category}.svg`,(_req,res)=>res.set('Cache-Control','no-cache').redirect(307,`/mapz-map/icons/types/${category}.svg`));
+  for(const category of ['nonprofit','healthcare','realestate','campground'])app.get(`${mapRelease.base}waypoints/package/placez-${category}.svg`,(_req,res)=>res.set('Cache-Control','no-cache').redirect(307,`/mapz-map/icons/types/${category}.svg`));
 
   // Only the checksum-verified pinned artifact is served at this immutable namespace.
   app.use(mapRelease.base,express.static(path.join(distPath,mapRelease.base),{index:false,immutable:true,maxAge:'1y',fallthrough:false,setHeaders(res,file){res.setHeader('X-Zaylist-Map-Release',mapRelease.tag);if(file.endsWith('.cjs'))res.setHeader('Content-Type','text/javascript; charset=utf-8');}}));

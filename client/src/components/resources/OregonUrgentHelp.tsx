@@ -2,7 +2,7 @@ import { ArrowUpRight, Phone } from 'lucide-react';
 
 // Verified against the linked official providers on 2026-10-13.
 const services = [
-  {name:'988 Suicide & Crisis Lifeline', note:'Crisis counseling and support by phone, text, or online chat.', number:'988', call:'tel:988?oai_link_source=model_response_hotline', text:'sms:988?oai_link_source=model_response_hotline', url:'https://988lifeline.org/chat/?oai_link_source=model_response_hotline', link:'Chat with a counselor'},
+  {name:'988 Suicide & Crisis Lifeline', note:'Crisis counseling and support by phone, text, or online chat.', number:'988', call:'tel:988', text:'sms:988', url:'https://988lifeline.org/chat/', link:'Chat with a counselor'},
   {name:'Domestic or sexual violence', note:'Call to Safety: free, confidential, 24/7 support, safety planning, and referrals for survivors and supporters.', number:'888-235-5333', call:'tel:18882355333', url:'https://calltosafety.org/services/crisis-line/', link:'Call to Safety services'},
   {name:'Poisoning or toxic exposure', note:'Oregon Poison Center: free, confidential advice from medical professionals, 24/7.', number:'800-222-1222', call:'tel:18002221222', url:'https://www.ohsu.edu/oregon-poison-center', link:'Oregon Poison Center'},
   {name:'Report abuse or neglect', note:'Report suspected abuse or neglect of a child or adult in Oregon. For danger happening right now, call 911.', number:'855-503-7233', call:'tel:18555037233', url:'https://www.oregon.gov/odhs/report-abuse/Pages/default.aspx', link:'Oregon abuse reporting'},

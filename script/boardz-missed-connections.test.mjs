@@ -15,15 +15,17 @@ const detail = await readFile(new URL('../client/src/components/board/BoardDetai
 const spotted = await readFile(new URL('../client/src/components/SpottedDetailModal.tsx', import.meta.url), 'utf8');
 
 test('Boards only navigates to OutZide for place-first intents', () => {
-  assert.match(boards, /if \(outzPost && shouldOpenOutzPlace\(outzPost\.intent\)\) \{ navigate\(`\/outzide\?place=/,
+  assert.match(boards, /shouldOpenOutzPlace\(outzPost\.intent\)\) \{[^}]+navigate\("\/outzide\?"/,
     'navigation is gated on buddy/ride intent; missed connections fall through to expansion');
+  assert.match(boards, /item: outzPost\.source, tab, wallPost: String\(outzPost\.id\)/,
+    'the destination card receives the exact wall post id');
 });
 
 test('BoardDetail renders a missed OutZide post with the missed-connections detail', () => {
   assert.match(detail, /outzBoardIntent\(row\.postKind\) === "missed"/);
   assert.match(detail, /<SpottedDetailModal/);
   assert.match(detail, /external/, 'external posts render with interactions locked');
-  assert.match(detail, /outzMissedSource\(row\.placeId, row\.placeName\)/, 'the explicit OutZide source link is preserved');
+  assert.match(detail, /outzMissedSource\(row\.placeId, row\.placeName, row\.id\)/, 'the explicit OutZide source link is preserved');
   const fallback = detail.slice(detail.indexOf('if (!ownQuery)'));
   assert.match(fallback, /"sellz"/, 'the unrelated Sellz fallback is untouched for the categories that use it');
   assert.doesNotMatch(detail.slice(0, detail.indexOf('if (!ownQuery)')), /kind=\{\s*selected\.category/,

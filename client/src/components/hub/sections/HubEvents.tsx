@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
+import { builderHref } from "@shared/discoveryRooms";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
@@ -110,7 +111,7 @@ export default function HubEvents({
         {metrics.isLoading ? <p role="status">Loading organizer attendance…</p> :
           metrics.isError ? <p role="alert">Attendance is unavailable. <button type="button" onClick={()=>metrics.refetch()}>Try again</button></p> :
           !!metrics.data?.events.length && <><h2>Active Going RSVPs</h2><ul>{metrics.data.events.map(e=>
-            <li key={e.id}><Link href={`/events/${e.id}`}>{e.title}</Link> · {e.activeGoing} going</li>)}</ul></>}
+            <li key={e.id}><Link href={`/events/${e.id}`} state={{ eventFromBrowse: true }}>{e.title}</Link> · {e.activeGoing} going</li>)}</ul></>}
       </section>}
 
       <div className="hub-events-panel" id={tab === "going" ? "checkins" : "events"}>
@@ -125,7 +126,7 @@ export default function HubEvents({
             <span className="kick">{emptyMessage}</span>
             <div className="hub-events-empty__actions">
               {tab === "hosting" ? (
-                <Link href="/submit" className="hub-events-empty__link">Submit an event</Link>
+                <Link href={builderHref("eventz")} state={{ builderFromBrowse: true }} className="hub-events-empty__link">Submit an event</Link>
               ) : (
                 <>
                   <Link href="/events" className="hub-events-empty__link">Browse events</Link>

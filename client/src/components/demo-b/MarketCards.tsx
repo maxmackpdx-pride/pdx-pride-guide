@@ -356,7 +356,7 @@ function ListingActions({ post, endpoint, art, forMember }: MessageProps) {
       : post.status !== "RESERVED" || post.chosen
         ? <ListingMessage post={post} endpoint={endpoint} art={art} forMember={forMember} /> : null)}
     <div className="mbm-actions">
-      <Link href={detailLink(post)}>{post.isMine ? "Manage post" : post.intent === "managed" ? "Building & groups" : "Listing options"} <ArrowUpRight size={16} /></Link>
+      <Link state={{fromDrawer:true}} href={detailLink(post)}>{post.isMine ? "Manage post" : post.intent === "managed" ? "Building & groups" : "Listing options"} <ArrowUpRight size={16} /></Link>
       <ShareListing post={post} />
     </div>
   </>;

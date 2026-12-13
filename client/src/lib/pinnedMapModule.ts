@@ -1,3 +1,4 @@
+import mapHost from '@shared/mapHostEntry.json';
 import release from '@shared/mapReleaseLock.json';
 import {normalizeMapHostTokens} from './mapHostTokens';
 export type PinnedMapModule={
@@ -6,10 +7,10 @@ export type PinnedMapModule={
  mountMapPicker:(node:HTMLElement,options:Record<string,unknown>)=>{unmount:()=>void;send:(command:string,value:unknown)=>void;updateWaypoints:(points:unknown[])=>void};
 };
 let restoreTokens:(()=>void)|undefined;
-let users=0;let loaded:Promise<PinnedMapModule>|undefined;const styles:HTMLLinkElement[]=[];
+let users=0;let loaded:Promise<void>|undefined;const styles:HTMLLinkElement[]=[];
 /** Shared native release acquisition: card/picker/map never load an old iframe
  * or remove another mounted consumer's stylesheet. Failed loads are retryable. */
-export async function acquirePinnedMapModule(){
+export async function acquirePinnedMapModule(standalone = false){
  users++;let released=false;
  const releaseOwner=()=>{if(released)return;released=true;users--;if(users===0){restoreTokens?.();restoreTokens=undefined;for(const style of styles)style.remove();styles.length=0;loaded=undefined;}};
  if(!loaded)loaded=(async()=>{
@@ -21,9 +22,12 @@ export async function acquirePinnedMapModule(){
    styles.push(style);document.head.appendChild(style);
   })));
   restoreTokens=normalizeMapHostTokens();
-  // The pinned ESM must run as served; the dev server adds transform queries to root-relative dynamic imports.
-  const entry=new URL(release.base+release.entry,window.location.origin).href;
-  return await import(/* @vite-ignore */ entry) as PinnedMapModule;
  })();
- try{return {module:await loaded,release:releaseOwner};}catch(error){releaseOwner();throw error;}
+ try {
+  await loaded;
+  // The pinned ESM must run as served; the dev server adds transform queries to root-relative dynamic imports.
+  const entry=new URL(release.base+(standalone ? release.entry : mapHost.entry),window.location.origin).href;
+  const module=await import(/* @vite-ignore */ entry) as PinnedMapModule;
+  return {module,release:releaseOwner};
+ } catch(error){releaseOwner();throw error;}
 }

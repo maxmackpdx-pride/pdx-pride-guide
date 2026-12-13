@@ -1,5 +1,7 @@
 import { useContext, useState } from "react";
 import { ArrowUpRight, Inbox, MessagesSquare, Radio, UserRound } from "lucide-react";
+import { Link } from "wouter";
+import { roomPath } from "@shared/discoveryRooms";
 import { MAP_DRAWER_ROOMS } from "./config";
 import { MapDrawerState, MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
 import ZayLive from "./ZayLive";
@@ -17,17 +19,17 @@ function NeedzPage() {
   );
   return (
     <div className="md-stack zd-live-room">
-      <a className="zd-button" href="/needz">All Needz resources <ArrowUpRight size={17} aria-hidden /></a>
+      <Link className="zd-button" href={roomPath("needz")} state={{ fromDrawer: true }}>All Needz resources <ArrowUpRight size={17} aria-hidden /></Link>
       {directory.isPending ? <p className="md-status" role="status">Loading resources…</p>
         : directory.isError ? (
           <button type="button" className="zd-button" onClick={() => void directory.refetch()}>
             Try the directory again
           </button>
         ) : rows.map(b => (
-          <a key={b.id} className="md-needz-row" href={`/directory/${b.id}`}>
+          <Link key={b.id} className="md-needz-row" href={`/directory/${b.id}`} state={{ fromDrawer: true }}>
             <strong>{b.name}</strong>
             <span>{[b.neighborhood, b.address].filter(Boolean).join(" · ")}</span>
-          </a>
+          </Link>
         ))}
     </div>
   );

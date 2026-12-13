@@ -106,7 +106,7 @@ function Artwork({card}:{card:Card}) {
 
 function Cards({cards}:{cards:Card[]}) {
   return <div className="deck-grid">{cards.map(card=>
-    <Link key={card.key} className="deck-card" data-deck-world={card.label} href={card.href}>
+    <Link key={card.key} className="deck-card" data-deck-world={card.label} href={card.href} state={{fromDrawer:true}}>
       <Artwork key={card.image} card={card}/>
       <small>{card.label}</small><strong>{card.title}</strong>
       {card.subtitle && <span className="deck-meta">{card.subtitle}</span>}
@@ -130,7 +130,7 @@ export function MemberDeck({deck,passes,filter,setFilter}:{
     <header><h2>Your deck</h2><span>{cards.length} saved</span></header>
     {failed && <p role="alert">Some saves couldn’t load. <button type="button" onClick={retry}>Retry</button></p>}
     {loading ? <p role="status">Loading saves…</p> : !failed && !cards.length &&
-      <p>Heart a card to save it here. <Link href="/b?drawer=eventz">Browse Eventz</Link></p>}
+      <p>Heart a card to save it here. <Link href="/b?drawer=eventz" state={{fromDrawer:true}}>Browse Eventz</Link></p>}
     {labels.length>2 && <div className="deck-filters" role="group" aria-label="Filter saved cards">
       {labels.map(label=><button key={label} type="button" aria-pressed={active===label} onClick={()=>setFilter(label)}>{label}</button>)}
     </div>}

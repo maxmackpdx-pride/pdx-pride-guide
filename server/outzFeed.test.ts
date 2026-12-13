@@ -106,3 +106,23 @@ test("beach seat request stays with the selected offer owner and out of the publ
   assert.throws(() => storage.getBeachCarpoolRequests(offerId, hidden), /Not your post/);
   assert.ok(!JSON.stringify(getOutzCommunityFeed(snapshot, undefined, now)).includes("PRIVATE SEAT NOTE"));
 });
+
+test("direct Outzide board and wall lookups keep exact older active posts and enforce visibility", async () => {
+  const {getOutzBoardPosts, getOutzWallPosts} = await import("./outzSocial");
+  const insert = sqlite.prepare("INSERT INTO outz_wall_posts(place_id,user_id,post_kind,body,trip_date,created_at) VALUES(?,?,?,?,?,?)");
+  const dayAgo = new Date(now - 86400_000).toISOString();
+  const id = Number(insert.run("linked-trail", author, "MISSED_CONNECTION", "A particular post", null, dayAgo).lastInsertRowid);
+  const expired = Number(insert.run("linked-trail", author, "CARPOOL", "Ended", "2000-01-01", dayAgo).lastInsertRowid);
+  const blocked = Number(insert.run("linked-trail", hidden, "HIKE_BUDDY", "Hidden", null, dayAgo).lastInsertRowid);
+  storage.blockMember(viewer, hidden);
+  for (let i=0; i<121; i++) insert.run("linked-trail", author, "HIKE_BUDDY", "New post " + i, null, created);
+  assert.ok(!getOutzBoardPosts(viewer).some(row => row.id === id));
+  const exact = getOutzBoardPosts(viewer, false, id);
+  assert.deepEqual(exact.map(row => row.id), [id]);
+  assert.equal(exact[0].displayName, "Anonymous");
+  assert.equal(getOutzWallPosts("linked-trail", viewer, id)[0].id, id);
+  assert.deepEqual(getOutzBoardPosts(viewer, false, expired), []);
+  assert.deepEqual(getOutzBoardPosts(viewer, false, blocked), []);
+  assert.deepEqual(getOutzBoardPosts(viewer, true, id), []);
+  assert.ok(!getOutzWallPosts("linked-trail", viewer, blocked).some(row => row.id === blocked));
+});

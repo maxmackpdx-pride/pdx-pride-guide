@@ -8,6 +8,8 @@ import { apiRequest, parseApiError } from "@/lib/queryClient";
 import CommunityPageInvitation from "@/components/CommunityPageInvitation";
 import CommunityChatControls from "@/components/CommunityChatControls";
 import { sceneModel } from "@/components/scenez/sceneModel";
+import type { Business } from "@/pages/Directory";
+import { visiblePlace } from "@/components/placez/discoveryListing";
 import { Art, Retry } from "./DiscoverCommon";
 
 type Props = {
@@ -24,6 +26,13 @@ export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }
   const queryKey = [path, user?.id];
   const detail = useQuery<CommunityDetail>({
     queryKey, queryFn:() => apiRequest("GET",path).then(response => response.json()), retry:false,
+  });
+  // A migrated scene can reference its own former "group" listing.
+  // Only expose real public venues here, never a link back to this scene.
+  const placeId = detail.data?.sourcePlaceId;
+  const place = useQuery<Business | null>({
+    queryKey: ["/api/directory",placeId,user?.id], enabled: !!placeId, staleTime:30_000, retry:false,
+    queryFn: () => apiRequest("GET","/api/directory/"+placeId).then(response => response.json()),
   });
   const join = useMutation({
     mutationFn: async () => (await apiRequest("POST",path + "/join",{})).json() as Promise<CommunityDetail>,
@@ -72,7 +81,7 @@ export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }
       <CommunityChatControls community={group} />}
     {!!upcoming.length && <section className="bdis-board">
       <h3>Upcoming meetups</h3>
-      {upcoming.slice(0,4).map(event => <Link key={event.id} href={event.url}>
+      {upcoming.slice(0,4).map(event => <Link key={event.id} href={event.url} state={{fromDrawer:true}}>
         <strong>{event.title}</strong>
         <span>{event.dateStart.slice(0,10)} · {event.venueName}</span>
       </Link>)}
@@ -84,7 +93,10 @@ export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }
       </div>)}
       {group.posts.length > limit && <button type="button" onClick={() => setLimit(n => n + 4)}>More posts</button>}
     </section>}
-    <Link href={href} className="bdis-more">
+    {place.data && place.data.id === placeId && visiblePlace(place.data) && <Link className="bdis-more" href={`/directory/${group.sourcePlaceId}`} state={{fromDrawer:true}}>
+      View linked place
+    </Link>}
+    <Link href={href} state={{fromDrawer:true}} className="bdis-more">
       {group.canManage ? "Open moderator desk and posts" : group.viewerRole ? "Post or reply in this scene" : "Full scene page"}
       <ArrowUpRight size={16} />
     </Link>

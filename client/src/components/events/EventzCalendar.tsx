@@ -178,11 +178,11 @@ function Calendar(props: Props & {params: URLSearchParams}) {
       <button type="button" onClick={() => reset(true)} aria-pressed={mine}>My schedule</button>
     </div>
     <nav className="ez-links" aria-label="Eventz shortcuts">
-      <Link href="/flyer-wall">Flyer Wall</Link><Link href={props.demoB ? roomPath("mizzed") : "/boardz?board=mizzed"}>Mizzed</Link>
+      <Link href="/flyer-wall" state={{ flyerFromZaylist: true }}>Flyer Wall</Link><Link href={props.demoB ? roomPath("mizzed") : "/boardz?board=mizzed"}>Mizzed</Link>
     </nav>
     <div className="ez-title">
       <h2>{mine ? "My schedule" : "What’s happening?"}</h2>
-      <Link href={props.demoB ? builderHref("eventz") : "/submit"}><Plus size={15} aria-hidden />Post event</Link>
+      <Link href={props.demoB ? builderHref("eventz") : "/submit"} state={props.demoB ? {builderFromBrowse:true} : undefined}><Plus size={15} aria-hidden />Post event</Link>
     </div>
     <label className="ez-search"><Search size={18} aria-hidden />
       <input type="search" aria-label="Search events or venues" placeholder="Search events or venues"

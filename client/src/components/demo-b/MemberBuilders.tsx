@@ -35,7 +35,7 @@ export default function MemberBuilders() {
     </div>
     <div className="hb-build-options" id="hb-build-options" hidden={!open}>
       {actions.map(([world,label,Icon,href])=>
-        <Link key={href} href={href} data-world={world}>
+        <Link key={href} href={href} data-world={world} state={world==="eventz" ? {builderFromBrowse:true} : undefined}>
           <Icon size={20} aria-hidden/>
           <span>{label}</span>
         </Link>)}

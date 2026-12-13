@@ -1,11 +1,14 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { useSearch } from "wouter";
+import { useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { selectedBoardPost, boardListHref } from "@/lib/boardRoom";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
+import { roomPath } from "@shared/discoveryRooms";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import { boardCategories, type BoardPayload, type BoardPost } from "@/lib/allBoards";
-import { ListingNavigation, ListingDetail, listingPosts, type Listing } from "./MarketCards";
+import { ListingNavigation, ListingDetail, listingPosts, detailLink, type Listing } from "./MarketCards";
 import { Glitz, Gigz, Houz, Mizzed } from "./MarketRooms";
 import "./Market.css";
 
@@ -36,26 +39,19 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
   const { user } = useAuth();
   const client = useQueryClient();
   const [auth, setAuth] = useState(false);
-  const [owner, setOwner] = useState<number | null>(null);
+  const [owner, setOwner] = useState<number | null>(params.get("mine") === "1" && user ? user.id : null);
+  const [, navigate] = useLocation();
   const mine = !!user && owner === user.id;
-  const [selection, select] = useState<{ key: string; section?: string } | null>(null);
-  const origin = useRef<{ button: HTMLElement; scroller: Element; top: number } | null>(null);
+  const selection = selectedBoardPost(params);
   function open(post: Listing, button: HTMLElement) {
-    if (!origin.current) {
-      const scroller = button.closest(".mobile-home__body") ?? document.documentElement;
-      origin.current = { button, scroller, top: scroller.scrollTop };
-    }
-    select({ key: post.key, section: button.closest<HTMLElement>("[data-section]")?.dataset.section });
+    const art = button.closest("[data-section=artitz]");
+    const href = detailLink(post) + "&listing=1" + (art ? "&art=1" : "")
+      + (mine ? "&mine=1" : params.get("saved") === "1" ? "&saved=1" : "");
+    navigate(href, {state: {fromDrawer:true}});
   }
-  useLayoutEffect(() => {
-    const before = origin.current;
-    if (!before) return;
-    before.scroller.scrollTop = selection ? 0 : before.top;
-    if (!selection) {
-      before.button.focus({ preventScroll: true });
-      origin.current = null;
-    }
-  }, [selection]);
+  function close() {
+    if (selection) closeDrawerDestination(navigate, boardListHref(params, selection.category));
+  }
   const { board, Body } = rooms[world];
   const categories = boardCategories.filter(c => c.id === board || (world === "boardz" && c.id === "sellz"));
   // Match the main Boards query keys, including the signed-in viewer and owner scope.
@@ -100,12 +96,16 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
   };
   const failed = feeds.filter(f => f.isError);
   const savedError = !!user && bookmarks.isError;
-  const loading = feeds.some(f => f.isPending);
+  const savedOnly = params.get("saved") === "1";
+  const loading = feeds.some(f => f.isPending) || (savedOnly && bookmarks.isPending);
+  const visible = savedOnly && (world === "houz" || world === "mizzed") ? posts.filter(p => saved.has(p.key)) : posts;
   const saves: Saves = {
     saved, pending: save.isPending || (!!user && (bookmarks.isPending || savedError)),
     toggle: post => forMember(() => save.mutate(post)),
   };
-  const current = posts.find(p => p.key === selection?.key);
+  const current = posts.find(p => p.category === selection?.category && p.id === selection.id);
+  const restricted = mine || savedOnly;
+  const heading = mine ? "My posts" : "Saved";
   return <ListingNavigation.Provider value={open}>
     {(failed.length > 0 || savedError) && <div className="mbm-notice" role="alert">
       {failed.length ? "Some posts couldn’t load." : "Saved posts couldn’t load."}
@@ -115,17 +115,22 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
       }}>Retry</button>
     </div>}
     {save.isError && <p className="mbm-notice" role="alert">Couldn’t update your saved posts. Try again.</p>}
-    <div hidden={!!selection}>
-    <Body {...{ params, posts, saves, mine, forMember }}
+    {!selection && <>
+    {restricted && (world === "houz" || world === "mizzed") && <div className="mbm-back">
+      <button type="button" onClick={() => closeDrawerDestination(navigate, roomPath(world))}>Back</button>
+      <h3>{heading}</h3>
+    </div>}
+    <Body {...{ params, posts: visible, saves, mine, forMember }}
       setMine={show => setOwner(show && user ? user.id : null)}
       ready={!loading && !failed.length && !savedError} />
     {loading && <p className="mbm-empty" role="status">Loading posts…</p>}
-    </div>
+    </>}
     {selection && (current
-      ? <ListingDetail key={current.key} post={current} posts={posts} section={selection.section}
-          saves={saves} forMember={forMember} close={() => select(null)} />
+      ? <ListingDetail key={current.key} post={current} posts={posts} section={params.get("art") === "1" ? "artitz" : undefined}
+          saves={saves} forMember={forMember} close={close} />
+      : loading ? <p className="mbm-empty" role="status">Loading post…</p>
       : <div className="mbm-empty" role="status">This post is no longer available.
-          <button type="button" onClick={() => select(null)}>Back to listings</button></div>)}
+          <button type="button" onClick={close}>Back to listings</button></div>)}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </ListingNavigation.Provider>;
 }
@@ -133,10 +138,19 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
 export default function MarketWorld({ world }: { world: World }) {
   const search = useSearch();
   const room = rooms[world];
+  const params = new URLSearchParams(search);
+  const {user, loading} = useAuth();
+  const [, navigate] = useLocation();
+  if (!user && (params.get("mine") === "1" || params.get("saved") === "1")) {
+    if (loading) return <p role="status">Checking your account…</p>;
+    return <AuthModal onClose={reason => {
+      if (reason !== "success") closeDrawerDestination(navigate, roomPath(world, params));
+    }} />;
+  }
   return <section className="mbm" data-market={world} aria-label={room.name}>
     <header className="mbm-brand">
       <img src={`/brand/tour/rev4/${room.asset}.webp`} alt={room.name} />
     </header>
-    <MarketFeed key={world + search} world={world} params={new URLSearchParams(search)} />
+    <MarketFeed key={user?.id ?? "guest"} world={world} params={params} />
   </section>;
 }

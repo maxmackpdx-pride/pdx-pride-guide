@@ -146,7 +146,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
           {destination ? <a className="pzr-act" href={directions(destination)} target="_blank" rel="noopener noreferrer">
             <Navigation/>Directions</a> : !multiple && website ?
             <a className="pzr-act" href={website} target="_blank" rel="noopener noreferrer"><ArrowUpRight/>Website</a>
-            : <Link className="pzr-act" href={map}><MapPin/>View map</Link>}
+            : <Link className="pzr-act" href={map} state={{fromDrawer:true}}><MapPin/>View map</Link>}
           {canContact ? <button type="button" className="pzr-act" aria-expanded={contact} aria-controls="pzrContact"
             onClick={() => setPanel(contact ? null : "contact")}><MessageCircle/>Ask about it</button>
             : <button type="button" className="pzr-act" onClick={() => onMore(3)}><CalendarDays/>Venue events</button>}
@@ -177,7 +177,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
           {location.phone && <><br/><a href={"tel:" + location.phone.replace(/[^+0-9]/g, "")}>{location.phone}</a></>}
         </p>) : <p className="pzr-d-line">{model.address || place.neighborhood || "Address not listed"}</p>}
         <div className="pzr-contact">
-          <Link href={map} aria-label={"View " + place.name + " on the map"}>Mapz <ArrowUpRight size={15} aria-hidden="true"/></Link>
+          <Link href={map} state={{fromDrawer:true}} aria-label={"View " + place.name + " on the map"}>Mapz <ArrowUpRight size={15} aria-hidden="true"/></Link>
           {website && <a href={website} target="_blank" rel="noopener noreferrer">Website <ArrowUpRight size={15} aria-hidden="true"/></a>}
           {phone && <a href={"tel:" + phone}>{model.phone}</a>}
           {instagram && <a href={instagram} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={15} aria-hidden="true"/></a>}

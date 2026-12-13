@@ -100,7 +100,7 @@ test("B menu stays in the same app, and sign-in only retains public views", () =
   ]) {
     assert.equal(accountMenuHref("/b",href),expected);
     assert.equal(accountMenuHref("/b/",href),expected);
-    assert.equal(accountMenuHref("/",href),href);
+    assert.equal(accountMenuHref("/",href),expected);
     assert.equal(accountMenuHref("/boardz",href),href);
   }
   assert.equal(publicItemPath("/b?drawer=afterz&event=74&invite=abc"),"/b?drawer=afterz");

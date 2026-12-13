@@ -2,6 +2,7 @@ import {readFileSync,existsSync,mkdirSync,rmSync,writeFileSync,copyFileSync} fro
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {mapHostEntry} from './map-host-entry.mjs';
 const root=resolve(import.meta.dirname,'..');
 export function validateMapRelease(lock){
  if(lock.repository!=='maxmackpdx-pride/zaylist-maps'||!/^v1\.0\.\d+$/.test(lock.tag)||!/^\/[a-z0-9/.-]+\/$/.test(lock.base)||lock.base!==`/map-assets/${lock.tag}/`||!/^[a-f0-9]{40}$/.test(lock.commit)||!/^[a-f0-9]{64}$/.test(lock.sha256))throw Error('Map release lock must name the exact tagged source commit and archive SHA-256');
@@ -27,6 +28,11 @@ export function prepareMapRelease(output=join(root,'dist/public')){
  execFileSync('tar',['-xzf',archive,'-C',destination,'--no-same-owner','--no-same-permissions']);
  for(const file of [lock.entry,...lock.styles,'maplibre-worker-6.16.0.cjs'])if(!existsSync(join(destination,file)))throw Error(`Pinned map release is missing ${file}`);
  if(/\bprocess\.env\.NODE_ENV\b/.test(readFileSync(join(destination,lock.entry),'utf8')))throw Error('Browser map artifact still contains an unresolved Node environment global');
+ const host=JSON.parse(readFileSync(join(root,'shared/mapHostEntry.json'),'utf8'));
+ const entry=mapHostEntry(readFileSync(join(destination,lock.entry),'utf8'));
+ const digest=createHash('sha256').update(entry).digest('hex');
+ if(digest!==host.sha256||host.entry!==`map-host-${digest.slice(0,12)}.js`)throw Error('Map host entry checksum mismatch');
+ writeFileSync(join(destination,host.entry),entry);
  writeFileSync(join(destination,'release-lock.json'),JSON.stringify(lock));
  copyFileSync(join(root,'shared/mapReleaseLock.json'),join(output,'map-release.json'));
  console.log(`Pinned map ${lock.tag} (${lock.commit}): ${hash}`);

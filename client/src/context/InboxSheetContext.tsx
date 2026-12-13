@@ -1,5 +1,7 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
+import { ActiveDrawer } from "@/components/home/DrawerHistory";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import { useAuth } from "@/context/AuthContext";
 import { MOBILE_NAV_DISMISS, dismissMobileNavOverlays, type MobileNavDismissDetail } from "@/lib/mobileNavDismiss";
 import { isLocalDemo } from "@/lib/localDemo";
@@ -20,6 +22,7 @@ export type InboxSheetOpenOpts = {
 };
 
 type InboxSheetContextValue = {
+  setDrawerHost: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
   open: boolean;
   openOpts: InboxSheetOpenOpts | null;
   openSheet: (opts?: InboxSheetOpenOpts, trigger?: HTMLElement) => void;
@@ -28,12 +31,6 @@ type InboxSheetContextValue = {
 };
 
 const InboxSheetContext = createContext<InboxSheetContextValue | null>(null);
-
-/** Board 30: /inbox is a door, not a page. It lands on Home with the sheet open. */
-function inboxDoorOpts(): InboxSheetOpenOpts {
-  const threadId = new URLSearchParams(window.location.search).get("thread")?.trim() || null;
-  return { view: "inbox", account: "personal", threadId };
-}
 
 // A guest's door waits here for sign-in. Session storage, because signing in
 // remounts this provider.
@@ -59,15 +56,16 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [location, setLocation] = useLocation();
   const pathname = location.split("?")[0] || location;
+  const search = useSearch();
+  const inboxDoor = pathname === "/inbox" || pathname === "/inbox/";
+  const threadId = inboxDoor ? new URLSearchParams(search).get("thread")?.trim() || null : null;
   const [open, setOpen] = useState(false);
   const [overlayActivated, setOverlayActivated] = useState(false);
   const [openOpts, setOpenOpts] = useState<InboxSheetOpenOpts | null>(null);
-  // Sheet opts carried through the /inbox door; guests hold them until they sign in.
-  const arrivalRef = useRef<InboxSheetOpenOpts | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [drawerHost, setDrawerHost] = useState<HTMLElement | null>(null);
   const [cardPortal, setCardPortal] = useState<HTMLElement | null>(null);
-  const guestRedirectRef = useRef(false);
   const lastPathRef = useRef<string | null>(null);
 
   const openSheet = useCallback((opts?: InboxSheetOpenOpts, element?: HTMLElement) => {
@@ -95,34 +93,21 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   useEffect(() => {
-    if (pathname === "/inbox") {
-      lastPathRef.current = pathname;
-      if (authLoading) return;
-      const opts = inboxDoorOpts();
-      if (user || isLocalDemo()) arrivalRef.current = opts;
-      else {
-        writeDoor(opts);
-        setAuthOpen(true);
-        guestRedirectRef.current = true;
-      }
-      setLocation("/", { replace: true });
-      return;
-    }
+    // Keep push/share destinations reloadable while their sheet is open.
+    // Ordinary in-drawer opens never replace the current world's URL.
+    if (inboxDoor && authLoading) return;
+    const key = inboxDoor ? JSON.stringify([pathname, threadId, user?.id]) : pathname;
     const prevPath = lastPathRef.current;
-    if (prevPath === pathname) return;
-    lastPathRef.current = pathname;
-    // A guest who walks away from the door drops it; the door's own redirect keeps it.
-    if (guestRedirectRef.current) guestRedirectRef.current = false;
-    else if (prevPath !== null) { writeDoor(null); setAuthOpen(false); }
-    const arrival = arrivalRef.current;
-    arrivalRef.current = null;
-    if (arrival) {
-      openSheet(arrival);
+    if (prevPath === key) return;
+    lastPathRef.current = key;
+    if (prevPath !== null || inboxDoor) { writeDoor(null); setAuthOpen(false); }
+    if (inboxDoor) {
+      openSheet({view:"inbox", account:"personal", threadId});
       return;
     }
     setOpen(false);
     setOpenOpts(null);
-  }, [pathname, authLoading, user, setLocation, openSheet]);
+  }, [pathname, inboxDoor, threadId, authLoading, user?.id, openSheet]);
 
   useEffect(() => {
     if (!user) return;
@@ -137,6 +122,10 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
     setOpen(false);
     setOpenOpts(null);
   }, []);
+  const dismissSheet = useCallback(() => {
+    closeSheet();
+    if (inboxDoor) closeDrawerDestination(setLocation, "/");
+  }, [closeSheet, inboxDoor, setLocation]);
   const toggleSheet = useCallback((element?: HTMLElement) => {
     if (open) closeSheet();
     else openSheet(undefined, element);
@@ -150,12 +139,13 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
   }, [closeSheet]);
 
   const value = useMemo(
-    () => ({ open, openOpts, openSheet, closeSheet, toggleSheet }),
+    () => ({ open, openOpts, openSheet, closeSheet, toggleSheet, setDrawerHost }),
     [open, openOpts, openSheet, closeSheet, toggleSheet],
   );
 
   // Members always; localhost/Vite also mounts the sheet so glass chrome can demo.
   const showOverlay = Boolean(user) || isLocalDemo();
+  const awaitingDrawer = inboxDoor && !drawerHost && window.matchMedia("(max-width: 959px)").matches;
 
   return (
     <InboxSheetContext.Provider value={value}>
@@ -165,9 +155,11 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <InboxOverlay
               key={String(user?.id) + "/" + Boolean(user?.isAdmin || user?.isSuperAdmin) + "/" + Boolean(user?.isPrimaryOwner)}
-              open={open}
+              open={open && !awaitingDrawer}
+              drawerHost={drawerHost}
               trigger={trigger}
-              onClose={closeSheet}
+              onClose={dismissSheet}
+              onNavigate={closeSheet}
               initialView={openOpts?.view}
               initialAccount={openOpts?.account}
               initialQueueFolder={openOpts?.queueFolder}
@@ -183,7 +175,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
       {authOpen && !user && (
         <Suspense fallback={null}>
           <AuthModal onClose={(reason) => {
-            if (reason !== "success") writeDoor(null);
+            if (reason !== "success") { writeDoor(null); dismissSheet(); }
             setAuthOpen(false);
           }} />
         </Suspense>
@@ -196,4 +188,18 @@ export function useInboxSheet() {
   const ctx = useContext(InboxSheetContext);
   if (!ctx) throw new Error("useInboxSheet must be used within InboxSheetProvider");
   return ctx;
+}
+
+// A direct link may load the sheet before the lazy home route. React detaches
+// this ref on a handoff and reattaches it when Back restores the same drawer.
+export function useInboxHostRef() {
+  const active = useContext(ActiveDrawer);
+  const { setDrawerHost } = useInboxSheet();
+  const host = useRef<HTMLElement | null>(null);
+  return useCallback((node: HTMLElement | null) => {
+    if (!active) return;
+    const previous = host.current;
+    host.current = node;
+    setDrawerHost(current => node ?? (current === previous ? null : current));
+  }, [active, setDrawerHost]);
 }

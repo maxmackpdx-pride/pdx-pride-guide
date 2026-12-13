@@ -3,6 +3,10 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
       const controller = new AbortController(),
         signal = controller.signal;
       const styleRoot = pageRoot.host;
+      const drawer = styleRoot.closest(".mobile-home__body");
+      const pageEl = drawer ?? document.documentElement;
+      const scrollTarget = drawer ?? window;
+      const scrollTopEdge = () => drawer?.getBoundingClientRect().top ?? 0;
 
       const reduceRgbMotion = matchMedia("(prefers-reduced-motion: reduce)");
       function syncRgbOutlineMotion() {
@@ -60,22 +64,29 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
 
       const roadmapPhases = [completedPhase, nextPhase, possiblePhase],
         activatedPhases = new Set([0]);
-      let lastRoadmapScrollY = window.scrollY,
+      let lastRoadmapScrollY = pageEl.scrollTop,
         roadmapTransitionFrame = 0,
+        sectionJump = 0,
         roadmapFinished = false,
         roadmapFinishArmed = false;
+
+      // Let section links pass over the roadmap without expanding or
+      // collapsing chapters under the target during a smooth scroll.
+      function holdPhasesUntilIdle() {
+        clearTimeout(sectionJump);
+        sectionJump = window.setTimeout(() => { sectionJump = 0; }, 150);
+      }
 
       function preservePhaseAnchor(anchor, mutate, targetTop = null) {
         const before = anchor.getBoundingClientRect().top;
         const desiredTop = targetTop ?? before;
-        const pageEl = document.documentElement;
         pageEl.style.overflowAnchor = "none";
         const previousScrollBehavior = pageEl.style.scrollBehavior;
         pageEl.style.scrollBehavior = "auto";
         mutate();
         requestAnimationFrame(() => {
           const after = anchor.getBoundingClientRect().top;
-          window.scrollTo(0, Math.max(0, window.scrollY + after - desiredTop));
+          pageEl.scrollTop += after - desiredTop;
           requestAnimationFrame(() => {
             pageEl.style.overflowAnchor = "";
             pageEl.style.scrollBehavior = previousScrollBehavior;
@@ -91,38 +102,46 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
         const phase = roadmapPhases[index],
           summary = phase.querySelector(".roadmap-phase__summary"),
           stickyTop = Number.parseFloat(getComputedStyle(summary).top) || 0;
-        preservePhaseAnchor(summary, () => {
+        // Measure the section itself. A sticky button stays pinned while
+        // the collapsed content above it changes the section's position.
+        preservePhaseAnchor(phase, () => {
           roadmapPhases.forEach((item, itemIndex) => {
             setPhaseOpen(item, itemIndex === index);
             if (itemIndex <= index) item.classList.remove("is-teasing");
           });
-        }, stickyTop);
+        }, scrollTopEdge() + stickyTop);
       }
 
       function roadmapPhaseTriggerY() {
         const summary = completedPhase.querySelector(".roadmap-phase__summary"),
           stickyTop = Number.parseFloat(getComputedStyle(summary).top) || 0;
-        return stickyTop + summary.getBoundingClientRect().height;
+        return scrollTopEdge() + stickyTop + summary.getBoundingClientRect().height;
       }
 
       function syncRoadmapPhases() {
         if (roadmapTransitionFrame) return;
         roadmapTransitionFrame = requestAnimationFrame(() => {
           roadmapTransitionFrame = 0;
-          const scrollingDown = window.scrollY >= lastRoadmapScrollY;
-          lastRoadmapScrollY = window.scrollY;
-          if (!scrollingDown) return;
+          const distance = pageEl.scrollTop - lastRoadmapScrollY;
+          lastRoadmapScrollY = pageEl.scrollTop;
+          if (sectionJump) return holdPhasesUntilIdle();
+          if (distance <= 0) return;
           const triggerY = roadmapPhaseTriggerY();
-          if (!activatedPhases.has(1) && nextPhase.querySelector(".roadmap-phase__summary").getBoundingClientRect().top <= triggerY) {
+          // A user coming from a quick link may already be past a phase.
+          const crossed = (element) => {
+            const top = element.getBoundingClientRect().top;
+            return top <= triggerY && top + distance > triggerY;
+          };
+          if (!activatedPhases.has(1) && crossed(nextPhase)) {
             activateRoadmapPhase(1);
             return;
           }
-          if (!activatedPhases.has(2) && possiblePhase.querySelector(".roadmap-phase__summary").getBoundingClientRect().top <= triggerY) {
+          if (!activatedPhases.has(2) && crossed(possiblePhase)) {
             activateRoadmapPhase(2);
             return;
           }
           const techStack = pageRoot.querySelector("#tech-stack");
-          if (roadmapFinishArmed && !roadmapFinished && techStack.getBoundingClientRect().top <= triggerY) {
+          if (roadmapFinishArmed && !roadmapFinished && crossed(techStack)) {
             roadmapFinished = true;
             preservePhaseAnchor(techStack, () => roadmapPhases.forEach((phase) => {
               setPhaseOpen(phase, false);
@@ -131,14 +150,14 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
           }
         });
       }
-      window.addEventListener("scroll", syncRoadmapPhases, { passive: true, signal });
+      scrollTarget.addEventListener("scroll", syncRoadmapPhases, { passive: true, signal });
       roadmapPhases.forEach((phase) => phase.addEventListener("toggle", () => {
         if (isPhaseOpen(phase)) phase.classList.remove("is-teasing");
         window.dispatchEvent(new Event("resize"));
       }, { signal }));
       const roadmapEndObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting || !roadmapFinishArmed || roadmapFinished || !activatedPhases.has(2)) return;
+          if (sectionJump || !entry.isIntersecting || !roadmapFinishArmed || roadmapFinished || !activatedPhases.has(2)) return;
           if (entry.target.getBoundingClientRect().top > roadmapPhaseTriggerY()) return;
           roadmapFinished = true;
           preservePhaseAnchor(entry.target, () => roadmapPhases.forEach((phase) => {
@@ -329,7 +348,8 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
           routeHeight = Math.max(1, mobileRouteQuery.matches
             ? r.height
             : desktopRect.height),
-          travel = Math.max(0, Math.min(routeHeight, innerHeight * 0.58 - (mobileRouteQuery.matches ? r.top : desktopRect.top)));
+          revealLine = scrollTopEdge() + pageEl.clientHeight * 0.58,
+          travel = Math.max(0, Math.min(routeHeight, revealLine - (mobileRouteQuery.matches ? r.top : desktopRect.top)));
         styleRoot.style.setProperty("--progress", (travel / routeHeight).toFixed(4));
         setMobileRouteProgress(mobileProductRoute, travel);
         setMobileRouteProgress(mobileSystemRoute, travel);
@@ -337,7 +357,7 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
         if (!futureRect.height) return;
         const futureTravel = Math.max(
             0,
-            Math.min(futureRect.height, innerHeight * 0.58 - futureRect.top),
+            Math.min(futureRect.height, revealLine - futureRect.top),
           );
         styleRoot.style.setProperty(
           "--future-progress",
@@ -354,7 +374,7 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
           futureConvergence.querySelector(".future-goal--final").classList.remove("confetti-fired");
         }
       }
-      window.addEventListener("scroll", update, { passive: true, signal });
+      scrollTarget.addEventListener("scroll", update, { passive: true, signal });
       window.addEventListener("resize", () => {
         sizeDesktopRoutes();
         drawMobileRoutes();
@@ -507,12 +527,22 @@ export function mountAboutRoadmap(pageRoot: ShadowRoot) {
           event.preventDefault();
           const owningPhase = target.closest(".roadmap-phase");
           if (owningPhase) setPhaseOpen(owningPhase, true);
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          // scrollIntoView can also scroll the fixed shell and displace the
+          // lip and world slider. Move only the actual content viewport.
+          const summary = owningPhase?.querySelector(".roadmap-phase__summary");
+          const offset = (parseFloat(getComputedStyle(target).scrollMarginTop) || 0) + (summary?.offsetHeight ?? 0);
+          holdPhasesUntilIdle();
+          pageEl.scrollTo({
+            top: pageEl.scrollTop + target.getBoundingClientRect().top - scrollTopEdge() - offset,
+            behavior: reduceRgbMotion.matches ? "instant" : "smooth",
+          });
         }, { signal });
       });
 
       return () => {
         controller.abort();
+        clearTimeout(sectionJump);
+        cancelAnimationFrame(roadmapTransitionFrame);
         roadmapResizeObserver.disconnect();
         o.disconnect();
         futureGoalObserver.disconnect();

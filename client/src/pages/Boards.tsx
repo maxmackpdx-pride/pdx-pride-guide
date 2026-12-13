@@ -143,7 +143,7 @@ export default function Boards() {
     const next = new URLSearchParams(search);
     for (const [key, value] of Object.entries(patch))
       value ? next.set(key, value) : next.delete(key);
-    navigate(`${path}${next.size ? "?" + next.toString() : ""}`, { replace });
+    navigate(`${path}${next.size ? "?" + next.toString() : ""}`, { replace, state: patch.post && !replace ? { fromDrawer: true } : undefined });
   };
   const feeds = useQueries({
     queries: boardCategories.map((cat) => ({
@@ -245,7 +245,11 @@ export default function Boards() {
     // Buddy and ride posts belong to a place: open that place's card on the
     // Outzide map. Missed connections expand their own card instead.
     const outzPost = key.startsWith("outz:") ? allPosts.find(p => p.key === key) : undefined;
-    if (outzPost && shouldOpenOutzPlace(outzPost.intent)) { navigate(`/outzide?place=${encodeURIComponent(outzPost.source || "")}&tab=community`); return; }
+    if (outzPost?.source && outzPost.source !== "__openplans" && !outzPost.isDemo && shouldOpenOutzPlace(outzPost.intent)) {
+      const tab = outzPost.intent === "ride" ? "Carpool" : "Buddy Finder";
+      navigate("/outzide?" + new URLSearchParams({item: outzPost.source, tab, wallPost: String(outzPost.id)}), {state:{fromDrawer:true}});
+      return;
+    }
     lastOpener.current = opener || lastOpener.current;
     locallyOpened.current = true;
     update({ post: key,compose:null,build:null,join:null,waitlist:null,chat:null }, !!validPost);
@@ -257,7 +261,7 @@ export default function Boards() {
       return;
     }
     if (selection === "giftz" && postingStatus.data?.postingOpen !== true) {toast({title:postingStatus.data?.message || "Checking Giftz posting availability"});return;}
-    if (selection === "outz") { navigate("/outzide"); return; }
+    if (selection === "outz") { navigate("/outzide", { state: { fromDrawer: true } }); return; }
     if (selection && selection !== "all") setCompose(selection);
   };
   const posted = (id: number) => {

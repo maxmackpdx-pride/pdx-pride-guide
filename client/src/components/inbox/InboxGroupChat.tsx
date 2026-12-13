@@ -90,7 +90,7 @@ export default function InboxGroupChat(props: Props) {
       </section>
     );
   }
-  return props.target.kind === 'COMMUNITY' ? <CommunityInboxChat slug={String(props.target.id)} onBack={props.onBack}/> : <TimedInboxGroupChat {...props}/>;
+  return props.target.kind === 'COMMUNITY' ? <CommunityInboxChat title={props.target.title} slug={String(props.target.id)} onBack={props.onBack}/> : <TimedInboxGroupChat {...props}/>;
 }
 function TimedInboxGroupChat({ target, onBack }: Props) {
   const [body, setBody] = useState("");

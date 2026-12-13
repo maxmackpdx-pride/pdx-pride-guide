@@ -2483,11 +2483,15 @@ export function registerRoutes(httpServer: Server, app: Express) {
     }
   });
 
+  // Lookup stays in the viewer-scoped feed so deep links cannot bypass blocks,
+  // expired trip limits or missed-connection anonymity.
+  const outzPostId = (value: unknown) => typeof value === "string" && /^[1-9]\d*$/.test(value) &&
+    Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
   app.get("/api/outz/wall", async (req: any, res) => {
     try {
       const placeId = req.query.place === "__openplans" ? "__openplans" : await knownOutzPlace(req.query.place);
       if (!placeId) return res.status(400).json({ error: "Invalid OUTZ place" });
-      res.json(getOutzWallPosts(placeId, req.session?.userId));
+      res.json(getOutzWallPosts(placeId, req.session?.userId, outzPostId(req.query.post)));
     } catch (error) {
       console.error("GET /api/outz/wall failed:", error);
       res.status(502).json({ error: "Could not load destination wall" });
@@ -2495,9 +2499,13 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // Outzide board: Trip Buddy and Carpool posts only, with the place name resolved from the catalog.
-  const outzBoardPayload = (userId: number | undefined, mineOnly: boolean) => getOutzBoardPosts(userId, mineOnly)
+  const outzBoardPayload = (userId: number | undefined, mineOnly: boolean, postId?: number) => getOutzBoardPosts(userId, mineOnly, postId)
     .map(row => ({ ...row, placeName: outzMapCatalog.find(place => place.id === row.placeId)?.name ?? (row.placeId === "__openplans" ? "Open plans" : "Outzide") }));
-  app.get("/api/outz/board", (req: any, res) => res.json(outzBoardPayload(req.session?.userId, false)));
+  app.get("/api/outz/board", (req: any, res) => {
+    const id = outzPostId(req.query.post);
+    if (req.query.post !== undefined && !id) return res.status(400).json({ error: "Invalid post" });
+    res.json(outzBoardPayload(req.session?.userId, false, id));
+  });
   app.get("/api/outz/board/counts", (req:any,res)=>{res.setHeader("Cache-Control","private, no-store");res.json(getOutzBoardCounts(req.session?.userId));});
   app.get("/api/outz/board/mine", requireAuth, (req, res) => res.json(outzBoardPayload(req.session.userId!, true)));
 

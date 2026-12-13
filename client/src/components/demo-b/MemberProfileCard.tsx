@@ -4,7 +4,7 @@ import { Link, useLocation } from "wouter";
 import { CalendarDays } from "lucide-react";
 import type { PeopleFollowingPayload } from "@shared/peopleHub";
 import { placePath } from "@shared/placeSlug";
-import { eventPath } from "@shared/eventSlug";
+import { profileEventHref } from "./hubDestinations";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { profileQueries } from "@/components/profile/profileQueries";
@@ -28,7 +28,7 @@ function Favorites({data,viewer}:{data:MemberProfileData;viewer:number}) {
   return <details><summary>Top 8</summary>
     {visible.map(item=>item.kind==="user" ?
       <Link key={"u"+item.id} href={"/u/"+encodeURIComponent(item.username)}>@{item.username}</Link> :
-      <Link key={"p"+item.id} href={placePath(item.id,item.name)}>{item.name}</Link>)}
+      <Link key={"p"+item.id} state={{fromDrawer:true}} href={placePath(item.id,item.name)}>{item.name}</Link>)}
   </details>;
 }
 
@@ -70,10 +70,10 @@ export default function MemberProfileCard({username,viewer,close}:{
       onFollow={()=>follow.mutate()} pending={follow.isPending}
       openEvent={id=>{
         const events = [...(data.activity?.hostedEvents || []),...(data.activity?.hostedEventsPast || [])];
-        const event = events.find(e=>e.id===id);
-        if (event) {
+        const href = profileEventHref(events, id);
+        if (href) {
           close();
-          navigate(id<0 ? "/u/"+encodeURIComponent(data.username)+"?view=full" : eventPath(id,event.title));
+          navigate(href, {state:{eventFromBrowse:true}});
         }
       }}/>
     {name && <strong className="bp-name">{name}</strong>}

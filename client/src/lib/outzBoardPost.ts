@@ -46,13 +46,14 @@ export function shouldOpenOutzPlace(intent?: string | null): boolean {
 const OUTZIDE_ARTWORK = ["rooster-rock", "sauvie-island"];
 
 /** The source-card link shown inside an expanded OutZide missed connection. */
-export function outzMissedSource(placeId?: string | null, placeName?: string | null) {
+export function outzMissedSource(placeId?: string | null, placeName?: string | null, postId?: number) {
   const id = String(placeId || "");
   return {
     label: "OutZide",
     title: placeName || "OutZide destination",
     image: OUTZIDE_ARTWORK.includes(id) ? `/outzide-map/assets/motifs/places/${id}.svg` : null,
-    href: `/outzide?place=${encodeURIComponent(id)}&tab=community`,
+    href: postId ? "/outzide?" + new URLSearchParams({item:id,tab:"Mizzed",wallPost:String(postId)})
+      : `/outzide?place=${encodeURIComponent(id)}&tab=community`,
     note: "From the linked OutZide destination card",
   };
 }

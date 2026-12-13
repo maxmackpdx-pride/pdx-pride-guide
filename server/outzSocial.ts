@@ -305,14 +305,15 @@ export function getOutzWallPostKind(id: number): string | undefined {
   return (sqlite.prepare("SELECT post_kind AS postKind FROM outz_wall_posts WHERE id = ?").get(id) as { postKind: string } | undefined)?.postKind;
 }
 
-export function getOutzWallPosts(placeId: string, viewerUserId?: number) {
+export function getOutzWallPosts(placeId: string, viewerUserId?: number, focusId?: number) {
   const posts = sqlite.prepare(`
     SELECT p.id, p.place_id AS placeId, p.user_id AS userId, p.post_kind AS postKind, p.body,
            p.trip_date AS tripDate, p.created_at AS createdAt, p.updated_at AS updatedAt, u.username, u.display_name AS displayName,
            u.photo_url AS photoUrl, u.avatar_choice AS avatarChoice
     FROM outz_wall_posts p JOIN users u ON u.id = p.user_id
-    WHERE p.place_id = ? AND ${PUBLIC_OUTZ_WALL_POST} AND u.username NOT IN (${[...DEMO_USERNAMES].map(() => "?").join(",")}) ORDER BY p.created_at DESC LIMIT 80
-  `).all(placeId, ...DEMO_USERNAMES) as any[];
+    WHERE p.place_id = ? AND ${PUBLIC_OUTZ_WALL_POST} AND u.username NOT IN (${[...DEMO_USERNAMES].map(() => "?").join(",")})
+    ORDER BY (p.id = ?) DESC, p.created_at DESC LIMIT 80
+  `).all(placeId, ...DEMO_USERNAMES, focusId ?? null) as any[];
   const allowed = (row: any) => viewerUserId == null || row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId);
   const visiblePosts = posts.filter(allowed);
   const postIds = visiblePosts.map(post => Number(post.id));
@@ -351,7 +352,7 @@ export function getOutzBoardCounts(viewerUserId?:number){
  }
  return {items:[...counts.values()]};
 }
-export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false) {
+export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false, postId?: number) {
   const today = pacificTodayDate();
   const kinds = OUTZ_BOARD_KINDS.map(() => "?").join(",");
   const demoNames = [...DEMO_USERNAMES];
@@ -362,13 +363,15 @@ export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false) {
     WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${kinds}) AND u.username NOT IN (${demoNames.map(() => "?").join(",")})
       AND datetime(p.created_at) >= datetime('now', '-30 days')
       AND (p.trip_date IS NULL OR p.trip_date >= ?)
+      AND (? IS NULL OR p.id = ?)
     ORDER BY p.created_at DESC LIMIT 120
-  `).all(...OUTZ_BOARD_KINDS, ...demoNames, today) as any[];
+  `).all(...OUTZ_BOARD_KINDS, ...demoNames, today, postId ?? null, postId ?? null) as any[];
   // Seeded DEMO cards ride below every real post, regardless of age (they are examples, not activity).
   const demos = mineOnly ? [] : sqlite.prepare(`${select}
     WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${kinds}) AND u.username IN (${demoNames.map(() => "?").join(",")})
+      AND (? IS NULL OR p.id = ?)
     ORDER BY p.created_at ASC LIMIT 40
-  `).all(...OUTZ_BOARD_KINDS, ...demoNames) as any[];
+  `).all(...OUTZ_BOARD_KINDS, ...demoNames, postId ?? null, postId ?? null) as any[];
   return [...rows, ...demos]
     .filter(row => viewerUserId == null || row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId))
     .filter(row => !mineOnly || row.userId === viewerUserId)

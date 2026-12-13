@@ -39,7 +39,9 @@
         position: relative;
         z-index: 0;
         scroll-behavior: smooth;
-        overflow: visible;
+        /* Contain the full-bleed decorations without creating a scroll
+           container between sticky section links and the drawer. */
+        overflow-x: clip;
         /* Transparent: the shared SiteWallpaper (circuit shader) shows through. */
         background: transparent;
       }

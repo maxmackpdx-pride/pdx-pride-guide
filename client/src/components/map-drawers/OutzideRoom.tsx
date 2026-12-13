@@ -8,6 +8,7 @@
  * category tiles: FAVORITES / PEOPLE / RIDES (Buddy lives under People).
  * Page 2: the bulletin board.
  */
+import { useLocation } from "wouter";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { MAP_DRAWER_ROOMS } from "./config";
 import { MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
@@ -75,6 +76,7 @@ function DestinationActivity({rides,onOpen,onPost}: {rides:boolean;onOpen:OpenDe
 }
 
 export default function OutzideRoom({onOpen}: {onOpen:OpenDestination}) {
+  const [,navigate] = useLocation();
   const room = MAP_DRAWER_ROOMS.outzide;
   const [tile, setTile] = useState<Tile | null>(null);
   const featured = useOutzideFeatured();
@@ -82,7 +84,7 @@ export default function OutzideRoom({onOpen}: {onOpen:OpenDestination}) {
   const now = useDrawerClock();
   function openPost(post:RoomBoardPost) {
     if(!post.placeId||post.placeId==="__openplans"){
-      window.location.assign("/boardz?board=outz&post="+encodeURIComponent("outz:"+post.id));
+      navigate("/boardz?board=outz&post="+encodeURIComponent("outz:"+post.id), {state:{fromDrawer:true}});
       return;
     }
     onOpen(post.placeId,post.ride?"Carpool":post.kind==="MISSED_CONNECTION"?"Mizzed":"Buddy Finder",post.id);

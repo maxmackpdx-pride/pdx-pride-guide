@@ -167,6 +167,8 @@ export function ProfileMenuPanel({
   const { unread, adminQueue, ownerDesk, actionQueue } = useInboxAttentionCount();
   const [section, setSection] = useState<ProfileSection | null>(null);
   const id = useId();
+  // The mobile lip also opens over deep-linked rooms and maps.
+  const menuPath = home ? "/b" : location;
   const page = location.split("?")[0];
   const query = new URLSearchParams(window.location.search);
   const hubTab = page === "/hub" ? query.get("tab") : null;
@@ -203,7 +205,7 @@ export function ProfileMenuPanel({
         <span className="site-profile-menu__username">@{user.username}</span>
         <span className="site-profile-menu__identity-hint">View public profile</span>
       </Link>
-      <Link href={accountMenuHref(location, "/hub?tab=deck")} role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={event => {
+      <Link href={accountMenuHref(menuPath, "/hub?tab=deck")} role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={event => {
         onClose();
         if (home) { event.preventDefault(); home.onDeck(); }
       }}>
@@ -220,12 +222,12 @@ export function ProfileMenuPanel({
         {unread > 0 && <span className="site-profile-menu__messages-badge" aria-hidden="true">{unread}</span>}
       </button>
       {canWork && (
-        <Link href={accountMenuHref(location, "/hub?tab=work")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "work" ? "page" : undefined} onClick={onClose}>
+        <Link href={accountMenuHref(menuPath, "/hub?tab=work")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "work" ? "page" : undefined} onClick={onClose}>
           <BriefcaseBusiness size={17} aria-hidden="true" />Work
         </Link>
       )}
       {canAdmin && (
-        <Link href={accountMenuHref(location, "/hub?tab=admin")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "admin" ? "page" : undefined} onClick={onClose}>
+        <Link href={accountMenuHref(menuPath, "/hub?tab=admin")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "admin" ? "page" : undefined} onClick={onClose}>
           <ShieldCheck size={17} aria-hidden="true" />Hub admin
           {actionQueue > 0 && <span className="site-profile-menu__messages-badge">{actionQueue}</span>}
         </Link>
@@ -235,7 +237,7 @@ export function ProfileMenuPanel({
         <CalendarDays size={17} aria-hidden="true" />My schedule
       </Link>
       {folder("profile", "Profile & posts", <>
-        <Link href={accountMenuHref(location, "/dashboard?edit=profile")} role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <Link href={accountMenuHref(menuPath, "/dashboard?edit=profile")} role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <UserRound size={16} aria-hidden="true" />Edit profile
         </Link>
         <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => openInbox("posts")}>
@@ -247,7 +249,7 @@ export function ProfileMenuPanel({
         <Link href="/dashboard?section=people" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <UsersRound size={16} aria-hidden="true" />People
         </Link>
-        <ProfileBoardsFolder location={location} onClose={onClose} />
+        <ProfileBoardsFolder location={menuPath} onClose={onClose} />
       </>)}
       {folder("settings", "Settings & access", <>
         <Link href="/dashboard?section=settings" role="menuitem" className="site-profile-menu__item" onClick={onClose}>

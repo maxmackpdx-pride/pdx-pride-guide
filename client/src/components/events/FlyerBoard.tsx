@@ -1,3 +1,5 @@
+import { Link } from "wouter";
+import { builderHref } from "@shared/discoveryRooms";
 import { TalentFlyerWall } from "@/components/board/TalentFlyers";
 import { DOW_INDEX, MONTHS, ROT_CYCLE, weekdayCode, dayColorVar, startMs, dateStrOf, countdownParts, Tape, Hardware, type CellCommon, aspectByPosterUrl, usePosterLoad, PosterCell, DayFlag } from './EventFlyerFront';
 import { useModalA11y } from "@/hooks/useModalA11y";
@@ -84,18 +86,10 @@ function timeAgo(iso: string, now: number): string {
 function SubmitCell({ mtop }: { mtop: number }) {
   return (
     <div className="cell submitcell" style={{ marginTop: mtop }}>
-      <article
+      <Link href={builderHref("eventz")} state={{ builderFromBrowse: true }}
         className="poster submit pdx-glass-rebind"
         style={{ "--a": "var(--neon-cyan)", "--tc": "var(--neon-red)", "--rot": "-0.8deg" } as CSSProperties}
-        role="link"
-        tabIndex={0}
-        aria-label="Submit your event — it's free, takes two minutes"
-        onClick={() => {
-          window.location.href = "/submit";
-        }}
-        onKeyDown={ev => {
-          if (isPosterActivation(ev.key, ev.target === ev.currentTarget)) window.location.href = "/submit";
-        }}
+        aria-label="Submit your event for free"
       >
         <div className="pc" style={{ aspectRatio: 0.98 }}>
           <div className="submit-in">
@@ -105,7 +99,7 @@ function SubmitCell({ mtop }: { mtop: number }) {
           </div>
         </div>
         <Tape seedKey="submit" />
-      </article>
+      </Link>
     </div>
   );
 }

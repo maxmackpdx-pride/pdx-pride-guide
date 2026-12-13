@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
@@ -40,7 +40,8 @@ function relatedEvents(items: CalendarItem[], selected: CalendarItem, trail: str
 }
 
 /** Resolve a shared occurrence without ever adding a private or archived record to the public calendar. */
-function LinkedEvent({ rawId, params, items, loading, reload }: {
+function LinkedEvent({ rawId, params, items, loading, reload, makeItem }: {
+  makeItem: (event: EventListing, linked?: boolean) => CalendarItem | null;
   rawId: string; params: URLSearchParams; items: CalendarItem[]; loading: boolean; reload: () => void;
 }) {
   const { user } = useAuth();
@@ -64,9 +65,10 @@ function LinkedEvent({ rawId, params, items, loading, reload }: {
   const resolved = !valid ? undefined : match?.event ?? (detail.isError ? undefined : detail.data);
   const event = resolved?.id === id && (!date || pacificCalendarDate(resolved.dateStart) === date) &&
     (!day || resolved.dayOfWeek === day) ? resolved : undefined;
-  const row = match ?? (event && canSharePublicEvent(event)
-    ? matches.find(item => item.day === pacificCalendarDate(event.dateStart)) : undefined);
   const share = event && canSharePublicEvent(event) ? event : null;
+  // A shared listing can arrive before the next catalogue refresh. Give its
+  // exact public occurrence the same card without inserting it into the feed.
+  const row = match ?? (event && (share || id < 0) ? makeItem(event, true) : null);
   usePageSeo(roomTitle("eventz", share?.title),
     (share?.description || share?.venueName || "Browse Eventz in Portland.").replace(/\s+/g," ").trim().slice(0,160),
     share ? {
@@ -96,7 +98,7 @@ function LinkedEvent({ rawId, params, items, loading, reload }: {
   }
   const chat = params.get("chat") === "1";
   const planning = ["rides", "safety"].includes(params.get("night") || "");
-  const primary = !chat && !planning && row;
+  const primary = (id < 0 || (!chat && !planning)) && row;
   return <>
     {primary && <DemoBEventDetail row={primary} related={relatedEvents(items, primary)} onBack={back}
       onRelated={related} onTools={() => setTool("tools")} onChat={() => setTool("chat")} />}
@@ -194,25 +196,26 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
     refetchOnMount: "always",
   });
 
-  const items = useMemo(() => (feed.data ?? []).flatMap(event => {
+  const makeItem = useCallback((event: EventListing, linked = false): CalendarItem | null => {
     const day = pacificCalendarDate(event.dateStart);
     const start = parsePacificDateTime(event.dateStart);
-    if (!day || start == null) return [];
+    if (!day || start == null) return null;
     const past = isEventSchedulePast(event.dateStart, event.dateEnd, now);
     const window = past && demoB ? getMissedConnectionWindow(event.dateStart,event.dateEnd,now) : null;
-    if (past && (demoB ? !window?.canPost : start < now - 7 * 86400000)) return [];
-    return [{
-      minutesLeft: window ? Math.ceil((window.closesAt - now) / 60000) : undefined,
+    if (!linked && past && (demoB ? !window?.canPost : start < now - 7 * 86400000)) return null;
+    return {
+      minutesLeft: window?.canPost ? Math.ceil((window.closesAt - now) / 60000) : undefined,
       event, day, start, past, key: listingKey(event), time: eventTimeLabel(event.dateStart),
       tonight: isEventTonight(event, now),
       tags: [...tags(event.eventTypes), ...getEventTypeTagsForEvent(event)], poster: listingPosterUrl(event),
       facts: eventPrice(event.admission) + " · " + eventAge(event.ageRequirement),
       saved: saved.savedIds.has(event.id), going: going.myEventIds.has(event.id),
-    }];
-  }), [feed.data, now, saved.savedIds, going.myEventIds, demoB]);
+    };
+  }, [now, saved.savedIds, going.myEventIds, demoB]);
+  const items = useMemo(() => (feed.data ?? []).flatMap(event => makeItem(event) ?? []), [feed.data, makeItem]);
 
   if (linkedId != null) return <LinkedEvent key={linkedId + ":" + search + ":" + user?.id}
-    rawId={linkedId} params={params} items={items} loading={feed.isLoading} reload={() => void feed.refetch()} />;
+    rawId={linkedId} params={params} items={items} makeItem={makeItem} loading={feed.isLoading} reload={() => void feed.refetch()} />;
 
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>

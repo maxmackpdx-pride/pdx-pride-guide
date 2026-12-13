@@ -408,6 +408,11 @@ function Support({ showSafety = true, openCard = false }: { showSafety?: boolean
   );
 }
 
+// Reuse the same provider data, hours and actions without mounting the browse page.
+export function NeedzSupportOptions({ door }: { door: "talk" | "urgent" }) {
+  return door === "talk" ? <TalkOptions /> : <Support openCard />;
+}
+
 function FoodPantryList() {
   return (
     <div className="rg-food-list">

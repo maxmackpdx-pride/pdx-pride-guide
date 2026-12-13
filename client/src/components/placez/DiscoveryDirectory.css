@@ -211,7 +211,7 @@
   mask-image: linear-gradient(to bottom,color-mix(in srgb,var(--z-oled) 73%,transparent),color-mix(in srgb,var(--z-oled) 42%,transparent));
 }
 #pzr .pzr-kick, #pzr .pzr-kind { max-width: 100%; }
-#pzr .pzr-links { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 18px; }
+#pzr .pzr-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; margin-top: 18px; }
 #pzr .pzr-links a, #pzrDetail .pzr-d-line a {
   color: var(--ice);
   font: 600 15px/1.2 var(--pzr-b);

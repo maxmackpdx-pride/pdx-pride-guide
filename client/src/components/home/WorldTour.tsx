@@ -236,7 +236,7 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
             <p>{intro}</p>
             <ul>
               {actions.map(([Icon, text, href]) => <li key={text}>
-                {href ? <Link href={worldHref(href, discovery)}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
+                {href ? <Link href={worldHref(href, discovery)} state={href === "/flyer-wall" ? {flyerFromZaylist: true} : {fromDrawer: true}}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
                   : <span><Icon aria-hidden />{text}</span>}
               </li>)}
             </ul>

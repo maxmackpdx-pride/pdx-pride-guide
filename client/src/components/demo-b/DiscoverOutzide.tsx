@@ -14,7 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Art, Retry, SearchBox, Tabs, type RoomProps } from "./DiscoverCommon";
 
 const DestinationCard = lazy(() => import("@/pages/OutzidePlacesPage").then(module => ({default:module.DestinationCardById})));
-type Counts = { placeId:string; buddy:number; carpool:number; total:number };
+type Counts = { placeId:string; buddy:number; carpool:number; mizzed:number; total:number };
 type Photo = { src: string; variants?: {src: string; width: number}[]; author?: string; license?: string;
   licenseUrl?: string; sourceUrl?: string; modifications?: string };
 type CatalogRow = OutzBrowseCatalogRow & { region?: string; photo?: Photo; art?: string };
@@ -196,6 +196,11 @@ export default function DiscoverOutzide({ params }: RoomProps) {
               Rides{byPlace.get(spot.id)?.carpool ? " · " + byPlace.get(spot.id)?.carpool : ""}
             </button>
           </div>
+          {!!byPlace.get(spot.id)?.mizzed && <div className="bdis-post-links">
+            <button type="button" onClick={event => open(spot.id,event.currentTarget,"Mizzed")}>
+              Mizzed · {byPlace.get(spot.id)?.mizzed}
+            </button>
+          </div>}
           <CardHeartButton active={saved.has(spot.id)} aria-label={(saved.has(spot.id) ? "Unsave " : "Save ") + spot.name}
             disabled={follow.isPending || (!!user && !hearts.isSuccess)}
             onClick={() => user ? follow.mutate({id:spot.id, remove:saved.has(spot.id)}) : setAuth(true)} />

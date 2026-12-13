@@ -1,0 +1,148 @@
+import { isolateMobilePreview } from "./isolate-mobile-preview.mjs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { chromium } from "playwright";
+
+// Keep all documents and chunks on the built Express server. Only API fixtures
+// are intercepted, including read receipts. No user accounts or messages needed.
+const base = process.env.ZAYLIST_LOCAL_PREVIEW;
+const member = {id:912, username:"inbox-test", displayName:"Inbox Test", email:"member@example.invalid",
+  accountStatus:"active", avatarChoice:1, communityStandardsAgreedAt:"2026-12-01T00:00:00Z",
+  communityStandardsVersion:"2026-07-15", isAdmin:false, isPrimaryOwner:false};
+const received = {id:14, threadId:"venue & chat", fromUserId:901, toUserId:912, contextType:"THREAD",
+  from_username:"casey", from_display_name:"Casey", subject:"Meeting", body:"Meet at six?", isRead:false};
+const sent = {id:15, threadId:received.threadId, fromUserId:912, toUserId:901, contextType:"THREAD",
+  to_username:"casey", to_display_name:"Casey", subject:"Meeting", body:"See you downstairs."};
+const archived = {...received, id:16, threadId:"not-visible", isRead:true, contextType:"ZAYDARK",
+  body:"Concealed message", from_display_name:"Concealed name"};
+const group = {kind:"COMMUNITY", id:"night-shift", title:"Night Shift", state:"OPEN", unreadCount:3};
+const event = {kind:"EVENT", id:42, title:"Early doors", state:"OPEN", closesAt:"2035-05-12T23:00:00Z"};
+const card = {id:"88", href:"/directory/88", title:"Venue activity", unreadCount:5};
+
+test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity stays in Updates", {
+  skip: !base && "Set ZAYLIST_LOCAL_PREVIEW to a built Express server",
+  timeout: 90_000,
+}, async t => {
+  assert.ok(["127.0.0.1","localhost"].includes(new URL(base).hostname));
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport:{width:Number(process.env.PHONE_WIDTH) || 390,height:844}, hasTouch:true,
+    isMobile:true, reducedMotion:"reduce", serviceWorkers:"block",
+  });
+  await isolateMobilePreview(page);
+  page.setDefaultTimeout(12_000);
+  const errors = [], reads = [], requests = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(() => {
+    for(const key of ["welcome", "skip"]) localStorage.setItem("zaylist:whats-new:2.0:912:"+key,"1");
+  });
+  await page.route("**/api/**", async route => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    requests.push(path);
+    if(request.method() !== "GET") {
+      if(request.method() === "PUT" && path.endsWith("/read")) reads.push(path);
+      return route.fulfill({json:{ok:true}});
+    }
+    const responses = {
+      "/api/auth/session":member,
+      "/api/home/stats":{eventCount:2,placesCount:3,newUsers90Days:1},
+      "/api/hub/workspace":{events:[],venues:[],personal:{}},
+      "/api/me/zaylist":{entries:[]},
+      "/api/hub/feed":{items:[],nextCursor:null},
+      "/api/hub/feed/post-options":{canPost:false},
+      "/api/hub/deck":{events:[],places:[]},
+      "/api/ads/serve":{ads:[]},
+      "/api/messages/unread-count":{count:reads.includes("/api/messages/14/read") ? 0 : 1},
+      "/api/messages/inbox":[{...received,isRead:reads.includes("/api/messages/14/read")},archived],
+      "/api/messages/sent":[sent],
+      "/api/messages/archive":[archived.threadId],
+      ["/api/messages/thread/"+encodeURIComponent(received.threadId)]:{messages:[received,sent],reveal:null},
+      "/api/chats/mine":[group,event],
+      "/api/afterz/gatherings":[{id:"private",title:"Invitation pending",role:"pending",closesAt:Date.now()+100000}],
+      "/api/communities/night-shift/chat":{messages:[{id:8,displayName:"Member",body:"Room update"}],mode:"news",canPost:false},
+      "/api/me/report-receipts":[],
+      "/api/card-notifications":{outzide:[],placez:[card],scenez:[group],scenezBoards:[]},
+    };
+    if (path.startsWith("/api/messages/thread/") && !(path in responses))
+      return route.fulfill({status:404,json:{error:"Thread not found"}});
+    return route.fulfill({json:responses[path] ?? []});
+  });
+  const open = async path => {
+    const response = await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded"});
+    assert.equal(response.status(),200);
+  };
+  const inbox = page.locator(".b-inbox--world");
+  const button = (label) => inbox.getByRole("button",{name:label});
+  const back = button("Back to inbox");
+  await open("/b/?drawer=hub");
+  await page.locator(".mobile-lip").getByRole("button",{name:"Inbox, 1 unread"}).tap();
+  await button(/Night Shift/).waitFor();
+  await button(/See you downstairs/).waitFor();
+  assert.match(await button(/See you downstairs/).innerText(),/Casey/);
+  assert.equal(await inbox.locator(".wi-conversations .wi-row").count(),1);
+  assert.equal(await inbox.locator(".wi-count").allTextContents().then(counts => counts.join()),"3");
+  assert.equal(await inbox.getByText("Invitation pending").count(),0);
+  assert.equal(await inbox.getByText(/^(Admin|Owner)$/).count(),0);
+  await button(/Search & filter/).tap();
+  const search = inbox.getByRole("searchbox",{name:"Search conversations"});
+  await search.fill("night shift");
+  await button(/Night Shift/).tap();
+  await inbox.getByText("Room update").waitFor();
+  await inbox.getByText(group.title,{exact:true}).waitFor();
+  await button("Mute notifications").waitFor();
+  assert.equal(await inbox.getByRole("textbox",{name:"Message",exact:true}).count(),0);
+  await back.tap();
+  assert.equal(await search.inputValue(),"night shift");
+  await search.fill("");
+  await button(/^Received/).tap();
+  await button(/Meet at six/).waitFor();
+  assert.equal(await button(/Night Shift/).count(),0);
+  await button(/^Archived/).tap();
+  await button(/Private message/).waitFor();
+  assert.equal(await inbox.getByText(/Concealed/).count(),0);
+  await search.fill("concealed");
+  assert.equal(await button(/Private message/).count(),0);
+  await button(/^Sent/).tap();
+  await search.fill("downstairs");
+  await button(/See you downstairs/).tap();
+  await inbox.getByText("Meet at six?").waitFor();
+  await back.tap();
+  await inbox.getByRole("tab",{name:"Notifications"}).tap();
+  await inbox.locator(".wi-alerts").waitFor();
+  assert.equal(await inbox.getByText(card.title).count(),0);
+  assert.ok(!requests.includes("/api/card-notifications"),"Inbox must not load Hub notifications");
+  await inbox.getByRole("link",{name:/Hub updates/}).tap();
+  await page.locator('.hb-tabs button[aria-pressed=true]').filter({hasText:"Updates"}).waitFor();
+  assert.equal(await page.locator(".hb-tabs").count(),1);
+  const updates = page.getByRole("region",{name:"New card activity"});
+  await updates.getByText(card.title).waitFor();
+  await updates.getByText(group.title).tap();
+  await inbox.getByText("Room update").waitFor();
+  await button("Close inbox").tap();
+  await updates.getByText(card.title).waitFor();
+  await page.goBack();
+  await page.locator('.hb-tabs button[aria-pressed=true]').filter({hasText:/Hub/i}).waitFor();
+  await page.locator(".mobile-lip").getByRole("button",{name:/^Inbox/}).tap();
+  await button(/Night Shift/).waitFor();
+  assert.equal(await inbox.count(),1);
+  await button("Close inbox").tap();
+  await page.locator(".hb-tabs").getByRole("button",{name:/Updates/}).tap();
+  await updates.getByText(card.title).waitFor();
+  await open("/inbox?thread="+encodeURIComponent(received.threadId));
+  await inbox.getByText("Meet at six?").waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("thread"),received.threadId);
+  assert.equal((await page.reload({waitUntil:"domcontentloaded"})).status(),200);
+  await inbox.getByText("Meet at six?").waitFor();
+  await back.tap();
+  await button(/Night Shift/).waitFor();
+  await open("/inbox?thread=not-visible");
+  await inbox.getByRole("alert").filter({hasText:/conversation.*unavailable/i}).waitFor();
+  assert.equal(await inbox.locator(".inbox-exp-composer").count(),0);
+  assert.equal(await inbox.getByText(/Concealed/).count(),0);
+  await back.tap();
+  await button(/Night Shift/).waitFor();
+  assert.deepEqual(errors,[]);
+  assert.ok(reads.includes("/api/messages/14/read"));
+  assert.ok(!requests.some(path => path.startsWith("/api/admin/")));
+});

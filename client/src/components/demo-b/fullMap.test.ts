@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { discoveryRooms } from "@shared/discoveryRooms";
+import { outzDestinationSelection, outzDestinationClosedUrl } from "@/lib/mapBookmarks";
+import { directoryBrowseHref, directorySelection } from "@/components/placez/directoryEntry";
+import { fullMapHref, adjacentMapHref, mapContentQuery, resolveMapEntry } from "./fullMap";
+
+const url = (path: string) => new URL(path, "https://www.zaylist.com");
+function open(path: string) {
+  const {pathname, searchParams} = url(path);
+  return resolveMapEntry(pathname, searchParams);
+}
+
+test("all 2.0 map buttons and bare links select their own room", () => {
+  for (const room of discoveryRooms) {
+    if (room !== "hub") assert.equal(open(fullMapHref(room)).room, room);
+  }
+  for (const [path, room] of Object.entries({
+    "/placez/map": "placez", "/mapz": "placez", "/map-demo?mapRoom=unknown": "placez",
+    "/placez/map?drawer=ridez": "ridez", "/map?layer=events": "eventz",
+    "/map?layer=rezources": "needz", "/map?layer=gigz": "gigz",
+    "/map?board=giftz": "boardz", "/map?layer=housing": "houz",
+    "/map?mode=boardz&layer=mizzed": "mizzed",
+    "/outzide": "outzide", "/outzide/share/sauvie-island": "outzide",
+    "/map?mode=outzide&mapRoom=eventz": "outzide",
+    "/map?mode=zaydark&mapRoom=hub": "zaydark", "/map?gathering=id": "afterz",
+  })) {
+    const {room: selected, normalized} = open(path);
+    assert.equal(selected, room, path);
+    if (normalized) {
+      const reload = open(url(path).pathname + "?" + normalized);
+      assert.equal(reload.room, room);
+      assert.equal(reload.normalized, null);
+    }
+  }
+});
+
+test("board links retain their source room even after the marker closes", () => {
+  for (const [query, layer, expected] of [
+    ["gig=42", "gigz", "gigz"], ["gift=42", "giftz", "boardz"], ["sell=42", "sellz", "boardz"],
+    ["board=housing&post=42", "houz", "houz"], ["item=board-mizzed-42", "mizzed", "mizzed"],
+  ]) {
+    const {normalized, record, room} = open("/map?zoom=12&" + query);
+    assert.equal(record.mode, "boardz");
+    assert.equal(record.selectedId, "board-" + layer + "-42");
+    assert.equal(room, expected);
+    assert.ok(normalized);
+    assert.equal(normalized.get("zoom"), "12");
+    assert.equal(open("/map?" + normalized).normalized, null);
+    normalized.delete("item");
+    assert.equal(open("/map?" + normalized).room, expected);
+  }
+});
+
+test("map details retain event IDs, wall selection and camera", () => {
+  const ride = open("/placez/map?mode=mapz&item=event-7&mapRoom=ridez");
+  assert.equal(ride.room, "ridez");
+  assert.deepEqual(ride.record.native, {kind:"event",id:"7"});
+  assert.equal(open("/map?item=event-7-20261213").record.selectedId, "event-7-20261213");
+  const share = url("/outzide/share/sauvie-island?tab=Wall&wallPost=3&zoom=9");
+  assert.equal(outzDestinationSelection(share.pathname, share.searchParams, "outzide"), "sauvie-island");
+  assert.equal(outzDestinationClosedUrl(share), "/outzide?zoom=9");
+  const camera = "&lat=45&lng=-122&zoom=9&pitch=20&bearing=180";
+  assert.equal(mapContentQuery("type=bar&item=venue-3-1" + camera), "type=bar");
+  assert.equal(adjacentMapHref("gigz", url("/map?gathering=abc&auth=login" + camera)),
+    "/map?mode=boardz&layer=gigz&mapRoom=gigz" + camera);
+});
+
+test("directory details respect canonical IDs, legacy links and map ownership", () => {
+  const params = new URLSearchParams("place=42&q=coffee&type=cafe");
+  assert.equal(directorySelection("/directory/8/kann", params), 8);
+  assert.equal(directorySelection("/directory", params), 42);
+  assert.equal(directorySelection("/placez/map", params), null);
+  assert.deepEqual(open("/placez/map?" + params).record.native, {kind:"place",id:"42"});
+  assert.equal(directoryBrowseHref(params), "/b?drawer=placez&type=cafe&q=coffee");
+  params.set("drawer", "placez");
+  assert.equal(directorySelection("/b/", params), 42);
+  for (const value of ["-7", "1.5", "1e5", "0", "9/invalid", "996874957063192399"]) {
+    params.set("place", value);
+    assert.equal(directorySelection("/directory", params), null);
+  }
+});
