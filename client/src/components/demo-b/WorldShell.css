@@ -4,22 +4,8 @@
   --b-gigz: var(--neon-yellow);
   --b-rose-gold: rgb(229 181 165);
   --b-glitz: var(--yellow);
-  --dock: calc(76px + env(safe-area-inset-bottom, 0px));
 }
 .mobile-home[data-guest] { --b-glitz: var(--b-rose-gold); }
-.mobile-home[data-discovery][data-room=needz] {
-  --dock: calc(101px + env(safe-area-inset-bottom, 0px));
-}
-.mobile-home[data-discovery] > .mobile-world-dock {
-  overflow: visible;
-}
-/* Hold the same baseline over the link, with extra room for the ECG above. */
-.mobile-home[data-discovery] .world-slider2__rail canvas {
-  top: calc(100% - 43px);
-}
-.mobile-home[data-discovery] .world-slider2 .world-slider2__link {
-  padding-bottom: 5px;
-}
 .mobile-home[data-tour] .world-tour__rail article[aria-hidden=true] { contain: size; }
 .mobile-home[data-tour] .world-tour article[aria-label=Hub] li > span {
   font-weight: 500;
@@ -42,23 +28,8 @@
 .mobile-home[data-tour][data-room=gigz] .world-tour__position [data-current] {
   background: var(--b-gigz);
 }
-.mobile-home[data-discovery] .mobile-home__sheet {
-  isolation: isolate;
-  border-color: color-mix(in srgb, var(--world-ink) 28%, transparent);
-}
-.mobile-home[data-discovery] .mobile-home__sheet::before { content: none; }
-.mobile-home__band {
-  position: absolute;
-  z-index: 3;
-  inset: -1px 0 auto;
-  pointer-events: none;
-  height: 4px;
-  clip-path: none;
-  mask: linear-gradient(90deg, transparent, black 8% 92%, transparent);
-  background: linear-gradient(90deg, var(--world-last), var(--world-ink) 26% 74%, var(--world-next));
-}
 .mobile-home[data-discovery] .mobile-home__sheet[data-stop=header] {
-  top: max(0px, calc(100% - var(--peek) - var(--b-header, 150px)));
+  top: max(var(--rim-clearance), calc(100% - var(--peek) - var(--b-header, 150px)));
 }
 .mobile-home[data-discovery] .mobile-home__globe { pointer-events: auto; }
 .mobile-home[data-discovery] .b-map ~ .mobile-home__stage { visibility: hidden; }

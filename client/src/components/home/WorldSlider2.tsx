@@ -50,7 +50,7 @@ export type WorldDockProps = {
   worldIndex?: number;
   onWorldChange?: (index: number) => void;
 };
-type Props = { initialWorld?: string; onNavigate?: () => void } & Partial<WorldDockProps>;
+type Props = { rim?: boolean; initialWorld?: string; onNavigate?: () => void } & Partial<WorldDockProps>;
 type Drag = { id: number; x: number; y: number; time: number; width: number; start: number; moved: boolean };
 
 function tone(context: AudioContext | null, hz: number, duration: number, volume: number) {
@@ -68,7 +68,7 @@ function tone(context: AudioContext | null, hz: number, duration: number, volume
   wave.stop(time + duration);
 }
 
-export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, onOpenWorld, worldIndex, onWorldChange, previewWheel }: Props) {
+export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, onOpenWorld, worldIndex, onWorldChange, previewWheel }: Props) {
   const { calmMode } = useTheme();
   const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
@@ -101,6 +101,8 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     let visible = false, disposed = false, loading = false;
     let frame = 0, last = 0, lagVelocity = 0;
     let draw: ReturnType<typeof import("./worldGel2").createWorldGel> | undefined;
+    let previewDraw: typeof draw;
+    let returning = false;
     const pop = (hz: number, duration: number, volume: number) => tone(audio.current, hz, duration, volume);
 
     function tick(now: number) {
@@ -111,6 +113,16 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       if (reduced) {
         state.disp = state.lag = state.target;
         state.vel = lagVelocity = state.press = 0;
+      } else if (rim && (scrubbing.current !== null || returning)) {
+        // Substeps keep the faster tracking spring stable on slow frames.
+        const tracking = scrubbing.current !== null;
+        for (let i = 0; i < 4; i++) {
+          state.vel += ((state.target - state.disp) * (tracking ? 820 : 214) - state.vel * (tracking ? 50 : 21)) * dt / 4;
+          state.disp += state.vel * dt / 4;
+        }
+        lagVelocity = 0;
+        state.lag += (state.disp - state.lag) * (1 - Math.exp(-dt * 12));
+        state.press += ((tracking ? 1 : 0) - state.press) * (1 - Math.exp(-dt * 11));
       } else {
         // Separate springs keep the trailing color attached as the gel stretches.
         state.vel += ((state.target - state.disp) * 135 - state.vel * 10.8) * dt;
@@ -121,7 +133,15 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       }
       const sliding = Math.abs(state.vel) > 0.35 || Math.abs(state.target - state.disp) > 0.03;
       const moving = !!drag.current || scrubbing.current !== null || sliding;
-      draw(node, now, state, moving, pop);
+      // Scrubbing has a separate clock. Sliding back keeps the original
+      // arrival alive instead of replaying the whole sequence.
+      if (returning && !sliding) returning = false;
+      const origin = scrubbing.current;
+      if (previewDraw && (returning || (origin !== null && Math.abs(state.target - origin) > .015))) {
+        previewDraw(node, now, state, true, () => {});
+      } else if (rim && origin !== null) {
+        draw(node, now, { ...state, disp: origin, lag: origin, vel: 0, target: origin }, false, pop);
+      } else draw(node, now, state, moving, pop);
       if (!reduced) frame = requestAnimationFrame(tick);
       else last = 0;
     }
@@ -139,6 +159,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
         void loadWorldGel().then(createWorldGel => {
           if (disposed) return;
           draw = createWorldGel(reduced);
+          if (rim) previewDraw = createWorldGel(reduced);
           sync();
         }).catch(() => {
           // The native link, buttons and keyboard control stay usable without canvas.
@@ -167,13 +188,15 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       lastTap.current = null;
       if (previous === null) return;
       state.target = previous;
-      state.pulseAt++;
+      if (rim) returning = true;
+      else state.pulseAt++;
       sync();
     }
     const unsubscribe = onTouchAbort(abort);
     if (previewWheel) previewWheel.current = offset => {
       if (offset === null) { abort(); return; }
       if (drag.current || touchBusy()) return;
+      returning = false;
       scrubbing.current ??= Math.round(state.target);
       state.target = scrubbing.current + offset;
       sync();
@@ -203,7 +226,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", updateMotion);
     };
-  }, [calmMode, discovery, previewWheel]);
+  }, [calmMode, discovery, previewWheel, rim]);
 
   // Returning to the Glitz tour can leave the wheel on the very same index.
   // Drop the selected tab's metal and wake even a settled or reduced-motion rail.
@@ -313,12 +336,16 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       lastTap.current = null;
       return move(Math.round(gel.current.target));
     }
+    tap(e, d.start);
+  }
+
+  function tap(e: React.MouseEvent<HTMLDivElement>, start: number) {
     // Invert the renderer's curved stop positions for taps on side droplets.
-    const dx = (d.x - e.currentTarget.getBoundingClientRect().left) / d.width - 0.5;
+    const dx = (e.clientX - e.currentTarget.getBoundingClientRect().left) / e.currentTarget.clientWidth - 0.5;
     const offset = Math.round(Math.sign(dx) * (0.475 - Math.sqrt(Math.max(0, 0.225625 - 0.2 * Math.abs(dx)))) / 0.05);
     if (offset) {
       lastTap.current = null;
-      move(d.start + Math.max(-2, Math.min(2, offset)));
+      move(start + Math.max(-2, Math.min(2, offset)));
     } else {
       const prev = lastTap.current;
       if (discovery && onHub && prev && e.timeStamp - prev.at < 350 && Math.abs(prev.x - e.clientX) <= 28) {
@@ -349,14 +376,24 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       </button>
       <div className="world-slider2__rail" role="slider" tabIndex={0} aria-label="Choose a world"
         aria-valuemin={1} aria-valuemax={worlds.length} aria-valuenow={index + 1} aria-valuetext={name}
-        onPointerDown={start} onPointerMove={track} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
-        <canvas ref={canvas} aria-hidden/>
+        {...(rim ? { onClick: (e: React.MouseEvent<HTMLDivElement>) => tap(e, Math.round(gel.current.target)) }
+          : { onPointerDown: start, onPointerMove: track, onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end })}>
+        <canvas ref={canvas} data-rim={rim || undefined} aria-hidden/>
       </div>
       <button type="button" onClick={() => step(1)} aria-label={"Next world, " + neighbor(1)}>
         <ChevronRight size={23} aria-hidden/>
       </button>
       <span className="world-slider2__count" aria-hidden>{String(index + 1).padStart(2, "0")}<span>/{worlds.length}</span></span>
       <Link className="world-slider2__link" ref={destination} href={href} onClick={event => {
+        if (rim && discovery && onHub && event.detail > 0) {
+          const prev = lastTap.current;
+          if (prev && event.timeStamp - prev.at < 350 && Math.abs(prev.x - event.clientX) <= 28) {
+            event.preventDefault();
+            lastTap.current = null;
+            return onHub();
+          }
+          lastTap.current = { at: event.timeStamp, x: event.clientX };
+        }
         if (onCloseDrawer) {
           event.preventDefault();
           onCloseDrawer();

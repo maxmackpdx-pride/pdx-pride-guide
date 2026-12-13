@@ -7,7 +7,7 @@ import { PortlandMetroGlobe } from "@/components/ui/portland-metro-globe";
 import MobileLip from "./MobileLip";
 import MobileWorldDock from "./MobileWorldDock";
 import WorldTour from "./WorldTour";
-import { worlds, type WorldPreview } from "./WorldSlider2";
+import { WorldSlider2, worlds, type WorldPreview } from "./WorldSlider2";
 import { useWorldSwipe } from "./useWorldSwipe";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { adjacentMapHref, mapContentQuery } from "../demo-b/fullMap";
@@ -95,8 +95,10 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
   const [joinRequest, setJoinRequest] = useState(0);
   const sheet = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const drag = useRef<Travel | null>(null);
+  const drag = useRef<(Travel & { min: number }) | null>(null);
   const previewWheel = useRef<WorldPreview | null>(null);
+  const [previewState, setPreviewState] = useState<{ index: number; moved: boolean } | null>(null);
+  const scrub = previewState?.index ?? null;
   const keepFull = useRef(false);
   const selected = drawer ? drawerIndex : user && homeStop !== "peek" ? 0 : world;
 
@@ -161,7 +163,8 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
       (event.pointerType === "touch" && edgeStart(event.clientX))) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, y: event.clientY, top: el.offsetTop,
-      max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - 4,
+      min: parseFloat(getComputedStyle(el).getPropertyValue("--rim-clearance")),
+      max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - event.currentTarget.parentElement!.offsetTop - 4,
       lastTime: event.timeStamp, lastY: event.clientY, speed: 0, moved: false };
   }
   function move(event: PointerEvent<HTMLButtonElement>) {
@@ -176,7 +179,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
     d.lastTime = event.timeStamp;
     d.lastY = event.clientY;
     el.dataset.dragging = "true";
-    el.style.top = Math.max(0, Math.min(d.max, d.top + dy)) + "px";
+    el.style.top = Math.max(d.min, Math.min(d.max, d.top + dy)) + "px";
   }
   function finish(event: PointerEvent<HTMLButtonElement>) {
     const d = drag.current;
@@ -235,6 +238,10 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
   };
   const swipe = useWorldSwipe({
     index: selected, select: choose, cancelGrip,
+    worldControls: true, hold: stop !== "peek",
+    onScrub: (index, origin) => setPreviewState(prev => index === null ? null : {
+      index, moved: index !== origin || !!prev?.moved,
+    }),
     preview: offset => previewWheel.current?.(offset),
   });
   if (builder) return <Suspense fallback={<p role="status">Opening form…</p>}>
@@ -248,7 +255,8 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
       data-page-room={pageRoom}
       data-tour={!pageRoom && discovery && guest && !drawer && stop !== "peek" || undefined}
       {...swipe}
-      data-room={discovery ? worlds[selected][0] : undefined} style={discovery ? lipStyle(selected) : undefined}>
+      data-room={discovery ? worlds[selected][0] : undefined} data-scrubbing={scrub !== null || undefined}
+      style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
       {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />}
       {!mapRoom && discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
@@ -263,7 +271,22 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
           }
         }}
         onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
-        <span aria-hidden="true" className="mobile-home__band" />
+        <div className="mobile-home__band" data-world-control>
+          <WorldSlider2 rim onHub={() => { setWorld(0); open("hub"); }}
+            discovery={discovery} worldIndex={selected} onWorldChange={choose}
+            previewWheel={previewWheel}
+            onOpenWorld={() => {
+              if (mapRoom) return setStop("half");
+              if (!selected) return open("hub");
+              openRoom(worlds[selected][0]);
+            }}
+            onCloseDrawer={(drawer || pageRoom) && stop !== "peek" ? closeRoom : undefined} />
+        </div>
+        <div className="mobile-home__shade" aria-hidden />
+        {scrub !== null && <div className="mobile-home__destination" role="status">
+          <strong>{discovery && worlds[scrub][0] === "boardz" ? "Glitz" : worlds[scrub][1]}</strong>
+          <span>{scrub !== selected ? "Release to switch" : previewState?.moved ? "Release to stay" : "Slide to choose"}</span>
+        </div>}
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
           <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
             aria-label={stop === "peek" && mapRoom ? "Open " + worlds[drawerIndex][1] + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
@@ -288,15 +311,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
               </Suspense>)}
         </div>
       </section>
-      <MobileWorldDock onHub={() => { setWorld(0); open("hub"); }}
-        discovery={discovery} worldIndex={selected} onWorldChange={choose}
-        previewWheel={previewWheel}
-        onOpenWorld={() => {
-          if (mapRoom) return setStop("half");
-          if (!selected) return open("hub");
-          openRoom(worlds[selected][0]);
-        }}
-        onCloseDrawer={(drawer || pageRoom) && stop !== "peek" ? closeRoom : undefined} />
+      <MobileWorldDock discovery={discovery} index={scrub ?? selected} choose={choose} />
     </div>
   );
 }

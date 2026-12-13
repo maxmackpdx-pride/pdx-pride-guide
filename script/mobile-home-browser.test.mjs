@@ -51,7 +51,20 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   });
   await page.goto(origin);
   const grip = page.locator(".mobile-home__grip");
+  const dock = page.locator("nav.mobile-world-dock");
+  async function checkRim() {
+    const sheet = page.locator(".mobile-home__sheet");
+    await sheet.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))));
+    const rim = sheet.locator(".mobile-home__band canvas[data-rim]");
+    await rim.waitFor();
+    assert.equal(await page.locator("canvas[data-rim]").count(), 1);
+    assert.equal(await dock.locator("canvas").count(), 0, "Bottom dock stays static");
+    const box = await rim.boundingBox();
+    assert.ok(Math.abs(box.y + box.height / 2 - (await sheet.boundingBox()).y) <= 1,
+      "Gel centerline follows the top of the drawer");
+  }
   await page.getByRole("button", { name: "Explore worlds" }).waitFor();
+  await checkRim();
   const globe = await page.locator(".mobile-home__globe canvas").elementHandle();
   assert.equal(await page.locator(".site-header,.site-footer,.site-hub-mobile-bar,.home-front").count(), 0);
   const stats = await page.locator(".home-stat-strip").boundingBox();
@@ -61,17 +74,16 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await page.locator('[data-stop="half"] .world-tour').waitFor();
   for (const [width, height] of [[320,568],[375,667],[390,844],[430,932]]) {
     await page.setViewportSize({width, height});
-    await page.locator(".mobile-home__sheet").evaluate(async el => {
-      await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
-    });
+    await checkRim();
     const cta = await page.locator(".world-tour__join").boundingBox();
-    const dock = await page.locator(".mobile-world-dock").boundingBox();
+    const dockBox = await dock.boundingBox();
     const art = page.locator('.world-tour article[aria-hidden="false"] img');
     assert.ok(await art.isVisible(), "Tour art is visible on short phones");
-    assert.ok(cta.y + cta.height <= dock.y, "Registration fits above dock at " + width);
+    assert.ok(cta.y + cta.height <= dockBox.y, "Registration fits above dock at " + width);
   }
   await grip.press("ArrowUp");
   await page.locator('[data-stop="full"] .world-tour').waitFor();
+  await checkRim();
   const slider = page.getByRole("slider", { name: "Choose a world" });
   const seen = new Set();
   for (let i = 0; i < 13; i++) {
@@ -162,7 +174,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.equal(page.url(), origin + "/b");
     assert.ok(api.has("/api/directory") && api.has("/api/events"));
     // Navigate the published wheel in order, including the multi-metal Glitz
-    // animation. A working isolated card can still fail in the moving dock.
+    // animation. A working isolated card can still fail on the moving rim.
     await slider.press("Home");
     await page.locator(".world-tour").waitFor();
     await grip.press("Enter");
@@ -185,7 +197,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.equal(await page.locator(".b-map").count(), 0);
   }
   // Dispatch real touch sequences so native scroll snap, map panning and
-  // the dock's pointer capture all compete with the same page gesture.
+  // the drawer's pointer capture all compete with the same page gesture.
   const touch = await page.context().newCDPSession(page);
   async function swipe(surface, dx, dy = 0) {
     const box = await surface.boundingBox();
@@ -231,6 +243,22 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await page.goto(origin + "/b?drawer=needz");
   const logo = room => page.locator(`#home-drawer img[src$="/${room}.webp"]`).first();
   await logo("needz").waitFor();
+  await checkRim();
+  // Hold the wheel, preview another world, then return to center to cancel.
+  const rail = await slider.boundingBox();
+  const finger = (type, dx = 0) => touch.send("Input.dispatchTouchEvent", {
+    type, touchPoints: type === "touchEnd" ? [] : [{x: rail.x + rail.width / 2 + dx, y: rail.y + rail.height / 2}],
+  });
+  await finger("touchStart");
+  await page.waitForTimeout(380);
+  const scrubbing = page.locator(".mobile-home[data-scrubbing]");
+  assert.ok(await scrubbing.isVisible(), "Holding the rim starts world preview");
+  await finger("touchMove", -64);
+  await finger("touchMove", 0);
+  await finger("touchEnd");
+  await scrubbing.waitFor({state: "detached"});
+  assert.equal(await slider.getAttribute("aria-valuetext"), "Needz");
+  assert.equal(page.url(), origin + "/b?drawer=needz");
   await swipe(logo("needz"), -220);
   await logo("gigz").waitFor();
   assert.equal(page.url(), origin + "/b?drawer=gigz");
@@ -247,7 +275,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   assert.equal(await intro.locator("li").count(), 3);
   const join = page.locator(".world-tour__join");
   const joinBox = await join.boundingBox();
-  assert.ok(joinBox.y + joinBox.height <= (await slider.boundingBox()).y);
+  assert.ok(joinBox.y + joinBox.height <= (await dock.boundingBox()).y);
   for (const [from, to, dx] of [["Hub", "Eventz", 230], ["Eventz", "Hub", -230]]) {
     await swipe(slide(from), dx);
     await slide(to).waitFor();

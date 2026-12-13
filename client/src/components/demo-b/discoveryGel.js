@@ -360,7 +360,7 @@ function intake(t,m,B){
    if(active&&!reduced&&age>=0&&sounded<=i){pop([554,659,880][i],.16,.024);sounded=i+1}
  }
  const phase=reduced?0:t*loopRate
- const radius=31+open*(36+5.6*impact+2.5*sin(phase)+8*press)
+ const radius=31+open*(41+5.6*impact+2.5*sin(phase)+8*press)
  const height=5+open*(26-3.5*impact+2.1*cos(phase)-10*press)
  const surge=reduced?0:S(0,.24,t)*(1-S(.79,1.52,t))
  // A common waist joins both ribbon faces to the wheel, even under pressure.
@@ -379,31 +379,23 @@ function lightAt(x,h,B,t){
  }
  return flow*h.surge
 }
-const prism=['#00edff','#097dff','#7643ff','#d32bff','#ff2782','#ff5722','#ffcf24','#baff32','#23ffa0'].map(GEL.hexRgb)
-function hueAt(u,white=0){
- let phase=(u-Math.floor(u))*prism.length,i=Math.floor(phase)
- const a=prism[i],b=prism[(i+1)%prism.length]
- return GEL.rgba(a.map((v,j)=>(v+(b[j]-v)*(phase-i))*(1-white)+255*white),1)
-}
-// Carry the same dye across the full width of each turn, then into the rail.
+// Same horizontal color stops as /brand/family/zaylist-primary.svg.
+// Anchor both faces to the same space so the crossover never reverses hue.
+const logoStops=[[0,'#ff005c'],[.18,'#ff5b20'],[.37,'#ffe000'],[.56,'#62f51f'],
+ [.75,'#00d5ed'],[.88,'#3167ff'],[1,'#d000d9']]
 function loopLight(h,B){
- const offset=.038*sin(h.phase*.64)+.027*h.impact+.077*h.surge
  const {radius:R,waist:X}=h
- const reach=min(.44*B,X+.05*B+.16*B*h.surge)
- function split(front){
-   const g=c.createLinearGradient(-B/2,0,B/2,0)
-   for(let i=0;i<=32;i++){
-     const s=i/32,u=s*(.72+.28*s*(3-2*s)),a=front ? .61 : -.39
-     const x=(2*s-1)*(R-4-6*h.open)
-     g.addColorStop(.5+x/B,hueAt(offset+u*a+.043*sin(PI*u)*sin(h.phase+3*u)))
-   }
-   for(const side of [-1,1]){
-     const tone=offset+(side<0 ? 0 : .61)
-     g.addColorStop(.5+side*R/B,hueAt(tone))
-     g.addColorStop(.5+side*X/B,hueAt(tone,.45-.23*h.surge))
-     g.addColorStop(.5+side*reach/B,'#ffffff00')
-   }
-   return g
+ const reach=min(.44*B,X+.115*B+.13*B*h.surge)
+ const dye=c.createLinearGradient(-B/2,0,B/2,0)
+ for(const [stop,color] of logoStops){
+   const drift=(.021*sin(h.phase*.64)+.018*h.impact)*sin(PI*stop)
+   dye.addColorStop(.5+(2*(stop+drift)-1)*R/B,color)
+ }
+ for(const side of [-1,1]){
+   const color=side<0?'#ff2144':'#7439ff'
+   dye.addColorStop(.5+side*X/B,color+'c9')
+   dye.addColorStop(.5+side*(X+.44*(reach-X))/B,color+'60')
+   dye.addColorStop(.5+side*reach/B,color+'00')
  }
  // Specular stripes taper smoothly to clear at the waist.
  function polished(color){
@@ -414,7 +406,7 @@ function loopLight(h,B){
    }
    return sheen
  }
- return {front:split(true),back:split(false),sheen:polished('#ffffff'),shadow:polished('#130727'),left:hueAt(offset),right:hueAt(offset+.61)}
+ return {front:dye,back:dye,sheen:polished('#ffffff'),shadow:polished('#130727'),left:'#ff591e',right:'#3167ff'}
 }
 // A figure eight built from two halves with a real over/under crossing.
 // Each layer follows the normal of the moving centerline, so the reflections
@@ -804,7 +796,37 @@ function drawBand(band,position){
    const middle=50+74*(i-x)
    stops.push(colors[wrap(i)]+' '+(middle-24).toFixed(2)+'% '+(middle+24).toFixed(2)+'%')
  }
- band.style.backgroundImage='linear-gradient(90deg,'+stops.join(',')+')'
+ band.style.setProperty('--rim-gradient','linear-gradient(90deg,'+stops.join(',')+')')
+}
+
+// The drawer radius is 26 CSS pixels. Keep both bends fixed to its
+// corners while the middle stretches and the world's colors pass through.
+function drawCorners(width,position,hub,beat,dim){
+ const half=width/2, radius=min(26,half*.25), stroke=3
+ for(const side of [-1,1]){
+   const rgb=GEL.rgbAt(position+side*2).map((v,i)=>
+     (v*(1-hub)+255*hub)*(1-beat)+[43,255,0][i]*beat)
+   c.save()
+   c.scale(side,1)
+   c.lineWidth=stroke
+   c.globalAlpha=1-dim*.58
+   const start=half*.64, bend=half-radius, edge=half-stroke/2
+   const shoulder=c.createLinearGradient(start,0,bend,0)
+   shoulder.addColorStop(0,GEL.rgba(rgb,0))
+   shoulder.addColorStop(.74,GEL.rgba(rgb,.93))
+   shoulder.addColorStop(1,GEL.rgba(rgb,1))
+   c.strokeStyle=shoulder
+   c.beginPath();c.moveTo(start,0);c.lineTo(bend,0);c.stroke()
+   const tail=c.createLinearGradient(0,0,0,62)
+   tail.addColorStop(0,GEL.rgba(rgb,1))
+   tail.addColorStop(.38,GEL.rgba(rgb,.85))
+   tail.addColorStop(1,GEL.rgba(rgb,0))
+   c.strokeStyle=tail
+   c.beginPath();c.moveTo(bend,0)
+   c.arcTo(edge,0,edge,radius,radius-stroke/2)
+   c.lineTo(edge,62);c.stroke()
+   c.restore()
+ }
 }
 
 function draw(cv,now,state,moving,sound){
@@ -847,8 +869,9 @@ const position=w.x+.28*max(-.38,min(.38,lag.x-w.x))
 drawBand(state.band,position)
 const m=amount,col=colors[k],tint=colorAt(position,1)
 let {ctx,W,H}=GEL.fitCanvas(cv);c=ctx;c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.lineJoin=c.lineCap='round'
-// Preserve the short production dock. The ECG has a taller slot, and the
-// blueprint has a long hanging key that needs more room below the wheel.
+const attached=cv.hasAttribute('data-rim')
+if(attached)drawCorners(W,position,k===0?m:0,k===8?m:0,k===2?m:0)
+// The ECG has a taller slot. The hanging key needs more room below.
 let scale=min(.53,W/540,H/300)
 if(k===8)scale+=min(.13,scale*.25)*m
 if(k===7)scale-=min(.087,scale*.17)*m
@@ -869,7 +892,7 @@ if(!reduced)c.transform(1,0,-.21*momentum,1,-9*momentum,0)
 let dark=k===4?m*[0,.8,.3,.88,.18,.76,.5,1,.65,.9,1][min(10,Math.floor(t/.055))]:0
 let dim=k===2?m*.73:dark,hub=k===0?m:0,beat=k===8?m:0
 let flip=GEL.gigzFlip(now,start),coin=k===9?m:0
-let span=B*(1+.14*dark),speed=max(-.38,min(.38,lag.x-w.x))
+let span=attached?(B-32/scale)/squish:B*(1+.14*dark),speed=max(-.38,min(.38,lag.x-w.x))
 const feed=k===0?intake(t,m,span):null,light=feed?.reveal?loopLight(feed,span):null
 if(light){
  // Both surfaces sit in front of the same halo.
@@ -946,6 +969,7 @@ if(scene){
  const surface=sceneSurface(scene,x,y,h,t,span)
  y=surface[0];h=surface[1]
 }
+if(attached)y*=1-S(1.36,1.9,a)
 h*=1-S(1.96,2.41,a)
 if(gap>0)h*=1-m*(1-S(gap-9,gap+4,abs(x)))*(1-(k===10?0:exp(-((x/32)**4))))
 path.lineTo(x,y-h);low.push([x,y+h]);edge.push([x,y-h,h])
