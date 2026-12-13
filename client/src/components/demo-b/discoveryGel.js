@@ -73,42 +73,271 @@ function sample(d){let p=document.createElementNS('http://www.w3.org/2000/svg','
 const placePin='M0 -56C22.1 -56 40 -38.1 40 -16C40 9 17 29 0 55C-17 29 -40 9 -40 -16C-40 -38.1 -22.1 -56 0 -56Z'
 // The 13th production world (Eventz) keeps its cyan capsule and arrival rings.
 const shapes=[house,placePin,circle,circle,capsule,circle,pin,capsule,capsule,capsule,capsule,heart,capsule].map(sample)
-const pawUnit=4.85
+const pawUnit=4.55
 const pad=sample(padOutline).map(p=>({x:(p.x-12)*pawUnit,y:(p.y-12)*pawUnit}))
-function pawPrint(t,m,tint){
- // The capsule becomes the main pad. Each toe lands separately, then
- // spreads outward under load. The five outlines never share a stroke.
- const gain=S(0,.78,m),load=reduced?0:gain*(S(.23,.41,t)-S(.41,.71,t))
- const rebound=reduced?0:damped(t-.41,18,6)*gain
- const spread=.09*load-.045*rebound+.08*press*gain
- c.save()
- c.rotate(reduced?0:-.11*gain*(1-S(.08,.58,t))+.025*rebound)
- c.scale(1+spread,1/(1+spread))
- let print=shape(shapes[12],pad,gain)
- for(let [x,y,rx,ry,angle,delay] of toes){
-   let u=t-delay
-   if(u<=0)continue
-   const seat=S(0,.19,u)*S(.12,.7,m)
-   if(seat<.002)continue
-   const jiggle=reduced?0:damped(u-.135,21,7)
-   const size=seat*(1+.12*jiggle)
-   const cx=(x-12)*pawUnit*(.81+.19*seat+.026*jiggle)
-   const cy=(y-12)*pawUnit+7*(1-seat)-1.9*jiggle
-   const oval=new Path2D()
-   oval.ellipse(cx,cy,rx*pawUnit*size,ry*pawUnit*size,angle*PI/180*(1+.1*load),0,tau)
-   oval.closePath();print.addPath(oval)
+// The heart and the landed paw share one size curve and the Needz cadence.
+const loopRate=1.94
+const cadence=.69,heartPeaks=[.62,.62+cadence]
+const pawStart=heartPeaks[1]+.235,landing=pawStart+.805
+const pawPeaks=[landing+.72,landing+.72+cadence]
+const pulseTimes=[...heartPeaks,...pawPeaks]
+function sceneArrival(t,m){
+ return reduced?m:S(0,.77,m)*S(.13,.45,t)
+}
+const fluid=Array.from({length:8},()=>({q:0,v:0}))
+// A single scalloped wavefront follows all four toes and the heel.
+const pawTilt=-.285
+const heartRing=new Path2D(heart)
+const pawRing=new Path2D('M0 -33 C5 -53 29 -54 29 -24 Q29 -20 32 -23 C52 -36 62 -4 42 10 Q35 14 38 20 C48 44 27 52 9 48 Q0 46 -9 48 C-27 52 -48 44 -38 20 Q-35 14 -42 10 C-62 -4 -52 -36 -32 -23 Q-29 -20 -29 -24 C-29 -54 -5 -53 0 -33Z')
+function sceneRings(t,m){
+ if(reduced||!active||t>pawPeaks[1]+.92)return
+ for(const peak of pulseTimes){
+   const paw=peak>=pawPeaks[0]
+   for(let i=0;i<2;i++){
+     const u=(t-peak-.145*i)/.72
+     if(u<=0||u>=1)continue
+     const expand=1-(1-u)**2
+     const zoom=1.23+expand*(paw?1.02:1.18)
+     const alpha=m*(i?.36:.56)*S(0,.105,u)*(1-S(.13,.98,u))
+     c.save()
+     if(paw)c.rotate(pawTilt)
+     c.scale(zoom,zoom)
+     paint(paw?pawRing:heartRing,'#ff6258',(2.55-1.45*u)/zoom,alpha)
+     c.restore()
+   }
  }
- // A soft impression lifts off the gel only after all the toes touch.
- if(!reduced&&t>.43&&t<1.13){
-   let u=(t-.43)/.7,s=1+.38*(1-(1-u)**2)
-   c.save();c.scale(s,s);paint(print,'#ff3b61',1.6,.34*m*sin(PI*u)*(1-u),3);c.restore()
+}
+function pressureAt(t){
+ let feed=0,travel=0,echo=0,beat=0
+ if(!reduced)for(const peak of pulseTimes){
+   const age=t-peak
+   if(age<-.39||age>.56)continue
+   const push=S(-.39,-.14,age)*(1-S(-.085,.095,age))
+   feed+=push
+   travel+=push*(1-S(-.36,-.08,age))
+   echo+=damped(age+.045,23,7)
+   // Quick expansion, deeper contraction, then a soft return to size.
+   beat+=S(-.17,0,age)-1.31*S(0,.22,age)+.31*S(.22,.43,age)
  }
- const ink=GEL.rgba(tint.map((v,i)=>v+([255,51,85][i]-v)*gain),1)
- paint(print,'#ff284e',0,gain*(.035+.13*load))
- paint(print,ink,1.6+2.2*gain,1,9)
- paint(print,'#ff9aab',1.1,gain*(.31+.37*load))
+ return {feed,travel,echo,beat}
+}
+function sceneFlow(time,m,span,dt){
+ const gain=S(0,.78,m)
+ const pump=pressureAt(time)
+ const gather=reduced?0:S(0,.32,time)*(1-S(.32,.68,time))
+ const impact=S(landing-.16,landing,time)*(1-S(landing,landing+.12,time))
+ // A slow pressure change passes through the same springs after landing.
+ const rest=reduced?0:S(pawPeaks[1]+.12,pawPeaks[1]+.59,time)
+ const phase=(time-pawPeaks[1])*loopRate
+ const breath=.205*sin(phase)+.045*sin(2*phase-.8)
+ pump.rest=rest;pump.phase=phase
+ const drive=reduced?0:press*1.07+.64*gather+.085*pump.beat+.15*pump.feed+.95*impact+rest*breath
+ if(time===0||reduced)for(const cell of fluid)cell.q=cell.v=0
+ const steps=Math.ceil(dt*240),step=dt/steps
+ for(let n=0;n<steps;n++){
+   for(let i=0;i<fluid.length;i++){
+     const cell=fluid[i],target=i?fluid[i-1].q*.85:drive
+     const rate=i===0?22:16
+     cell.v+=step*(rate*rate*(target-cell.q)-rate*(i?1.24:.76)*cell.v)
+   }
+   for(const cell of fluid)cell.q+=step*cell.v
+ }
+ const squeeze=fluid[0].q,lag=fluid[1].q
+ const pose=scenePose(time,m,squeeze,lag,pump)
+ const {rims}=pawGeometry(time,pose)
+ const fronts=[]
+ if(!reduced&&active)for(const peak of pulseTimes){
+   const age=time-peak
+   if(age>=-.39&&age<.86)fronts.push(age)
+ }
+ return {gain,gather,pose,pump,rims,squeeze,lag,fronts,reach:min(151,span*.24)}
+}
+function sceneSurface(flow,x,y,h,t,span){
+ const {gain,gather,reach,squeeze,lag}=flow
+ const d=abs(x),seat=gain*(1-S(88,reach,d))
+ const u=C((d-42)/max(95,span*.38))*6.99
+ const i=Math.floor(u),q=fluid[i].q+(fluid[i+1].q-fluid[i].q)*S(0,1,u-i)
+ const {feed,travel,echo,rest,phase}=flow.pump
+ const gap=d-flow.rims[+(x>0)]
+ // A low swell flows inward from both sides, arriving just before the pad stretches.
+ const roll=phase+gap*.058
+ const seam=gap-11-rest*2.3*sin(phase-.45)
+ const neck=exp(-((seam/10)**2))
+ const bulge=exp(-(((seam-23-53*travel-6*echo)/17)**2))
+ const pinch=C(.46+.38*feed+.1*squeeze+.13*echo)*flow.pose.reveal
+ const target=(5.6+gather*2)*(1-pinch*neck)+3.4*exp(-((gap/5)**2))*flow.pose.reveal
+ const idle=rest*(1.15+1.95*sin(roll-.72))*exp(-(((gap-48)/32)**2))
+ const pressure=(1.1+5.25*feed-2.45*echo+2.2*lag)*bulge+idle
+ h+=seat*(target-h)+gain*(pressure+2.55*q*S(67,112,d))
+ // Draw material in from the neighboring stops, then reverse the
+ // pressure at the heartbeat using the same wave profile as Needz.
+ const dist=max(0,gap)/max(1,span*.5-flow.rims[+(x>0)])
+ let outgoing=0
+ for(const age of flow.fronts){
+   if(age<0){
+     const z=(dist-.46*S(.075,.39,-age))/.081
+     h+=gain*3.6*exp(-z*z)*S(-.39,-.28,age)*(1-S(-.16,-.075,age))
+   }else outgoing+=ripple(age*1.27,dist)
+ }
+ const wave=gain*outgoing*S(12,49,gap)*(1-S(.65,1,dist))
+ return [y*(1-seat)+3.3*wave,max(.35,h*(1+.47*wave))]
+}
+function sceneGlass(flow,edge){
+ const {gain}=flow,width=60
+ if(gain<.001)return
+ // Shade from the actual contour, with one broad refraction at the base.
+ c.save();c.globalAlpha*=gain
+ // Follow Hub's moving waist and fade back to the native wheel gradient.
+ const [left,right]=flow.rims,reach=64+18*flow.pump.feed
+ const lens=c.createLinearGradient(-left-reach,0,right+reach,0)
+ const length=left+right+2*reach
+ for(const side of [-1,1]){
+   const edgeX=side<0?-left:right
+   for(const [d,col] of [[0,'#ec604cda'],[6,'#b775da99'],[16,'#4168f578'],[reach,'#006aff00']])
+     lens.addColorStop(C((edgeX+side*d+left+reach)/length),col)
+ }
+ c.fillStyle=lens;c.fillRect(-left-reach,-58,length,116)
+ const section=edge.filter(([x])=>abs(x)<width*2.5)
+ function layer(from,to,color,alpha){
+   const p=new Path2D()
+   for(const [x,y,h] of section)p.lineTo(x,y+h*from)
+   for(let i=section.length-1;i>=0;i--){
+     const [x,y,h]=section[i];p.lineTo(x,y+h*to)
+   }
+   p.closePath()
+   const g=c.createLinearGradient(-width*2,0,width*2,0)
+   for(const [stop,a] of [[0,0],[.5,alpha],[1,0]])g.addColorStop(stop,GEL.rgba(color,a))
+   paint(p,g)
+ }
+ layer(0,.48,[135,209,255],.23)
+ layer(.11,.19,[240,252,255],.7)
+ layer(1.12,1.68,[7,34,128],.27)
+ layer(1.49,1.59,[0,26,95],.28)
+ layer(1.71,2,[103,207,255],.42)
  c.restore()
 }
+function scenePose(time,m,squeeze,lag,pump){
+ const reveal=sceneArrival(time,m),t=time-pawStart
+ const morph=reduced?1:S(0,.50,t)
+ const beat=pump.beat*reveal
+ if(active&&!reduced&&sounded<2&&time>=heartPeaks[sounded]-.055){
+  pop(sounded===0?142:128,.18,.065);sounded++
+ }
+ const load=squeeze*reveal,rebound=(squeeze-lag)*reveal
+ // Deform the perimeter locally. A ripple runs along the pad after contact.
+ const spread=.21*load-.065*rebound-.055*pump.feed
+ const tail=reduced?0:fluid[2].q-lag
+ const wake=reduced?0:damped(time-landing,16,3.95)
+ const strain=morph*reveal*(.17*rebound+.13*tail+.115*wake)
+ const drift=morph*reveal*pump.rest
+ const phase=pump.phase
+ const wave=i=>strain*sin(i*tau/90-2*phase)+drift*(.026*sin(i*tau/60-phase)+.016*sin(i*tau/90+phase*1.32))
+ const outline=shapes[11].map((a,i)=>({
+   x:a.x+(pad[i].x*(1+wave(i))-a.x)*morph,
+   y:a.y+(pad[i].y+(pad[i].y-20)*wave(i)-a.y)*morph
+ }))
+ const swell=1+.225*beat+.014*drift*cos(phase-.5)
+ const sx=(1+spread)*swell,sy=swell/(1+spread)
+ const tilt=pawTilt*S(.12,.73,t)*reveal
+ return {reveal,t,beat,load,rebound,outline,sx,sy,tilt,drift,phase,tail}
+}
+function pawGeometry(time,pose){
+ const {reveal,t,beat,load,rebound,outline,sx,sy,tilt,drift,phase,tail}=pose
+ const rims=[0,0],threads=[]
+ // Track the outermost red surface near the rail, including the tilted toes.
+ function contact(x,y){
+   const X=x*sx*cos(tilt)-y*sy*sin(tilt),Y=x*sx*sin(tilt)+y*sy*cos(tilt)
+   const side=+(X>0)
+   rims[side]=max(rims[side],abs(X)-.115*Y*Y)
+ }
+ for(let i=0;i<outline.length;i++){
+   const p=shapes[12][i],q=outline[i]
+   contact(p.x+(q.x-p.x)*reveal,p.y+(q.y-p.y)*reveal)
+ }
+ const print=shape(shapes[12],outline,reveal)
+ // Grow from the moving contour. Each loop first shares its root with
+ // the pad, then stretches up and separates as its neck closes.
+ for(let [x,y,rx,ry,angle,delay] of toes){
+   const side=x<12?-1:1,outer=abs(angle)>20
+   const u=t-.376-(delay-.13)*.83
+   if(u<=0)continue
+   const seat=S(0,.277,u)*reveal
+   if(seat<.002)continue
+   const root=outline[side<0?(outer?147:169):(outer?33:11)]
+   const grow=S(0,.188,u)*reveal
+   const detach=S(.135,.284,u)
+   const offset=(outer?.065:.014)+(side>0?.033:0)
+   const jiggle=reduced?0:damped(u-.237,18,5.3)
+   const kick=reduced?0:damped(time-landing-offset,16.4,4.25)
+   const follow=outer?tail:-rebound
+   // Slightly different periods keep the four resting loops from moving in unison.
+   const ripple=drift*sin(phase*(1+side*(outer?.085:.039))+side*(outer?2.21:.68))
+   const stretch=.17*jiggle+.17*kick-.16*follow+.035*ripple
+   const endX=(x-12)*pawUnit*(1+.065*load-.07*follow)+side*3*kick+.94*ripple
+   const endY=(y-12)*pawUnit-3*jiggle-5*kick+4.4*follow+1.23*ripple
+   const theta=angle*PI/180*(1+.11*load)+side*(.15*kick+.09*follow)+.034*ripple
+   const a=rx*pawUnit*grow/(1+stretch),b=ry*pawUnit*grow*(1+stretch)
+   const cx=root.x+(endX-root.x)*seat
+   const cy=root.y-b*(1-detach)+(endY-root.y)*detach
+   const oval=new Path2D()
+   // The underside trails the crown as the toe stretches out of the pad.
+   const bend=side*(.16*(1-detach)+.24*stretch)
+   for(let n=0;n<48;n++){
+     const angle=n*tau/48,v=sin(angle)
+     const X=a*cos(angle)*(1-bend*side*v),Y=b*v
+     const px=cx+X*cos(theta)-Y*sin(theta),py=cy+X*sin(theta)+Y*cos(theta)
+     oval.lineTo(px,py);contact(px,py)
+   }
+   const pull=S(.145,.255,u)*(1-S(.266,.395,u))*reveal
+   if(pull>.001){
+     const dx=cx-b*sin(theta)-root.x,dy=cy+b*cos(theta)-root.y
+     const dist=Math.hypot(dx,dy)
+     if(dist>1){
+       const thread=new Path2D(),r=5.3*pull,waist=-.22*r
+
+       thread.moveTo(0,-r)
+       thread.bezierCurveTo(.32*dist,waist,.68*dist,waist,dist,-r)
+       thread.lineTo(dist,r)
+       thread.bezierCurveTo(.68*dist,-waist,.32*dist,-waist,0,r)
+       thread.closePath();threads.push({thread,root,angle:Math.atan2(dy,dx),pull})
+     }
+   }
+   oval.closePath();print.addPath(oval)
+ }
+ pose.print=print;pose.threads=threads
+ return {rims}
+}
+function pawPrint(time,m,tint,pose){
+ const {print,threads,reveal,beat,load,sx,sy,tilt}=pose
+ c.save();c.rotate(tilt);c.scale(sx,sy)
+ for(const {thread,root,angle,pull} of threads){
+   c.save();c.translate(root.x,root.y);c.rotate(angle)
+   paint(thread,'#de291e',0,pull);c.restore()
+ }
+ // Broad transmitted ruby color, darker lower edge and localized wet reflections.
+ const weight=1.6+7.6*reveal+beat+1.05*load
+ if(reveal<1)paint(print,GEL.rgba(tint,1),weight,1-reveal)
+ const body=c.createLinearGradient(-14,-49,10,51)
+ for(const [u,col] of [[0,'#ff8764'],[.19,'#ea321e'],[.38,'#bc1017'],[.56,'#f43c24'],[.8,'#be101b'],[1,'#ff5c2d']])body.addColorStop(u,col)
+ paint(print,body,weight,.93*reveal)
+ c.save();c.translate(.45,1.65);paint(print,'#640416',weight*.58,.34*reveal);c.restore()
+ const sheen=pose.drift*23*sin(pose.phase-.54)
+ const reflection=c.createLinearGradient(-45+sheen,-32,49+sheen,40)
+ for(const [u,col] of [[0,'#ffc9a533'],[.17,'#ffe1bdcc'],[.33,'#ffb38c22'],[.53,'#ffefc27a'],[.68,'#ffe2c700'],[.95,'#ffbd857a']])reflection.addColorStop(u,col)
+ c.save();c.translate(-1.35,-2.05)
+ paint(print,reflection,weight*.29,.85*reveal);c.restore()
+ // Only the hollow rims reflect the one passing white light.
+ if(!reduced&&time>landing+.23&&time<landing+.64){
+   const progress=S(landing+.23,landing+.64,time)
+   const x=-82+164*progress
+   const glint=c.createLinearGradient(x-21,-6,x+21,6)
+   for(const [at,col] of [[0,'#ffb7c200'],[.32,'#ffced983'],[.46,'#fff'],[.54,'#fff'],[.68,'#ffced983'],[1,'#ffb7c200']])glint.addColorStop(at,col)
+   c.save();c.strokeStyle=glint
+   c.lineWidth=3.25;c.globalAlpha=.65*reveal;c.stroke(print);c.restore()
+ }
+ c.restore()
+}
+
 let c
 function shape(a,b,m){let p=new Path2D();a.forEach(({x,y},i)=>p.lineTo(x+(b[i].x-x)*m,y+(b[i].y-y)*m));p.closePath();return p}
 function paint(p,col,l=0,alpha=1,blur=0){c.save();c.globalAlpha*=C(alpha);c.shadowColor=typeof col==='string'?col:colors[k];c.shadowBlur=blur;c.lineWidth=l||1;c.strokeStyle=c.fillStyle=col;l?c.stroke(p):c.fill(p);c.restore()}
@@ -130,7 +359,7 @@ function intake(t,m,B){
    if(!reduced)impact+=damped(age,15,5.7)
    if(active&&!reduced&&age>=0&&sounded<=i){pop([554,659,880][i],.16,.024);sounded=i+1}
  }
- const phase=reduced?0:t*1.94
+ const phase=reduced?0:t*loopRate
  const radius=31+open*(36+5.6*impact+2.5*sin(phase)+8*press)
  const height=5+open*(26-3.5*impact+2.1*cos(phase)-10*press)
  const surge=reduced?0:S(0,.24,t)*(1-S(.79,1.52,t))
@@ -651,11 +880,14 @@ if(light){
 const lunar=k===2?eclipseState(t,m):null
 if(k===7)blueprint(t,m,B,H/scale)
 let rig=k===10?chainRig(t):null
+const scene=k===11?sceneFlow(t,m,span,dt):null
+if(scene)sceneRings(t,m)
 let dots=[],grad=c.createLinearGradient(-span/2,0,span/2,0)
 grad.addColorStop(0,'transparent')
 for(let n=Math.floor(w.x)-3;n<=Math.ceil(w.x)+3;n++){
 let d=n-w.x+speed*.28,a=abs(d);if(a>=2.41)continue
 let x=GEL.wheelX(d,span)-span/2,central=1-S(0,.98,a),fade=1-S(1.7,2.41,a)
+if(scene)x*=1-.164*scene.gather*scene.gain*(1-S(1,2,a))
 let r=(7+10*exp(-a*a*.8)+14*central)*fade
 let special=[0,0,0,.95,1.28,.75,.96,1.04,0,1.25,0,0,1][k]
 r*=1+central*(m*(special-1)+press*.22)
@@ -670,7 +902,7 @@ grad.addColorStop(1,'transparent')
 let path=new Path2D(),low=[],edge=[],gap=m*([0,0,0,44,0,45,42,0,0,0,64,0,0][k])
 for(let x=-span/2;x<=span/2;x+=1.25){
 let a=abs(x)/(span*.225),y=a*a*.95,h=railWeight*(2+3.3*exp(-a*a*.55))*(1-.4*v)*(1-.5*dark)
-h+=2.3*exp(-(((a-2*pump)/.16)**2))*(1-pump)+4*exp(-(((a-2.5*t)/.15)**2))*max(0,1-t)
+if(!scene)h+=2.3*exp(-(((a-2*pump)/.16)**2))*(1-pump)+4*exp(-(((a-2.5*t)/.15)**2))*max(0,1-t)
 for(let b of dots){
 if(b.rx<.1)continue
 let u=(x-b.x)/b.rx
@@ -678,7 +910,7 @@ if(abs(u)>3.5)continue
 let q=b.ry*exp(-u*u*.68),f=b.ry*Math.sqrt(max(0,1-u*u))
 h=Math.max(h,f,q+h*(1-exp(-u*u*.65)))
 }
-if(!reduced&&active&&age<1.34){
+if(!scene&&!reduced&&active&&age<1.34){
  let d=abs(x)*2/span
  let wave=ripple(age,d)+.54*ripple(age-.2,d)
  let power=(k===10?.53:1)*S(0,.17,d)
@@ -710,10 +942,9 @@ if(k===1){
  y+=((lower-upper)/2-y)*blend
  h+=((upper+lower)/2-h)*blend
 }
-if(k===11){
- const clear=S(.02,.38,m)
- h*=1-clear*(1-S(54,75,abs(x)))
- if(!reduced&&t>.4&&t<1.5)h*=1+.72*clear*ripple(t-.4,(abs(x)-58)/(span/2-58))
+if(scene){
+ const surface=sceneSurface(scene,x,y,h,t,span)
+ y=surface[0];h=surface[1]
 }
 h*=1-S(1.96,2.41,a)
 if(gap>0)h*=1-m*(1-S(gap-9,gap+4,abs(x)))*(1-(k===10?0:exp(-((x/32)**4))))
@@ -726,13 +957,19 @@ if(k===10&&m>.01&&(active||m>.5)){
  let [left,right]=rig.arms
  let mask=new Path2D();mask.rect(-span,-180,span*2,360);mask.rect(-left.end*reveal,-90,(left.end+right.end)*reveal,180);c.clip(mask,'evenodd')
 }
-if(feed?.clear===1||k===11&&m>=.38){
- const cut=feed?feed.radius-4:54
+if(scene){
+ const [left,right]=scene.rims.map(r=>r*S(0,.12,scene.pose.reveal))
+ const arms=new Path2D()
+ arms.rect(-B,-180,B-left,360);arms.rect(right,-180,B-right,360)
+ c.clip(arms)
+}
+if(feed?.clear===1){
+ const cut=feed.radius-4
  let mask=new Path2D()
  mask.rect(-B,-180,2*B,360);mask.rect(-cut,-90,cut*2,180)
  c.clip(mask,'evenodd')
 }
-for(let b of dots)if(b.rx>2)haze(b.x,0,max(24,b.ry*3.8),colors[wrap(round(w.x+(b.x/span)*4.6))],(.22+.1*b.central)*(1-dim)*(1-hub)*(rig?1-.87*rig.silver*m:1))
+for(let b of dots)if(b.rx>2&&(!scene||b.central<.5))haze(b.x,0,max(24,b.ry*3.8),colors[wrap(round(w.x+(b.x/span)*4.6))],(.22+.1*b.central)*(1-dim)*(1-hub)*(rig?1-.87*rig.silver*m:1))
 c.save()
 paint(path,grad,0,.58*(rig?1-rig.silver*m:1),22);paint(path,grad)
 if(rig&&rig.silver){
@@ -748,18 +985,7 @@ c.save();c.clip(path)
 let shade=c.createLinearGradient(0,-40,0,40)
 ;[[0,'#fff3'],[.31,'#fff0'],[.52,'#0000'],[.78,'#11000882'],[1,'#fff1']].forEach(([p,a])=>shade.addColorStop(p,a))
 paint(path,shade,0,1-hub)
-if(k===11){
- const stripes=['#090911','#0066ff','#090911','#0066ff','#ffffff','#0066ff','#090911','#0066ff','#090911']
- c.save();c.globalAlpha=m*.94
- // Keep each band inside the moving beam, including both tapered ends.
- for(let i=0;i<9;i++){
-   const stripe=new Path2D()
-   for(let [x,y,h] of edge)stripe.lineTo(x,y+2*h*i/9)
-   for(let j=edge.length-1;j>=0;j--){let [x,y,h]=edge[j];stripe.lineTo(x,y+2*h*(i+1)/9+.18)}
-   stripe.closePath();paint(stripe,stripes[i])
- }
- c.restore()
-}
+if(scene)sceneGlass(scene,edge)
 if(coin>.001){
  // All reflected light is clipped to the existing gel perimeter, including the edge-on coin.
  let a=reduced?0:flip.on?flip.ang:8*PI
@@ -805,8 +1031,8 @@ if(feed){
 }else if(lunar){
  eclipse(t,lunar,tint)
 }else{
- c.save();c.scale(1+j+v*.29+press*.14,1-j+.11*press)
- if(k===11) pawPrint(t,m,GEL.rgbAt(w.x+.28*speed))
+ c.save();if(k===11)c.scale(1+j+.22*v,1-j-.10*v);else c.scale(1+j+v*.29+press*.14,1-j+.11*press)
+ if(k===11) pawPrint(t,m,GEL.rgbAt(w.x+.28*speed),scene.pose)
  else{
    const p=shape(shapes[12],shapes[k===7?0:k],k===7?build(t)*m:m)
    const opacity=1-([4,8,10].includes(k)?1:k===9?.9:0)*m
@@ -962,3 +1188,4 @@ if(k===10&&time<1.25&&!reduced)for(let i=0;i<14;i++)star(sin(i*33)*B*.36,cos(i*7
 }
 return draw
 }
+

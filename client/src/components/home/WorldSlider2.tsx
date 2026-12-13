@@ -99,7 +99,7 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = calmMode || prefersStillMotion();
     let visible = false, disposed = false, loading = false;
-    let frame = 0, last = 0, lagVelocity = 0, lastArrival = -1, idleAt = 0;
+    let frame = 0, last = 0, lagVelocity = 0;
     let draw: ReturnType<typeof import("./worldGel2").createWorldGel> | undefined;
     const pop = (hz: number, duration: number, volume: number) => tone(audio.current, hz, duration, volume);
 
@@ -121,12 +121,8 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       }
       const sliding = Math.abs(state.vel) > 0.35 || Math.abs(state.target - state.disp) > 0.03;
       const moving = !!drag.current || scrubbing.current !== null || sliding;
-      if (!moving && state.pulseAt !== lastArrival) {
-        lastArrival = state.pulseAt;
-        idleAt = now + 8100;
-      }
       draw(node, now, state, moving, pop);
-      if (!reduced && (moving || state.press > .002 || now < idleAt)) frame = requestAnimationFrame(tick);
+      if (!reduced) frame = requestAnimationFrame(tick);
       else last = 0;
     }
 
@@ -160,7 +156,6 @@ export function WorldSlider2({ initialWorld = "hub", onNavigate, onHub, discover
       if (draw) {
         draw = undefined;
         loading = false;
-        lastArrival = -1;
       }
       sync();
     };
