@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import type { Gathering } from "@/components/afterz/AfterzInvitations";
 import {visibleThreads} from "../visibleThreads";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   formatClosesIn,
   formatOpensAtWall,
@@ -58,7 +58,11 @@ const openRow = (fn: () => void) => ({
     },
   });
 
-export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
+export function GroupChatsView({onOpen, renderRow, hideEmpty = false}:{
+  onOpen:(row:GroupChatRow)=>void;
+  renderRow?:(row:GroupChatRow, status:string, open:()=>void)=>ReactNode;
+  hideEmpty?:boolean;
+}) {
   const [now, setNow] = useState(() => Date.now());
 
   // Tick while any group chat is waiting to open so the countdown stays fun.
@@ -89,6 +93,7 @@ export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
   }, [hasPreOpen]);
 
   const waitingForRooms = groupsLoading || (!!user && parties.isPending);
+  if (hideEmpty && !waitingForRooms && !groupsFailed && !parties.isError && !groupChats.length) return null;
   return (
     <div className="inbox-exp-list inbox-exp-list--spaced">
       {groupsFailed && <p role="alert">Chats unavailable. <button type="button" onClick={()=>void retryGroups()}>Retry</button></p>}
@@ -96,6 +101,7 @@ export function GroupChatsView({onOpen}:{onOpen:(row:GroupChatRow)=>void}) {
       {waitingForRooms && !groupChats.length && <p role="status">Loading chats…</p>}
       {!waitingForRooms && !groupsFailed && !parties.isError && !groupChats.length && <div className="inbox-exp-empty">No joined chats.</div>}
       {groupChats.map((row) => {
+        if (renderRow) return renderRow(row, groupSub(row, now), () => onOpen(row));
         const waiting = row.state === "BEFORE";
         return (
           <div

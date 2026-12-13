@@ -9,7 +9,15 @@ test('live source routes use unified page, no retired map retention owner',()=>{
 test('preloader and server preloads reference pinned manifest rather than mutable standalone entry',()=>{const prefetch=readFileSync(new URL('../client/src/lib/prefetchMapz.ts',import.meta.url),'utf8'),server=readFileSync(new URL('../server/static.ts',import.meta.url),'utf8');assert.match(prefetch,/mapReleaseLock/);assert.doesNotMatch(prefetch,/mapzAssets|MapzMapDemo/);assert.doesNotMatch(server,/mapz-manifest\.json|outzide-manifest\.json/);assert.match(server,/file.endsWith\('\.cjs'\).*text\/javascript/);});
 
 test('placement picker uses the pinned native engine and home uses the shared destination card',()=>{for(const file of ['client/src/components/board/BoardMapPicker.tsx']){const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');assert.match(source,/acquirePinnedMapModule/);assert.doesNotMatch(source,/<iframe|postMessage|MapzCanvas/);}const home=readFileSync(new URL('../client/src/components/home/OutzCardModal.tsx',import.meta.url),'utf8');assert.match(home,/DestinationCardById/);assert.doesNotMatch(home,/acquirePinnedMapModule/);const picker=readFileSync(new URL('../client/src/components/board/BoardMapPicker.tsx',import.meta.url),'utf8');assert.match(picker,/withinHousingBounds/);assert.match(picker,/waypoints.isSuccess/);assert.match(picker,/keepUntil/);});
-test('native engine owns one production header and dock, not duplicate host chrome',()=>{const source=readFileSync(new URL('../client/src/App.tsx',import.meta.url),'utf8');assert.match(source,/!unifiedMap && <Nav/);assert.match(source,/!unifiedMap && location.*<MobileBottomNav/);});
+test('the route shell leaves map chrome to its owner rather than mounting a duplicate',()=>{
+  const app=readFileSync(new URL('../client/src/App.tsx',import.meta.url),'utf8');
+  const map=readFileSync(new URL('../client/src/pages/UnifiedMap.tsx',import.meta.url),'utf8');
+  assert.match(app,/const legacyChrome = !mobileHome && !unifiedMap && !mobileStandalone/);
+  assert.match(app,/legacyChrome && <Nav/);
+  assert.match(app,/legacyChrome && routePath.*<MobileBottomNav/);
+  assert.match(map,/if \(!mapRoom \|\| outdoor\) return/);
+  assert.match(map,/showWorldSwitcher=\{!mapRoom\}/);
+});
 
 test('live content artwork aliases remain current and outside immutable engine assets',()=>{const server=readFileSync(new URL('../server/static.ts',import.meta.url),'utf8');assert.match(server,/directory-logos\/\$\{req.params.file\}/);assert.match(server,/redirect\(307/);assert.match(server,/\['giftz','sellz'\]/);assert.match(server,/\['nonprofit','healthcare','realestate'\]/);});
 

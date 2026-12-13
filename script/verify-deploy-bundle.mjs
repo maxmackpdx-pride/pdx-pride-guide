@@ -18,8 +18,12 @@ const jsFile = jsFiles.join(", ");
 const js = jsFiles.map((f) => readFileSync(join(assetsDir, f), "utf8")).join("\n");
 const css = readFileSync(join(assetsDir, cssFile), "utf8");
 const sourceCss = readFileSync("client/src/index.css", "utf8");
-const eventsJs = jsFiles.filter(f => /^Events-.*\.js$/.test(f)).map(f => readFileSync(join(assetsDir, f), "utf8")).join("\n");
-const eventsCss = assets.filter(f => /^Events-.*\.css$/.test(f)).map(f => readFileSync(join(assetsDir, f), "utf8")).join("\n");
+const manifest = JSON.parse(readFileSync("dist/public/.vite/manifest.json", "utf8"));
+const entry = Object.values(manifest).find(chunk => chunk.isEntry && chunk.src === "index.html");
+const wallSource = "src/pages/DemoBFlyerWall.tsx";
+const wall = manifest[wallSource];
+const wallJs = wall ? readFileSync(join("dist/public", wall.file), "utf8") : "";
+const wallCss = (wall?.css || []).map(file => readFileSync(join("dist/public", file), "utf8")).join("\n");
 
 // A cached map document must keep every relative import and logo in its version directory.
 const flightBase = JSON.parse(readFileSync("dist/public/home-flight-manifest.json", "utf8")).base;
@@ -38,7 +42,9 @@ const checks = {
     const route = `/home-globe/${name}`, built = join("dist/public", route);
     return js.includes(route) && existsSync(built) && readFileSync(`client/public${route}`).equals(readFileSync(built));
   }),
-  flyerBoard: eventsJs.includes("fbx-content") && eventsJs.includes("PLAN AHEAD") && eventsCss.includes(".fbx .poster"),
+  flyerBoard: Boolean(entry?.dynamicImports?.includes(wallSource) && !entry.dynamicImports.includes("src/pages/Events.tsx") &&
+    wallJs.includes("dbfw-grid") && wallJs.includes("dbfw-art") && wallJs.includes("dbfw-slot") &&
+    wallCss.includes(".dbfw-grid") && wallCss.includes(".dbfw-art") && !wallJs.includes("PLAN AHEAD")),
   noEventBoardCard: !js.includes("EventBoardCard"),
   noLegacyPageHeroCss: !sourceCss.includes(".page-hero") && !sourceCss.includes(".zine-hero"),
   noRainbowButtonHover: !sourceCss.includes("linear-gradient(90deg, #E40303"),

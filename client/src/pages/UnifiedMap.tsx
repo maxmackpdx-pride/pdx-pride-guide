@@ -1,5 +1,5 @@
 import { DestinationCardRenderer, type DestinationSection } from '@/components/outz/MapDestinationCommunity';
-import { useCallback, useContext } from 'react';
+import { useCallback, useContext, useLayoutEffect } from 'react';
 import './UnifiedOutzideCard.css';
 import { isValidBeachId } from '@shared/riverBrats';
 import { MapPlacePreview } from '@/components/MapCardPresentation';
@@ -107,8 +107,48 @@ export default function UnifiedMap(){
   void fetch(`/api/${request.kind==='event'?'events':'directory'}/${encodeURIComponent(request.id)}`,{credentials:'same-origin',cache:'no-store',signal:controller.signal}).then(async response=>{if(!response.ok)throw Error('This bookmarked record is unavailable.');const record=await response.json();if(!record||String(record.id)!==request.id)throw Error('The bookmarked source returned an invalid record.');setLegacyDetail(request.kind==='event'?{kind:'event',record}:{kind:'place',record});}).catch(reason=>{if(!controller.signal.aborted)setLegacyError(reason instanceof Error?reason.message:'Bookmarked record could not load.');});
   return()=>controller.abort();
  },[bookmarkKind,bookmarkId]);
- // The pinned release portals its mobile navigation outside the map mount.
+ // The pinned release has no chrome opt-out. The 2.0 host owns navigation
+ // only when it supplies the drawer. The portal lives directly under body;
+ // never capture another screen's dock or disable the map's own map tools.
+ useLayoutEffect(() => {
+   if (!mapRoom || outdoor) return;
+   const root = node.current;
+   if (!root) return;
+   const select = 'header.production-chrome, [data-mode-switcher]';
+   const dockSelect = 'body > nav.z-mobile-dock';
+   const retired = new Map<HTMLElement, { hidden: boolean; inert: boolean }>();
+   const retire = (element: HTMLElement) => {
+     if (retired.has(element)) return;
+     retired.set(element, { hidden: element.hidden, inert: element.inert });
+     element.hidden = true;
+     element.inert = true;
+     element.dataset.mapHostChrome = 'retired';
+   };
+   const update = () => {
+     root.querySelectorAll<HTMLElement>(select).forEach(retire);
+     document.querySelectorAll<HTMLElement>(dockSelect).forEach(retire);
+   };
+   const observer = new MutationObserver(records => {
+     if (records.some(record => Array.from(record.addedNodes).some(element =>
+       element instanceof HTMLElement &&
+       (element.matches(select + ', ' + dockSelect) || element.querySelector(select))
+     ))) update();
+   });
+   observer.observe(root, { childList:true, subtree:true });
+   observer.observe(document.body, { childList:true });
+   update();
+   return () => {
+     observer.disconnect();
+     retired.forEach(({hidden,inert}, element) => {
+       element.hidden = hidden;
+       element.inert = inert;
+       delete element.dataset.mapHostChrome;
+     });
+   };
+ }, [mapRoom, outdoor]);
+ // Keep the original chrome material for standalone map bookmarks.
  useEffect(() => {
+   if (mapRoom) return;
    const applyMaterial = () => {
      const dock = document.querySelector<HTMLElement>('nav.z-mobile-dock');
      if (!dock || (dock.dataset.glassPiece && !dock.dataset.mapMaterial)) return;
@@ -131,7 +171,7 @@ export default function UnifiedMap(){
        dock.style.removeProperty('--piece');
      }
    };
- }, [controlAccent]);
+ }, [controlAccent, mapRoom]);
  const closeLegacy=()=>{setLegacyDetail(null);setLegacyError('');const url=new URL(window.location.href);url.searchParams.delete('event');url.searchParams.delete('place');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);};
  useEffect(()=>{
   let disposed=false;let cleanup:(()=>void)|undefined;let releaseStyles:(()=>void)|undefined;
@@ -169,7 +209,7 @@ export default function UnifiedMap(){
    window.location.assign(target.href);
  }} data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
-    <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
+    <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} showWorldSwitcher={!mapRoom}/>
     {!mapRoom && <MobileBottomNav/>}
   </Suspense> : <div ref={node} onClickCapture={event=>{
     const destination=(event.target as Element).closest<HTMLElement>('[data-mode-switcher] button[data-mode]')?.dataset.mode;

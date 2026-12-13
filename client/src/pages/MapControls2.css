@@ -84,3 +84,6 @@ body:has(.zaylist-unified-map[data-drawer-open=true] .map-room-drawer[data-open=
   color:var(--map-key);
   border-color:var(--map-stroke);
 }
+
+/* The host marks only the pinned release’s redundant navigation as hidden. */
+[data-map-host-chrome="retired"][hidden] { display: none !important; }

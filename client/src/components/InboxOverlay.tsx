@@ -34,7 +34,7 @@ import "@/components/inbox/inbox.css";
 import "@/components/inbox/message-reactions.css";
 import "@/components/inbox/inbox-dropdown.css";
 
-import { MemberAlerts, MemberInboxHeader, MemberMessages, NewMessage, PeerHandle, conversations, memberRows } from "./demo-b/MemberInbox";
+import { MemberAlerts, MemberInboxHeader, MemberMessages, NewMessage, PeerHandle, conversations, memberRows, renderMemberGroup } from "./demo-b/MemberInbox";
 
 type View = "inbox" | "chats" | "posts" | "stats" | "alerts";
 type Account = "personal" | "admin" | "owner";
@@ -136,6 +136,7 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
     if (!open || cardPortal) { setDrawerHost(null); return; }
     setDrawerHost(document.querySelector<HTMLElement>(".mobile-home"));
   },[open,cardPortal]);
+  const worldPanel = Boolean(drawerHost?.hasAttribute("data-discovery") && !cardPortal);
   const [composing,setComposing]=useState(false);
   const [find,setFind] = useState(false);
   const queryClient = useQueryClient();
@@ -320,9 +321,9 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
   if (!user) {
     if (!isLocalDemo()) return null;
     return <>
-      <HeaderDropdown portalContainer={cardPortal ?? drawerHost} open={open} onOpenChange={next => { if (!next) onClose(); }} trigger={trigger} triggerSelector="[data-inbox-open-trigger]" id="inbox-panel" title="Inbox" description="Your messages and posts." className="inbox-overlay inbox-dropdown b-inbox dock-inbox">
+      <HeaderDropdown portalContainer={cardPortal ?? drawerHost} open={open} onOpenChange={next => { if (!next) onClose(); }} trigger={trigger} triggerSelector="[data-inbox-open-trigger]" id="inbox-panel" title="Inbox" description="Your messages and posts." className={`inbox-overlay inbox-dropdown b-inbox dock-inbox${worldPanel ? " b-inbox--world" : ""}`}>
         <Tabs.Root value={channel} onValueChange={value => setView(value as View)} className="inbox-dropdown__reader">
-          <MemberInboxHeader close={onClose} channel={channel}/>
+          <MemberInboxHeader close={onClose} channel={channel} worldPanel={worldPanel}/>
           <Tabs.Content value={channel} className="hub-reader__state">
             <h3>Your conversations are here.</h3>
             <p>Sign in to read your messages and manage your posts.</p>
@@ -333,6 +334,12 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} defaultTab="login" />}
     </>;
   }
+
+  const beginCompose = () => {setFilterOpen(false);setComposing(true);};
+  const toggleFind = () => {
+    if (find) {setFolder("inbox");setFilter("all");setQuery("");setFilterOpen(false);}
+    setFind(!find);
+  };
 
   const inboxActive = channel === "inbox";
   const personalActive = inboxActive && account === "personal";
@@ -406,11 +413,12 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
 
   return (
     <>
-      <HeaderDropdown portalContainer={cardPortal ?? drawerHost} open={open} onOpenChange={next => { if (!next) onClose(); }} trigger={trigger} triggerSelector="[data-inbox-open-trigger]" id="inbox-panel" title="Inbox" description={isAdmin ? "Your messages, posts and staff tools." : "Your messages and posts."} className="inbox-overlay inbox-dropdown b-inbox dock-inbox" actionContext={account === "owner" ? "owner" : account === "admin" ? "admin" : "hub"}>
+      <HeaderDropdown portalContainer={cardPortal ?? drawerHost} open={open} onOpenChange={next => { if (!next) onClose(); }} trigger={trigger} triggerSelector="[data-inbox-open-trigger]" id="inbox-panel" title="Inbox" description={isAdmin ? "Your messages, posts and staff tools." : "Your messages and posts."} className={`inbox-overlay inbox-dropdown b-inbox dock-inbox${worldPanel ? " b-inbox--world" : ""}${detailOpen || composing || find ? " b-inbox--working" : ""}`} actionContext={account === "owner" ? "owner" : account === "admin" ? "admin" : "hub"}>
         <Tabs.Root value={channel} onValueChange={value => {
           setView(value as View);setComposing(false);setFilterOpen(false);
         }} className="inbox-dropdown__reader">
-        <MemberInboxHeader close={onClose} refreshing={inboxRefreshing>0} refresh={refresh} channel={channel}/>
+        <MemberInboxHeader close={onClose} refreshing={inboxRefreshing>0} refresh={refresh} channel={channel} worldPanel={worldPanel}
+          compose={worldPanel && personalActive && !detailOpen && !composing ? beginCompose : undefined}/>
 
         {/* account tabs (inbox only) */}
         {inboxActive && !detailOpen && !composing && visibleAccounts.length > 1 && (
@@ -444,13 +452,10 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
         )}
 
         {/* personal toolbar: received/sent/deleted + filter */}
-        {personalActive && !detailOpen && !composing && (
+        {personalActive && !worldPanel && !detailOpen && !composing && (
           <div className="wi-launch">
-            <button type="button" onClick={()=>{setFilterOpen(false);setComposing(true);}}>New message</button>
-            <button type="button" aria-expanded={find} onClick={()=>{
-              if (find) {setFolder("inbox");setFilter("all");setQuery("");setFilterOpen(false);}
-              setFind(!find);
-            }}>{find?"All conversations":"Search & filter"}</button>
+            <button type="button" onClick={beginCompose}>New message</button>
+            <button type="button" aria-expanded={find} onClick={toggleFind}>{find?"All conversations":"Search & filter"}</button>
           </div>
         )}
         {personalActive && !detailOpen && !composing && find && (
@@ -616,8 +621,12 @@ export default function InboxOverlay({ open, trigger, onClose, initialView, init
                   refresh();toast({title:"Message sent"});
                 }}/> :
                 <section className="wi-mail" aria-label="Mail conversations">
-                  {!find && <GroupChatsView onOpen={openGroup}/>}
-                  <MemberMessages rows={find ? memberRows(threads,folder,filter,query) : conversations(threads)}
+                  {!find && <GroupChatsView onOpen={openGroup} hideEmpty={worldPanel} renderRow={worldPanel ? renderMemberGroup : undefined}/>}
+                  {worldPanel && <div className="wi-conversation-heading">
+                    <h3>All conversations</h3>
+                    <button type="button" aria-expanded={find} onClick={toggleFind}>{find ? "Done" : "Search & filter"} {!find && <span aria-hidden="true">›</span>}</button>
+                  </div>}
+                  <MemberMessages worldPanel={worldPanel} rows={find ? memberRows(threads,folder,filter,query) : conversations(threads)}
                     open={openThread} loading={loadingThreads} filtered={find}
                     failed={archiveQuery.isError || ((!find || folder!=="sent") && inboxError) || ((!find || folder!=="inbox") && sentError)}
                     retry={()=>{void refetchInbox();void refetchSent();void archiveQuery.refetch();}}/>

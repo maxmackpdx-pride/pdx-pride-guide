@@ -17973,3 +17973,12 @@ html, body, .app-shell { background-color:var(--page-background) !important; }
 
 /* Calm removes decorative glow, while title ink remains readable. */
 html.calm-mode .gigs-path-card h3 { -webkit-text-stroke:var(--title-outline-width) var(--title-outline-color) !important; paint-order:stroke fill; }
+
+/* Local return control for standalone account tools; no legacy mobile chrome. */
+.z2-account-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: max(8px, env(safe-area-inset-top)) 16px 4px;
+  color: var(--text-hi, white);
+}

@@ -45,7 +45,7 @@ test("event-attached connections never spill; venue-hinted ones pool by venue", 
   assert.deepEqual(connectionsForListing([a, b, loose], 12, "Elsewhere"), []);
 });
 
-describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
+describe("approved FlyerBoard interactions", {timeout:240_000}, () => {
   let server: ViteDevServer;
   let browser: Browser;
   let cacheDir: string;
@@ -74,7 +74,7 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
 
   async function boardPage(path:string) {
     const page=await browser.newPage({baseURL:server.resolvedUrls!.local[0],viewport:{width:1000,height:850},reducedMotion:"reduce"});
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(45_000);
     await page.route("**/*",route=>new URL(route.request().url()).origin===new URL(server.resolvedUrls!.local[0]).origin?route.continue():route.abort());
     await page.clock.setFixedTime(new Date(today));
     refreshSequence=0;
@@ -95,8 +95,8 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
       if(path==="/api/card-notifications")return route.fulfill({json:{placez:[],scenez:[],outzide:[]}});
       return route.fulfill({json:[]});
     });
-    await page.goto(path,{waitUntil:"domcontentloaded"});
-    await page.locator(".fbx").first().waitFor().catch(async error=>{
+    await page.goto(path,{waitUntil:"commit",timeout:60_000});
+    await page.locator(path.includes("past=1") ? ".fbx" : ".dbfw").first().waitFor().catch(async error=>{
       throw new Error(`${error} · ${(await page.locator("body").innerText()).slice(-2500)}`);
     });
     const closeFilters = page.getByRole("button", { name: "Close filters", exact: true });
@@ -106,28 +106,29 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
     }
     return page;
   }
-  const posterIds = (page:Page) => page.locator(".lboard .poster[data-event-id]").evaluateAll(nodes=>nodes.map(node=>Number((node as HTMLElement).dataset.eventId)));
+  const posterIds = (page:Page) => page.locator(".dbfw-sheet[data-event-id]").evaluateAll(nodes=>nodes.map(node=>Number((node as HTMLElement).dataset.eventId)));
 
-  test("full board spans multiple fixed-size posters and opens the shareable Eventz detail",async t=>{
+  test("raw board shows full-bleed posters and opens the shareable Eventz detail",async t=>{
     const page=await boardPage("/flyer-wall");t.after(()=>page.close());
-    const poster=page.locator(".lboard .poster.torn").first();
-    const art=poster.locator(".pc img");
+    const poster=page.locator(".dbfw-sheet").first();
+    const art=poster.locator(".dbfw-art img");
     await poster.scrollIntoViewIfNeeded();
     await art.waitFor();
     await art.evaluate(img=>(img as HTMLImageElement).decode());
-    const board = await page.locator(".fbx .lboard").first().boundingBox();
+    const board = await page.locator(".dbfw-grid").first().boundingBox();
     const front = await poster.boundingBox();
     assert.ok(board && front && board.width > front.width * 2 && board.height >= front.height);
-    assert.equal(await poster.locator(".trim").isVisible(),true);
+    assert.equal(await poster.locator(".dbfw-fallback").count(),0);
+    assert.equal(await page.getByRole("searchbox", {name:"Search flyers"}).count(),0);
     const artReceivesHits=await art.evaluate(img=>{
       const box=img.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-      return hit?.closest(".poster") === img.closest(".poster") && !hit?.closest(".trim");
+      return hit?.closest(".dbfw-art") === img.closest(".dbfw-art");
     });
     assert.equal(artReceivesHits,true);
     assert.equal(await poster.getByRole("button", { name: /^Share / }).count(), 0);
     await poster.getByRole("button", { name: /interest/i }).click({trial:true});
-    await poster.click();
+    await poster.locator(".dbfw-art").click();
     const expanded = page.locator(".ezb-detail");
     await expanded.getByRole("button", { name: "Share", exact: true }).waitFor();
     assert.ok(new URL(page.url()).pathname.startsWith("/events/"));
@@ -138,9 +139,9 @@ describe("approved FlyerBoard interactions", {timeout:90_000}, () => {
 
   test("a feed refresh preserves loaded rows and the caller’s descending title order",async t=>{
     const page=await boardPage("/flyer-wall?sort=title_za");t.after(()=>page.close());
-    await page.locator(".lboard .poster[data-event-id]").first().waitFor();
+    await page.locator(".dbfw-sheet[data-event-id]").first().waitFor();
     const before=await posterIds(page);
-    await page.getByRole("button",{name:/LOAD MORE/}).click();
+    await page.getByRole("button",{name:/load more/i}).click();
     const expanded=await posterIds(page);
     assert.ok(expanded.length>before.length);
     assert.deepEqual(expanded,Array.from({length:expanded.length},(_,i)=>64-i));

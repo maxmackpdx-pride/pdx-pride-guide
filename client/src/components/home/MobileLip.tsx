@@ -56,7 +56,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
             <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
           </svg>
         </button>
-        <Link href="/flyer-wall"
+        <Link href="/flyer-wall" state={{ flyerFromZaylist: true }}
           className="mobile-lip__control" aria-label="Flyer Wall">
           <svg viewBox="0 0 32 24" width="30" height="23" aria-hidden="true">
             <path d="M2 9V7a2 2 0 0 1 2-2h24a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z" />

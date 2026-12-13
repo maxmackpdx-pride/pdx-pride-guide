@@ -10,12 +10,12 @@ const modes=['mapz','outzide','afterz','boardz','zaydark'].map(mode=>{
 });
 
 /** Use the published map switcher's controls, styles and canonical room URLs. */
-export function MapWorldControls({children}:{children:ReactNode}){
+export function MapWorldControls({children,showWorldSwitcher=true}:{children:ReactNode;showWorldSwitcher?:boolean}){
   const controls=useRef<HTMLDivElement>(null);
   return <>
     {release.styles.map(file=><link key={file} rel="stylesheet" href={release.base+file}/>)}
     <div className="outz-map-toolbar">
-      <div ref={controls} className="mode-selector mode-switcher" data-mode-switcher role="radiogroup" aria-label="Map modes">
+      {showWorldSwitcher && <div ref={controls} className="mode-selector mode-switcher" data-mode-switcher role="radiogroup" aria-label="Map modes">
         {modes.map(({mode,label,Icon,accent,href},i)=><button key={mode} type="button" role="radio" aria-label={label}
           title={label} aria-checked={mode==='outzide'} tabIndex={mode==='outzide'?0:-1}
           className={mode==='outzide'?'active':''} data-mode={mode} style={{'--tab-color':accent} as CSSProperties}
@@ -25,7 +25,7 @@ export function MapWorldControls({children}:{children:ReactNode}){
             if(next<0)return;
             e.preventDefault();controls.current?.querySelectorAll('button')[next]?.click();
           }}><Icon size={19} strokeWidth={2.1} aria-hidden="true"/><span className="mode-switcher-label">{label}</span></button>)}
-      </div>
+      </div>}
       <button className="outz-map-gear" type="button" popoverTarget="outz-map-settings" aria-label="Map settings"><Settings size={21}/></button>
     </div>
     <section id="outz-map-settings" popover="auto" aria-label="Map settings">{children}</section>

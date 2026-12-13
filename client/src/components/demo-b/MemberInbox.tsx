@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
-import { ChevronRight, RefreshCw, Ellipsis } from "lucide-react";
+import { useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { ChevronRight, RefreshCw, Ellipsis, SquarePen } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { Link } from "wouter";
 import { isGuideSystemUsername } from "@shared/peopleHub";
+import type { GroupChatRow } from "@/components/inbox/panel/PersonalView";
 import type { Folder, Thread } from "@/components/inbox/types";
 import { visibleThreads } from "@/components/inbox/visibleThreads";
 import { ReportReceipts } from "@/components/inbox/ReportReceipts";
@@ -16,21 +17,39 @@ import "./MemberInbox.css";
 type Channel = "alerts" | "inbox" | "posts" | "stats";
 const titles = { inbox: "Chats", alerts: "Notifications", posts: "Posts", stats: "Stats" };
 
-export function MemberInboxHeader({close,refresh,refreshing,channel}:{
-  close:()=>void;refresh?:()=>void;refreshing?:boolean;channel:Channel;
+export function MemberInboxHeader({close,refresh,refreshing,channel,worldPanel,compose}:{
+  close:()=>void;refresh?:()=>void;refreshing?:boolean;channel:Channel;worldPanel?:boolean;compose?:()=>void;
 }) {
   const [more,setMore] = useState(false);
   const secondary=channel==="posts" || channel==="stats";
+  const closeButton=<button type="button" onClick={close} aria-label="Close inbox">Close</button>;
+  const refreshButton=refresh && <button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh inbox"><RefreshCw size={17}/></button>;
+  const moreButton=refresh && !secondary && <button type="button" onClick={()=>setMore(!more)} aria-label="More inbox views" aria-expanded={more}><Ellipsis size={20}/></button>;
   return <header className="wi-head">
     <div className="dock-inbox-head">
-      <h2>{titles[channel]}</h2>
-      {refresh && <button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh inbox"><RefreshCw size={17}/></button>}
-      {refresh && !secondary && <button type="button" onClick={()=>setMore(!more)} aria-label="More inbox views" aria-expanded={more}><Ellipsis size={20}/></button>}
-      <button type="button" onClick={close} aria-label="Close inbox">Close</button>
+      {worldPanel ? <>
+        {closeButton}
+        <h2>Inbox</h2>
+        <div className="wi-head__actions">
+          {compose && !more && <button type="button" onClick={compose} aria-label="New message" title="New message"><SquarePen size={17}/></button>}
+          {more && refreshButton}
+          {moreButton}
+        </div>
+      </> : <>
+        <h2>{titles[channel]}</h2>
+        {refreshButton}
+        {moreButton}
+        {closeButton}
+      </>}
     </div>
     <Tabs.List className="wi-tabs" aria-label="Inbox panels" onClick={()=>setMore(false)}>
-      <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
-      <Tabs.Trigger value="inbox">Chats</Tabs.Trigger>
+      {worldPanel ? <>
+        <Tabs.Trigger value="inbox">Messages</Tabs.Trigger>
+        <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
+      </> : <>
+        <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
+        <Tabs.Trigger value="inbox">Chats</Tabs.Trigger>
+      </>}
       {more || secondary ? <>
         <Tabs.Trigger value="posts">Posts</Tabs.Trigger>
         <Tabs.Trigger value="stats">Stats</Tabs.Trigger>
@@ -86,6 +105,11 @@ function worldOf(t:Thread) {
   if (kind==="EVENT_SHARE" || kind==="ZAYLIST_SPOT") return "Eventz";
   return origins[t.cat] || "Hub";
 }
+function worldTitle(t:Thread) {
+  if (t.anonymous) return t.name === "Anonymous" ? "Anonymous conversation" : t.name;
+  if (worldOf(t) !== "Hub") return t.contextLabel || (t.subject !== "(no subject)" && t.subject) || t.name;
+  return t.name;
+}
 function preview(t:Thread) {
   return t.messages.at(-1)?.body || t.subject || "";
 }
@@ -95,7 +119,7 @@ function preview(t:Thread) {
 export function memberRows(threads:Thread[],folder:Folder,category:string,query:string) {
   const term = query.trim().toLowerCase();
   return visibleThreads(threads,folder,category,"").filter(t=>!term ||
-    [worldOf(t),t.name,t.subject,preview(t),t.anonymous ? "" : t.handle].some(value=>value.toLowerCase().includes(term)));
+    [worldOf(t),worldTitle(t),t.name,t.subject,preview(t),t.anonymous ? "" : t.handle].some(value=>value.toLowerCase().includes(term)));
 }
 
 // The inbox and sent endpoints can return different previews for the same
@@ -111,21 +135,67 @@ export function conversations(threads:Thread[]) {
   return [...byId.values()];
 }
 
-export function MemberMessages({rows,open,loading,failed,retry,filtered}:{
-  rows:Thread[];open:(id:string)=>void;loading:boolean;failed:boolean;retry:()=>void;filtered:boolean;
+const worldInk: Record<string,string> = {
+  Afterz: "--yellow", Eventz: "--room-eventz", Gigz: "--room-gigz-ink", Glitz: "--yellow",
+  Hub: "--text-hi", Mizzed: "--room-mizzed", Needz: "--green-acid", Outzide: "--neon-orange",
+  "Our Haüz": "--room-hauz", Placez: "--room-placez", Ridez: "--neon-orange",
+  Scenez: "--neon-blue", ZayDark: "--room-zaydark",
+};
+function rowInk(world:string) {
+  return { "--wi-row-ink": `var(${worldInk[world] || "--text-hi"})` } as CSSProperties;
+}
+
+const groupOrigin = {AFTERZ:"Afterz",BEACH:"Outzide",OUTZ:"Outzide",COMMUNITY:"Scenez",EVENT:"Eventz"} as const;
+export function renderMemberGroup(row:GroupChatRow, status:string, open:()=>void) {
+  const world = groupOrigin[row.kind];
+  const unread = row.unreadCount ?? 0;
+  const initial = row.title.trim()[0]?.toUpperCase() || world[0];
+  return <button className="wi-row wi-row--group" type="button" style={rowInk(world)}
+    key={`${row.kind}-${row.id}-${row.calendarDate || ""}`} onClick={open}>
+    <span className="wi-mark" aria-hidden="true">{initial}</span>
+    <span className="wi-copy">
+      <strong>{row.title}</strong>
+      {row.kind === "COMMUNITY"
+        ? (row.muted && <span className="wi-preview">Muted</span>)
+        : <span className="wi-preview">{status}</span>}
+      <span className="wi-world">From {world} · Group chat</span>
+    </span>
+    {unread > 0 && <>
+      <span className="wi-count" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>
+      <span className="sr-only">{unread} unread {unread === 1 ? "message" : "messages"}</span>
+    </>}
+  </button>;
+}
+
+export function MemberMessages({rows,open,loading,failed,retry,filtered,worldPanel}:{
+  rows:Thread[];open:(id:string)=>void;loading:boolean;failed:boolean;retry:()=>void;filtered:boolean;worldPanel?:boolean;
 }) {
   if (failed) return <p role="alert">Conversations unavailable. <button type="button" onClick={retry}>Retry</button></p>;
   if (loading && !rows.length) return <p role="status">Loading conversations…</p>;
   if (!rows.length) return <p role="status">{filtered ? "No conversations found." : "No direct messages yet."}</p>;
-  return <div className="wi-conversations">{rows.map(t=>
-    <button className="wi-row" type="button" key={t.folder+":"+t.id} onClick={()=>open(t.id)}>
+  return <div className="wi-conversations">{rows.map(t=>{
+    const world = worldOf(t);
+    // Use only the projected counterparty name and context label, never member identity fields.
+    const title = worldTitle(t);
+    const lastMessage = t.messages.at(-1)?.body || "";
+    return <button className="wi-row" type="button" key={t.folder+":"+t.id} onClick={()=>open(t.id)}
+      style={worldPanel ? rowInk(world) : undefined}>
+      {worldPanel && <span className="wi-mark" aria-hidden="true">{world[0]}</span>}
       <span className="wi-copy">
-        <strong>{t.name}</strong>
-        <span>{worldOf(t)}{t.at && " · "+t.at}{preview(t) && " · "+preview(t)}</span>
+        {worldPanel ? <>
+          <span className="wi-world">{world}</span>
+          <strong>{title}</strong>
+          {lastMessage && <span className="wi-preview">{lastMessage}</span>}
+        </> : <>
+          <strong>{t.name}</strong>
+          <span>{world}{t.at && " · "+t.at}{preview(t) && " · "+preview(t)}</span>
+        </>}
       </span>
-      {t.unread && <b>New</b>}
-    </button>
-  )}</div>;
+      {t.unread && (worldPanel
+        ? <><span className="wi-unread" aria-hidden="true"/><span className="sr-only">Unread conversation</span></>
+        : <b>New</b>)}
+    </button>;
+  })}</div>;
 }
 
 export function PeerHandle({thread}:{thread:Thread}) {

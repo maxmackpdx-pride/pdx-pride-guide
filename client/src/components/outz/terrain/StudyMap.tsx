@@ -29,7 +29,7 @@ const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const dem = createContourSource();
 dem.setupMaplibre(maplibre);
 
-export default function OutzideTerrainMap({openDestination,active,drawerOpen,setDrawerOpen}:{openDestination:(id:string)=>void;active:boolean;drawerOpen:boolean;setDrawerOpen:(open:boolean)=>void}) {
+export default function OutzideTerrainMap({openDestination,active,drawerOpen,setDrawerOpen,showWorldSwitcher=true}:{openDestination:(id:string)=>void;active:boolean;drawerOpen:boolean;setDrawerOpen:(open:boolean)=>void;showWorldSwitcher?:boolean}) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LibreMap|null>(null);
   const activeRef=useRef(active);
@@ -215,7 +215,7 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
     setGroup(null);
   };
   return <main className="outz-new-map" inert={active}>
-    <MapWorldControls>
+    <MapWorldControls showWorldSwitcher={showWorldSwitcher}>
       <label>Area<select aria-label="National forest or area" value={scene} onChange={e=>move(e.target.value)}>
         {scenes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>

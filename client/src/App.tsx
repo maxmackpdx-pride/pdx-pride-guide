@@ -3,7 +3,7 @@ import { boardBrowseHref } from "@/lib/boardBrowseHref";
 import type { BoardCategory } from "@/lib/allBoards";
 import MapWorldRedirect from "@/components/MapWorldRedirect";
 import { homeBootLogoHtml } from "@shared/homeBoot";
-import { Switch, Route, Router, Redirect, useLocation, useSearch } from "wouter";
+import { Switch, Route, Router, Redirect, Link, useLocation, useSearch } from "wouter";
 import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
@@ -81,7 +81,7 @@ const CommunityStandardsGate = lazyWithReload(() => import("./components/Communi
 const SuspendedAccountGate = lazyWithReload(() => import("./components/SuspendedAccountGate"));
 const ResetPassword = lazyWithReload(() => import("./pages/ResetPassword"));
 
-const FlyerWall = lazyWithReload(() => import("./pages/Events"));
+const FlyerWall = lazyWithReload(() => import("./pages/DemoBFlyerWall"));
 const Home = lazyWithReload(() => import("./pages/Home"));
 const Submit = lazyWithReload(() => import("./pages/Submit"));
 const Boards = lazyWithReload(() => import("./pages/Boards"));
@@ -182,7 +182,13 @@ function AppLayout() {
   const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
   // /b uses the same drawer shell at every width, within the live providers.
   const mobileHome = routePath === "/b" || routePath === "/events" || routePath.startsWith("/events/") || (mobile && (routePath === "/" || routePath === "/inbox"));
-  const hideFooter = mobileHome || livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
+  // These destinations keep their URLs and content. On phones they are
+  // reached from 2.0, so they must not remount the 1.0 site navigation.
+  const standaloneWorld = routePath === "/flyer-wall" ? "eventz"
+    : ["/hub", "/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath) ? "hub" : null;
+  const mobileStandalone = mobile && standaloneWorld !== null;
+  const legacyChrome = !mobileHome && !unifiedMap && !mobileStandalone;
+  const hideFooter = mobileHome || mobileStandalone || livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobileFooter = routePath === "/" || routePath === "/about";
   return (
     <div
@@ -210,14 +216,17 @@ function AppLayout() {
           <InboxDailyReminder />
         </Suspense>
       </DeferredMount>
-      {!mobileHome && !unifiedMap && (
+      {legacyChrome && (
         <Suspense fallback={null}>
           <PullToRefresh />
         </Suspense>
       )}
-      {!mobileHome && !unifiedMap && <Nav />}
-      {!mobileHome && !unifiedMap && location.split("?")[0] !== "/admin" && <MobileBottomNav />}
+      {legacyChrome && <Nav />}
+      {legacyChrome && routePath !== "/admin" && <MobileBottomNav />}
       <main className="flex-1">
+        {mobileStandalone && standaloneWorld === "hub" && (
+          <Link className="z2-account-return" href="/b?drawer=hub">← Back to Hub</Link>
+        )}
 
         <RouteBoundary>
           <Suspense fallback={routePath === "/" ? <div dangerouslySetInnerHTML={{ __html: homeBootLogoHtml }} /> : livingMap ? <MapBootLoader map="mapz" /> : routePath === "/outzide" ? <MapBootLoader map="outz" /> : <SpectrumLoader variant="full" label="Loading page" />}>

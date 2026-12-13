@@ -105,3 +105,151 @@
 .b-inbox .inbox-exp-thread__identity {min-width:0}
 .b-inbox .inbox-exp-thread__name {font-size:19px;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .b-inbox .inbox-exp-composer__input {min-width:0;min-height:44px;max-height:9em;resize:none;line-height:1.35}
+
+/* Keep the active world and its wheel in sight; only the 2.0 portal uses
+   this compact overlay. Card-hosted dialogs and legacy headers stay intact. */
+.mobile-home[data-discovery] > .hub-panel.inbox-dropdown.pdx-glass-rebind.b-inbox--world {
+  --wi-top: 8px;
+  inset:var(--wi-top) 0 auto !important;
+  width:100%;
+  height:min(71dvh,calc(100% - var(--wi-top) - var(--dock) - 14px));
+  border:1px solid var(--chrome-border,var(--ink-border-strong)) !important;
+  border-radius:18px;
+  background:radial-gradient(ellipse 80% 120px at 50% 0%,var(--ink-800),transparent),var(--z-oled) !important;
+  box-shadow:0 20px 48px rgb(0 0 0 / .62) !important;
+}
+.mobile-home[data-discovery]:has(> .mobile-home__sheet[data-stop=full]) > .hub-panel.inbox-dropdown.pdx-glass-rebind.b-inbox--world {
+  --wi-top:67px; /* the sheet's border plus its 66px MobileLip */
+}
+.mobile-home[data-discovery] > .hub-panel.inbox-dropdown.pdx-glass-rebind.b-inbox--world.b-inbox--working {
+  height:calc(100% - var(--wi-top) - var(--dock) - 6px);
+}
+.mobile-home[data-discovery]:has(> .b-inbox--world[data-state=open]) > .mobile-home__sheet {visibility:visible}
+.mobile-home[data-discovery]:has(> .b-inbox--world[data-state=open]) > :is(.mobile-home__stage,.b-map),
+.mobile-home[data-discovery]:has(> .b-inbox--world[data-state=open]) > .mobile-home__sheet > .mobile-home__body {
+  opacity:.38;
+  pointer-events:none;
+}
+.b-inbox--world .wi-head .dock-inbox-head {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);
+  gap:0;
+}
+.b-inbox--world .wi-head .dock-inbox-head > button {
+  justify-self:start;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+}
+.b-inbox--world .wi-head h2 {
+  margin:0;
+  text-transform:uppercase;
+  letter-spacing:.17em;
+  font-weight:800;
+}
+.b-inbox--world .wi-head__actions {
+  display:flex;
+  justify-self:end;
+}
+.b-inbox--world .wi-head__actions button {color:var(--wi-dim)}
+.b-inbox--world .wi-tabs {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px;
+}
+.b-inbox--world .wi-tabs button {
+  border-color:transparent;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+  min-width:0;
+  padding-inline:5px;
+}
+.b-inbox--world .wi-conversation-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:44px;
+  padding-inline:2px;
+  border-bottom:1px solid var(--wi-rule);
+}
+.b-inbox--world .wi-conversation-heading h3 {
+  margin:0;
+  font:700 15px/1.2 var(--font-body);
+}
+.b-inbox--world .wi-conversation-heading button {
+  border:0;
+  background:transparent;
+  color:var(--wi-dim);
+  font:500 13px/1.2 var(--font-body);
+  text-align:right;
+  padding-inline:2px;
+  min-height:44px;
+  cursor:pointer;
+}
+.b-inbox--world .wi-row {
+  padding:11px 2px;
+  min-height:72px;
+  gap:11px;
+}
+.b-inbox--world .wi-mark {
+  flex:0 0 38px;
+  width:38px;height:38px;
+  display:grid;
+  place-items:center;
+  border:1px solid color-mix(in srgb,var(--wi-row-ink) 38%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--wi-row-ink) 17%,var(--z-oled)),var(--z-oled));
+  border-radius:12px;
+  color:var(--wi-row-ink);
+  font:800 22px/1 var(--font-display);
+}
+.b-inbox--world .wi-copy .wi-world {
+  font:600 10px/1.4 var(--font-mono,monospace);
+  text-transform:uppercase;
+  letter-spacing:.13em;
+  color:var(--wi-row-ink);
+}
+.b-inbox--world .wi-row--group {
+  align-items:flex-start;
+  padding-block:14px;
+  min-height:84px;
+}
+.b-inbox--world .wi-row--group .wi-mark {
+  border-radius:50%;
+  background:var(--wi-row-ink);
+  color:var(--z-oled);
+}
+.b-inbox--world .wi-row--group .wi-copy strong {
+  font:800 19px/1.15 var(--font-display);
+  text-transform:uppercase;
+}
+.b-inbox--world .wi-row--group .wi-world {
+  margin-top:4px;
+  color:var(--text-lo);
+}
+.b-inbox--world .wi-count {
+  flex:0 0 auto;
+  min-width:20px;
+  padding-inline:4px;
+  border-radius:20px;
+  text-align:center;
+  font:700 12px/20px var(--font-body);
+  background:var(--wi-row-ink);
+  color:var(--z-oled);
+}
+.b-inbox--world .wi-unread {
+  flex:0 0 7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--wi-row-ink);
+}
+.b-inbox--world .inbox-overlay__scroll {touch-action:pan-y}
+@media(min-width:641px) {
+  .mobile-home[data-discovery] > .hub-panel.inbox-dropdown.pdx-glass-rebind.b-inbox--world {
+    inset-inline: auto 16px !important;
+    width:min(504px,calc(100% - 32px));
+  }
+}
+@media(max-height:500px) {
+  .b-inbox--world .wi-head {padding-top:4px}
+  .b-inbox--world .wi-tabs {padding-block:2px}
+}
