@@ -105,6 +105,7 @@ test('drawer height keeps the world selected, diagonal drags do nothing, and gue
   const sheet = home.locator('.mobile-home__sheet');
   await grip.waitFor();
   const initial = await sheet.getAttribute('data-stop');
+  assert.equal(initial, 'half');
   const touch = await page.context().newCDPSession(page);
   const swipe = async (dx, dy) => {
     const box = await grip.boundingBox();
@@ -120,7 +121,7 @@ test('drawer height keeps the world selected, diagonal drags do nothing, and gue
   await swipe(90, 90);
   assert.equal(await sheet.getAttribute('data-stop'), initial);
   assert.equal(page.url(), href);
-  await swipe(0, 400);
+  await swipe(0, 290);
   assert.equal(await sheet.getAttribute('data-stop'), 'peek');
   assert.equal(page.url(), href);
   await swipe(0, -400);
@@ -135,6 +136,8 @@ test('drawer height keeps the world selected, diagonal drags do nothing, and gue
   assert.equal(page.url(), href);
   assert.equal(await page.locator(legacy).count(), 0);
 
+  assert.equal((await page.goto(new URL('/b/?drawer=glitz', base).href)).status(), 200);
+  await page.locator('.mobile-home[data-room=boardz] .mobile-home__sheet[data-stop=full]').waitFor();
   assert.equal((await page.goto(new URL('/inbox?thread=example', base).href)).status(), 200);
   await page.locator('.b-inbox--world').getByRole('tab', {name:'Chats', exact:true}).waitFor();
   assert.equal(await page.locator(legacy).count(), 0);

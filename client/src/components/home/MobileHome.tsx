@@ -37,7 +37,7 @@ function lipStyle(index: number) {
   return { "--world-last": tint(-1), "--world-ink": tint(0), "--world-next": tint(1) } as CSSProperties;
 }
 function entry(room: DiscoveryRoom | null): Stop {
-  return room === "placez" || room === "ridez" || room === "zaydark" ? "half" : "full";
+  return room === "boardz" ? "full" : "half";
 }
 type Tab = "hub" | "deck" | "updates";
 
@@ -82,13 +82,15 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const requested = mapRoom ?? homeDrawer;
   const drawer = requested === "hub" ? null : requested;
   const hubTab = requested === "hub" ? new URLSearchParams(query).get("tab") : null;
-  const detail = pageRoom || path.startsWith("/directory/") || (!mapRoom && new URLSearchParams(query).has("place"));
+  const detail = pageRoom || path.startsWith("/directory/") || path.startsWith("/events/") ||
+    (!mapRoom && (new URLSearchParams(query).has("place") || new URLSearchParams(query).has("event")));
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
   if (drawer === "needz") content.delete("door");
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
   const guest = !loading && !user;
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
-  const homeEntry: Stop = guestTour ? "half" : "full";
+  const homeEntry: Stop = pageRoom ? "full" : "half";
+  const drawerEntry: Stop = detail ? "full" : mapRoom ? "half" : entry(drawer);
   const welcomeSet = useRef(false);
   const [gripHint, setGripHint] = useState(false);
   const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? homeEntry : "peek");
@@ -105,7 +107,6 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const previewWheel = useRef<WorldPreview | null>(null);
   const [previewState, setPreviewState] = useState<{ index: number; moved: boolean } | null>(null);
   const scrub = previewState?.index ?? null;
-  const keepFull = useRef(false);
   const selected = drawer ? drawerIndex : world;
 
   useLayoutEffect(() => {
@@ -127,8 +128,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     body.current?.scrollTo(0, 0);
     if (drawer) {
       setWorld(drawerIndex);
-      setDrawerStop(keepFull.current || detail ? "full" : mapRoom ? "half" : entry(drawer));
-      keepFull.current = false;
+      setDrawerStop(drawerEntry);
       // A detail dialog may already have focused itself in a child layout
       // effect. Moving focus back to its drawer would dismiss it on WebKit.
       if (!body.current?.contains(document.activeElement)) body.current?.focus({ preventScroll: true });
@@ -137,7 +137,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
       setHomeStop(homeEntry);
     }
-  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom, detail, homeEntry]);
+  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, drawerEntry, homeEntry]);
 
   function setStop(next: Stop) {
     setGripHint(false);
@@ -215,7 +215,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (event.type !== "pointerup" || touchBusy()) return;
     if (d.moved && Math.abs(event.clientY - d.y) < 2 * Math.abs(event.clientX - d.x)) return;
     if (!d.moved) {
-      setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek");
+      setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek");
       return;
     }
     if (discovery && drawer) {
@@ -254,7 +254,6 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     }
     if (room === drawer && !pageRoom) return;
     if (touring) return openRoom(room, undefined, "push");
-    keepFull.current = stop === "full";
     openRoom(room);
   }
   const closeRoom = () => {
@@ -313,7 +312,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
           <button className="mobile-home__grip" data-ui-cue={gripHint && guestTour && stop === "half" ? "grip" : undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
             aria-label={stop === "peek" && mapRoom ? "Open " + (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
-            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek"); }}
+            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek"); }}
             onKeyDown={e => {
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");
