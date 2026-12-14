@@ -92,7 +92,7 @@ const ROWS = CATEGORIES.flatMap((category) =>
     : category.orgs
   ).map((org) => ({ org, category })),
 );
-export type ResourceCardRow = (typeof ROWS)[number] & { community?: CommunitySummary; sectionCategory?: (typeof RESOURCE_CATEGORIES)[number] };
+export type ResourceCardRow = (typeof ROWS)[number] & { community?: CommunitySummary; communityOnly?: boolean; sectionCategory?: (typeof RESOURCE_CATEGORIES)[number] };
 type Row = ResourceCardRow;
 
 // Older links use the provider name or alias. Map cards pass their selection directly.
@@ -259,7 +259,7 @@ function SafetyNotice({ openCard = false }: { openCard?: boolean }) {
       <div className="rg-safety-support">
         <h4>You don’t have to figure this out alone.</h4>
         <p>For abuse by a partner, family member, roommate, or caregiver, talk with a Call to Safety advocate. Support is free, confidential, and available 24/7. You don’t need to know the legal label to call.</p>
-        {!openCard && <SupportNumber name="Call to Safety" number="503-235-5333" tel="+15032355333" />}
+        {!openCard && <SupportNumber name="Call to Safety · Local" number="503-235-5333" tel="+15032355333" />}
         <a className="rg-safety-source" href="https://calltosafety.org/services/" target="_blank" rel="noopener noreferrer">Support options & service details <ArrowUpRight size={13} /></a>
       </div>
       </div>
@@ -296,7 +296,7 @@ const TALK_GROUPS = [
   { title: "Crisis & safety support", lines: [
     { name: "Suicide & Crisis Lifeline", number: "988", tel: "988", note: "Call or text for emotional distress or a mental health crisis.", hours: "24/7", source: "https://988lifeline.org/" },
     { name: "The Trevor Project", number: "866-488-7386", tel: "18664887386", note: "Crisis counselors for LGBTQ+ young people. Text START to 678678 or use online chat.", hours: "24/7", source: "https://www.thetrevorproject.org/get-help/" },
-    { name: "Call to Safety", number: "503-235-5333", tel: "15032355333", note: "Domestic and sexual violence support, including abuse by roommates. Safety planning and referrals.", hours: "24/7 · Free and confidential", source: "https://calltosafety.org/services/crisis-line/" },
+    { name: "Call to Safety", number: "503-235-5333", tel: "15032355333", note: "Portland local line for domestic and sexual violence support, including abuse by roommates. Safety planning and referrals.", hours: "24/7 · Free and confidential", source: "https://calltosafety.org/services/crisis-line/" },
   ] },
   { title: "Queer people to talk to", lines: [
     { name: "Trans Lifeline", number: "877-565-8860", tel: "18775658860", note: "Trans peer support for trans and questioning people. You don’t have to be in crisis.", hours: "Mon–Fri 10am–6pm PT · Check site for closures", source: "https://translifeline.org/hotline/" },
@@ -802,7 +802,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
 
                 {detail.org.phone && <ResourcePhone org={detail.org} />}
                 {detail.org.alt?.startsWith("tel:") && <ResourcePhone org={detail.org} href={detail.org.alt} label={detail.org.altLabel} />}
-                {detail.community ? <><Dialog.Description>{detail.org.desc}</Dialog.Description><Suspense fallback={<p role="status">Opening community…</p>}><CommunityWorkspace key={detail.community.slug} params={{communitySlug: detail.community.slug}} embedded /></Suspense></> : <>
+                {detail.communityOnly ? <Dialog.Description>{detail.org.desc}</Dialog.Description> : <>
                 <details open className="rg-detail-disclosure event-modal__disclosure"><summary>Getting started & service details<ChevronDown size={20} aria-hidden="true" /></summary><div className="rg-detail-meta rg-disclosure-content">
                   <span className="rg-eyebrow">How to start</span>
                   <p>{detail.org.howToStart || detail.category.use}</p>
@@ -910,6 +910,9 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
                   </div></details>
                 )}
                 </>}
+                {detail.community && <Suspense fallback={<p role="status">Opening community…</p>}>
+                  <CommunityWorkspace key={detail.community.slug} params={{communitySlug: detail.community.slug}} embedded />
+                </Suspense>}
                 </div>
                 <div className="rg-detail-secondary">
                 <ResourceLocationMap key={detail.org.name} org={detail.org} color={(detail.sectionCategory ?? detail.category).color} />

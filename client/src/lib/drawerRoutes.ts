@@ -52,11 +52,12 @@ export function drawerFallback(path: string, room: DiscoveryRoom, params: URLSea
   return "/b";
 }
 
-export function closeDrawerDestination(navigate: (url: string, options: {replace: boolean}) => void, fallback: string) {
+export function closeDrawerDestination(navigate: (url: string, options: {replace: boolean; state: {drawerShell: true}}) => void, fallback: string) {
   const state = window.history.state;
   if (window.history.length > 1 && (state?.fromDrawer || state?.eventFromBrowse || state?.builderFromBrowse || state?.flyerFromZaylist)) {
     window.history.back();
   } else {
-    navigate(fallback, { replace: true });
+    // Cold links have no source visit to pop. Keep the shell without inventing one.
+    navigate(fallback, { replace: true, state: { drawerShell: true } });
   }
 }

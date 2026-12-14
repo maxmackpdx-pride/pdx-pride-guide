@@ -119,6 +119,19 @@ test("post a Mizzed, view that exact post and return to confirmation", options, 
   await card.getByText(/The blue backpack/i).first().waitFor();
 });
 
+async function checkInlineCard(page, card, content) {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const back = card.getByRole("button", { name: /Back/ });
+    for (const element of [card, content, back]) {
+      const rect = await element.boundingBox();
+      assert.ok(rect && rect.width > 0 && rect.x >= 0 && rect.x + rect.width <= width,
+        "Card content outside " + width + "px viewport: " + JSON.stringify(rect));
+      if (element === back) assert.ok(rect.width >= 44 && rect.height >= 44, "Back must be a full touch target");
+    }
+  }
+}
+
 test("an Outzide open plan opens by exact ID without becoming a market post", options, async t => {
   const { page } = await phone(t, true);
   const body = "Choosing a hike together";
@@ -131,6 +144,19 @@ test("an Outzide open plan opens by exact ID without becoming a market post", op
   const card = page.locator('[data-board-post="outz:' + id + '"]');
   await card.getByText(body).waitFor();
   assert.equal(await page.locator(".mbm").count(), 0);
+  const article = card.locator("article.ab-detail-status");
+  await checkInlineCard(page, article, article.getByRole("heading"));
+
+  await visit(page, "/boardz?board=outz&post=outz%3A99999999", "outzide");
+  const empty = page.locator('[data-board-post="outz:99999999"] .ab-detail-status');
+  const message = empty.getByText("This post is no longer available");
+  await message.waitFor();
+  await checkInlineCard(page, empty, message);
+  await empty.getByRole("button", { name: "Back to Outzide" }).tap();
+  await page.waitForURL(url => !url.searchParams.has("post"));
+  await room(page, "outzide");
+  assert.equal(new URL(page.url()).searchParams.get("drawer"), "outzide");
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const note = "We chatted by the falls early Sunday morning.";
   const connection = await page.request.post("/api/outz/wall", {

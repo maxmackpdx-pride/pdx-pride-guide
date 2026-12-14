@@ -24,7 +24,16 @@
 .zay-card-expanded .rg-drawer-body {
   max-height:none!important;overflow:visible!important;
 }
-.zay-card-expanded .ab-detail-status { position:relative;inset:auto;margin:0;padding:24px; }
+.zay-card-expanded .ab-detail-status { position:relative;inset:auto;translate:none;max-width:100%;margin:0 auto;padding:24px;overflow-wrap:anywhere; }
+/* A shared post can load before the browse page and its button styles. */
+.zay-card-expanded article.ab-detail-status > h2 { margin:0 0 var(--space-2);font:700 24px/1.1 var(--font-display); }
+.zay-card-expanded article.ab-detail-status > small { display:block;margin-bottom:var(--space-2);color:var(--text-mid); }
+.zay-card-expanded .ab-detail-status > .eb-tool {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;min-width:88px;max-width:100%;margin-top:var(--space-4);padding:0 16px;
+  border:1px solid var(--c,currentColor);border-radius:22px;
+  background:var(--z-black);color:var(--text-hi);font-weight:700;cursor:pointer;
+}
 .boardz-punk-scope[data-card-size] .punk-open-target { inset:0; }
 .zay-card-expanded .rg-safety-drawer { padding-top:44px; }
 .boardz-punk-scope[data-card-size] .xr-rz { width:100%!important;height:100%!important; }

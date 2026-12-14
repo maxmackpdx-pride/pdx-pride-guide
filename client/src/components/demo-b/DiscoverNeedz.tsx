@@ -53,6 +53,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
     const target = new URLSearchParams(params);
     for (const key of ["door", "resource", "community", "find"]) target.delete(key);
     if (next) target.set("door", next);
+    else if (["/needz", "/resources", "/rezources"].includes(path)) target.set("door", "find");
     return path + (target.size ? "?" + target : "");
   };
   const communities = useCommunities();

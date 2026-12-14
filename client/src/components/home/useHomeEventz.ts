@@ -39,7 +39,7 @@ export function useHomeDrawer(pageRoom?: DiscoveryRoom) {
     if (discovery) for (const key of ["builder", "door", "resource", "community", "find", "post", "place", "saved", "mine", "view", "event", "type", "tab", "q", "cat", "intent", "board", "sub", "date", "day", "night", "chat", "rate", "period", "window", "sort", "tags", "past"]) {
       url.searchParams.delete(key);
     }
-    navigate(url.pathname + url.search + url.hash, { replace: true });
+    navigate(url.pathname + url.search + url.hash, { replace: true, state: { drawerShell: true } });
   }
   function openRoom(room: DiscoveryRoom, values?: URLSearchParams, history: "push" | "replace" = drawer ? "replace" : "push") {
     if (!discovery) return;

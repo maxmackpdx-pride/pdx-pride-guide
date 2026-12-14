@@ -37,5 +37,8 @@ export function boardListHref(params: URLSearchParams, category: BoardCategory) 
   const next = new URLSearchParams(params);
   for (const key of ["post", "listing", "art", "compose", "build", "join", "waitlist", "chat", "drawer", "builder"]) next.delete(key);
   next.set("board", category);
+  // A shared Outzide post has no combined-board origin. Preserve explicit
+  // list filters, but take a bare link back to its own room.
+  if (category === "outz" && next.size === 1) return "/b?drawer=outzide";
   return "/boardz?" + next;
 }

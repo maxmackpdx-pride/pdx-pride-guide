@@ -465,8 +465,6 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
         "desc": "LGBTQIA+ friendly urgent care. Walk in for illness and injury, full STI panels and confidential sexual health testing, UTI care, labs, and X-ray. Takes insurance, Medicaid, and Medicare.",
         "addr": "2250 NW Flanders St, Ste 109, Portland, OR",
         "url": "https://evergreenurgent.com/",
-        "alt": "tel:5034797713",
-        "altLabel": "Call",
         "serviceTags": [
           "Testing",
           "Walk-in care"

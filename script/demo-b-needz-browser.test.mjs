@@ -36,6 +36,9 @@ test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Ba
     const talk = async () => {
       await room.locator('#talk-988 a[href="tel:988"]').waitFor();
       await room.locator('#talk-988 a[href="sms:988"]').waitFor();
+      const local = room.locator("#talk-15032355333");
+      await local.getByText(/Portland local line/).waitFor();
+      await local.locator('a[href="tel:15032355333"]').waitFor();
       await room.locator('a[href="sms:678678?body=START"]').waitFor();
       await checkRoom();
     };
@@ -70,6 +73,9 @@ test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Ba
     await help.locator('a[href="tel:988"]').waitFor();
     await help.locator('a[href="sms:988"]').waitFor();
     await help.locator('a[href="https://988lifeline.org/chat/"]').waitFor();
+    const service = help.locator("article", { hasText: "Call to Safety" });
+    await service.locator('a[href="tel:15032355333"]', { hasText: "Local" }).waitFor();
+    await service.locator('a[href="tel:18882355333"]', { hasText: "Toll-free" }).waitFor();
     await checkRoom();
     await page.goBack();
     assert.equal(await search.inputValue(), "urgent help");
@@ -86,6 +92,29 @@ test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Ba
     await search.waitFor();
     await checkRoom();
 
+    await open("/needz?resource=evergreen-urgent-care");
+    const calls = page.getByRole("dialog").locator('a[href^="tel:"]');
+    await calls.first().waitFor();
+    assert.equal(await calls.count(), 1);
+    assert.equal(await calls.first().getAttribute("href"), "tel:+15034797713");
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    await open("/needz?door=find&community=cascade-aids-project-cap-and-our-house");
+    const panel = page.getByRole("dialog");
+    await panel.getByRole("heading", { name: "CAP Northwest & Our House", exact: true }).waitFor();
+    await panel.locator(".rg-org-locations > summary").tap();
+    assert.equal(await panel.locator(".rg-org-locations .rg-org-section").count(), 5);
+    await panel.locator('.rg-org-locations a[href="tel:+13609863500"]').waitFor();
+    await panel.locator(".rg-org-programs > summary").tap();
+    await panel.locator('.rg-org-programs a[href="tel:+15032235907"]').waitFor();
+    await panel.locator(".z-community-detail--embedded").waitFor();
+    await panel.getByRole("button", { name: "Close resource" }).tap();
+    await search.waitFor();
+    await open("/needz?community=oregon-pride-in-business");
+    await panel.locator('a[href="sms:+19714423224"]').waitFor();
+    await panel.locator('a[href="tel:+19714423224"]').waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+
     for (const world of ["placez", "zaydark"]) {
       await open("/b/?drawer=" + world);
       await page.locator("#home-drawer").getByRole("link", { name: /^Needz/i }).tap();
@@ -94,6 +123,21 @@ test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Ba
       await page.goBack();
       await page.locator(`.mobile-home[data-room="${world}"]`).waitFor();
     }
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await open("/needz?need=food");
+    await page.locator("#needz-food-zip").fill("97205");
+    assert.equal(await page.locator("#needz-food-zip").inputValue(), "97205");
+    await open("/needz?need=talk");
+    const discovery = page.locator("#needz-talk");
+    for (const href of ["tel:988", "sms:988", "https://988lifeline.org/chat/"]) {
+      await discovery.locator('a[href="' + href + '"]').waitFor();
+    }
+    await open("/needz?door=urgent");
+    await help.locator('a[href="tel:988"]').waitFor();
+    await checkRoom();
+    await back.click();
+    await search.waitFor();
+    await checkRoom();
   } finally {
     await browser.close();
   }

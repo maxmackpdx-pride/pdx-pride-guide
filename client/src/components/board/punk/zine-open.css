@@ -210,7 +210,7 @@ html.calm-mode .board-detail-backdrop:has(>[data-zine-open]){backdrop-filter:blu
   }
   .boardz-inline-host [role=dialog].ab-open-card[data-zine-open]>fieldset,
   .boardz-inline-host [role=dialog].ab-open-card[data-zine-open]>.board-card-scroll{overflow:visible!important}
-  .boardz-inline-host .ab-detail-status{position:relative;inset:auto;margin:0;padding:32px}
+  .boardz-inline-host .ab-detail-status{position:relative;inset:auto;translate:none;max-width:100%;margin:0 auto;padding:32px;overflow-wrap:anywhere}
   .boardz-inline-host .boardz-punk-scope .zine-open-head>.zt-face{height:clamp(250px,30vw,380px)}
 }
 @media(max-width:767px){

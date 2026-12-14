@@ -44,6 +44,13 @@ test("contextual composers, archives and advanced filters keep the full tool in 
   }
 });
 
+test("Outzide shared posts return to the world unless a list context was requested", () => {
+  assert.equal(boardListHref(new URLSearchParams("board=outz&post=8"), "outz"), "/b?drawer=outzide");
+  assert.equal(boardListHref(new URLSearchParams("post=outz:8"), "outz"), "/b?drawer=outzide");
+  const list = boardListHref(new URLSearchParams("board=outz&post=8&saved=1"), "outz");
+  assert.equal(list, "/boardz?board=outz&saved=1");
+});
+
 test("an Outzide connection points to the exact destination wall post", () => {
   const {href} = outzMissedSource("silver-falls", "Silver Falls", 991);
   const url = new URL(href, "https://test.invalid");

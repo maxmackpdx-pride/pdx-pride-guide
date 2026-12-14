@@ -63,7 +63,7 @@ export default function BoardDetail({
             onAction={outzFeed.isError ? () => void outzFeed.refetch() : undefined}
           />
           <button type="button" className="eb-tool" onClick={onClose}>
-            Back to Our BoardZ
+            Back to Outzide
           </button>
         </div>
       );
@@ -129,7 +129,7 @@ export default function BoardDetail({
           onAction={detail.isError ? () => void detail.refetch() : undefined}
         />
         <button type="button" className="eb-tool" onClick={onClose}>
-          Back to Our BoardZ
+          Back to {cat.label}
         </button>
       </div>
     );

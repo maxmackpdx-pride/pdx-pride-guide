@@ -12,6 +12,7 @@ import { HOUSING_TYPES, HOUSING_TYPE_KICKER } from "@shared/housing";
 import { DIRECTORY_TYPE_LABELS } from "@shared/directoryTheme";
 import { isEventResearchAgentRequest } from "./eventResearchAuth";
 import { legacyOutzRedirect } from "@shared/outzRoutes";
+import { worldDoorTarget } from "@shared/worldDoorAliases";
 
 import { legacyPlacezMapRedirect } from "@shared/placezMapRoutes";
 
@@ -138,6 +139,10 @@ app.use((req, res, next) => {
 
   const qsIndex = (req.originalUrl || "").indexOf("?");
   const qs = qsIndex >= 0 ? req.originalUrl.slice(qsIndex) : "";
+
+  // Resolve exact room doors before the retired /z product paths.
+  const worldDoor = worldDoorTarget(lower, qs);
+  if (worldDoor) return res.redirect(302, worldDoor);
 
   const outzide = legacyOutzRedirect(req.originalUrl);
   if (outzide) return res.redirect(301, outzide);

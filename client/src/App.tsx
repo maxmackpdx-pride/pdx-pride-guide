@@ -17,7 +17,7 @@ import InvitePopupHost from "./components/invites/InvitePopupHost";
 import Nav from "./components/Nav";
 import DrawerHistory, { ActiveDrawer, navigateDrawer } from "./components/home/DrawerHistory";
 import { closeDrawerDestination, drawerRoute } from "./lib/drawerRoutes";
-import type { DiscoveryRoom } from "@shared/discoveryRooms";
+import { readRoom, type DiscoveryRoom } from "@shared/discoveryRooms";
 import MobileBottomNav from "./components/MobileBottomNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { routeBoundaryKey } from "./lib/routeBoundaryKey";
@@ -81,6 +81,7 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 
 
 import { LEGACY_Z_PRODUCT_REDIRECTS } from "@shared/zNamespace";
+import { worldDoorTarget } from "@shared/worldDoorAliases";
 const CommunityStandardsGate = lazyWithReload(() => import("./components/CommunityStandardsGate"));
 const SuspendedAccountGate = lazyWithReload(() => import("./components/SuspendedAccountGate"));
 const ResetPassword = lazyWithReload(() => import("./pages/ResetPassword"));
@@ -187,13 +188,28 @@ function AppLayout() {
   const mapSurface = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
   const search = useSearch();
-  const destination = mobile && !unifiedMap ? drawerRoute(routePath, new URLSearchParams(search)) : null;
+  const alias = worldDoorTarget(routePath, window.location.search, window.location.hash);
+  if (alias) return <Redirect replace to={alias} state={window.history.state} />;
+  // An explicit drawer link still belongs to its room when the viewport widens.
+  // Keep the desktop discovery pages available for their own standalone tools.
+  const params = new URLSearchParams(search);
+  const inDrawer = mobile || window.history.state?.drawerShell === true || window.history.state?.fromDrawer === true ||
+    (routePath === "/" && !!readRoom(params.get("drawer"))) ||
+    routePath === "/flyer-wall" || routePath === "/inbox" ||
+    routePath === "/submit" || routePath.startsWith("/submit/") ||
+    (["/needz", "/resources", "/rezources"].includes(routePath) &&
+      (params.get("door") === "urgent" || (!params.has("need") && params.has("door")) ||
+        params.has("resource") || params.has("community"))) ||
+    (routePath === "/boardz" && (params.has("board") || params.has("post"))) ||
+    (routePath === "/scenez" && (params.has("community") || params.has("tab"))) ||
+    /^\/directory\/\d+(?:\/[^/]+)?$/.test(routePath) || /^\/z\/[^/]+$/.test(routePath);
+  const destination = inDrawer && !unifiedMap ? drawerRoute(routePath, params) : null;
   const world = destination && !destination.embedded;
   const mobileHome = !!world || routePath === "/b" || routePath === "/events" || routePath.startsWith("/events/") ||
-    (mobile && (routePath === "/" || routePath === "/inbox"));
+    (inDrawer && (routePath === "/" || routePath === "/inbox"));
   // The wall and maps have their own surfaces. Existing tools, forms and
   // detail routes keep their original Switch and params inside the drawer.
-  const mobileStandalone = mobile && !mobileHome && !unifiedMap;
+  const mobileStandalone = inDrawer && !mobileHome && !unifiedMap;
   const embeddedRoom: DiscoveryRoom | null = mobileStandalone && routePath !== "/flyer-wall"
     ? destination?.room ?? "hub" : null;
   const legacyChrome = !mobileHome && !unifiedMap && !mobileStandalone;
