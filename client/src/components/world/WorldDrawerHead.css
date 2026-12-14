@@ -1,0 +1,58 @@
+/* World drawer head, design library rule DS-021. */
+.wdh {
+  --wdh-chrome: #050506;
+  --wdh-band: 237px;
+  position: sticky;
+  top: calc(-1 * var(--wdh-band));
+  z-index: 4;
+  overflow: clip;
+  background: var(--wdh-chrome);
+  box-sizing: border-box;
+}
+.wdh .wdh-bar {
+  position: relative;
+  z-index: 2;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding-inline: 16px;
+  transform: translateY(var(--wdh-shift, 0px));
+}
+/* One primary action: a world-ink pill, 36px seen inside a 44px target. */
+.wdh .wdh-bar > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  margin-left: -4px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--world-ink, var(--text-hi));
+  box-shadow: inset 0 0 0 4px var(--wdh-chrome);
+  color: #050506;
+  font: 800 16px/1 var(--font-display);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.wdh-band { height: var(--wdh-band); }
+.wdh .wdh-art {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  height: auto;
+  max-width: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.wdh .wdh-tabs {
+  position: relative;
+  z-index: 2;
+  padding-inline: 16px;
+  border-bottom: 1px solid #26262e;
+  background: var(--wdh-chrome);
+}

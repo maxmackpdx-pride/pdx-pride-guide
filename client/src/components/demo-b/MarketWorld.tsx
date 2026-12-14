@@ -10,6 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { boardCategories, type BoardPayload, type BoardPost } from "@/lib/allBoards";
 import { ListingNavigation, ListingDetail, listingPosts, detailLink, type Listing } from "./MarketCards";
 import { Glitz, Gigz, Houz, Mizzed } from "./MarketRooms";
+import WorldDrawerHead from "@/components/world/WorldDrawerHead";
 import "./Market.css";
 
 const BoardDrawerPost = lazy(() => import("./BoardDrawerPost"));
@@ -151,9 +152,7 @@ export default function MarketWorld({ world }: { world: World }) {
     }} />;
   }
   return <section className="mbm" data-market={world} aria-label={room.name}>
-    <header className="mbm-brand">
-      <img src={`/brand/tour/rev4/${room.asset}.webp`} alt={room.name} />
-    </header>
+    <WorldDrawerHead asset={room.asset} name={room.name} />
     <MarketFeed key={user?.id ?? "guest"} world={world} params={params} />
   </section>;
 }

@@ -23,6 +23,7 @@ import {pacificTime} from "./placezDiscovery";
 import {usePlacezClock} from "./usePlacezClock";
 import {requestPlacezPage} from "./nativeModel";
 import {builderHref} from "../demo-b/builders";
+import WorldDrawerHead from "@/components/world/WorldDrawerHead";
 import "./DiscoveryDirectory.css";
 
 const pageSize = 12;
@@ -214,12 +215,8 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const count = shown.length;
   const noOpen = filters.open && !count && matchingListings(items, {...filters, open: false}).length > 0;
   return <section id="pzr" className="pl-embedded pzr" aria-label="Placez">
-    <div className="pzr-masthead">
-      <img className="pl-embedded-logo" src="/brand/tour/rev4/placez.webp" alt="Placez" width={1096} height={720} decoding="async"/>
-      <Link className="pzr-add" href={builderHref("placez")} aria-label="Add a place">
-        <Plus size={18} aria-hidden="true"/>Add<span> a place</span>
-      </Link>
-    </div>
+    <WorldDrawerHead asset="placez" name="Placez"
+      action={<Link href={builderHref("placez")} aria-label="Add a place"><Plus size={16} aria-hidden="true"/>Add</Link>}>
     <div className="pzr-tabs" ref={tabBar} role="tablist" aria-label="Place categories">
       {tabs.map((tab, index) => <button type="button" role="tab" key={tab} data-pzr-cat={tab}
         id={"pzr-tab-" + tab} aria-controls="pzrPanel" aria-selected={tab === filters.category}
@@ -236,6 +233,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
           if (target !== "saved" || user) selectTab(target);
         }}>{categories[tab]}{tab === "saved" && saved > 0 && <span className="pzr-tab-n"> {saved}</span>}</button>)}
     </div>
+    </WorldDrawerHead>
     <div id="pzrPanel" role="tabpanel" aria-labelledby={"pzr-tab-" + filters.category}>
       <DirectoryFilters items={items} filters={filters} change={change}/>
       <div className="pzr-head">

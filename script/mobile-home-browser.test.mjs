@@ -315,8 +315,9 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   assert.notEqual(await map.getAttribute("viewBox"), bounds);
   assert.equal(page.url(), origin + "/b?drawer=placez");
   // A mouse or trackpad drag on the masthead used to drag the logo file.
+  // The shared World drawer head (DS-021) draws the wordmark over its art band.
   await grip.press("ArrowUp");
-  const masthead = page.locator("#home-drawer img.pl-embedded-logo");
+  const masthead = page.locator("#home-drawer #pzr .wdh-band");
   await masthead.waitFor();
   await page.locator(".mobile-home__sheet").evaluate(el =>
     Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))));
@@ -356,11 +357,11 @@ test("B builders stay in the app, gate writes and close to the originating room"
   const button = name => page.getByRole("button", {name, exact:true});
   const form = page.locator(".b-builder");
   await page.goto(origin + "/b?drawer=eventz");
-  await link("Post event").click();
+  await link("Post an event").click();
   await page.getByRole("dialog",{name:"Log in"}).waitFor();
   assert.equal(page.url(),origin+"/b?drawer=eventz&builder=eventz");
   await page.getByRole("dialog").getByRole("button",{name:"Close",exact:true}).click();
-  await link("Post event").waitFor();
+  await link("Post an event").waitFor();
   assert.equal(page.url(),origin + "/b?drawer=eventz");
   await page.goto(origin + "/b?drawer=placez");
   await link("Add a place").click();

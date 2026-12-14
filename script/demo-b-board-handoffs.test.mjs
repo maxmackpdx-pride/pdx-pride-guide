@@ -319,7 +319,7 @@ test("HAÜZ type colors stay on cards, details and the picker, and managed posti
     assert.ok(response.ok(), await response.text());
     const { id } = await response.json();
     await visit(page, "/?drawer=houz", "houz");
-    await page.locator('.mbm-brand img[alt="HAÜZ"]').waitFor();
+    await page.locator('.mbm .wdh-art[alt="HAÜZ"]').waitFor();
     const card = page.locator('.mbm-room:has(a[href*="post=housing%3A' + id + '"])');
     const link = card.locator("a");
     const kicker = card.locator(".mbm-kicker");

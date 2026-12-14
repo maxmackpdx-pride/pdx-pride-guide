@@ -13,7 +13,7 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.b-night .bn-brand { display: block; width: 100%; height: clamp(112px, 36vw, 168px); object-fit: contain; margin: 0 auto 8px; }
+.b-night > .wdh { margin-bottom: 8px; }
 .b-night :is(a, button, summary) { cursor: pointer; touch-action: manipulation; }
 .b-night :is(a, button, summary, select, input):focus-visible { outline: 2px solid var(--text-hi); outline-offset: -2px; }
 .b-night :is(h2,h3) { font: 800 24px/1.04 var(--font-display); text-transform: uppercase; margin: 0; }

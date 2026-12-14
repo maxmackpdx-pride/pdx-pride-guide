@@ -18,15 +18,7 @@
 }
 .bdis[data-bdis=outzide] { --bdis-accent: var(--room-outz); }
 .bdis[data-bdis=scenez] { --bdis-accent: var(--neon-cyan); }
-.bdis-brand { margin: 0 -10px; }
-.bdis-brand img {
-  display: block;
-  margin-inline: auto;
-  width: 100%;
-  height: clamp(112px, 37cqi, 205px);
-  object-fit: contain;
-  user-select: none;
-}
+.bdis > .wdh { margin-bottom: 12px; }
 .bdis :is(h2,h3,p) { margin: 0; }
 .bdis h2 { font: 800 clamp(32px, 10.5cqi, 42px)/1.04 var(--font-display); }
 .bdis h2 em { font-style: normal; color: var(--bdis-red); }

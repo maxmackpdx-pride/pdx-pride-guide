@@ -14,6 +14,7 @@ import { roomPath } from "@shared/discoveryRooms";
 import { builderHref } from "../demo-b/builders";
 import type { EventListing } from "@shared/multiDayEvents";
 import { DemoBEventCards, EventSpotlight, type EventCardView } from "./DemoBEventCards";
+import WorldDrawerHead from "@/components/world/WorldDrawerHead";
 import "./EventzCalendar.css";
 
 export type CalendarItem = {
@@ -187,18 +188,26 @@ function Calendar(props: Props & {params: URLSearchParams}) {
 
   const loading = props.loading || (mine && props.scheduleLoading);
   const error = props.error || (mine && props.scheduleError);
+  const modes = <div className="ez-modes" role="group" aria-label="Eventz view">
+    <button type="button" onClick={() => reset()} aria-pressed={!mine}>Discover</button>
+    <button type="button" onClick={() => reset(true)} aria-pressed={mine}>My schedule</button>
+  </div>;
   return <section className={props.demoB ? "ez-home ezb" : "ez-home"} aria-label="Eventz directory">
-    <img className="ez-logo" src="/brand/tour/rev4/eventz.webp" width="1120" height="574" alt="Eventz" />
-    <div className="ez-modes" role="group" aria-label="Eventz view">
-      <button type="button" onClick={() => reset()} aria-pressed={!mine}>Discover</button>
-      <button type="button" onClick={() => reset(true)} aria-pressed={mine}>My schedule</button>
-    </div>
+    {props.demoB
+      ? <WorldDrawerHead asset="eventz" name="Eventz"
+          action={<Link href={builderHref("eventz")} state={{builderFromBrowse:true}} aria-label="Post an event"><Plus size={16} aria-hidden />Post</Link>}>
+          {modes}
+        </WorldDrawerHead>
+      : <>
+          <img className="ez-logo" src="/brand/tour/rev4/eventz.webp" width="1120" height="574" alt="Eventz" />
+          {modes}
+        </>}
     <nav className="ez-links" aria-label="Eventz shortcuts">
       <Link href="/flyer-wall" state={{ flyerFromZaylist: true }}>Flyer Wall</Link><Link href={props.demoB ? roomPath("mizzed") : "/boardz?board=mizzed"}>Mizzed</Link>
     </nav>
     <div className="ez-title">
       <h2>{mine ? "My schedule" : "What’s happening?"}</h2>
-      <Link href={props.demoB ? builderHref("eventz") : "/submit"} state={props.demoB ? {builderFromBrowse:true} : undefined}><Plus size={15} aria-hidden />Post event</Link>
+      {!props.demoB && <Link href="/submit"><Plus size={15} aria-hidden />Post event</Link>}
     </div>
     <label className="ez-search"><Search size={18} aria-hidden />
       <input type="search" aria-label="Search events or venues" placeholder="Search events or venues"

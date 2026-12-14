@@ -2,6 +2,11 @@
   outline: 1px solid currentColor;
   outline-offset: 3px;
 }
+/* The DRAG grip shows its cue by the lift animation alone, no box
+   (Tucker, 14 Dec 2026). Keyboard focus still gets the cyan ring. */
+[data-ui-cue="grip"]:not(:focus-visible) {
+  outline: none;
+}
 [data-ui-cue="field"] {
   outline: 2px solid var(--neon-yellow);
   outline-offset: 3px;

@@ -191,13 +191,6 @@
 #pzrDetail .pzr-d-note{margin:0 0 16px}
 
 :is(#pzr, #pzrDetail), :is(#pzr, #pzrDetail) * { box-sizing: border-box; }
-#pzr .pl-embedded-logo {
-  display: block;
-  width: 100%;
-  height: clamp(98px,34cqi,150px);
-  object-fit: contain;
-  margin: 0 auto 6px;
-}
 :is(#pzr, #pzrDetail) :is(.pzr-art,.pzr-d-art) {
   background: radial-gradient(ellipse at 30% 12%, color-mix(in srgb,var(--c) 25%,transparent),transparent 85%),
     linear-gradient(150deg,var(--ink-border),var(--pzr-s1));
@@ -252,31 +245,11 @@
   #pzr .pzr-body { padding: 10px; }
 }
 
-#pzr .pzr-masthead { position: relative; }
-#pzr .pzr-add {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 10px;
-  background: color-mix(in srgb, var(--ice) 10%, var(--pzr-s1));
-  color: var(--ice);
-  border-radius: 24px;
-  border: 1px solid color-mix(in srgb, var(--ice) 45%, transparent);
-  font: 700 16px/1 var(--pzr-d);
-  text-decoration: none;
-  text-transform: uppercase;
-}
-#pzr .pzr-add svg { margin-right: 3px; }
-#pzr .pzr-add span { margin-left: .2em; }
-#pzr .pzr-add:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-@container (max-width: 444px) {
-  #pzr .pzr-add span { display: none; }
-}
+/* The shared World drawer head (DS-021) owns the masthead, the
+   + ADD action and the tab row's frame. */
+#pzr { padding-top: 0; }
+#pzr .wdh { margin-bottom: 12px; }
+#pzr .wdh .pzr-tabs { margin: 0 -16px; padding: 0 16px; scroll-padding-inline: 16px; }
 
 #pzrDetail #pzrContact:not([hidden]), #pzrDetail .pzr-d-retry {
   display: grid;
