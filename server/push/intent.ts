@@ -1,5 +1,6 @@
 import type { Message } from "@shared/schema";
 import { appDestination } from "@shared/appDestination";
+import { decisionHref, isDecisionContext } from "@shared/decisionInbox";
 
 /** Channel-neutral content. Web Push and a future APNs sender consume this same intent. */
 export type NotificationIntent = {
@@ -28,6 +29,10 @@ export function messageNotificationIntent(message: Message, unreadCount: number)
   else if (ctx === "ADMIN_ALERT") {
     title = message.subject?.trim() || "Admin alert";
     destination = "/dashboard";
+  } else if (isDecisionContext(ctx)) {
+    // Open the exact room, night or ride the decision is about.
+    title = message.subject?.trim() || "Zaylist";
+    destination = decisionHref(message.threadId) || destination;
   } else if (ctx === "SUBMISSION" || ctx === "EVENT_CLAIM" || ctx === "PROMOTER" || ctx === "GUIDE_UPDATE") {
     title = message.subject?.trim() || "Zaylist update";
     destination = ctx === "PROMOTER" ? "/submit" : "/dashboard";

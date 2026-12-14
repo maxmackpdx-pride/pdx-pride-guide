@@ -278,6 +278,18 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/missed-connections"] }); queryClient.invalidateQueries({ queryKey: ["/api/missed-connections/mine"] }); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post removed" }); },
     onError: err => toast({ title: "Couldn’t remove post", description: parseApiError(err, "Try again in a moment."), variant: "destructive" }),
   });
+  // A private way to answer a Trail Mate post (Dec 14): goes to the poster's Inbox, not the public wall.
+  const [privateSent, setPrivateSent] = useState<Record<number, boolean>>({});
+  const answerPrivately = useMutation({
+    mutationFn: ({ postId, body }: { postId: number; body: string }) => apiRequest("POST", `/api/outz/wall/${postId}/interest`, { body }).then(r => r.json()),
+    onSuccess: (_result, variables) => {
+      setPrivateSent(current => ({ ...current, [variables.postId]: true }));
+      setCommentDrafts(current => ({ ...current, [variables.postId]: "" }));
+      queryClient.invalidateQueries({queryKey:["/api/messages/sent"]});
+      toast({ title: "Sent privately", description: "It's in their Inbox. Replies land in yours." });
+    },
+    onError: err => toast({ title: "Couldn’t send", description: parseApiError(err, "Try again in a moment."), variant: "destructive" }),
+  });
   const createComment = useMutation({
     mutationFn: ({ postId, body }: { postId: number; body: string }) => apiRequest("POST", `/api/outz/wall/${postId}/comments`, { body }).then(r => r.json()),
     onSuccess: (_result, variables) => {
@@ -497,6 +509,11 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
                 <small>{post.isMine ? "You" : post.displayName || post.username || "Member"}{post.updatedAt ? " · edited" : ""}</small>
                 {post.isMine ? <div className="outz-wall-post__actions"><Button size="sm" onClick={() => { setEditingWallPost(post.id); setEditWallBody(post.body); setEditPreference(post.buddyPreference ?? null); setEditPlan(post.buddyPlan ?? {whoFor:"",goals:[]}); }}>EDIT</Button><Button size="sm" disabled={removeWallPost.isPending} onClick={() => removeWallPost.mutate(post.id)}>REMOVE</Button></div> : null}
                 {post.comments.length ? <div className="outz-wall-post__comments">{post.comments.map(comment => <p key={comment.id}><strong>{comment.isMine ? "You" : comment.displayName || comment.username || "Member"}</strong>{comment.body}</p>)}</div> : null}
+                {!post.isMine && outzBoardIntent(post.postKind) === "buddy" && (privateSent[post.id]
+                  ? <p className="outz-wall-post__private" role="status">Sent privately. Check your Inbox for a reply.</p>
+                  : <div className="outz-wall-post__actions"><Button size="sm" disabled={answerPrivately.isPending}
+                      onClick={() => user ? answerPrivately.mutate({ postId: post.id, body: (commentDrafts[post.id] || "").trim() }) : setShowAuth(true)}>
+                      I'M IN · MESSAGE PRIVATELY</Button></div>)}
                 {post.postKind === "MISSED_CONNECTION" && post.status === "EXPIRED"
                   ? post.isMine && post.mizzedId ? <MizzedRenewButton postId={post.mizzedId} /> : <p>Expired. New replies are closed.</p>
                   : post.postKind === "MISSED_CONNECTION" && post.isMine ? null :

@@ -1,4 +1,6 @@
 import { registerRidePreference, rideMatch } from "./rideAudience";
+import type { DecisionNotice } from "./decisionInbox";
+import { decisionThreadId } from "@shared/decisionInbox";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler, Response } from "express";
@@ -217,7 +219,10 @@ export function registerEventPlanning(
     fields: Record<string, string>,
   ) => boolean,
   notifyRiders?: RideNotice,
+  inbox?: DecisionNotice,
 ) {
+  // Seat asks and answers land in the Inbox (Dec 14), name-free, one thread per ride night.
+  const seatThread = (eventId: number, date: string, to: number) => decisionThreadId("ride", eventId + ":" + date, to);
   const store = createPlanningStore(db);
   registerRidePreference(app,db,requireAuth);
   function occurrence(id: number, date: unknown) {
@@ -576,6 +581,11 @@ export function registerEventPlanning(
         res.status(409).json({ error: "A seat request could not be added" });
         return;
       }
+      const event = res.locals.event as Event, date = String(res.locals.date), driver = Number(res.locals.driver);
+      inbox?.({
+        to: driver, context: "RIDE_SEAT_REQUEST", thread: seatThread(event.id, date, driver), label: event.title,
+        subject: "New seat request", body: `Someone asked for a seat on your ride to ${event.title}. Open your ride to accept or decline.`,
+      });
       res.status(201).json({ ok: true });
     },
   );
@@ -620,6 +630,13 @@ export function registerEventPlanning(
         res.status(409).json({ error: "Pending request unavailable" });
         return;
       }
+      {
+        const event = res.locals.event as Event, date = String(res.locals.date), rider = Number(req.params.rider);
+        inbox?.({
+          to: rider, context: "RIDE_SEAT_STATUS", thread: seatThread(event.id, date, rider), label: event.title,
+          subject: "Seat request declined", body: `The driver can't take this one for ${event.title}. Other rides may still have seats.`,
+        });
+      }
       res.json({ ok: true });
     },
   );
@@ -645,6 +662,13 @@ export function registerEventPlanning(
       ) {
         res.status(409).json({ error: "This request could not be accepted" });
         return;
+      }
+      {
+        const event = res.locals.event as Event, date = String(res.locals.date), rider = Number(req.params.rider);
+        inbox?.({
+          to: rider, context: "RIDE_SEAT_STATUS", thread: seatThread(event.id, date, rider), label: event.title,
+          subject: "Seat confirmed", body: `Your seat on the ride to ${event.title} is confirmed. Open your ride for pickup details.`,
+        });
       }
       res.json({ ok: true });
     },

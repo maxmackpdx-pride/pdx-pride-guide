@@ -26,6 +26,14 @@ const MY_EVENTS_CONTEXT_TYPES = new Set([
   "EVENT_INVITE",
   "EVENT_TALENT",
   "EVENT_TALENT_REQUEST",
+  // Decisions waiting on someone (Dec 14): see shared/decisionInbox.ts.
+  "AFTERZ_REQUEST",
+  "AFTERZ_STATUS",
+  "ZAYDARK_INVITE",
+  "ZAYDARK_REQUEST",
+  "ZAYDARK_STATUS",
+  "RIDE_SEAT_REQUEST",
+  "RIDE_SEAT_STATUS",
 ]);
 
 const ACCOUNT_CONTEXT_TYPES = new Set([

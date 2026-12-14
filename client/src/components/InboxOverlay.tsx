@@ -2,6 +2,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import {ImportDeviceArchive} from "./inbox/useThreadArchive";
 import { ArrowRight } from "lucide-react";
+import { decisionActionLabel, decisionHref, isDecisionContext } from "@shared/decisionInbox";
 import { useHubAccess } from "@/components/hub/useHubAccess";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -859,6 +860,13 @@ function ThreadDetail({
 
       {thread.subject && <div className="inbox-exp-thread__subject">{thread.subject}</div>}
 
+      {isDecisionContext(thread.contextType) && decisionHref(thread.id) && (
+        <div className="inbox-exp-thread__pad">
+          <a className="inbox-exp-thread__cta" href={decisionHref(thread.id)!}>
+            {decisionActionLabel(thread.contextType)} <ArrowRight size={14} aria-hidden="true" />
+          </a>
+        </div>
+      )}
       {thread.contextType === "ZAYLIST_SPOT" && (
         <div className="inbox-exp-thread__subject"><a className="inbox-exp-thread__cta" href={`/hub#spot-${thread.contextId}`}>Open guest spot</a></div>
       )}

@@ -1,4 +1,5 @@
 import type { AfterzPlan } from "@shared/afterzPlans";
+import type { DecisionNotice } from "./decisionInbox";
 import { afterzOpensAt } from "@shared/afterzWindow";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
@@ -15,6 +16,8 @@ export type NightCatalog = {
   events: () => Event[];
   event: (id: number) => Event | undefined;
   notify: (users: number[], host: number, title: string, id: string) => void;
+  /** Inbox item for a decision (Dec 14). Optional so tests can omit it. */
+  inbox?: DecisionNotice;
 };
 export type Night = {
   gatheringId: string;

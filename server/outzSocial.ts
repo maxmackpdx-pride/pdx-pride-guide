@@ -325,6 +325,17 @@ export function anonymizeMissedConnection<T extends { postKind: string; userId?:
     username: "anonymous", displayName: "Anonymous" } as unknown as T;
 }
 
+/**
+ * Names only for signed-in members (Dec 14): "only be seen by the people you want to be found by".
+ * Signed-out readers still see the plan, never who posted or commented. Blocks already apply
+ * to every signed-in viewer below.
+ */
+function withoutAuthor<T extends Record<string, unknown>>(row: T): T {
+  // Missed connections are already anonymous everywhere; keep their label.
+  if (row.postKind === MISSED_CONNECTION_KIND) return row;
+  return { ...row, userId: 0, username: "member", displayName: "Zaylist member", photoUrl: null, avatarChoice: null, masked: true } as T;
+}
+
 export function getOutzWallPostKind(id: number): string | undefined {
   return (sqlite.prepare("SELECT post_kind AS postKind FROM outz_wall_posts WHERE id = ?").get(id) as { postKind: string } | undefined)?.postKind;
 }
@@ -365,10 +376,13 @@ export function getOutzWallPosts(placeId: string, viewerUserId?: number, focusId
   const commentsByPost = new Map<number, any[]>();
   for (const comment of comments.filter(allowed)) {
     const list = commentsByPost.get(Number(comment.postId)) ?? [];
-    list.push({ ...comment, isMine: comment.userId === viewerUserId });
+    list.push(viewerUserId == null ? { ...withoutAuthor(comment), isMine: false } : { ...comment, isMine: comment.userId === viewerUserId });
     commentsByPost.set(Number(comment.postId), list);
   }
-  return visiblePosts.map(post => ({ ...anonymizeMissedConnection(post, viewerUserId), ...(post.postKind===MISSED_CONNECTION_KIND ? wallConnection(sqlite, post.id) : undefined), buddyPlan: readBuddyPlan(post.postKind,post.buddyPlan), isMine: post.userId === viewerUserId, comments: commentsByPost.get(Number(post.id)) ?? [] }));
+  return visiblePosts.map(post => {
+    const row = { ...anonymizeMissedConnection(post, viewerUserId), ...(post.postKind===MISSED_CONNECTION_KIND ? wallConnection(sqlite, post.id) : undefined), buddyPlan: readBuddyPlan(post.postKind,post.buddyPlan), isMine: post.userId === viewerUserId, comments: commentsByPost.get(Number(post.id)) ?? [] };
+    return viewerUserId == null ? withoutAuthor(row) : row;
+  });
 }
 
 /** The Outzide board: only Trip Buddy and Carpool wall posts, across every place. */
@@ -420,7 +434,10 @@ export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false, postI
   return [...rows, ...demos]
     .filter(row => viewerUserId == null || row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId))
     .filter(row => !mineOnly || row.userId === viewerUserId)
-    .map(row => ({ ...anonymizeMissedConnection(row, viewerUserId), ...(row.postKind===MISSED_CONNECTION_KIND ? wallConnection(sqlite,row.id) : undefined), buddyPlan: readBuddyPlan(row.postKind,row.buddyPlan), isMine: row.userId === viewerUserId, isDemo: isDemoAuthor({ username: row.username, displayName: row.displayName }) }));
+    .map(row => {
+      const item = { ...anonymizeMissedConnection(row, viewerUserId), ...(row.postKind===MISSED_CONNECTION_KIND ? wallConnection(sqlite,row.id) : undefined), buddyPlan: readBuddyPlan(row.postKind,row.buddyPlan), isMine: row.userId === viewerUserId, isDemo: isDemoAuthor({ username: row.username, displayName: row.displayName }) };
+      return viewerUserId == null && !item.isDemo ? withoutAuthor(item) : item;
+    });
 }
 
 export function createOutzWallPost(input: { placeId: string; userId: number; postKind: string; body: string; tripDate: string | null; buddyPreference?: BuddyPreference | null; buddyPlan?: BuddyPlan|null }) {

@@ -1,4 +1,5 @@
 import { registerDarkParties } from "./zaydarkParties";
+import type { DecisionNotice } from "./decisionInbox";
 import { registerZayDarkProfileShares } from "./zaydarkProfileShares";
 import { registerCityChat } from "./zaydarkCityChat";
 import type {Express,Request,Response} from 'express';
@@ -16,6 +17,8 @@ declare module 'express-session' {
 type SocialUser={id:number;status:string;displayName?:string|null};
 export type MapSocialRouteOptions={
  db:Database.Database;
+ /** Inbox item for ZayDark invites, requests and approvals (Dec 14). */
+ inbox?:DecisionNotice;
  getUserById(id:number):SocialUser|null|undefined|Promise<SocialUser|null|undefined>;
  now?:()=>number;
 };
@@ -56,7 +59,7 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
   return !!(await options.getUserById(req.session.userId!))?.displayName?.trim();
  };
  registerCityChat(app,options.db,eligible,sameOrigin);
- registerDarkParties(app,options.db,eligible,sameOrigin,now);
+ registerDarkParties(app,options.db,eligible,sameOrigin,now,options.inbox);
  registerZayDarkProfileShares(app,options.db,eligible,sameOrigin);
  app.get('/api/maps/v1/zaydark/consent',async(req,res)=>{
   noStore(res);

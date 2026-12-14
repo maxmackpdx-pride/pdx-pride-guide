@@ -10,6 +10,7 @@ import { registerPlacezEventsDrawer } from "./placezEventsDrawer";
 import { registerEventClaimConfirmation } from "./eventClaimConfirmation";
 import { registerLivePosition } from "./livePosition";
 import {registerAfterzInvites} from "./afterzInvites";
+import {createDecisionNotifier} from "./decisionInbox";
 import {partyMessageReport} from "./partyMessageReport";
 import { pickupPending, reservePickup } from "./pickupReservation";
 import {registerMemberInbox} from "./memberInbox";
@@ -1394,10 +1395,13 @@ export function registerRoutes(httpServer: Server, app: Express) {
   }, requireAuth);
   registerDiscoveryIdentity(app, sqlite, requireAuth, moderationGate);
   registerZayLive(app, storage, sqlite);
-  registerMapSocialRoutes(app,{db:sqlite,getUserById:id=>storage.getUserById(id)});
+  // Every decision reaches the Inbox (Tucker, Dec 14): requests, invites and seat asks.
+  const decisionInbox=createDecisionNotifier(storage);
+  registerMapSocialRoutes(app,{db:sqlite,getUserById:id=>storage.getUserById(id),inbox:decisionInbox});
   registerMemberGroups(app, sqlite, requireAuth, request => storage.createModerationRequest(request));
   registerDevicePushCheck(app,sqlite,requireAuth,storage);
   const afterzInvites=registerAfterzInvites(app,sqlite,requireAuth,Date.now,{
+    inbox:decisionInbox,
     events:()=>storage.getEvents({status:"LIVE"}).filter(isPublicEventVisibleUnderPrideCap),
     event:id=>{const e=storage.getEvent(id);return e && isPublicEventVisibleUnderPrideCap(e) ? e : undefined;},
     notify:(recipientIds,senderId,title,id)=>schedulePushForActivity({recipientIds,senderId,category:"my_events",title:"Your Afterz reminder",body:title,navigate:"/events?gathering="+encodeURIComponent(id),tag:"afterz-"+id}),
@@ -1437,7 +1441,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
   registerProfileLayoutRoutes(app,requireAuth,profileLayouts,eligibleProfileSource);
   const eventSaves = createEventSaves(sqlite);
   const eventPlanning = registerEventPlanning(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate,
-    (recipientIds,senderId,title,body,navigate,tag)=>schedulePushForActivity({recipientIds,senderId,title,body,navigate,tag,category:"my_events"}));
+    (recipientIds,senderId,title,body,navigate,tag)=>schedulePushForActivity({recipientIds,senderId,title,body,navigate,tag,category:"my_events"}),
+    decisionInbox);
   linkAnniversaryOpenCall(sqlite, (eventId, userId) => storage.setPrimaryEventHost(eventId, userId, null));
   const zaylist = registerZaylist(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate);
   const hostWorkspace = registerHostWorkspace(app, sqlite, storage, requireAuth, zaylist.store, zaylist.accessFor, isPublicEventVisibleUnderPrideCap);
@@ -2602,6 +2607,33 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.delete("/api/outz/wall/:id", requireAuth, (req, res) => {
     if (!deleteOutzWallPost(Number(req.params.id), req.session.userId!)) return res.status(404).json({ error: "Post not found" });
     res.status(204).end();
+  });
+
+  // A private way to answer a Trail Mate post (Dec 14). The note goes to the poster's
+  // Inbox with a push instead of a public comment, one per post per member.
+  app.post("/api/outz/wall/:id/interest", requireAuth, (req, res) => {
+    try {
+      const postId = Number(req.params.id);
+      const kind = getOutzWallPostKind(postId);
+      const post = Number.isSafeInteger(postId) ? getOutzWallPostOwner(postId) : undefined;
+      if (!post || !kind || !["LOOKING_FOR_COMPANY", "HIKE_BUDDY", "CAMP_BUDDY"].includes(kind)) return res.status(404).json({ error: "Post not found" });
+      const viewer = req.session.userId!;
+      if (post.userId === viewer) return res.status(409).json({ error: "This is your post." });
+      if (storage.isMemberInteractionBlocked(viewer, post.userId)) return res.status(404).json({ error: "Post not found" });
+      const visible = getOutzWallPosts(post.placeId, viewer, postId).some(row => Number(row.id) === postId);
+      if (!visible) return res.status(404).json({ error: "Post not found" });
+      const note = String(req.body?.body || "").trim().slice(0, 300) || "I'm in.";
+      if (moderationGate(res, "OUTZ Trail Mate reply", { body: note })) return;
+      const already = sqlite.prepare("SELECT 1 FROM messages WHERE from_user_id=? AND to_user_id=? AND context_type='OUTZ_BUDDY' AND context_id=? LIMIT 1").get(viewer, post.userId, postId);
+      if (already) return res.json({ ok: true, already: true });
+      const place = outzMapCatalog.find(row => row.id === post.placeId)?.name ?? "your trip";
+      const message = storage.sendMessage(viewer, post.userId, `Trail Mate: someone's in for ${place}`, note, {
+        contextType: "OUTZ_BUDDY", contextId: postId, contextLabel: place,
+      });
+      res.json({ ok: true, threadId: message.threadId });
+    } catch (error: any) {
+      res.status(error?.status === 403 ? 404 : 400).json({ error: error?.status === 403 ? "Post not found" : "Could not send" });
+    }
   });
 
   app.post("/api/outz/wall/:id/comments", requireAuth, (req, res) => {

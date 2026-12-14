@@ -10,6 +10,8 @@ import {
   type DarkParty, type PartyMember, type PartyDetail,
 } from "@shared/zaydarkParties";
 import { registerPartyVault } from "./zaydarkPartyVault";
+import type { DecisionNotice } from "./decisionInbox";
+import { decisionThreadId } from "@shared/decisionInbox";
 
 type DB = Database.Database;
 type Room = Omit<PartyDetail, "types" | "unlocksAt"> & { hostId: number; memberKey: string; tags: string; sharedName: string };
@@ -192,8 +194,11 @@ function promoteNext(db:DB, room:Room, now:number) {
 // discovery, map dots or addresses in the URL, chat list or push payload.
 export function registerDarkParties(
   app: Express, db: DB, eligible: (req: Request) => Promise<boolean>,
-  sameOrigin: (req: Request) => boolean, now = Date.now,
+  sameOrigin: (req: Request) => boolean, now = Date.now, inbox?: DecisionNotice,
 ) {
+  // ZayDark notices never name the party or the people in it: "Private night" only.
+  const notify = (to: number, partyId: string, context: "ZAYDARK_INVITE" | "ZAYDARK_REQUEST" | "ZAYDARK_STATUS", subject: string, body: string) =>
+    inbox?.({ to, context, thread: decisionThreadId("zaydark", partyId, to), label: "Private night", subject, body });
   ensureDarkPartyTables(db);
   const expire = db.prepare("DELETE FROM zd_parties WHERE closes_at<=?");
   const purge = db.prepare("DELETE FROM zd_party_photos WHERE expires_at<=?");
@@ -257,6 +262,8 @@ export function registerDarkParties(
         .run({...party.data,id,user,sharedName,request});
       if (other) db.prepare("INSERT INTO zd_party_members(party_id,user_id,member_key,role) VALUES(?,?,?,'cohost-invite')").run(id,other,randomUUID());
     })();
+    if (other) notify(other, id, "ZAYDARK_INVITE", "Private night: cohost invite",
+      "You've been asked to cohost a private night. Open it to see the house rules and say yes or no.");
     res.json({id});
   });
   const find:RequestHandler=(req,res,next)=>{
@@ -293,6 +300,8 @@ export function registerDarkParties(
       if (!sharedName || req.body.agreeRules!==true) return res.status(403).json({error:"Agree to the house rules and confirm your display name first."});
       db.prepare(`UPDATE zd_party_members SET role=?,shared_name=?,agreed_at=?,requested_at=? WHERE party_id=? AND user_id=?`)
         .run(role==="invited"?"requested":"cohost",sharedName,instant,instant,id,user);
+      notify(hostId, id, "ZAYDARK_REQUEST", role==="invited" ? "Private night: new request" : "Private night: cohost accepted",
+        role==="invited" ? "Someone you invited asked for their spot. Open the party to approve it." : "Your cohost said yes. They can help at the door now.");
     } else if (action==="approve" && owner && key(req.body.memberKey)) {
       const changed=db.prepare(`UPDATE zd_party_members SET approved_at=@now,
         role=CASE WHEN (SELECT COUNT(*) FROM zd_party_members WHERE party_id=@id AND role='guest')>=@cap
@@ -301,6 +310,12 @@ export function registerDarkParties(
           AND EXISTS(SELECT 1 FROM users u WHERE u.id=zd_party_members.user_id AND ${visible})`)
         .run({id,key:req.body.memberKey,user,now:instant,cap:room.maxGuests}).changes;
       if (!changed) return res.status(409).json({error:"This request is unavailable."});
+      const approved=db.prepare("SELECT user_id AS userId, role FROM zd_party_members WHERE party_id=? AND member_key=?")
+        .get(id,req.body.memberKey) as {userId:number;role:string}|undefined;
+      if (approved) notify(approved.userId, id, "ZAYDARK_STATUS",
+        approved.role==="guest" ? "Private night: you're in" : "Private night: waitlisted",
+        approved.role==="guest" ? "The host approved your spot. The address unlocks in the party when it's time."
+          : "The host approved you, but the room is full. You're on the waitlist and will hear here if a spot opens.");
     } else if (action==="invite" && manager) {
       const cohost=req.body.cohost===true;
       if (cohost && !owner) return res.sendStatus(403);
@@ -314,6 +329,9 @@ export function registerDarkParties(
         role=excluded.role,member_key=excluded.member_key WHERE zd_party_members.role='declined'`)
         .run(id,other,randomUUID(),cohost?"cohost-invite":"invited").changes;
       if (!inserted) return res.status(409).json({error:"Already invited, unavailable or the cohost spot is filled."});
+      notify(other, id, "ZAYDARK_INVITE", cohost ? "Private night: cohost invite" : "Private night invite",
+        cohost ? "You've been asked to cohost a private night. Open it to see the house rules and say yes or no."
+          : "You're invited to a private night. Open it to see the house rules and ask for your spot.");
     } else if ((action==="leave" && !owner) || (action==="remove" && manager && key(req.body.memberKey))) {
       const leaving=action==="leave";
       const changed=db.transaction(()=>{

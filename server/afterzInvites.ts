@@ -8,6 +8,7 @@ import { placeMax } from "@shared/partyDoor";
 import { agreed, doorFor, parseDoor, prepareDoors } from "./afterzDoors";
 import { prepareAfterzPlans, readGuestCard, readPlan } from "./afterzPlans";
 import { afterzNights, type NightCatalog } from "./afterzNights";
+import { decisionThreadId } from "@shared/decisionInbox";
 
 type State = "passed" | "waitlisted" | "pending" | "accepted" | "declined" | "revoked";
 type Gathering = {
@@ -423,13 +424,14 @@ export function registerAfterzInvites(
     const card = res.locals.dark ? readGuestCard(req.body.privateCard) : null;
     if (res.locals.dark && !card)
       return res.status(400).json({ error: "Check your ZayDark name and private card." });
+    let requestStored = false;
     const state = db.transaction(() => {
       nights.confirm(who);
       const next = nights.full(g.id) ? "waitlisted" : "pending";
-      db.prepare(
+      requestStored = db.prepare(
         `INSERT INTO afterz_guests(gathering_id,user_id,status) VALUES(?,?,?)
          ON CONFLICT(gathering_id,user_id) DO UPDATE SET status=excluded.status WHERE afterz_guests.status='passed'`,
-      ).run(g.id, who, next);
+      ).run(g.id, who, next).changes > 0;
       if (res.locals.door?.rules) db.prepare("INSERT OR REPLACE INTO afterz_rules_agreed VALUES(?,?,?)").run(g.id,who,now());
       // Never copy a private invitation issued to a different recipient.
       // Rejoining with another alias must not relabel earlier messages.
@@ -439,6 +441,26 @@ export function registerAfterzInvites(
         .run(g.id, who, randomUUID(), card.alias, card.interests, card.bio, g.id);
       return next;
     }).immediate();
+    // Every decision reaches the Inbox (Dec 14): the host hears about the request,
+    // the guest gets a receipt. Name-free, so no profile leaks through the Inbox.
+    if (requestStored) {
+      const dark = !!res.locals.dark, kind = dark ? "afterzdark" : "afterz";
+      const room = dark ? "your private night" : g.title;
+      catalog?.inbox?.({
+        to: g.hostId, context: "AFTERZ_REQUEST", thread: decisionThreadId(kind, g.id, g.hostId), label: dark ? null : g.title,
+        subject: state === "waitlisted" ? "New Afterz waitlist request" : "New Afterz request",
+        body: state === "waitlisted"
+          ? `Someone joined the waitlist for ${room}. Open Requests to review.`
+          : `Someone asked for a spot at ${room}. Open Requests to accept or decline.`,
+      });
+      catalog?.inbox?.({
+        to: who, context: "AFTERZ_STATUS", thread: decisionThreadId(kind, g.id, who), label: dark ? null : g.title,
+        subject: state === "waitlisted" ? "Afterz: waitlisted" : "Afterz: requested",
+        body: state === "waitlisted"
+          ? `The room is full, so you're on the waitlist for ${room}. You'll hear here if a spot opens.`
+          : `Your request for ${room} is in. You'll hear here when the host decides.`,
+      });
+    }
     res.json({ status: state });
   });
   app.post(route + "/:id/second", auth, find, (_req, res) => {
@@ -565,6 +587,17 @@ export function registerAfterzInvites(
       return res.status(409).json({ error: "Room full. This guest is on the waitlist." });
     if (result === "changed")
       return res.status(409).json({ error: "Guest status changed. Refresh the gathering." });
+    {
+      const g = res.locals.room as Gathering, dark = !!res.locals.dark;
+      const room = dark ? "the private night" : g.title;
+      catalog?.inbox?.({
+        to: who, context: "AFTERZ_STATUS", thread: decisionThreadId(dark ? "afterzdark" : "afterz", id, who), label: dark ? null : g.title,
+        subject: next === "accepted" ? "Afterz: you're in" : next === "declined" ? "Afterz: request declined" : "Afterz: spot removed",
+        body: next === "accepted" ? `The host accepted your request for ${room}. Open the room for the address and chat.`
+          : next === "declined" ? `The host passed on your request for ${room}.`
+          : `The host removed your spot for ${room}.`,
+      });
+    }
     res.json({ status: next });
   });
   app.post(route + "/:id/leave", auth, find, (req, res) => {
