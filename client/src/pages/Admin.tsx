@@ -1,4 +1,5 @@
 import { TERMINAL_GIFTING } from "@shared/boardModeration";
+import AuthModal from "@/components/AuthModal";
 import { confirmSheet } from "@/components/ConfirmSheet";
 import { Sprout } from "lucide-react";
 import { roomToast } from "@/lib/roomToast";
@@ -295,10 +296,7 @@ function AdminWorkspace() {
   const [, navigate] = useLocation();
   const [authenticated, setAuthenticated] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordError, setPasswordError] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
   const [adminName, setAdminName] = useState("Admin1");
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
 
@@ -461,18 +459,6 @@ function AdminWorkspace() {
     },
   });
 
-  const handleLogin = async (event: React.FormEvent) => {
-    event.preventDefault();
-    await apiRequest("POST", "/api/admin/login", { username, password })
-      .then(response => response.json())
-      .then(async () => {
-        const session = await fetchAdminSession();
-        if (!session?.isAdmin) throw new Error("Admin access required");
-        applySession(session);
-        setPasswordError(false);
-      })
-      .catch(() => setPasswordError(true));
-  };
 
   const invalidateInboxQueries = () => {
     queryClient.invalidateQueries({ queryKey: ["/api/admin/submissions"] });
@@ -1075,6 +1061,13 @@ function AdminWorkspace() {
     },
     onError: () => toast(roomToast("admin", "didn't go through", "Could not update sub-admin status.")),
   });
+  // Confirm before removing anyone's access (Dec 14). Granting stays one tap.
+  const changeSubAdmin = (userId: number, grant: boolean, name?: string | null) => {
+    if (grant) { setSubAdminMutation.mutate({ userId, grant }); return; }
+    void confirmSheet({ kicker: "ADMIN · ACCESS", title: `Remove sub-admin from ${name ? "@" + name : "this member"}?`,
+      body: "They lose admin tools right away. You can grant it again later.", confirmLabel: "Remove access", cancelLabel: "Keep access", destructive: true,
+    }).then(ok => { if (ok) setSubAdminMutation.mutate({ userId, grant }); });
+  };
 
   const businessClaimMutation = useMutation({
     mutationFn: ({ id, action }: { id: number; action: "approve" | "deny" }) =>
@@ -1546,66 +1539,21 @@ function AdminWorkspace() {
       );
     }
 
+    // One sign-in (Tucker, Dec 14): admins and the owner use the normal Zaylist sign-in.
+    // Access comes from the account's role, checked on the server for every admin request.
     return (
       <div className="dash-page" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", padding: 24 }}>
-        <div className="w-full max-w-sm" style={{ background: "#0d0d0d", border: "2px solid #D4FF00", borderRadius: 16, padding: 32 }}>
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <Lock size={28} style={{ color: "#D4FF00", margin: "0 auto 16px" }} />
-            <h1 className="dash-anton dash-admin-title">Admin</h1>
-            <p className="dash-mono" style={{ fontSize: 11, color: "var(--dash-muted)", marginTop: 6 }}>Zaylist</p>
-          </div>
-          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div>
-              <label className="dash-mono" style={{ fontSize: 10, color: "var(--dash-muted)", display: "block", marginBottom: 8 }}>Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                style={{ width: "100%", padding: "12px 14px", background: "#000", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", fontSize: 14 }}
-                placeholder="Username"
-                autoComplete="username"
-              />
-            </div>
-            <div>
-              <label className="dash-mono" style={{ fontSize: 10, color: "#D4FF00", display: "block", marginBottom: 8 }}>Approval signature</label>
-              <input
-                type="text"
-                value={adminName}
-                onChange={e => setAdminName(e.target.value)}
-                style={{ width: "100%", padding: "10px 12px", background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", fontSize: 14 }}
-                placeholder="Tucker"
-              />
-              <p className="dash-mono" style={{ fontSize: 9, color: "var(--dash-muted)", marginTop: 6 }}>Shown on approvals, not your login username</p>
-            </div>
-            <div>
-              <label className="dash-mono" style={{ fontSize: 10, color: "#D4FF00", display: "block", marginBottom: 8 }}>Password</label>
-              <div style={{ position: "relative" }}>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={e => { setPassword(e.target.value); setPasswordError(false); }}
-                  style={{
-                    width: "100%", padding: "10px 36px 10px 12px", background: "rgba(0,0,0,0.4)",
-                    border: passwordError ? "1px solid #FF0000" : "1px solid rgba(255,255,255,0.2)",
-                    color: "#fff", fontSize: 14,
-                  }}
-                  placeholder="Password"
-                />
-                <button
-                  type="button"
-                  style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer" }}
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
-              </div>
-              {passwordError && <p style={{ color: "#FF0000", fontSize: 12, marginTop: 4 }}>Incorrect password</p>}
-            </div>
-            <button type="submit" className="dash-btn dash-btn-lime active" style={{ width: "100%", marginTop: 8 }}>
-              Enter
-            </button>
-          </form>
+        <div className="w-full max-w-sm" style={{ background: "#0d0d0d", border: "2px solid #D4FF00", borderRadius: 16, padding: 32, textAlign: "center" }}>
+          <Lock size={28} style={{ color: "#D4FF00", margin: "0 auto 16px" }} />
+          <h1 className="dash-anton dash-admin-title">Admin</h1>
+          <p className="dash-mono" style={{ fontSize: 11, color: "var(--dash-muted)", marginTop: 12, textTransform: "none", letterSpacing: "0.04em" }}>
+            Sign in with your Zaylist account. Admin tools open if your account has an admin role.
+          </p>
+          <button type="button" className="dash-btn dash-btn-lime active" style={{ width: "100%", marginTop: 24 }} onClick={() => setSignInOpen(true)}>
+            Sign in
+          </button>
         </div>
+        {signInOpen && <AuthModal onClose={() => setSignInOpen(false)} />}
       </div>
     );
   }
@@ -1639,7 +1587,7 @@ function AdminWorkspace() {
           </Button>
         )}
         {isSuperAdmin && (
-          <Button type="button" size="sm" accent="pink" onClick={() => setSubAdminMutation.mutate({ userId, grant: !u.subAdmin })}>
+          <Button type="button" size="sm" accent="pink" onClick={() => changeSubAdmin(userId, !u.subAdmin, (u as { username?: string | null }).username)}>
             {u.subAdmin ? "REVOKE SUB-ADMIN" : "GRANT SUB-ADMIN"}
           </Button>
         )}
@@ -2808,7 +2756,7 @@ function AdminWorkspace() {
                             className="display text-xs px-3 py-1 border border-white/30 text-white/40">RESET</button>
                         )}
                         {isSuperAdmin && (
-                          <button type="button" onClick={() => setSubAdminMutation.mutate({ userId: u.id, grant: !u.subAdmin })}
+                          <button type="button" onClick={() => changeSubAdmin(u.id, !u.subAdmin, u.username)}
                             className="display text-xs px-3 py-1 border"
                             style={{ borderColor: "#FF1FA0", color: u.subAdmin ? "#FF1FA0" : "#FF1FA088" }}>
                             {u.subAdmin ? "REVOKE SUB-ADMIN" : "GRANT SUB-ADMIN"}
@@ -2939,7 +2887,7 @@ function AdminWorkspace() {
                             {isSuperAdmin && !u.isOwner && (
                               <button
                                 type="button"
-                                onClick={() => setSubAdminMutation.mutate({ userId: u.id, grant: !u.subAdmin })}
+                                onClick={() => changeSubAdmin(u.id, !u.subAdmin, u.username)}
                                 className="display text-xs px-3 py-1 border"
                                 style={{ borderColor: "#FF1FA0", color: u.subAdmin ? "#FF1FA0" : "#FF1FA088" }}
                               >
@@ -3591,7 +3539,9 @@ function AdminWorkspace() {
                       {!member.protected && (
                         <button
                           type="button"
-                          onClick={() => revokeAdminMutation.mutate(member.userId)}
+                          onClick={() => void confirmSheet({ kicker: "ADMIN · TEAM", title: `Remove ${member.username ? "@" + member.username : "this admin"} from the team?`,
+                            body: "They lose site admin access right away. You can add them again later.", confirmLabel: "Remove admin", cancelLabel: "Keep admin", destructive: true,
+                          }).then(ok => { if (ok) revokeAdminMutation.mutate(member.userId); })}
                           disabled={revokeAdminMutation.isPending}
                           className="zay-action pdx-glass-rebind zay-action--destructive display text-xs px-4 py-2 border-2"
                         >

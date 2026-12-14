@@ -8,6 +8,7 @@ import { hasPublicEventFlags } from "@shared/publicEventVisibility";
 import type { IStorage } from "./storage";
 import type { ZaylistAccess, ZaylistStore } from "./zaylist";
 import { eventMatchesBusiness, normalizeVenueKey } from "./venueCoordinates";
+import { MAX_EVENT_HOSTS, cohostInviteThreadId } from "@shared/cohostInvite";
 
 export function ownedVenueMatch(event: Event, place: Business) {
   // Authority requires an active, owned directory record and a named venue match.
@@ -190,6 +191,113 @@ export function registerHostWorkspace(app:Express, db:Database.Database, storage
     const changed=db.prepare("DELETE FROM event_hosts WHERE event_id=? AND user_id=? AND role='COHOST'").run(id,target).changes;
     if (!changed) return res.status(409).json({error:"Only a co-host can be removed here"});
     res.json({removed:true});
+  });
+
+  // Host adds a cohost (Tucker, Dec 14). A host invites by @username with no admin step.
+  // Nothing is granted on send: the invite waits in the cohost's Inbox for a yes or no,
+  // per "every decision reaches the Inbox". Blocks and the three-host cap apply.
+  db.exec(`CREATE TABLE IF NOT EXISTS event_cohost_invites (
+    event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    invited_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK(status IN ('pending','accepted','declined','cancelled')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, responded_at TEXT,
+    PRIMARY KEY(event_id,user_id)
+  )`);
+  const invitePath=base+"/events/:id/cohost-invites";
+  const hostThread=(eventId:number,userId:number)=>cohostInviteThreadId(eventId,userId);
+  const liveEvent=(id:number)=>{
+    const event=Number.isSafeInteger(id)&&id>0 ? storage.getEvent(id) : undefined;
+    return event && event.status==="LIVE" && visible(event) && hasPublicEventFlags(event) ? event : undefined;
+  };
+  const seatsTaken=(eventId:number)=>numeric(`SELECT (SELECT COUNT(*) FROM event_hosts WHERE event_id=?)
+    + (SELECT COUNT(*) FROM event_cohost_invites WHERE event_id=? AND status='pending') AS n`,eventId,eventId);
+  const hostOnly:RequestHandler=(req,res,next)=>{
+    const event=liveEvent(Number(req.params.id));
+    if(!event) return res.status(404).json({error:"Event unavailable"});
+    if(!accessFor(event.id,res.locals.viewer.id).isHost) return res.status(403).json({error:"Only this event's hosts can invite a cohost"});
+    res.locals.event=event;next();
+  };
+  app.get(invitePath,auth,active,hostOnly,(_req,res)=>{
+    res.json(db.prepare(`SELECT i.user_id AS userId,u.username,u.display_name AS displayName,i.created_at AS invitedAt
+      FROM event_cohost_invites i JOIN users u ON u.id=i.user_id WHERE i.event_id=? AND i.status='pending' ORDER BY i.created_at`)
+      .all(res.locals.event.id));
+  });
+  app.post(invitePath,auth,active,hostOnly,(req,res)=>{
+    const event=res.locals.event as Event, viewer=res.locals.viewer;
+    const handle=String(req.body?.username||"").trim().replace(/^@/,"");
+    if(!handle || handle.length>60) return res.status(400).json({error:"Enter a username"});
+    const target=storage.getUserByUsername(handle);
+    if(!target || target.status!=="active" || storage.isMemberInteractionBlocked(viewer.id,target.id))
+      return res.status(404).json({error:"No member found with that username"});
+    if(target.id===viewer.id) return res.status(409).json({error:"You already host this event"});
+    if(storage.isUserEventHost(event.id,target.id)) return res.status(409).json({error:"That member already hosts this event"});
+    const stored=db.transaction(()=>{
+      const current=db.prepare("SELECT status FROM event_cohost_invites WHERE event_id=? AND user_id=?").get(event.id,target.id) as {status:string}|undefined;
+      if(current?.status==="pending") return "pending";
+      if(seatsTaken(event.id)>=MAX_EVENT_HOSTS) return "full";
+      db.prepare(`INSERT INTO event_cohost_invites(event_id,user_id,invited_by,status) VALUES(?,?,?,'pending')
+        ON CONFLICT(event_id,user_id) DO UPDATE SET invited_by=excluded.invited_by,status='pending',created_at=CURRENT_TIMESTAMP,responded_at=NULL`)
+        .run(event.id,target.id,viewer.id);
+      return "sent";
+    }).immediate();
+    if(stored==="full") return res.status(409).json({error:`An event can have ${MAX_EVENT_HOSTS} hosts, pending invites included`});
+    if(stored==="sent") storage.sendAsGuideAdmin(target.id,`Cohost invite · ${event.title}`,
+      `${viewer.displayName||"@"+viewer.username} asked you to cohost ${event.title}. Cohosts can edit the listing and use the host tools. Accept or decline here.`,
+      {threadId:hostThread(event.id,target.id),contextType:"EVENT_HOST",contextId:event.id,contextLabel:event.title});
+    res.status(stored==="sent"?201:200).json({status:"pending",userId:target.id,username:target.username});
+  });
+  app.delete(invitePath+"/:target",auth,active,hostOnly,(req,res)=>{
+    const event=res.locals.event as Event, target=Number(req.params.target);
+    const changed=db.prepare("UPDATE event_cohost_invites SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE event_id=? AND user_id=? AND status='pending'")
+      .run(event.id,target).changes;
+    if(!changed) return res.status(409).json({error:"No pending invite to cancel"});
+    storage.sendAsGuideAdmin(target,`Cohost invite withdrawn · ${event.title}`,`The cohost invite for ${event.title} was withdrawn.`,
+      {threadId:hostThread(event.id,target),contextType:"EVENT_HOST",contextId:event.id,contextLabel:event.title});
+    res.json({cancelled:true});
+  });
+  // The invitee's side. Only the invited member can read or answer their own invite.
+  const mine=base+"/cohost-invites/:id";
+  const readInvite=(eventId:number,userId:number)=>db.prepare(`SELECT i.status,i.invited_by AS invitedBy,u.username AS inviterUsername,u.display_name AS inviterName
+    FROM event_cohost_invites i JOIN users u ON u.id=i.invited_by WHERE i.event_id=? AND i.user_id=?`).get(eventId,userId) as
+    {status:string;invitedBy:number;inviterUsername:string;inviterName:string|null}|undefined;
+  app.get(mine,auth,active,(req,res)=>{
+    const event=liveEvent(Number(req.params.id)), invite=event && readInvite(event.id,res.locals.viewer.id);
+    if(!event || !invite) return res.status(404).json({error:"Invite unavailable"});
+    res.json({eventId:event.id,eventTitle:event.title,dateStart:event.dateStart,venueName:event.venueName,status:invite.status,
+      invitedBy:invite.inviterName||"@"+invite.inviterUsername});
+  });
+  app.post(mine+"/:answer",auth,active,(req,res)=>{
+    const answer=req.params.answer, viewer=res.locals.viewer, event=liveEvent(Number(req.params.id));
+    if(answer!=="accept" && answer!=="decline") return res.sendStatus(404);
+    if(!event) return res.status(404).json({error:"Invite unavailable"});
+    let changed=false;
+    const outcome=db.transaction(()=>{
+      const invite=readInvite(event.id,viewer.id);
+      if(!invite) return "missing";
+      if(invite.status!=="pending") return invite.status;
+      if(answer==="accept") {
+        if(storage.isMemberInteractionBlocked(viewer.id,invite.invitedBy)) return "missing";
+        if(numeric("SELECT COUNT(*) AS n FROM event_hosts WHERE event_id=?",event.id)>=MAX_EVENT_HOSTS) return "full";
+        db.prepare(`INSERT INTO event_hosts(event_id,user_id,role,added_by_user_id,created_at)
+          SELECT ?,?,'COHOST',?,? WHERE NOT EXISTS(SELECT 1 FROM event_hosts WHERE event_id=? AND user_id=?)`)
+          .run(event.id,viewer.id,invite.invitedBy,new Date().toISOString(),event.id,viewer.id);
+      }
+      changed=db.prepare("UPDATE event_cohost_invites SET status=?,responded_at=CURRENT_TIMESTAMP WHERE event_id=? AND user_id=? AND status='pending'")
+        .run(answer==="accept"?"accepted":"declined",event.id,viewer.id).changes>0;
+      return answer==="accept"?"accepted":"declined";
+    }).immediate();
+    if(outcome==="missing") return res.status(404).json({error:"Invite unavailable"});
+    if(outcome==="full") return res.status(409).json({error:`This event already has ${MAX_EVENT_HOSTS} hosts`});
+    if(outcome==="cancelled") return res.status(409).json({error:"This invite was withdrawn"});
+    const invite=readInvite(event.id,viewer.id);
+    // Tell the inviting host once, only when this tap changed the answer. A second tap,
+    // another device or an old notification returns the saved answer without a repeat.
+    if(changed && invite) storage.sendAsGuideAdmin(invite.invitedBy,
+      outcome==="accepted"?`Cohost joined · ${event.title}`:`Cohost declined · ${event.title}`,
+      outcome==="accepted"?`${viewer.displayName||"@"+viewer.username} is now a cohost for ${event.title}.`:`${viewer.displayName||"@"+viewer.username} passed on cohosting ${event.title}.`,
+      {threadId:`cohost-answer-${event.id}-u${invite.invitedBy}`,contextType:"EVENT_HOST",contextId:event.id,contextLabel:event.title});
+    res.json({status:outcome});
   });
 
   function notifyConnection(post:MissedConnection) {

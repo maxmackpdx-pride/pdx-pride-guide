@@ -6,6 +6,7 @@ import {useAuth} from '@/context/AuthContext';
 import {apiRequest,queryClient} from '@/lib/queryClient';
 export default function CommunityInboxChat({slug,title,onBack}:{slug:string;title:string;onBack:()=>void}) {
  const {user}=useAuth(); const [body,setBody]=useState(''); const key=['community-chat',slug,user?.id];
+ const [postAs,setPostAs]=useState<"mod"|"self">("mod");
  const url=`/api/communities/${encodeURIComponent(slug)}/chat`;
  const q=useQuery<any>({queryKey:key,enabled:!!user,queryFn:()=>apiRequest('GET',url).then(r=>r.json()),refetchInterval:8000,refetchOnMount:"always",retry:false});
  const mutation=useMutation({mutationFn:({method,path,data}:{method:string;path:string;data?:unknown})=>apiRequest(method,url+path,data),onSuccess:()=>{setBody('');void queryClient.invalidateQueries({queryKey:key});void queryClient.invalidateQueries({queryKey:['/api/chats/mine']});}});
@@ -46,12 +47,18 @@ export default function CommunityInboxChat({slug,title,onBack}:{slug:string;titl
        :chat.messages.map((m:any)=><article key={m.id} className={`inbox-group-chat__msg${m.isMine?" inbox-group-chat__msg--mine":""}`}>
          <div className={`inbox-group-chat__bubble inbox-exp-bubble inbox-exp-bubble--${m.isMine?"self":"other"}`}>
            {!m.isMine&&<strong className="inbox-group-chat__author">{m.displayName||m.username}</strong>}
+           {m.isMine&&m.asMod&&<strong className="inbox-group-chat__author">You · as Mod</strong>}
            <p>{m.body}</p>{desk.messageAction(m.id)}
          </div>
        </article>)}
    </div>
+   {/* Mods stay anonymous unless they choose otherwise (Dec 14). The line names who the room will see before sending. */}
+   {chat?.canPost&&!desk.muted&&chat.canPostAsMod&&<p className="inbox-group-chat__host-hint" role="status">
+     Posting as <strong>{postAs==="mod"?"Mod":(user.displayName||user.username)}</strong>{" · "}
+     <button type="button" onClick={()=>setPostAs(postAs==="mod"?"self":"mod")}>{postAs==="mod"?"Post as you instead":"Post as Mod instead"}</button>
+   </p>}
    {chat?.canPost&&!desk.muted?<form className="inbox-group-chat__composer inbox-exp-composer"
-     onSubmit={e=>{e.preventDefault();if(canSend)mutation.mutate({method:"POST",path:"",data:{body}});}}>
+     onSubmit={e=>{e.preventDefault();if(canSend)mutation.mutate({method:"POST",path:"",data:{body,...(chat.canPostAsMod&&postAs==="mod"?{postAs:"mod"}:{})}});}}>
      <input className="inbox-exp-composer__input" aria-label="Message" placeholder="Write a message" maxLength={500}
        value={body} onChange={e=>setBody(e.target.value)}/>
      <button className={`inbox-exp-composer__send${canSend?" is-ready":""}`} disabled={!canSend}>Send</button>

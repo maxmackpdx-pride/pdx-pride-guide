@@ -50,9 +50,14 @@ export const events = sqliteTable("events", {
    *  ds/ChangeBadge on cards people have saved. Set by updateEvent only. */
   lastChangeLabel: text("last_change_label"),
   lastChangeAt: text("last_change_at"),
+  /** Cancel without deleting (Dec 14): the listing and its links stay, with a
+   *  Cancelled ribbon and RSVPs closed. ISO time, null when the event is on. */
+  cancelledAt: text("cancelled_at"),
+  /** Who cancelled, as a change-feed actor label (host:name or admin:name). */
+  cancelledBy: text("cancelled_by"),
 });
 
-export const insertEventSchema = createInsertSchema(events, { entryGuide: eventEntryGuideSchema.nullish() }).omit({ id: true, createdAt: true, updatedAt: true, lastChangeLabel: true, lastChangeAt: true });
+export const insertEventSchema = createInsertSchema(events, { entryGuide: eventEntryGuideSchema.nullish() }).omit({ id: true, createdAt: true, updatedAt: true, lastChangeLabel: true, lastChangeAt: true, cancelledAt: true, cancelledBy: true });
 export type InsertEvent = z.infer<typeof insertEventSchema>;
 export type Event = Omit<typeof events.$inferSelect, "entryGuide"> & {entryGuide?: EventEntryGuide | null};
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { chatRooms, chatRestriction, recordChatActivity } from "./chatModeration";
 import { BUDDY_KINDS, isBuddyPreference, validBuddyPlan, type BuddyPlan, validBuddyPreference, type BuddyPreference, type DestinationCounts, type OutzCounts } from "@shared/outzBuddy";
 import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
@@ -95,6 +96,9 @@ function ensureOutzSocialSchema() {
     if (!wallColumns.some(column => column.name === "buddy_preference")) sqlite.exec("ALTER TABLE outz_wall_posts ADD COLUMN buddy_preference TEXT");
     if (!wallColumns.some(column => column.name === "buddy_plan")) sqlite.exec("ALTER TABLE outz_wall_posts ADD COLUMN buddy_plan TEXT");
     if (!wallColumns.some(column => column.name === "updated_at")) sqlite.exec("ALTER TABLE outz_wall_posts ADD COLUMN updated_at TEXT");
+    // Anonymous check-ins chat under a room-only alias (Dec 14). The real sender stays stored for reports and bans.
+    const chatColumns = sqlite.prepare("PRAGMA table_info(outz_chat_messages)").all() as Array<{ name: string }>;
+    if (!chatColumns.some(column => column.name === "is_anonymous")) sqlite.exec("ALTER TABLE outz_chat_messages ADD COLUMN is_anonymous INTEGER NOT NULL DEFAULT 0");
   } catch (error) {
     console.error("[outz-social] schema migration failed:", error);
   }
@@ -173,19 +177,19 @@ export function getOutzChatDatesForUser(placeId: string, userId: number) {
   const now = new Date().toISOString();
   const rows = sqlite.prepare(`
     SELECT calendar_date AS calendarDate FROM outz_checkins
-    WHERE place_id = ? AND user_id = ? AND is_active = 1 AND is_anonymous = 0 AND expires_at > ?
+    WHERE place_id = ? AND user_id = ? AND is_active = 1 AND expires_at > ?
     ORDER BY calendar_date ASC
   `).all(placeId, userId, now) as Array<{ calendarDate: string }>;
   return rows.map(row => String(row.calendarDate));
 }
 
-/** Outzide place rooms the user can chat in right now (non-anonymous active check-ins). */
+/** Outzide place rooms the user can chat in right now (any active check-in, anonymous included). */
 export function getOutzChatRoomsForUser(userId: number, names: (placeId: string) => string | null, now = Date.now()) {
   expireOutzCheckins();
   const nowIso = new Date(now).toISOString();
   const rows = sqlite.prepare(`
     SELECT DISTINCT place_id AS placeId FROM outz_checkins
-    WHERE user_id = ? AND is_active = 1 AND is_anonymous = 0 AND expires_at > ?
+    WHERE user_id = ? AND is_active = 1 AND expires_at > ?
   `).all(userId, nowIso) as Array<{ placeId: string }>;
   const out: any[] = [];
   for (const { placeId } of rows) {
@@ -244,7 +248,7 @@ export function getOutzChatMessages(placeId: string, viewerUserId: number) {
   }
   const historyFrom = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
   const rows = sqlite.prepare(`
-    SELECT m.id, m.user_id AS userId, m.body, m.created_at AS createdAt,
+    SELECT m.id, m.user_id AS userId, m.body, m.created_at AS createdAt, m.is_anonymous AS isAnonymous,
            u.username, u.display_name AS displayName, u.photo_url AS photoUrl, u.avatar_choice AS avatarChoice
     FROM outz_chat_messages m
     JOIN users u ON u.id = m.user_id
@@ -261,11 +265,20 @@ export function getOutzChatMessages(placeId: string, viewerUserId: number) {
   `).all(placeId, new Date().toISOString()) as any[];
   const allowed = (row: any) => row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId);
   return {
-    messages: rows.filter(allowed).map(row => ({ ...row, isMine: row.userId === viewerUserId })),
+    messages: rows.filter(allowed).map(row => row.isAnonymous && row.userId !== viewerUserId
+      ? { id: row.id, body: row.body, createdAt: row.createdAt, userId: 0, username: outzChatAlias(placeId, row.userId),
+          displayName: outzChatAlias(placeId, row.userId), photoUrl: null, avatarChoice: null, isAnonymous: true, isMine: false }
+      : { ...row, isAnonymous: Boolean(row.isAnonymous), isMine: row.userId === viewerUserId }),
     members: memberRows.filter(row=>allowed(row) && chatRestriction(sqlite,chatRooms.outz(placeId),row.userId)!=="remove"),
     expiresAt: access.closesAt,
     chatOpen: true,
   };
+}
+
+/** Stable within one destination's room, unlinkable across rooms: "Anon 4F2". */
+export function outzChatAlias(placeId: string, userId: number) {
+  const salt = process.env.SESSION_SECRET || "zaylist-outz-alias";
+  return "Anon " + createHash("sha256").update(salt + ":" + placeId + ":" + userId).digest("hex").slice(0, 3).toUpperCase();
 }
 
 export function postOutzChatMessage(placeId: string, calendarDate: string, userId: number, body: string) {
@@ -275,19 +288,23 @@ export function postOutzChatMessage(placeId: string, calendarDate: string, userI
   if (chatRestriction(sqlite,chatRooms.outz(placeId),userId)) throw new Error("You cannot post in this chat.");
   const stampDate = dates.includes(calendarDate) ? calendarDate : dates[0] || pacificTodayDate();
   const createdAt = new Date().toISOString();
+  // A message is anonymous when the sender's check-in for that day is anonymous. Saved per message,
+  // so a later named check-in never relabels what was said anonymously.
+  const anonymous = (sqlite.prepare(`SELECT is_anonymous AS a FROM outz_checkins
+    WHERE place_id = ? AND user_id = ? AND calendar_date = ? AND is_active = 1`).get(placeId, userId, stampDate) as { a: number } | undefined)?.a ? 1 : 0;
   const result = sqlite.prepare(`
-    INSERT INTO outz_chat_messages (place_id, calendar_date, user_id, body, created_at)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(placeId, stampDate, userId, body, createdAt);
+    INSERT INTO outz_chat_messages (place_id, calendar_date, user_id, body, created_at, is_anonymous)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(placeId, stampDate, userId, body, createdAt, anonymous);
   recordChatActivity(sqlite,chatRooms.outz(placeId),userId);
-  return { id: Number(result.lastInsertRowid), body, createdAt, isMine: true };
+  return { id: Number(result.lastInsertRowid), body, createdAt, isMine: true, isAnonymous: Boolean(anonymous), alias: anonymous ? outzChatAlias(placeId, userId) : null };
 }
 
 export function getOutzChatPushRecipients(placeId: string, senderId: number): number[] {
   expireOutzCheckins();
   const rows = sqlite.prepare(`
     SELECT DISTINCT user_id AS userId FROM outz_checkins
-    WHERE place_id = ? AND user_id != ? AND is_active = 1 AND is_anonymous = 0 AND expires_at > ?
+    WHERE place_id = ? AND user_id != ? AND is_active = 1 AND expires_at > ?
   `).all(placeId, senderId, new Date().toISOString()) as Array<{ userId: number }>;
   const room = chatRooms.outz(placeId);
   return rows.map(row => row.userId).filter(id=>chatRestriction(sqlite,room,id)!=="remove" && !storage.isMemberInteractionBlocked(senderId,id));

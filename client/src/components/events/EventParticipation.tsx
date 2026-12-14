@@ -72,12 +72,14 @@ export function EventFrontHeart({ listing, className }: { listing: EventListing;
   </>;
 }
 
-export function EventGoingButton({ eventId, past, poster = false }: { eventId: number; past: boolean; poster?: boolean }) {
+export function EventGoingButton({ eventId, past, poster = false, cancelled = false }: { eventId: number; past: boolean; poster?: boolean; cancelled?: boolean }) {
   const rsvp = useEventRsvp();
   const [options, setOptions] = useState(false);
   const going = rsvp.myEventIds.has(eventId);
   const pending = rsvp.isRsvpPending(eventId);
   if (eventId <= 0) return null;
+  // RSVPs close on a cancelled event. The page and its links stay.
+  if (cancelled) return <button type="button" className={poster ? "ointerested" : "evz-going"} disabled aria-disabled="true">CANCELLED</button>;
   return <>
     <button type="button" className={poster ? "ointerested" : "evz-going"} aria-pressed={going}
       aria-expanded={going ? options : undefined} disabled={pending || rsvp.loading}

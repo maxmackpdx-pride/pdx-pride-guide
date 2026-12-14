@@ -118,6 +118,7 @@ import {
 import { attachEventsToBusinessesAsync, attachPromotersToBusinesses, attachSpottedAndGigsToBusinesses } from "./directoryEvents";
 import { resolveBusinessLocations } from "@shared/businessLocations";
 import { parsePacificDateTime } from "@shared/missedConnections";
+import { eventPlanChanges } from "@shared/eventChangeNotice";
 import { DIRECTORY_TYPES, isPlacezType } from "@shared/directoryTheme";
 import { getPlaceCore, listPlaceCores } from "./placesUmbrella";
 import { PRODUCT_EVENT_NAMES, recordPageView, recordProductEvent } from "./analytics";
@@ -3023,7 +3024,51 @@ export function registerRoutes(httpServer: Server, app: Express) {
       await fillEventMapCoordinates(updated.id);
     }
     const fresh = storage.getEvent(Number(req.params.id));
-    res.json(fresh ? enrichEventForMap(fresh) : fresh);
+    res.json(fresh ? { ...enrichEventForMap(fresh), changeNotice: offerEventChangeNotice(evt, fresh, user.id) } : fresh);
+  });
+
+  // ─── TELL PEOPLE WHEN PLANS CHANGE / CANCEL WITHOUT DELETING (Dec 14) ─────
+  // An edit to time or place offers "Tell the N going?". Nothing is sent until
+  // the host taps it, and the same change is sent at most once.
+  function offerEventChangeNotice(before: Event, after: Event, actorUserId: number | null) {
+    if (after.cancelledAt || after.status !== "LIVE") return null;
+    const endMs = parsePacificDateTime(after.dateEnd || after.dateStart);
+    if (endMs != null && endMs < Date.now()) return null;
+    return storage.stageEventChangeNotice(after.id, actorUserId, eventPlanChanges(before, after));
+  }
+  const canRunEvent = (req: any, eventId: number) => {
+    const user = storage.getUserById(req.session.userId!);
+    if (!user) return null;
+    if (sessionIsAdmin(req)) return { user, label: `admin:${user.username}` };
+    return storage.isUserEventHost(eventId, user.id) ? { user, label: `host:${user.username}` } : null;
+  };
+  app.post("/api/events/:id/change-notice", requireAuth, (req, res) => {
+    const evt = storage.getEvent(Number(req.params.id));
+    if (!evt) return res.status(404).json({ error: "Not found" });
+    const actor = canRunEvent(req, evt.id);
+    if (!actor) return res.status(403).json({ error: "Only the host can send this" });
+    const key = typeof req.body?.key === "string" ? req.body.key.slice(0, 80) : "";
+    if (!key) return res.status(400).json({ error: "Missing notice" });
+    const result = storage.sendEventChangeNotice(evt.id, key, actor.user.id);
+    if (result.missing) return res.status(410).json({ error: "This notice expired. Edit the event again to send one." });
+    res.json(result);
+  });
+  app.post("/api/events/:id/cancel", requireAuth, (req, res) => {
+    const evt = storage.getEvent(Number(req.params.id));
+    if (!evt) return res.status(404).json({ error: "Not found" });
+    const actor = canRunEvent(req, evt.id);
+    if (!actor) return res.status(403).json({ error: "Only the host can cancel this event" });
+    const reason = req.body?.reason != null ? String(req.body.reason).trim().slice(0, 300) : "";
+    if (reason && moderationGate(res, "Event cancellation note", { body: reason })) return;
+    const result = storage.cancelEvent(evt.id, { label: actor.label, userId: actor.user.id }, reason || null);
+    const fresh = storage.getEvent(evt.id);
+    res.json({ ok: true, notified: result.notified, already: !!result.already, event: fresh ? enrichEventForMap(fresh) : null });
+  });
+  app.post("/api/admin/events/:id/uncancel", requireAdmin, (req, res) => {
+    const evt = storage.getEvent(Number(req.params.id));
+    if (!evt) return res.status(404).json({ error: "Not found" });
+    const fresh = storage.restoreCancelledEvent(evt.id, changeFeedActor(req));
+    res.json({ ok: true, event: fresh ? enrichEventForMap(fresh) : null });
   });
 
   // ─── MODERATION REQUESTS (remove/flag - claims go through /api/submit) ───
@@ -3208,6 +3253,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         req.body.isAnonymous === true ? true : req.body.isAnonymous === false ? false : undefined,
       );
       const eventId = Number(req.params.id);
+      // A cancelled event keeps its page and links, but RSVPs are closed.
+      if (storage.getEvent(eventId)?.cancelledAt) return res.status(409).json({ error: "This event is cancelled." });
       const att = sqlite.transaction(() => {
         const attendance = storage.upsertAttendance(eventId, user, message, visibility);
         const evt = storage.getEvent(eventId);
@@ -8405,7 +8452,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       await fillEventMapCoordinates(updated.id);
     }
     const fresh = storage.getEvent(Number(req.params.id));
-    res.json(fresh ? enrichEventForMap(fresh) : fresh);
+    res.json(fresh ? { ...enrichEventForMap(fresh), changeNotice: offerEventChangeNotice(evt, fresh, getAdminActorUserId(req)) } : fresh);
   });
 
   // Soft-delete: hide from public listings. Restorable via Admin → Events (status LIVE).

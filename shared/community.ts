@@ -25,7 +25,7 @@ export type CommunitySummary = {
   sourcePlaceId: number | null;
   sceneCategory?: "club" | "party-collective" | "organization" | null;
   nextEvent?: CommunityEvent | null;
-  chat?: {mode:'off'|'news'|'chat';canJoin:boolean;joined:boolean;muted:boolean;unreadCount:number;canPost:boolean};
+  chat?: {mode:'off'|'news'|'chat';canJoin:boolean;joined:boolean;muted:boolean;unreadCount:number;canPost:boolean;canPostAsMod?:boolean};
   isClaimable: boolean;
   hasPendingClaim: boolean;
 };
@@ -55,6 +55,8 @@ export type CommunityDetail = CommunitySummary & {
   posts: Array<CommunityPost & { replies: CommunityPost[] }>;
   events: { upcoming: CommunityEvent[]; past: CommunityEvent[] };
   related: Array<{ type: "event" | "sellz" | "gig" | "place" | "guide"; relationshipType: string; id: string | number; name: string; meta: string | null; url: string }>;
+  /** A pending ownership offer the viewer is part of (Dec 14). */
+  ownershipOffer?: { direction: "incoming"; expiresAt: string } | { direction: "outgoing"; expiresAt: string; toUserId: number; toUsername: string | null } | null;
 };
 
 export type CommunityEvent = {

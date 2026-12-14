@@ -83,6 +83,7 @@ import { pageHubActivity } from "@shared/hubFeedPagination";
 import { recordResourceRelease, resourceDirectoryRevision, resourceReleaseItems } from "./hubSectionActivity";
 import { resolveDirectoryLogo, directoryFallbackLogo } from "@shared/directoryLogos";
 import { DEFAULT_NOTIFICATION_PREFS, parseNotificationPrefs, type NotificationPrefs } from "@shared/pushCategories";
+import { eventCancelNoticeBody, eventChangeKey, eventChangeNoticeBody, type EventChangeNoticeOffer, type EventPlanChange } from "@shared/eventChangeNotice";
 import { schedulePushForMessage } from "./push/dispatch";
 import { ensureAnalyticsTable, getProductExperienceMetrics, getTrafficMetrics, type ProductExperienceMetrics, type TrafficMetrics } from "./analytics";
 import { ensureAdsTables, seedAdsIfNeeded } from "./ads";
@@ -697,6 +698,21 @@ try { sqlite.exec(`ALTER TABLE events ADD COLUMN last_change_label TEXT`); } cat
 try { sqlite.exec(`ALTER TABLE events ADD COLUMN last_change_at TEXT`); } catch {}
 try { sqlite.exec(`ALTER TABLE events ADD COLUMN accent_color TEXT`); } catch {}
 try { sqlite.exec(`ALTER TABLE events ADD COLUMN poster_text TEXT`); } catch {}
+// Cancel without deleting (Dec 14): the listing stays with a Cancelled ribbon.
+try { sqlite.exec(`ALTER TABLE events ADD COLUMN cancelled_at TEXT`); } catch {}
+try { sqlite.exec(`ALTER TABLE events ADD COLUMN cancelled_by TEXT`); } catch {}
+// Tell people when plans change (Dec 14): one row per change, sent at most once.
+sqlite.exec(`CREATE TABLE IF NOT EXISTS event_change_notices (
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  notice_key TEXT NOT NULL,
+  changes TEXT NOT NULL,
+  created_by INTEGER,
+  created_at TEXT NOT NULL,
+  sent_at TEXT,
+  sent_by INTEGER,
+  recipients INTEGER,
+  PRIMARY KEY (event_id, notice_key)
+)`);
 for (const table of ["events", "submissions"]) {
   if (!sqlite.prepare(`SELECT 1 FROM pragma_table_info(?) WHERE name='entry_guide'`).get(table)) {
     sqlite.exec(`ALTER TABLE ${table} ADD COLUMN entry_guide TEXT`);
@@ -9736,6 +9752,16 @@ function notifyGuideInbox(
   });
 }
 
+/** Active RSVPs for an event, minus whoever made the change. Used for plan-change and cancel notices. */
+function eventNoticeRecipients(eventId: number, excludeUserId: number | null): number[] {
+  const rows = sqlite.prepare(`
+    SELECT DISTINCT a.user_id AS userId FROM attendances a JOIN users u ON u.id = a.user_id
+    WHERE a.event_id = ? AND a.is_active = 1 AND a.user_id IS NOT NULL AND u.status = 'active'
+      AND (a.expires_at IS NULL OR a.expires_at > ?)
+  `).all(eventId, new Date().toISOString()) as { userId: number }[];
+  return rows.map(row => Number(row.userId)).filter(id => id > 0 && id !== excludeUserId);
+}
+
 /** Outbound admin DM / reject note as the shared guide-admin profile. */
 function sendAsGuideAdmin(
   toUserId: number,
@@ -10326,6 +10352,12 @@ export interface IStorage {
   getHostMessages(eventId: number, limit?: number): any[];
   createHostMessage(data: InsertHostMessage): HostMessage;
   notifyAttendeesOfHostUpdate(eventId: number, hostUserId: number, eventTitle: string, body: string): number;
+  /** Tell people when plans change (Dec 14). */
+  stageEventChangeNotice(eventId: number, actorUserId: number | null, changes: EventPlanChange[]): EventChangeNoticeOffer | null;
+  sendEventChangeNotice(eventId: number, key: string, actorUserId: number | null): { sent: number; already?: boolean; missing?: boolean };
+  /** Cancel without deleting (Dec 14). */
+  cancelEvent(eventId: number, actor: { label: string; userId: number | null }, reason?: string | null): { event?: Event; notified: number; already?: boolean };
+  restoreCancelledEvent(eventId: number, actorLabel: string): Event | undefined;
   getFollowerUserIds(userId: number): number[];
   getPastAttendeeUserIdsForHost(hostUserId: number): number[];
   previewEventInviteAudience(eventId: number, hostUserId: number): {
@@ -13305,6 +13337,74 @@ export const storage: IStorage = {
       sent += 1;
     }
     return sent;
+  },
+  stageEventChangeNotice(eventId, actorUserId, changes) {
+    if (!changes.length) return null;
+    const key = eventChangeKey(eventId, changes);
+    sqlite.prepare(`INSERT OR IGNORE INTO event_change_notices(event_id,notice_key,changes,created_by,created_at)
+      VALUES(?,?,?,?,?)`).run(eventId, key, JSON.stringify(changes), actorUserId, new Date().toISOString());
+    const row = sqlite.prepare("SELECT sent_at AS sentAt FROM event_change_notices WHERE event_id=? AND notice_key=?")
+      .get(eventId, key) as { sentAt: string | null } | undefined;
+    if (!row || row.sentAt) return null;
+    const going = eventNoticeRecipients(eventId, actorUserId).length;
+    return going > 0 ? { key, going, changes } : null;
+  },
+  sendEventChangeNotice(eventId, key, actorUserId) {
+    const evt = storage.getEvent(eventId);
+    const row = sqlite.prepare("SELECT changes, created_at AS createdAt, sent_at AS sentAt FROM event_change_notices WHERE event_id=? AND notice_key=?")
+      .get(eventId, key) as { changes: string; createdAt: string; sentAt: string | null } | undefined;
+    if (!evt || !row) return { sent: 0, missing: true };
+    if (row.sentAt) return { sent: 0, already: true };
+    // An offer is for the edit just made. A day-old offer is stale; edit again to send.
+    if (Date.parse(row.createdAt) < Date.now() - 24 * 60 * 60 * 1000) return { sent: 0, missing: true };
+    // Claim the send first, so a second tap or another device never sends twice.
+    const claimed = sqlite.prepare("UPDATE event_change_notices SET sent_at=?, sent_by=? WHERE event_id=? AND notice_key=? AND sent_at IS NULL")
+      .run(new Date().toISOString(), actorUserId, eventId, key).changes > 0;
+    if (!claimed) return { sent: 0, already: true };
+    let changes: EventPlanChange[] = [];
+    try { changes = JSON.parse(row.changes); } catch { changes = []; }
+    const body = eventChangeNoticeBody(evt.title, changes);
+    let sent = 0;
+    for (const userId of eventNoticeRecipients(eventId, actorUserId)) {
+      try {
+        notifyGuideInbox(userId, `Plans changed: ${evt.title}`, body, { contextType: "HOST_UPDATE", contextId: eventId, contextLabel: evt.title });
+        sent += 1;
+      } catch (error) {
+        console.warn("[event-change-notice] skipped a recipient", error);
+      }
+    }
+    sqlite.prepare("UPDATE event_change_notices SET recipients=? WHERE event_id=? AND notice_key=?").run(sent, eventId, key);
+    return { sent };
+  },
+  cancelEvent(eventId, actor, reason) {
+    const evt = storage.getEvent(eventId);
+    if (!evt) return { notified: 0 };
+    if (evt.cancelledAt) return { event: evt, notified: 0, already: true };
+    const now = new Date().toISOString();
+    const event = storage.updateEvent(eventId, { cancelledAt: now, cancelledBy: actor.label, lastChangeLabel: "Cancelled", lastChangeAt: now } as any, {
+      actor: actor.label,
+      reason: "Event cancelled without deleting" + (reason?.trim() ? `: ${reason.trim().slice(0, 200)}` : ""),
+    });
+    // Everyone going is told automatically, once, from the Zaylist sender.
+    const body = eventCancelNoticeBody(evt.title, evt.dateStart, evt.venueName, reason);
+    let notified = 0;
+    for (const userId of eventNoticeRecipients(eventId, actor.userId)) {
+      try {
+        notifyGuideInbox(userId, `Cancelled: ${evt.title}`, body, { contextType: "HOST_UPDATE", contextId: eventId, contextLabel: evt.title });
+        notified += 1;
+      } catch (error) {
+        console.warn("[event-cancel] skipped a recipient", error);
+      }
+    }
+    return { event, notified };
+  },
+  restoreCancelledEvent(eventId, actorLabel) {
+    const evt = storage.getEvent(eventId);
+    if (!evt || !evt.cancelledAt) return evt;
+    return storage.updateEvent(eventId, { cancelledAt: null, cancelledBy: null, lastChangeLabel: "Back on", lastChangeAt: new Date().toISOString() } as any, {
+      actor: actorLabel,
+      reason: "Cancellation undone by admin",
+    });
   },
   getFollowerUserIds(userId) {
     const rows = sqlite.prepare(`

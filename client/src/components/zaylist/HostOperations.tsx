@@ -41,10 +41,14 @@ export function EventTeam({event,otherEvents}:{event:HostEvent;otherEvents:HostE
   const hostsPath=`/api/events/${event.id}/hosts`,talentPath=`/api/events/${event.id}/talent`;
   const hosts=useQuery({queryKey:[hostsPath],enabled:open,queryFn:()=>apiRequest("GET",hostsPath).then(r=>r.json() as Promise<Person[]>)});
   const talent=useQuery({queryKey:[talentPath,user?.id],enabled:open,queryFn:()=>apiRequest("GET",talentPath).then(r=>r.json() as Promise<(Person&{status:string})[]>)});
+  // Cohosts are invited, never added outright (Dec 14). The invite waits in their Inbox.
+  const invitesPath=`/api/hub/workspace/events/${event.id}/cohost-invites`;
+  const invites=useQuery({queryKey:[invitesPath,user?.id],enabled:open&&event.canEditEvent,
+    queryFn:()=>apiRequest("GET",invitesPath).then(r=>r.json() as Promise<{userId:number;username:string;displayName?:string|null}[]>)});
   const people=(hosts.data||[]).concat((talent.data||[]).filter(p=>p.status==="LIVE" && !(hosts.data||[]).some(h=>h.userId===p.userId)));
   async function action(method:string,url:string,body:object,msg:string) {
     setNote("");setBusy(true);
-    try {await apiRequest(method,url,body);setNote(msg);setMessage("");setUsername("");setPerson(null);await Promise.all([qc.invalidateQueries({queryKey:[hostsPath]}),qc.invalidateQueries({queryKey:["/api/hub/workspace"]})]);}
+    try {await apiRequest(method,url,body);setNote(msg);setMessage("");setUsername("");setPerson(null);await Promise.all([qc.invalidateQueries({queryKey:[hostsPath]}),qc.invalidateQueries({queryKey:[invitesPath]}),qc.invalidateQueries({queryKey:["/api/hub/workspace"]})]);}
     catch(e){setNote(parseApiError(e,"Could not complete this action"));}
     finally{setBusy(false);}
   }
@@ -61,11 +65,15 @@ export function EventTeam({event,otherEvents}:{event:HostEvent;otherEvents:HostE
         {otherEvents.some(e=>e.id!==event.id && e.canEditEvent) && <div className="zl-row">
           <select className="zl-select" aria-label="Add this person to another event" value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose another event</option>
             {otherEvents.filter(e=>e.id!==event.id && e.canEditEvent).map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</select>
-          <button className="zl-btn" disabled={!target||busy} onClick={()=>void action("POST",`/api/events/${target}/hosts`,{username:person.username},"Co-host added.")}>Add as co-host</button></div>}
+          <button className="zl-btn" disabled={!target||busy} onClick={()=>void action("POST",`/api/hub/workspace/events/${target}/cohost-invites`,{username:person.username},"Cohost invite sent. They accept or decline in their Inbox.")}>Invite as cohost</button></div>}
       </div>}
       {event.canEditEvent&&<>
-        <form className="zl-row" onSubmit={e=>{e.preventDefault();void action("POST",hostsPath,{username},"Co-host added.");}}>
-          <UsernameAutocomplete value={username} onChange={setUsername} placeholder="Find a co-host"/><button className="zl-btn" disabled={busy||!username.trim()}>Add co-host</button></form>
+        <form className="zl-row" onSubmit={e=>{e.preventDefault();void action("POST",invitesPath,{username},"Cohost invite sent. They accept or decline in their Inbox.");}}>
+          <UsernameAutocomplete value={username} onChange={setUsername} placeholder="@username"/><button className="zl-btn" disabled={busy||!username.trim()}>Add cohost</button></form>
+        <p className="zl-note">Up to 3 hosts. Cohosts can edit the listing and use the host tools once they accept.</p>
+        {invites.data?.map(invite=><div key={invite.userId} className="zl-person"><div className="zl-person-main"><b>{invite.displayName||"@"+invite.username}</b> · Invite pending</div>
+          <button className="zl-btn" disabled={busy} onClick={()=>void action("DELETE",`${invitesPath}/${invite.userId}`,{},"Invite withdrawn.")}>Cancel invite</button></div>)}
+        {invites.isError&&<p className="zl-error">Pending invites unavailable.</p>}
         <div className="zl-lineup"><Suspense fallback={<p>Loading lineup…</p>}><Talent eventId={event.id} eventTitle={event.title} mode="manage" hideSelfTag/></Suspense></div>
       </>}
       {note&&<p className="zl-note" role="status">{note}</p>}

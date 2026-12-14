@@ -1,6 +1,6 @@
 import { assignmentTool, workAssignment } from "@/components/demo-b/hubDestinations";
 import { closeDrawerDestination } from "@/lib/drawerRoutes";
-import { roomPath } from "@shared/discoveryRooms";
+import { builderHref, roomPath } from "@shared/discoveryRooms";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { ArrowLeft, ChevronRight, Inbox } from "lucide-react";
@@ -205,7 +205,7 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
         {!preview && <Group title="Organizer tools">
           {showPush && <Row label="Push notification" href={link(tab,"push")}/>}
           {data?.venues.length ? <Row label="Manage venues" href={link(tab,"venues")}/> : null}
-          <Row label="List an event" href="/submit"/>
+          <Row label="List an event" href={builderHref("eventz")}/>
           <Row label="My posts" href="/dashboard?view=posts"/>
         </Group>}
       </> : tab === "admin" ? <>

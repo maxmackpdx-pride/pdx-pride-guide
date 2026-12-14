@@ -375,3 +375,8 @@
 .evz-claim-sheet__done { margin-top: 12px; }
 .evz-claim-sheet__error { margin: 10px 0 0; font: 600 12px/1.4 var(--font-body, sans-serif); color: var(--neon-orange); }
 .evz-claim-sheet__wrong { display: inline-block; margin-top: 12px; font: 400 12px/1.4 var(--font-body, sans-serif); color: var(--evz-mist-9aa7b0); }
+
+/* Cancel without deleting (Dec 14): a ribbon that stays on the card. */
+.evz-x__cancelled { display: inline-block; margin: 8px 0 0; padding: 4px 9px; border: 1px solid var(--neon-red); border-radius: 5px;
+  background: var(--z-black); color: var(--neon-red); font: 800 11px/1.2 var(--font-display, "Barlow Condensed", sans-serif);
+  text-transform: uppercase; letter-spacing: .1em; }

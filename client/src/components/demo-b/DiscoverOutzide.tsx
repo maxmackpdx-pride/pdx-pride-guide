@@ -161,7 +161,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
     {tab === "saved" && !user ? <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in to see saved spots</button> : <>
       {tab === "mates" ? <details className="bdis-join" open>
           <summary>How Trail Mate works</summary>
-          <p>Pick a destination to see Buddy Finder posts or write your own. Check in with your profile to open the destination chat.</p>
+          <p>Pick a destination to see Trail Mate posts or write your own. Check in with your profile to open the destination chat.</p>
         </details> :
         <div className="bdis-tools bdis-plan">
           <p>Find a trail, a ride or someone to go with.</p>

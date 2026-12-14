@@ -25,6 +25,8 @@ import PostsView from "@/components/inbox/panel/PostsView";
 import StatsView from "@/components/inbox/panel/StatsView";
 import InboxGroupChat, { type InboxGroupChatTarget } from "@/components/inbox/InboxGroupChat";
 import { MessageBubbleWithReactions } from "@/components/inbox/MessageReactions";
+import CohostInvitePanel from "@/components/inbox/CohostInvitePanel";
+import { parseCohostInviteThread } from "@shared/cohostInvite";
 import { eventIdFromInboxContext } from "@/lib/inboxContext";
 import EventzExpanded from "@/components/events/EventzExpanded";
 import AuthModal from "@/components/AuthModal";
@@ -880,6 +882,10 @@ function ThreadDetail({
 
       {showReveal && thread.reveal && (
         <MizzedConsent key={thread.id} consent={thread.reveal} onShare={onReveal} />
+      )}
+
+      {!readOnly && !isAdminGuide && parseCohostInviteThread(thread.id) && (
+        <CohostInvitePanel eventId={parseCohostInviteThread(thread.id)!.eventId} />
       )}
 
       {lineupPending && (

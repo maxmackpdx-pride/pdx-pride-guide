@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation, useSearch } from "wouter";
 import type { Event } from "@shared/schema";
 import { blankGuide } from "@shared/eventEntryGuide";
+import { builderHref } from "@shared/discoveryRooms";
 import { EntryGuideFields } from "@/components/events/EntryGuide";
 import EventTypeTag from "@/components/EventTypeTag";
 import PageHeader from "@/components/PageHeader";
@@ -236,7 +237,7 @@ export default function Submit({builder}: SubmitProps = {}) {
   } | null>(null);
   const [flowSuccess, setFlowSuccess] = useState<FlowSuccess | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const params = new URLSearchParams(useSearch());
   const requested = params.get("mode");
   const claimPathEventId = location.match(/^\/submit\/claim\/(\d+)\/?$/)?.[1]
@@ -353,6 +354,16 @@ export default function Submit({builder}: SubmitProps = {}) {
       setShowAuth(true);
     }
   }, [loading, user, mode, authDismissed]);
+
+  // Flyer-first from every door (Dec 14). Outside the builder, "Submit an event" and old
+  // ?mode=submit links open the Flyer, Details, Review builder instead of the one-page form.
+  // Typing it in by hand stays one tap away on the builder's first step.
+  useEffect(() => {
+    if (builder || mode !== "submit" || !user) return;
+    const source = params.get("source");
+    const href = builderHref("eventz") + (source === "zaydark" ? "&source=zaydark" : "");
+    navigate(href, { replace: true, state: { builderFromBrowse: true } });
+  }, [builder, mode, user, navigate]);
 
   useEffect(() => {
     if (!builder && claimPathEventId) {
@@ -698,6 +709,12 @@ export default function Submit({builder}: SubmitProps = {}) {
       </div>
     </label>
   );
+  // In the builder, typing it in by hand sits right beside the upload (Dec 14). It submits the
+  // Flyer step, which moves to Details with no flyer required.
+  const flyerStep = builder ? <>
+    {flyer}
+    <button type="submit" className="eb-btn" disabled={uploading || flyerReadStatus === "reading"}>Enter by hand</button>
+  </> : flyer;
 
   return (
     <div className={builder ? "submit-page submit-page--embedded" : "zine-page submit-page board-page board-page--makeover"}>
@@ -868,7 +885,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                 </div>
                 </>}
                 <EventForm
-                  flyer={flyer}
+                  flyer={flyerStep}
                   draft={{event: eventForm, submitterOrg, proofUrl: promoterForm.proofUrl, appReason: promoterForm.appReason}}
                   approved={isApproved}
                   promoterPending={promoterPending}

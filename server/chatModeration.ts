@@ -56,6 +56,23 @@ export const chatRooms = {
   }),
 };
 
+function outzAnonymousColumn(db: DB) {
+  try {
+    return (db.prepare("PRAGMA table_info(outz_chat_messages)").all() as Array<{name:string}>).some(c => c.name === "is_anonymous");
+  } catch {
+    return false;
+  }
+}
+
+/** True while the member holds an unexpired mod seat in this room. */
+export function holdsChatModSeat(db: DB, room: Room, member: number, now = Date.now()) {
+  try {
+    return Boolean(db.prepare("SELECT 1 FROM chat_mod_seats WHERE room=? AND member=? AND expires>?").get(room.key,member,now));
+  } catch {
+    return false;
+  }
+}
+
 export function chatRestriction(db: DB, room: Room, viewer: number) {
   const row = db.prepare("SELECT action FROM chat_mod_restrictions WHERE room=? AND member=?")
     .get(room.key, viewer) as {action: "mute" | "remove"} | undefined;
@@ -134,6 +151,11 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
     if (!user || blocked(viewer,id) || user.shadow_banned || user.status !== "active") return "Member";
     if (room.table === "beach_chat_messages" && db.prepare(
       "SELECT 1 FROM beach_chat_messages WHERE beach_id=? AND user_id=? AND is_anonymous=1 LIMIT 1")
+      .get(room.args[0],id)) return "Anonymous";
+    // Anonymous Outzide check-ins chat under a room-only alias (Dec 14). Older databases may not
+    // have the column yet, so check before asking.
+    if (room.table === "outz_chat_messages" && outzAnonymousColumn(db) && db.prepare(
+      "SELECT 1 FROM outz_chat_messages WHERE place_id=? AND user_id=? AND is_anonymous=1 LIMIT 1")
       .get(room.args[0],id)) return "Anonymous";
     // Never reveal the owner of an anonymous message via the mute/restore list.
     if (room.table === "event_chat_messages" && db.prepare(

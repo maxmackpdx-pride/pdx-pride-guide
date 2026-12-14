@@ -155,7 +155,7 @@ export default function BuddyHosting({
     <section className="buddy-hosting">
       <div className="buddy-actions">
         <button onClick={() => onIntent("missed")}>Mizzed Connections</button>
-        <button onClick={() => onIntent("buddy")}>Buddy Finder</button>
+        <button onClick={() => onIntent("buddy")}>Trail Mate</button>
         <button onClick={() => (user ? setEditing((v) => !v) : setAuth(true))}>
           Host an outing
         </button>

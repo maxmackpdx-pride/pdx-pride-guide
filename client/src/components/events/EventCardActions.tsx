@@ -29,8 +29,8 @@ export function EventMapPanel({event, flyerAccent, googleDirections, appleDirect
   </>;
 }
 
-export function EventActionTiles({ event, website, googleDirections, appleDirections }: {
-  event: EventListing; flyerAccent?: string | null; website?: string | null; googleDirections: string; appleDirections: string;
+export function EventActionTiles({ event, website, googleDirections, appleDirections, cancelled = false }: {
+  event: EventListing; flyerAccent?: string | null; website?: string | null; googleDirections: string; appleDirections: string; cancelled?: boolean;
 }) {
   const [open, setOpen] = useState<Tile | null>(null);
   const panelId = useId();
@@ -43,7 +43,8 @@ export function EventActionTiles({ event, website, googleDirections, appleDirect
   }
   return <>
     <div className="evz-actions" aria-label="Event actions">
-      {tiles.filter(tile => (tile.key !== "website" || website) && (tile.key !== "transport" || !event.isPrivate)).map(tile => <button type="button" key={tile.key}
+      {tiles.filter(tile => (tile.key !== "website" || website) && (tile.key !== "transport" || !event.isPrivate)
+        && (!cancelled || (tile.key !== "ridez" && tile.key !== "afterz"))).map(tile => <button type="button" key={tile.key}
         style={{"--piece": tile.color} as CSSProperties} aria-expanded={open?.key === tile.key}
         aria-controls={open?.key === tile.key ? panelId : undefined}
         onClick={e => { trigger.current = e.currentTarget; setOpen(open?.key === tile.key ? null : tile); }}>

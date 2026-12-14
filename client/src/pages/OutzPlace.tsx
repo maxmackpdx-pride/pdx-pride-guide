@@ -55,7 +55,7 @@ type ChatPayload = {
   chatOpen: boolean;
   expiresAt: string | null;
   members: Array<{ userId: number; displayName?: string; username?: string }>;
-  messages: Array<{ id: number; body: string; createdAt: string; displayName?: string; username?: string; isMine?: boolean }>;
+  messages: Array<{ id: number; body: string; createdAt: string; displayName?: string; username?: string; isMine?: boolean; isAnonymous?: boolean }>;
 };
 type RatingPayload = { count: number; average: number | null; mine: number | null };
 type WallPost = {
@@ -96,6 +96,12 @@ function formatChatClose(expiresAt: string | null) {
 }
 
 type PlaceSections = { conditions: ReactNode; trip: ReactNode; directions: ReactNode; wall: ReactNode };
+
+// Post types in normal case (Dec 14). Hike buddy and Camp buddy were valid on the server but couldn't be picked.
+const POST_KIND_LABELS: Record<string, string> = {
+  LOOKING_FOR_COMPANY: "Looking for company", HIKE_BUDDY: "Hike buddy", CAMP_BUDDY: "Camp buddy",
+  CARPOOL_OFFER: "Offer a ride", CARPOOL_REQUEST: "Looking for a ride", MISSED_CONNECTION: "Mizzed", TRIP_NOTE: "Trip note",
+};
 
 export default function OutzPlace({placeSlug, embedded = false, boardIntent = null, initialBuddyFilter = null, initialPostBody, wallPostId, renderSections}: {renderSections?: (sections: PlaceSections) => ReactNode; wallPostId?:string; initialBuddyFilter?: BuddyPreference | null; initialPostBody?: string; placeSlug?: string; embedded?: boolean; boardIntent?: 'ride'|'missed'|'buddy'|null} = {}) {
   const [, params] = useRoute("/outzide/:placeSlug");
@@ -221,9 +227,9 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
       queryClient.invalidateQueries({ queryKey: chatKey });
       const dayCount = selectedDates.length;
       toast({
-        title: anonymous ? "Checked in anonymously" : "You’re in the chat",
+        title: anonymous ? "You’re in the chat, anonymously" : "You’re in the chat",
         description: anonymous
-          ? `You’re counted on ${dayCount === 1 ? "that day" : `${dayCount} days`}, but your profile stays out of the room.`
+          ? `You chat under a room-only alias on ${dayCount === 1 ? "that day" : `${dayCount} days`}. Your profile stays out of the room.`
           : `Your ${dayCount === 1 ? "day is" : `${dayCount} days are`} saved. Say hi when you’re ready.`,
       });
     },
@@ -459,7 +465,7 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
             {!chatOpenForMe ? <div className="outz-group-chat__locked"><Lock size={22} /><p>Your group chat opens as soon as you check in with your profile.</p></div> : <>
               {desk.panel}
               <div className="outz-group-chat__members">{chatQuery.data?.members.length ? `${chatQuery.data.members.length} in chat` : "You’re first in the room"}</div>
-              <div className="outz-group-chat__thread">{chatQuery.data?.messages.length ? chatQuery.data.messages.map(chat => <p key={chat.id} className={chat.isMine ? "is-mine" : ""}><strong>{chat.isMine ? "You" : chat.displayName || chat.username || "Member"}</strong>{chat.body}</p>) : <p className="outz-group-chat__empty">You’re in. Say hi to everyone heading here this week.</p>}</div>
+              <div className="outz-group-chat__thread">{chatQuery.data?.messages.length ? chatQuery.data.messages.map(chat => <p key={chat.id} className={chat.isMine ? "is-mine" : ""}><strong>{chat.isMine ? (chat.isAnonymous ? "You (anonymous)" : "You") : chat.displayName || chat.username || "Member"}</strong>{chat.body}</p>) : <p className="outz-group-chat__empty">You’re in. Say hi to everyone heading here this week.</p>}</div>
               <form onSubmit={event => { event.preventDefault(); if (!desk.muted && message.trim()) sendMessage.mutate(); }}><label><span className="sr-only">Message the group</span><input type="text" disabled={desk.muted} value={message} maxLength={500} placeholder="Say hi to the group" onChange={event => setMessage(event.target.value)} /></label><Button type="submit" variant="solid" accent="cyan" size="sm" disabled={desk.muted || sendMessage.isPending || !message.trim()}>SEND</Button></form>
             </>}
           </section>
@@ -480,7 +486,7 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
               <summary>Write a post</summary>
             <div className="outz-wall-composer outz-panel pdx-glass-card pdx-glass-rebind">
               <div className="outz-pillrow outz-pillrow--display outz-pillrow--lime" role="group" aria-label="Post type">
-                {(["LOOKING_FOR_COMPANY", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION", "TRIP_NOTE"] as const).filter(kind=>!boardIntent||outzBoardIntent(kind)===boardIntent).map(kind => <button type="button" key={kind} className={postKind === kind ? "is-active" : ""} onClick={() => setPostKind(kind)}>{kind === "CARPOOL_OFFER" ? "Offer a ride" : kind === "CARPOOL_REQUEST" ? "Looking for a ride" : kind.replaceAll("_", " ")}</button>)}
+                {(["LOOKING_FOR_COMPANY", "HIKE_BUDDY", "CAMP_BUDDY", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION", "TRIP_NOTE"] as const).filter(kind=>!boardIntent||outzBoardIntent(kind)===boardIntent).map(kind => <button type="button" key={kind} className={postKind === kind ? "is-active" : ""} onClick={() => setPostKind(kind)}>{POST_KIND_LABELS[kind]}</button>)}
               </div>
               <label><span className="sr-only">Your destination post</span><textarea value={postBody} maxLength={500} placeholder={postKind.startsWith("CARPOOL") ? "Where are you leaving from, and when?" : postKind === "LOOKING_FOR_COMPANY" ? "What kind of company are you looking for?" : postKind === "MISSED_CONNECTION" ? "Where and when did you cross paths?" : "Share a useful trip note."} onChange={event => setPostBody(event.target.value)} /></label>
               {outzBoardIntent(postKind) === "buddy" && <BuddyPreferenceSelect value={postPreference} onChange={setPostPreference} />}

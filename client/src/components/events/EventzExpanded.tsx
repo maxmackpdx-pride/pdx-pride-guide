@@ -306,6 +306,8 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
   const posterAttributes = useResponsivePoster(poster, POSTER_DETAIL_SIZES);
   const endMs = parsePacificDateTime(event.dateEnd);
   const isPastEvent = endMs != null && endMs < Date.now();
+  // Cancel without deleting (Dec 14): the page stays, RSVP and night tools turn off.
+  const cancelled = Boolean((detail?.event ?? event).cancelledAt);
   const hasPendingClaim = Boolean(((detail?.event ?? event) as { hasPendingClaim?: boolean }).hasPendingClaim);
   const claimed = (detail?.event ?? event).isClaimed ?? Boolean((detail?.event ?? event).claimedBy);
   const claimable = (detail?.event ?? event).isClaimable && !(detail?.event ?? event).claimedBy;
@@ -363,6 +365,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
           <p className="evz-x__when">{shortWhen} · {venue
             ? <Link state={{fromDrawer:true}} href={placePath(venue.id, venue.name)}>{event.venueName}</Link>
             : <strong>{event.venueName}</strong>}</p>
+          {cancelled && <p className="evz-x__cancelled" role="status">Cancelled · this night is off</p>}
           <div className="evz-x__chips">
             {/* Claim status is staff and host information. Members see a claim action only where it applies. */}
             {canManage ? <span className="evz-x__chip" data-claimed={claimed}>{claimed ? "Claimed" : "Unclaimed"}</span>
@@ -373,7 +376,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
         </div>
         <button type="button" className="evz-x__close evz-x__close--head" onClick={requestClose} aria-label={`Close ${event.title}`}><X size={18}/></button>
       </header>
-      <EventActionTiles event={event} flyerAccent={flyerAccent} website={publicHttpUrl((event as Event & {venueWebsite?: string}).venueWebsite) ?? publicHttpUrl(resolveVenueWebsite(event.venueName))} googleDirections={googleDirections} appleDirections={appleDirections}/>
+      <EventActionTiles event={event} cancelled={cancelled} flyerAccent={flyerAccent} website={publicHttpUrl((event as Event & {venueWebsite?: string}).venueWebsite) ?? publicHttpUrl(resolveVenueWebsite(event.venueName))} googleDirections={googleDirections} appleDirections={appleDirections}/>
       {posterOpen && poster && <EventPosterDialog src={poster} title={event.title} onClose={() => setPosterOpen(false)}/>}
       <nav className="evz-x__tabs" aria-label="Event pages">
         {PAGES.map((label, index) => (
@@ -616,7 +619,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
           <button type="button" className="evz-x__arw" onClick={() => goTo(page - 1)} aria-label="Previous page"><ChevronLeft size={17} aria-hidden="true" /></button>
           <button type="button" className="evz-x__arw" onClick={() => goTo(page + 1)} aria-label="Next page"><ChevronRight size={17} aria-hidden="true" /></button>
           {canSharePublicEvent(event) && <EventShare image={posterUrl} detail={event.venueName || "Eventz"} eventId={event.id} title={event.title} accent={accent} href={eventPath(event.id, event.title, event.dayOfWeek, pacificCalendarDate(event.dateStart))}/>}
-          <EventGoingButton eventId={event.id} past={isPastEvent}/>
+          <EventGoingButton eventId={event.id} past={isPastEvent} cancelled={cancelled}/>
           <EventInterestedHeart
             eventId={event.id}
             variant="expanded"

@@ -570,6 +570,8 @@ export function tuckerHostedArchiveAsEvent(row: TuckerHostedArchiveRow): Event {
     lockedFields: "[]",
     lastChangeLabel: null,
     lastChangeAt: null,
+    cancelledAt: null,
+    cancelledBy: null,
   };
 }
 

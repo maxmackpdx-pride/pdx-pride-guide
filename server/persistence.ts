@@ -233,9 +233,10 @@ export function getPersistenceConfig(): PersistenceConfig {
   };
 }
 
+// ADMIN_PASSWORD is no longer read (Dec 14, one sign-in): admins use the normal account
+// sign-in and the server checks their role, so it isn't a required production secret.
 const INSECURE_DEFAULTS: Record<string, string> = {
   SESSION_SECRET: "pdxpride_secret_2026",
-  ADMIN_PASSWORD: "pdx_pride_admin_2026",
 };
 
 export function assertProductionSecrets() {

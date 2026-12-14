@@ -36,7 +36,7 @@ export function OutzideDrawerContent({ browse, onOpen }: {
       lead={<OutzideInViewRail destinations={browse} onOpen={onOpen} emptyMessage="No destinations match these filters."/>}
     />
     <section aria-label="Next up, buddies and carpools">
-      <h2 className="outz-drawer-title"><RansomTitle text="Buddies & carpools" seed="outz-plans"/></h2>
+      <h2 className="outz-drawer-title"><RansomTitle text="Trail Mate & Ridez" seed="outz-plans"/></h2>
       {featured.isPending && <p role="status">Loading outdoor plans…</p>}
       {featured.isError && <p role="alert">Outdoor plans could not load. <button onClick={() => void featured.refetch()}>Retry</button></p>}
       {events.isError && <p role="alert">Events could not load. <button onClick={() => void events.refetch()}>Retry</button></p>}

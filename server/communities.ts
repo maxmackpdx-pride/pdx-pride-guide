@@ -34,6 +34,7 @@ export function ensureCommunityTables() {
     CREATE TABLE IF NOT EXISTS community_reports (id INTEGER PRIMARY KEY AUTOINCREMENT,community_id TEXT NOT NULL,post_id INTEGER,reporter_user_id INTEGER NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',resolution_note TEXT,resolved_by INTEGER,created_at TEXT NOT NULL DEFAULT '',resolved_at TEXT);
     CREATE INDEX IF NOT EXISTS idx_community_reports_queue ON community_reports(community_id,status,created_at DESC);
     CREATE TABLE IF NOT EXISTS community_moderation_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,community_id TEXT NOT NULL,actor_user_id INTEGER NOT NULL,action TEXT NOT NULL,target_type TEXT NOT NULL,target_id TEXT,detail TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS community_ownership_offers (community_id TEXT PRIMARY KEY,from_user_id INTEGER NOT NULL,to_user_id INTEGER NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL);
   `);
   ensureCommunityChatTables();
   if (!(sqlite.prepare("PRAGMA table_info(communities)").all() as any[]).some(c=>c.name==="scene_category")) sqlite.exec("ALTER TABLE communities ADD COLUMN scene_category TEXT");
@@ -68,6 +69,26 @@ function isMod(id:string,userId?:number){ const r=role(id,userId); return r==="o
 function readable(row:any,userId?:number){ return row.visibility!=="private"||Boolean(role(row.id,userId)); }
 function text(value:unknown,max:number){ return String(value||"").trim().slice(0,max); }
 function audit(id:string,actor:number,action:string,targetType:string,targetId?:string|number|null,detail:any={}){ sqlite.prepare("INSERT INTO community_moderation_audit (community_id,actor_user_id,action,target_type,target_id,detail,created_at) VALUES (?,?,?,?,?,?,?)").run(id,actor,action,targetType,targetId==null?null:String(targetId),JSON.stringify(detail),now()); }
+const OWNERSHIP_OFFER_MS=7*24*60*60*1000;
+type OwnershipOffer={fromUserId:number;toUserId:number;createdAt:string;expiresAt:string};
+function pendingOwnershipOffer(id:string):OwnershipOffer|undefined{
+  sqlite.prepare("DELETE FROM community_ownership_offers WHERE community_id=? AND expires_at<=?").run(id,now());
+  return sqlite.prepare("SELECT from_user_id fromUserId,to_user_id toUserId,created_at createdAt,expires_at expiresAt FROM community_ownership_offers WHERE community_id=?").get(id) as OwnershipOffer|undefined;
+}
+/** Inbox notice with push, from the shared Zaylist sender, so it never comes from a member's profile. */
+function ownershipNotice(to:number,subject:string,body:string){
+  try{const sender=storage.resolveGuideAdminUser();if(sender&&sender.id!==to)storage.sendMessage(sender.id,to,subject,body,{contextType:"COMMUNITY_OWNERSHIP"});}
+  catch(error){console.warn("[communities] ownership notice failed",error);}
+}
+/** The offered member sees accept or decline; the owner sees who they offered it to. */
+function ownershipOfferFor(id:string,viewerId?:number){
+  if(!viewerId)return null;
+  const offer=pendingOwnershipOffer(id);if(!offer)return null;
+  if(offer.toUserId===viewerId)return {direction:"incoming" as const,expiresAt:offer.expiresAt};
+  if(offer.fromUserId!==viewerId)return null;
+  const to=sqlite.prepare("SELECT username FROM users WHERE id=?").get(offer.toUserId) as {username:string}|undefined;
+  return {direction:"outgoing" as const,expiresAt:offer.expiresAt,toUserId:offer.toUserId,toUsername:to?.username||null};
+}
 function moderator(req:any,res:any,row:any){ if(!isMod(row.id,req.session?.userId)){res.status(403).json({error:"Community moderator access required"});return false;} return true; }
 function allowed(fields:Record<string,string>,res:any){ const m=moderateFields(fields); if(m.verdict==="ALLOW")return true; res.status(400).json({error:moderationMessage(m.reasons[0]?.category||"OTHER")}); return false; }
 function limited(id:string,userId:number,table:"community_posts"|"community_reports",limit:number){ const col=table==="community_posts"?"user_id":"reporter_user_id"; const r=sqlite.prepare(`SELECT COUNT(*) count FROM ${table} WHERE community_id=? AND ${col}=? AND datetime(created_at)>=datetime('now','-1 hour')`).get(id,userId) as any; return Number(r?.count||0)>=limit; }
@@ -161,7 +182,7 @@ function detail(row:any,viewerId?:number){
   for(const vote of voteRows){scores.set(vote.postId,(scores.get(vote.postId)||0)+vote.value);if(vote.userId===viewerId)viewerVotes.set(vote.postId,vote.value as -1|1);}
   const serialize=(p:any)=>({id:p.id,title:p.title||"",body:p.body,mediaUrl:p.mediaUrl||null,score:scores.get(p.id)||0,viewerVote:viewerVotes.get(p.id)||0,createdAt:p.createdAt,updatedAt:p.updatedAt||null,canEdit:active&&viewerId===p.userId,canModerate:mod,author:{id:p.userId,username:p.username,displayName:p.displayName,photoUrl:p.photoUrl}});
   const posts=parents.map(p=>({...serialize(p),replies:(repliesByParent.get(p.id)||[]).map(serialize)}));
-  return {...summary(row,viewerId),rules:rules(row.rules),moderators,posts,events:communityEvents(row.id),related:relationships(row.id).filter(entry=>entry.relationshipType!=="qsearch")};
+  return {...summary(row,viewerId),rules:rules(row.rules),moderators,posts,events:communityEvents(row.id),related:relationships(row.id).filter(entry=>entry.relationshipType!=="qsearch"),ownershipOffer:ownershipOfferFor(row.id,viewerId)};
 }
 export function communityRelationshipFromUrl(value:unknown){
   try {
@@ -248,7 +269,57 @@ export function registerCommunityRoutes(app:Express,requireAuth:RequestHandler){
   });
   app.get("/api/communities/:slug/manage",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});if(!moderator(req,res,row))return;const members=sqlite.prepare("SELECT u.id,u.username,u.display_name displayName,cm.role,cm.status,cm.joined_at joinedAt FROM community_memberships cm JOIN users u ON u.id=cm.user_id WHERE cm.community_id=? ORDER BY CASE cm.status WHEN 'pending' THEN 0 ELSE 1 END,cm.joined_at").all(row.id);const reports=sqlite.prepare("SELECT cr.*,u.username reporterUsername FROM community_reports cr JOIN users u ON u.id=cr.reporter_user_id WHERE cr.community_id=? ORDER BY CASE cr.status WHEN 'pending' THEN 0 ELSE 1 END,cr.created_at DESC LIMIT 100").all(row.id);const log=sqlite.prepare("SELECT a.*,u.username actorUsername FROM community_moderation_audit a JOIN users u ON u.id=a.actor_user_id WHERE a.community_id=? ORDER BY a.created_at DESC LIMIT 100").all(row.id);res.json({members,reports,audit:log,relationships:relationships(row.id)});});
   app.patch("/api/communities/:slug/members/:userId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});if(!moderator(req,res,row))return;const actor=role(row.id,req.session.userId),targetId=Number(req.params.userId),target=member(row.id,targetId);if(!target)return res.status(404).json({error:"Membership not found"});const status=["active","removed","rejected"].includes(req.body?.status)?req.body.status:target.status,nextRole=["member","moderator"].includes(req.body?.role)?req.body.role:target.role;if(target.role==="owner"||(nextRole==="moderator"&&actor!=="owner"))return res.status(403).json({error:"Only the owner can change moderator roles"});sqlite.prepare("UPDATE community_memberships SET status=?,role=? WHERE community_id=? AND user_id=?").run(status,nextRole,row.id,targetId);audit(row.id,req.session.userId,"membership_updated","membership",targetId,{status,role:nextRole});res.json({ok:true});});
-  app.post("/api/communities/:slug/transfer-ownership",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});if(role(row.id,req.session.userId)!=="owner")return res.status(403).json({error:"Only the owner can transfer ownership"});const targetId=Number(req.body?.userId),target=member(row.id,targetId);if(!target||target.status!=="active")return res.status(409).json({error:"New owner must be an active member"});sqlite.transaction(()=>{sqlite.prepare("UPDATE community_memberships SET role='moderator' WHERE community_id=? AND user_id=?").run(row.id,req.session.userId);sqlite.prepare("UPDATE community_memberships SET role='owner' WHERE community_id=? AND user_id=?").run(row.id,targetId);audit(row.id,req.session.userId,"ownership_transferred","membership",targetId);})();res.json({ok:true});});
+  // Safer ownership transfer (Dec 14): the owner makes an offer, the member accepts in their
+  // Inbox and on the community page. Nothing changes hands on send. Offers end after 7 days.
+  app.post("/api/communities/:slug/transfer-ownership",requireAuth,(req:any,res)=>{
+    const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});
+    if(role(row.id,req.session.userId)!=="owner")return res.status(403).json({error:"Only the owner can transfer ownership"});
+    const targetId=Number(req.body?.userId),target=member(row.id,targetId);
+    if(!Number.isSafeInteger(targetId)||targetId===req.session.userId||!target||target.status!=="active"||storage.isMemberInteractionBlocked(req.session.userId,targetId))
+      return res.status(409).json({error:"New owner must be an active member"});
+    const stamp=now(),expires=new Date(Date.now()+OWNERSHIP_OFFER_MS).toISOString();
+    sqlite.prepare(`INSERT INTO community_ownership_offers (community_id,from_user_id,to_user_id,created_at,expires_at) VALUES (?,?,?,?,?)
+      ON CONFLICT(community_id) DO UPDATE SET from_user_id=excluded.from_user_id,to_user_id=excluded.to_user_id,created_at=excluded.created_at,expires_at=excluded.expires_at`)
+      .run(row.id,req.session.userId,targetId,stamp,expires);
+    audit(row.id,req.session.userId,"ownership_offered","membership",targetId,{expiresAt:expires});
+    ownershipNotice(targetId,`Ownership offer: ${row.name}`,`You've been offered ownership of z/${row.slug}. The owner approves members, appoints moderators, edits the page and can hand ownership on. Open the community page to accept or decline. The offer ends in 7 days.`);
+    res.json({ok:true,offered:true,expiresAt:expires});
+  });
+  app.delete("/api/communities/:slug/transfer-ownership",requireAuth,(req:any,res)=>{
+    const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});
+    if(role(row.id,req.session.userId)!=="owner")return res.status(403).json({error:"Only the owner can cancel the offer"});
+    const offer=pendingOwnershipOffer(row.id);
+    sqlite.prepare("DELETE FROM community_ownership_offers WHERE community_id=?").run(row.id);
+    if(offer)audit(row.id,req.session.userId,"ownership_offer_cancelled","membership",offer.toUserId);
+    res.json({ok:true});
+  });
+  app.post("/api/communities/:slug/transfer-ownership/:decision",requireAuth,(req:any,res)=>{
+    const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});
+    const decision=req.params.decision;if(decision!=="accept"&&decision!=="decline")return res.status(404).json({error:"Not found"});
+    const viewer=Number(req.session.userId),offer=pendingOwnershipOffer(row.id);
+    if(!offer||offer.toUserId!==viewer)return res.status(409).json({error:"This ownership offer is no longer open."});
+    if(decision==="decline"){
+      sqlite.prepare("DELETE FROM community_ownership_offers WHERE community_id=? AND to_user_id=?").run(row.id,viewer);
+      audit(row.id,viewer,"ownership_declined","membership",viewer,{from:offer.fromUserId});
+      ownershipNotice(offer.fromUserId,`Ownership offer declined: ${row.name}`,`Your ownership offer for z/${row.slug} was declined. You're still the owner.`);
+      return res.json({ok:true,declined:true});
+    }
+    const moved=sqlite.transaction(()=>{
+      // Both sides must still hold the roles the offer was made under.
+      if(role(row.id,offer.fromUserId)!=="owner"||member(row.id,viewer)?.status!=="active")return false;
+      sqlite.prepare("UPDATE community_memberships SET role='moderator' WHERE community_id=? AND user_id=?").run(row.id,offer.fromUserId);
+      sqlite.prepare("UPDATE community_memberships SET role='owner' WHERE community_id=? AND user_id=?").run(row.id,viewer);
+      sqlite.prepare("DELETE FROM community_ownership_offers WHERE community_id=?").run(row.id);
+      audit(row.id,viewer,"ownership_transferred","membership",viewer,{from:offer.fromUserId,acceptedBy:viewer});
+      return true;
+    }).immediate();
+    if(!moved){
+      sqlite.prepare("DELETE FROM community_ownership_offers WHERE community_id=?").run(row.id);
+      return res.status(409).json({error:"This ownership offer is no longer open."});
+    }
+    ownershipNotice(offer.fromUserId,`Ownership accepted: ${row.name}`,`Ownership of z/${row.slug} has moved. You're a moderator there now.`);
+    res.json({ok:true,accepted:true});
+  });
   app.post("/api/communities/:slug/relationships",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});if(!moderator(req,res,row))return;const linked=req.body?.url ? communityRelationshipFromUrl(req.body.url) : null;if(req.body?.url&&!linked)return res.status(400).json({error:"Paste a Zaylist event, place, listing, or OUTZ guide link"});const targetType=linked?.targetType||text(req.body?.targetType,20).toLowerCase(),targetId=linked?.targetId||text(req.body?.targetId,120);if(!validRelationship(targetType,targetId))return res.status(400).json({error:"Choose a valid EVENTZ, SELLZ, GIGZ, Place, or Guide object"});sqlite.prepare("INSERT OR IGNORE INTO community_relationships (community_id,target_type,target_id,relationship_type,created_at) VALUES (?,?,?,'related',?)").run(row.id,targetType,targetId,now());audit(row.id,req.session.userId,"relationship_added",targetType,targetId);res.status(201).json(relationships(row.id));});
   app.delete("/api/communities/:slug/relationships/:targetType/:targetId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});if(!moderator(req,res,row))return;sqlite.prepare("DELETE FROM community_relationships WHERE community_id=? AND target_type=? AND target_id=? AND relationship_type='related'").run(row.id,req.params.targetType,req.params.targetId);audit(row.id,req.session.userId,"relationship_removed",req.params.targetType,req.params.targetId);res.status(204).end();});
   app.post("/api/communities/:slug/posts",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row||!readable(row,req.session.userId))return res.status(404).json({error:"Community not found"});if(!role(row.id,req.session.userId))return res.status(403).json({error:"Join this community before posting"});if(limited(row.id,req.session.userId,"community_posts",12))return res.status(429).json({error:"Posting limit reached. Try again later."});const title=text(req.body?.title,160),body=text(req.body?.body,2000),mediaRaw=String(req.body?.mediaUrl||"").trim(),media=redgifsMedia(mediaRaw);if(mediaRaw&&!media)return res.status(400).json({error:"Use a RedGIFs photo or video link"});if(!title&&!body&&!media)return res.status(400).json({error:"A title, post body, or RedGIFs link is required"});if(!allowed({title,post:body},res))return;const stamp=now(),result=sqlite.prepare("INSERT INTO community_posts (community_id,user_id,title,body,media_url,status,created_at,updated_at) VALUES (?,?,?,?,?,'published',?,?)").run(row.id,req.session.userId,title,body,media?.watchUrl||null,stamp,stamp);audit(row.id,req.session.userId,"post_created","post",Number(result.lastInsertRowid));res.status(201).json(detail(row,req.session.userId));});
