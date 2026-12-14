@@ -32,7 +32,9 @@ test("Guest tour board links open the requested feed and Back restores the slide
   await isolateMobilePreview(page);
   page.setDefaultTimeout(12_000);
   assert.equal((await page.goto("/", { waitUntil: "domcontentloaded" })).status(), 200);
-  await page.getByRole("button", { name: "Explore worlds" }).tap();
+  await page.locator('[data-stop="half"] .world-tour').waitFor();
+  await page.locator(".mobile-home__grip").press("ArrowUp");
+  await page.locator('[data-stop="full"] .world-tour').waitFor();
   const drawer = page.locator("#home-drawer");
   const slide = drawer.locator(".world-tour article[aria-hidden=false]");
   for (const [title, action, world, filter] of boardActions) {

@@ -4,6 +4,7 @@ import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentati
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import "@/components/board/BoardOpenReadability.css";
+import { MizzedRenewButton } from "./MizzedRenewButton";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
 import { ArrowUpRight } from "lucide-react";
@@ -77,7 +78,7 @@ export default function SpottedDetailModal({
   const [reportReason,setReportReason]=useState("");
   const ownerMutation=useMutation({
     mutationFn:({method,data}:{method:"PUT"|"DELETE";data?:Record<string,string>})=>apiRequest(method,`/api/missed-connections/${postId}`,data),
-    onSuccess:()=>{void queryClient.invalidateQueries({queryKey:["/api/missed-connections"]});void queryClient.invalidateQueries({queryKey:["/api/missed-connections/mine"]});setEditing(false);toast({title:"Connection updated"});},
+    onSuccess:()=>{void queryClient.invalidateQueries({queryKey:["/api/missed-connections"]});void queryClient.invalidateQueries({queryKey:["/api/missed-connections/mine"]});void queryClient.invalidateQueries({queryKey:["/api/outz/wall"]});void queryClient.invalidateQueries({queryKey:["/api/outz/board"]});setEditing(false);toast({title:"Connection updated"});},
     onError:(error:Error)=>toast({title:"Could not update",description:error.message,variant:"destructive"}),
   });
   const reportMutation=useMutation({mutationFn:()=>apiRequest("POST",`/api/missed-connections/${postId}/report`,{reason:reportReason}),onSuccess:()=>{setReportReason("");toast({title:"Report sent"});},onError:(error:Error)=>toast({title:"Could not report",description:error.message,variant:"destructive"})});
@@ -96,7 +97,8 @@ export default function SpottedDetailModal({
     onSuccess: () => {
       setReplyBody("");
       queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
-      toast({ title: "Private reply sent", description: "Thread is private. Reveal yourself in inbox when you're ready." });
+      queryClient.invalidateQueries({ queryKey: ["/api/messages/sent"] });
+      toast({ title: "Private reply sent", description: "Share a name in Inbox. Profiles stay private until you both agree." });
       onClose();
     },
     onError: (err: Error) => toast({ title: "Could not send reply", description: err.message, variant: "destructive" }),
@@ -142,13 +144,15 @@ export default function SpottedDetailModal({
           {body}
         </p>
         {source && <div className="mizzed-source-link"><span>FROM THE {source.label.toUpperCase()} CARD</span><div>{source.image && <img src={source.image} alt="" />}<div><strong>{source.title}</strong><small>{source.note}</small><Link state={{fromDrawer:true}} href={source.href}>Open source card <ArrowUpRight size={14} aria-hidden="true" /></Link></div></div></div>}
+        {status === "EXPIRED" && <p role="status" className="board-demo-notice">Expired. New replies are closed.</p>}
         {isDemo && <p className="board-demo-notice" role="note">Example connection. Private replies are disabled.</p>}
         {external && !isDemo && <p className="board-demo-notice" role="note">Posted on the OutZide destination card. Open the source card to reply there.</p>}
         {isDemo || external ? null : isMine ? <div className="board-detail-modal__actions" style={{position:"relative",zIndex:1}}>
+          {status === "EXPIRED" && <MizzedRenewButton postId={postId} />}
           {editing ? <form onSubmit={e=>{e.preventDefault();ownerMutation.mutate({method:"PUT",data:{title:editTitle,body:editBody}});}}><label>Title<input className="board-text-field" maxLength={BOARD_TEXT_LIMITS.title} value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Message<textarea className="board-text-field" maxLength={500} rows={5} required value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><Button type="submit" disabled={ownerMutation.isPending||!editBody.trim()}>Save changes</Button><Button type="button" onClick={()=>setEditing(false)}>Cancel</Button></form> : <Button onClick={()=>setEditing(true)}>Edit connection</Button>}
           {status==="ACTIVE" && <Button disabled={ownerMutation.isPending} onClick={()=>ownerMutation.mutate({method:"PUT",data:{status:"ARCHIVED"}})}>Close connection</Button>}
           <Button disabled={ownerMutation.isPending} onClick={()=>{if(confirm("Delete this connection?"))ownerMutation.mutate({method:"DELETE"},{onSuccess:onClose});}}>Delete</Button>
-        </div> : status !== "ACTIVE" ? <p role="status">This connection is closed.</p> : <div className="board-detail-modal__actions" style={{ position: "relative", zIndex: 1 }}>
+        </div> : status === "EXPIRED" ? null : status !== "ACTIVE" ? <p role="status">This connection is closed.</p> : <div className="board-detail-modal__actions" style={{ position: "relative", zIndex: 1 }}>
           <textarea
             className="board-text-field"
             aria-label="Private reply"

@@ -1,0 +1,40 @@
+.identity-edit {
+  --id-color: var(--pe-accent, var(--md-accent, var(--neon-cyan)));
+  --id-line: var(--pe-rule,var(--zd-line,var(--ink-border-strong)));
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-block: 8px;
+  border: 1px solid var(--id-line);
+  padding-inline: 12px;
+  border-radius: 14px;
+}
+.identity-edit summary, .identity-edit button {
+  display: flex; align-items: center; gap: 7px; min-height: 44px; cursor: pointer;
+  font: 600 15px/1.3 var(--font-body); color: var(--text-hi); list-style: none;
+}
+.identity-edit summary::-webkit-details-marker {display:none}
+.identity-edit summary svg:last-child {margin-left:auto}
+.identity-edit[open] > summary svg:last-child,
+.identity-edit details[open] > summary svg:last-child {transform:rotate(180deg)}
+.identity-edit[open] details:not([open]) > summary svg:last-child {transform:none}
+.identity-edit details {min-width:0; border-block-start:1px solid var(--id-line)}
+.identity-edit :is(.identity-fields,.identity-stack) {
+  display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); min-width: 0; border: 0; padding: 0; margin: 0;
+}
+.identity-edit .identity-fields {padding-bottom: 10px;gap: 18px}
+.identity-edit .identity-stack h3 {margin:0;color:var(--id-color);font:700 20px/1.15 var(--font-display)}
+.identity-edit :is(.identity-stack p,.identity-fields p) {color:var(--text-mid);font:500 14px/1.4 var(--font-body);margin:0}
+.identity-edit .identity-stack label {display:grid;gap:6px;min-width:0;font:600 15px/1.3 var(--font-body)}
+.identity-edit .identity-stack :is(input,select) {
+  display:block; min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:44px;
+  font:500 16px/1.3 var(--font-body); color:var(--text-hi); padding:8px; margin:0;
+  background:var(--z-oled);border:1px solid var(--id-line);border-radius:10px;
+}
+.identity-edit button {justify-content:center;padding:8px 11px;border-radius:18px;border:1px solid var(--id-line);background:transparent}
+.identity-edit button[aria-pressed=true] {border-color:var(--id-color);color:var(--id-color)}
+.identity-pills, .identity-actions {display:flex;flex-wrap:wrap;gap:6px}
+.identity-answer {display:flex;align-items:center;gap:6px;margin-top:8px}
+.identity-answer :is(span,label) {flex:1;min-width:0}
+.identity-answer button {flex-shrink:0;align-self:end}
+.identity-actions {position:sticky;bottom:0;z-index:1;padding-block:6px;background:var(--z-oled)}
+.identity-actions button:last-child {flex:1;background:var(--id-color);color:var(--z-oled)}

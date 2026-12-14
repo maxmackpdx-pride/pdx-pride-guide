@@ -53,3 +53,8 @@
 @media(max-width:959px) {
   .inbox-dropdown .inbox-workspace {padding-inline:14px}
 }
+
+.inbox-workspace__jumps button[aria-pressed="true"] {
+  background: var(--work-accent);
+  color: var(--z-oled);
+}

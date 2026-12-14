@@ -103,3 +103,8 @@
 .events-drawer:has(.ez-home) .events-drawer__head { align-items: center; padding-bottom: 0; }
 .events-drawer:has(.ez-home) .events-drawer__head button { min-height: 44px; padding-inline: 10px; cursor: pointer; font-size: 15px; }
 .events-drawer .ez-home .ez-logo { height: clamp(94px, 13dvh, 148px); }
+.ez-home .ez-for { align-items:center; padding-top:0; }
+.ez-home .ez-for > span { color:var(--ez-mid); text-transform:uppercase; font:600 12px/1 var(--font-mono); }
+.ez-home .ez-for [aria-pressed=true] { background:var(--ez-cyan); color:var(--text-inverse); }
+.ez-home p.ez-nudge { margin:0; padding:4px 0; color:var(--ez-mid); font:500 13px/1.35 var(--font-body); }
+.ez-home .ez-month span { overflow-wrap:anywhere; }

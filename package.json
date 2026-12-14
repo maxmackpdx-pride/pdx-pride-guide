@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node script/prepare-local-db.mjs && DATABASE_PATH=.local/data.db NODE_ENV=development tsx server/index.ts",
-    "build": "tsx script/build.ts",
+    "build": "node --import tsx script/build.ts",
     "predeploy": "bash script/predeploy-check.sh",
     "verify:deploy": "node script/verify-deploy-bundle.mjs",
     "test:community": "node --import tsx --test server/communityPrivacy.test.ts server/communityOutzPermissions.test.ts server/communityChat.test.ts",

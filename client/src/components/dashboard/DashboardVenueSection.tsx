@@ -1,3 +1,6 @@
+import { Link } from "wouter";
+import RosterChat from "@/components/zaylist/RosterChat";
+import { Connections } from "@/components/zaylist/HostOperations";
 import type { CSSProperties } from "react";
 import { roomToast } from "@/lib/roomToast";
 import { useState } from "react";
@@ -29,7 +32,32 @@ type DirectoryBusiness = OwnedBusiness & { upcomingEvents?: DirectoryEventSummar
 
 type Promoter = { id: number; username: string; displayName: string | null };
 
-function VenueOwnerCard({ business, upcomingEvents }: { business: OwnedBusiness; upcomingEvents: DirectoryEventSummary[] }) {
+function VenueEventClaims({id}: {id:number}) {
+  const path = `/api/directory/${id}/event-claims`;
+  const client = useQueryClient();
+  const claims = useQuery<{id:number; title:string; dateStart:string; claimant:string; confirmed:boolean}[]>({
+    queryKey:[path], queryFn:async ()=>(await apiRequest("GET",path)).json(),
+  });
+  const confirm = useMutation({
+    mutationFn:(claimId:number)=>apiRequest("POST",`${path}/${claimId}/confirmation`,{confirm:true}),
+    onSuccess:()=>client.invalidateQueries({queryKey:[path]}),
+  });
+  if (claims.isPending) return <p>Checking event claims…</p>;
+  if (claims.isError) return <button type="button" onClick={()=>void claims.refetch()}>Retry event claims</button>;
+  return <>
+    <h4>Event claims</h4>
+    {claims.data.length === 0 && <p>No event claims waiting at this venue.</p>}
+    {claims.data.map(claim=><div key={claim.id} className="dvs-project-row">
+      <p>{claim.title} · {claim.dateStart.slice(0,10)} · {claim.claimant}</p>
+      {claim.confirmed ? <p>Confirmed privately for review</p> :
+        <button className="zl-btn" type="button" disabled={confirm.isPending}
+          onClick={()=>confirm.mutate(claim.id)}>Confirm organizer for this event</button>}
+    </div>)}
+    {confirm.isError && <p role="alert">Couldn’t save your confirmation. Try again.</p>}
+  </>;
+}
+
+function VenueOwnerCard({ business, upcomingEvents, team }: { business: OwnedBusiness; upcomingEvents: DirectoryEventSummary[]; team?: boolean }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -76,12 +104,17 @@ function VenueOwnerCard({ business, upcomingEvents }: { business: OwnedBusiness;
           className={`dvs-glass-btn${expanded ? " dvs-glass-btn--outline" : ""} pdx-glass-rebind`}
           onClick={() => setExpanded(v => !v)}
         >
-          {expanded ? "Hide details" : "Manage venue"}
+          {expanded ? "Hide details" : "Edit"}
         </button>
       </div>
 
+      {team && <div className="zl-row">
+        <Link className="zl-btn" state={{fromDrawer:true}} href={`/directory?place=${business.id}`}>Public view</Link>
+        <details className="zl-tool"><summary>Team</summary><Connections kind="places" id={business.id}/><RosterChat kind="places" id={business.id}/></details>
+      </div>}
       {expanded && (
         <div className="dvs-work-card__body">
+          {team && <VenueEventClaims id={business.id}/>}
           <div>
             <p className="dvs-section-label">Upcoming events at this venue</p>
             {upcomingEvents.length === 0 ? (
@@ -171,7 +204,7 @@ function VenueOwnerCard({ business, upcomingEvents }: { business: OwnedBusiness;
   );
 }
 
-export default function DashboardVenueSection({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export default function DashboardVenueSection({ open, onToggle, embedded }: { open: boolean; onToggle: () => void; embedded?: boolean }) {
   const { data: owned = [] } = useQuery<OwnedBusiness[]>({
     queryKey: ["/api/directory/mine/owned"],
     queryFn: () => apiRequest("GET", "/api/directory/mine/owned").then(r => r.json()),
@@ -185,6 +218,9 @@ export default function DashboardVenueSection({ open, onToggle }: { open: boolea
   });
 
   if (owned.length === 0) return null;
+  const cards = owned.map(business => <VenueOwnerCard key={business.id} business={business}
+    team={embedded} upcomingEvents={directory.find(b=>b.id===business.id)?.upcomingEvents || []}/>);
+  if (embedded) return <>{cards}</>;
 
   return (
     <DashboardDrawer
@@ -195,13 +231,7 @@ export default function DashboardVenueSection({ open, onToggle }: { open: boolea
       open={open}
       onToggle={onToggle}
     >
-      {owned.map(business => (
-        <VenueOwnerCard
-          key={business.id}
-          business={business}
-          upcomingEvents={directory.find(b => b.id === business.id)?.upcomingEvents || []}
-        />
-      ))}
+      {cards}
     </DashboardDrawer>
   );
 }

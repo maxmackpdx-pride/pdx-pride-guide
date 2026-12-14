@@ -1,6 +1,7 @@
 import { sqliteTable, text, integer, real, unique } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { eventEntryGuideSchema, type EventEntryGuide } from "./eventEntryGuide";
 
 // Events
 export const events = sqliteTable("events", {
@@ -24,6 +25,7 @@ export const events = sqliteTable("events", {
   isHouseParty: integer("is_house_party", { mode: "boolean" }).notNull().default(false),
   isSexPositive: integer("is_sex_positive", { mode: "boolean" }).notNull().default(false),
   nudityOk: integer("nudity_ok", { mode: "boolean" }).notNull().default(false),
+  entryGuide: text("entry_guide", { mode: "json" }).$type<EventEntryGuide>(),
   posterImageUrl: text("poster_image_url"),
   accentColor: text("accent_color"), // hex from the fixed neon allowlist — the flyer majority color snapped to a token, set by QSearch; null = default accent
   posterText: text("poster_text"), // JSON {"hasText":bool,"carriesTitle":bool} — QSearch OCR verdict on the flyer (protocol step 6d), set in the same call as the poster; null = not checked. See shared/posterText.ts
@@ -50,9 +52,9 @@ export const events = sqliteTable("events", {
   lastChangeAt: text("last_change_at"),
 });
 
-export const insertEventSchema = createInsertSchema(events).omit({ id: true, createdAt: true, updatedAt: true, lastChangeLabel: true, lastChangeAt: true });
+export const insertEventSchema = createInsertSchema(events, { entryGuide: eventEntryGuideSchema.nullish() }).omit({ id: true, createdAt: true, updatedAt: true, lastChangeLabel: true, lastChangeAt: true });
 export type InsertEvent = z.infer<typeof insertEventSchema>;
-export type Event = typeof events.$inferSelect;
+export type Event = Omit<typeof events.$inferSelect, "entryGuide"> & {entryGuide?: EventEntryGuide | null};
 
 // Submissions (user-submitted events awaiting approval)
 export const submissions = sqliteTable("submissions", {
@@ -78,6 +80,7 @@ export const submissions = sqliteTable("submissions", {
   isHouseParty: integer("is_house_party", { mode: "boolean" }).notNull().default(false),
   isSexPositive: integer("is_sex_positive", { mode: "boolean" }).notNull().default(false),
   nudityOk: integer("nudity_ok", { mode: "boolean" }).notNull().default(false),
+  entryGuide: text("entry_guide", { mode: "json" }).$type<EventEntryGuide>(),
   posterImageUrl: text("poster_image_url"),
   submitterName: text("submitter_name").notNull(),
   submitterEmail: text("submitter_email").notNull(),
@@ -89,9 +92,9 @@ export const submissions = sqliteTable("submissions", {
   createdAt: text("created_at").notNull().default(""),
 });
 
-export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, approvals: true, status: true });
+export const insertSubmissionSchema = createInsertSchema(submissions, { entryGuide: eventEntryGuideSchema.nullish() }).omit({ id: true, createdAt: true, approvals: true, status: true });
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
-export type Submission = typeof submissions.$inferSelect;
+export type Submission = Omit<typeof submissions.$inferSelect, "entryGuide"> & {entryGuide?: EventEntryGuide | null};
 
 // Gig posts (GIGZ)
 export const gigPosts = sqliteTable("gig_posts", {
@@ -382,6 +385,7 @@ export const attendances = sqliteTable("attendances", {
 });
 
 export const eventChatMessages = sqliteTable("event_chat_messages", {
+  identityRecorded: integer("identity_recorded", {mode: "boolean"}).notNull().default(false),
   id: integer("id").primaryKey({ autoIncrement: true }),
   eventId: integer("event_id").notNull(),
   userId: integer("user_id").notNull(),
@@ -540,7 +544,7 @@ export const missedConnections = sqliteTable("missed_connections", {
   dayOfWeek: text("day_of_week"),
   venueHint: text("venue_hint"),
   closesAt: text("closes_at"),
-  status: text("status").notNull().default("ACTIVE"), // ACTIVE | REJECTED | ARCHIVED | DELETED
+  status: text("status").notNull().default("ACTIVE"), // ACTIVE | EXPIRED | REJECTED | ARCHIVED | DELETED
   adminNotes: text("admin_notes"),
   createdAt: text("created_at").notNull().default(""),
 });
@@ -550,6 +554,8 @@ export const missedConnectionThreads = sqliteTable("missed_connection_threads", 
   missedConnectionId: integer("missed_connection_id").notNull(),
   posterUserId: integer("poster_user_id").notNull(),
   replierUserId: integer("replier_user_id").notNull(),
+  posterSharedName: text("poster_shared_name"),
+  replierSharedName: text("replier_shared_name"),
   posterRevealed: integer("poster_revealed", { mode: "boolean" }).notNull().default(false),
   replierRevealed: integer("replier_revealed", { mode: "boolean" }).notNull().default(false),
   createdAt: text("created_at").notNull().default(""),

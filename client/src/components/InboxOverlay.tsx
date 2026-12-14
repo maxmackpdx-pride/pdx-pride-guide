@@ -12,7 +12,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import HeaderDropdown from "@/components/ui/header-dropdown";
 import { useInboxThreads } from "@/components/inbox/useInboxThreads";
 import { useAdminGuideThreads } from "@/components/inbox/useAdminGuideThreads";
-import type { QueueFolder, Thread, LineupDecision } from "@/components/inbox/types";
+import type { QueueFolder, Thread, LineupDecision, MizzedAction, ThreadReveal } from "@/components/inbox/types";
 import { C } from "@/components/inbox/panel/sheet";
 import ThreadAvatar from "@/components/inbox/ThreadAvatar";
 import MemberStatsView from "@/components/inbox/panel/MemberStatsView";
@@ -170,7 +170,7 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
     setRead,
     archive,
     unarchive,
-    revealSelf,
+    shareIdentity, resolvedThreadId,
     resolveLineup,
   } = useInboxThreads(adminMailActive ? null : activeId);
   const {
@@ -279,6 +279,16 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
     setComposing(false);
     setActiveId(initialThreadId);
   }, [open, initialThreadId]);
+
+  useEffect(() => {
+    if (!open || !activeId || !resolvedThreadId || activeId === resolvedThreadId) return;
+    setActiveId(resolvedThreadId);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("thread") === activeId) {
+      url.searchParams.set("thread", resolvedThreadId);
+      setLocation(url.pathname + url.search + url.hash, {replace:true, state:window.history.state});
+    }
+  }, [open, activeId, resolvedThreadId, setLocation]);
 
   useEffect(() => {
     setActiveGroup(null);
@@ -612,9 +622,7 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
               onUnarchive={async () => {
                 if(await (adminMailActive ? unarchiveAdminGuide(activeThread.id) : unarchive(activeThread.id))) closeThread();
               }}
-              onReveal={() => {
-                if (!adminMailActive) revealSelf(activeThread.id);
-              }}
+              onReveal={action => shareIdentity(activeThread.id, action)}
               onResolveLineup={(decision) => {
                 if (!adminMailActive) resolveLineup(activeThread.id, decision);
               }}
@@ -741,6 +749,37 @@ const CAT_ACCENT: Record<string, string> = {
   checkins: C.green,
 };
 
+function MizzedConsent({ consent, onShare }: {
+  consent: ThreadReveal; onShare: (action: MizzedAction) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send(action: MizzedAction) {
+    if (busy) return;
+    setBusy(true);
+    try { await onShare(action); } finally { setBusy(false); }
+  }
+  return <div className="inbox-exp-thread__panel">
+    <div className="inbox-exp-thread__panel-copy" role="status">
+      {!consent.myName ? "Share a name just for this chat. Your profile stays private."
+        : !consent.peerName ? "You shared your name. They can share theirs when they’re ready."
+        : consent.iRevealed ? "You opted in. Your profile stays private until they agree."
+        : consent.theyRevealed ? "They’re ready. Reveal your profile to see each other’s profiles."
+        : "You’ve shared names. Profiles only open if you both agree."}
+    </div>
+    {!consent.myName ? <form className="mizzed-share-name" onSubmit={e => {
+      e.preventDefault();
+      if (name.trim()) void send({action:"share-name", name:name.trim()});
+    }}>
+      <input type="text" autoComplete="off" required maxLength={48} value={name}
+        aria-label="Name for this chat" placeholder="Name for this chat" onChange={e => setName(e.target.value)} />
+      <button className="inbox-exp-thread__btn-reveal" type="submit" disabled={busy || !name.trim()}>Share my name</button>
+    </form> : consent.peerName && !consent.iRevealed &&
+      <button type="button" className="inbox-exp-thread__btn-reveal" disabled={busy}
+        onClick={() => void send({action:"reveal"})}>Reveal my profile</button>}
+  </div>;
+}
+
 type ThreadDetailProps = {
   demoB?: boolean;
   thread: Thread;
@@ -752,7 +791,7 @@ type ThreadDetailProps = {
   readOnly?: boolean;
   onArchive: () => void;
   onUnarchive: () => void;
-  onReveal: () => void;
+  onReveal: (action: MizzedAction) => Promise<void>;
   onResolveLineup: (decision: LineupDecision) => void;
   onOpenEvent?: (eventId: number) => void;
   onReact?: (messageId: string, code: MessageReactionCode) => void | Promise<void>;
@@ -787,7 +826,7 @@ function ThreadDetail({
   onHousingNudge,
 }: ThreadDetailProps) {
   const accent = isAdminGuide ? C.magenta : (CAT_ACCENT[thread.cat] ?? C.cyan);
-  const showReveal = thread.anonymous && thread.reveal && !thread.reveal.iRevealed;
+  const showReveal = !readOnly && !isAdminGuide && thread.anonymous;
   const lineupPending = thread.lineup?.status === "PENDING" && thread.lineupRequestId != null;
   const openEventId = eventIdFromInboxContext(thread.contextType, thread.contextId);
   const housingLocked = housingComposerLocked || Boolean(housingGate && !housingGate.accepted);
@@ -831,15 +870,8 @@ function ThreadDetail({
         </div>
       )}
 
-      {showReveal && (
-        <div className="inbox-exp-thread__panel">
-          <div className="inbox-exp-thread__panel-copy">
-            This thread is anonymous. Reveal yourself to share who you are.
-          </div>
-          <button type="button" className="inbox-exp-thread__btn-reveal" onClick={onReveal}>
-            Reveal myself
-          </button>
-        </div>
+      {showReveal && thread.reveal && (
+        <MizzedConsent key={thread.id} consent={thread.reveal} onShare={onReveal} />
       )}
 
       {lineupPending && (

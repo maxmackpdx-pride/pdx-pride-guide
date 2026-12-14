@@ -67,20 +67,25 @@ test("moving an active pin preserves its exact expiry without granting extra hou
  assert.equal(readPlacement(db,"giftz",1)!.expiresAt,keepUntil);
  assert.throws(()=>savePlacement(db,"giftz",1,{...point,days:4,keepUntil:"2026-12-01"},new Date(+start+2*DAY)),/placement changed/);db.close();
 });
-test("owner repinning an expired connection extends its public lifetime, but rejected posts cannot return",()=>{
+test("repinning an expired connection renews for 30 days, but rejected and deliberately closed posts stay closed",()=>{
  const db=new Database(":memory:");db.exec(`CREATE TABLE missed_connections(id INTEGER,user_id INTEGER,place_id INTEGER,event_id INTEGER,status TEXT,created_at TEXT,closes_at TEXT);
- INSERT INTO missed_connections VALUES(1,7,NULL,NULL,'ARCHIVED','2026-01-01','2026-01-08'),(2,7,NULL,NULL,'REJECTED','2026-01-01','2026-01-08')`);
+ INSERT INTO missed_connections VALUES(1,7,NULL,NULL,'EXPIRED','2026-01-01','2026-01-08'),(2,7,NULL,NULL,'REJECTED','2026-01-01','2026-01-08'),(3,7,NULL,NULL,'ARCHIVED','2026-01-01','2026-01-08')`);
  const handlers=new Map<string,any[]>(),app={get:(path:string,...fns:any[])=>handlers.set('GET '+path,fns),put:(path:string,...fns:any[])=>handlers.set('PUT '+path,fns)};
- registerBoardPlacement(app as any,db,(()=>{}) as any,{getBusinesses:()=>[],getEvents:()=>[]});
+ registerBoardPlacement(app as any,db,(()=>{}) as any,{getBusinesses:()=>[],getEvents:()=>[],
+   renewMissedConnection:(id:number,userId:number)=>db.prepare("UPDATE missed_connections SET status='ACTIVE',closes_at=? WHERE id=? AND user_id=? AND status='EXPIRED'").run(new Date(Date.now()+30*DAY).toISOString(),id,userId).changes
+ });
  savePlacement(db,'mizzed',1,{lat:45.7,lng:-122.9,days:14},new Date('2026-01-01'));
  const put=handlers.get('PUT /api/boards/:board/posts/:id/map-location')![1];
  let status=200,body:any;const res={status:(n:number)=>{status=n;return res;},json:(v:any)=>{body=v;},setHeader:()=>{}};
  put({params:{board:'mizzed',id:'1'},session:{userId:7},body:{mapLocation:{lat:45.7,lng:-122.9,days:5}}},res);
  assert.equal(status,200,JSON.stringify(body));
  const post=db.prepare('SELECT * FROM missed_connections WHERE id=1').get() as any;
- assert.equal(post.status,'ACTIVE');assert.equal(post.closes_at,readPlacement(db,'mizzed',1)!.expiresAt);
+ assert.equal(post.status,'ACTIVE');assert.ok(Date.parse(post.closes_at)>Date.parse(readPlacement(db,'mizzed',1)!.expiresAt));
  put({params:{board:'mizzed',id:'2'},session:{userId:7},body:{mapLocation:{lat:45.7,lng:-122.9,days:5}}},res);
- assert.equal(status,400);assert.equal(readPlacement(db,'mizzed',2),undefined);db.close();
+ assert.equal(status,400);assert.equal(readPlacement(db,'mizzed',2),undefined);
+ status=200;
+ put({params:{board:'mizzed',id:'3'},session:{userId:7},body:{mapLocation:{lat:45.7,lng:-122.9,days:5}}},res);
+ assert.equal(status,400);assert.equal(readPlacement(db,'mizzed',3),undefined);db.close();
 });
 test("housing retains its established Salem corridor without widening other boards",()=>{
  const salem={lat:44.94,lng:-123.03,days:7};

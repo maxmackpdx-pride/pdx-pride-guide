@@ -2,6 +2,7 @@ import { useState } from "react";
 import { roomToast } from "@/lib/roomToast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import ImageUploader from "@/components/ImageUploader";
+import { EntryGuideFields } from "@/components/events/EntryGuide";
 import EventTypeTag from "@/components/EventTypeTag";
 import UserAvatar from "@/components/UserAvatar";
 import { useToast } from "@/hooks/use-toast";
@@ -189,6 +190,8 @@ export function DashboardEventEditForm({
               onClick={() => setEventForm(f => ({ ...f, nudityOk: !f.nudityOk }))} />
           </div>
         </div>
+        {embedded && <EntryGuideFields value={eventForm.entryGuide}
+          onChange={entryGuide => setEventForm(f => ({ ...f, entryGuide }))} />}
         {showExtras && <div style={{ borderTop: "1px solid #1a1a1a", paddingTop: 16 }}>
           <label style={labelStyle}>Event hosts ({eventHosts.length}/3)</label>
           {eventHosts.length > 0 && (

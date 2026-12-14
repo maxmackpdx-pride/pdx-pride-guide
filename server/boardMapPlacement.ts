@@ -151,23 +151,24 @@ export function registerBoardPlacement(app: Express, db: Database.Database, requ
   }
   const owner = (board:string,id:number,userId:number) => {
     if (!Object.hasOwn(TABLES,board) || !Number.isSafeInteger(id) || id<1) return null;
+    if (board==="mizzed") storage.archiveExpiredMissedConnections?.();
     const post = db.prepare(`SELECT * FROM ${TABLES[board as Board]} WHERE id=? AND user_id=?`).get(id,userId) as any;
     return post;
   };
-  const save = (board:string,id:number,point:Placement|null) => db.transaction(()=>{
-    savePlacement(db,board,id,point);
-    if(board==="mizzed" && point){
-      const placement=readPlacement(db,board,id)!;
-      db.prepare(`UPDATE missed_connections SET status='ACTIVE',closes_at=CASE WHEN closes_at IS NULL OR datetime(closes_at)<datetime(@expires) THEN @expires ELSE closes_at END
-        WHERE id=@id AND (status='ACTIVE' OR (status='ARCHIVED' AND datetime(closes_at)<=datetime('now')))`)
-        .run({id,expires:placement.expiresAt});
+  const save = (board:string,id:number,point:Placement|null, viewerId?: number) => db.transaction(()=>{
+    // Repinning after expiry is an explicit owner renewal, never permission to
+    // resurrect a closed or moderated post. Active pins cannot extend a listing.
+    if (board === "mizzed" && point && viewerId) {
+      const expired = db.prepare("SELECT 1 FROM missed_connections WHERE id=? AND status='EXPIRED'").get(id);
+      if (expired && !storage.renewMissedConnection(id, viewerId)) throw Error("This post cannot be renewed.");
     }
+    savePlacement(db,board,id,point);
   })();
   const canPlace = (board:string,post:any) => {
     if(isBoardArchived(db,board==="houz"?"housing":board as any,post.id))return false;
     if(board==="gigz")return ['LIVE','PENDING'].includes(post.status) && !post.is_remote;
     if(board==="houz")return ['ACTIVE','FILLED'].includes(post.status) && !post.hidden && !post.gone;
-    if(board==="mizzed")return post.status==='ACTIVE' || (post.status==='ARCHIVED' && Date.parse(post.closes_at)<=Date.now());
+    if(board==="mizzed")return post.status==="ACTIVE" || post.status==="EXPIRED";
     if(board==="sellz")return ['ACTIVE','RESERVED'].includes(post.status) && (post.status==='RESERVED' || !post.expires_at || Date.parse(post.expires_at)>Date.now());
     return ['OPEN','THREE_INTERESTED','POSTER_CHOOSING','PICKUP_PENDING','REOPENED','LOOKING','OFFER_PENDING'].includes(post.status) && (post.status==='PICKUP_PENDING' || !post.expires_at || Date.parse(post.expires_at)>Date.now());
   };
@@ -178,7 +179,7 @@ export function registerBoardPlacement(app: Express, db: Database.Database, requ
     const placement=readPlacement(db,board,id),window=placementWindow(placement?.firstPlacedAt);
     res.setHeader("Cache-Control","private, no-store");
     const venueId=board==="mizzed"?linkedVenue(post):null;
-    res.json({canPlace:canPlace(board,post),reopensPost:board==="mizzed"&&post.status==="ARCHIVED",pending:board==="gigz"&&post.status==="PENDING",placement:placement?.firstPlacedAt ? placement : null,...window,venue:venueId?waypoints().find(w=>w.kind!=="event"&&w.venueId===venueId):null});
+    res.json({canPlace:canPlace(board,post),reopensPost:board==="mizzed"&&post.status==="EXPIRED",pending:board==="gigz"&&post.status==="PENDING",placement:placement?.firstPlacedAt ? placement : null,...window,venue:venueId?waypoints().find(w=>w.kind!=="event"&&w.venueId===venueId):null});
   });
   app.put("/api/boards/:board/posts/:id/map-location", requireAuth, (req,res) => {
     const board=String(req.params.board),id=Number(req.params.id),post=owner(board,id,req.session.userId!);
@@ -186,7 +187,7 @@ export function registerBoardPlacement(app: Express, db: Database.Database, requ
     try {
       if(req.body.mapLocation!=null && !canPlace(board,post)) return res.status(400).json({error:"This post is closed, unavailable, or remote. Update the post before placing it on Mapz."});
       const point=validatePlacement(req.body.mapLocation,waypoints(),board==="mizzed"?linkedVenue(post):null,board==="houz");
-      save(board,id,point);
+      save(board,id,point,req.session.userId!);
       res.setHeader("Cache-Control","private, no-store");res.json({placement:readPlacement(db,board,id) || null});
     } catch(e:any) {res.status(400).json({error:e.message});}
   });

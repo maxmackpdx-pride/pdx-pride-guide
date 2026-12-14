@@ -32,6 +32,7 @@ export default function Home({ mobile }: { mobile: boolean }) {
   const { data: stats, isPending: statsPending, isError: statsError } = useQuery<HomeStats>({
     queryKey: ["/api/home/stats"],
     queryFn: () => apiRequest("GET", "/api/home/stats").then(r => r.json()),
+    enabled: !mobile,
     staleTime: 60_000,
     refetchOnMount: "always",
     refetchInterval: 60_000,
@@ -47,7 +48,7 @@ export default function Home({ mobile }: { mobile: boolean }) {
     />
   );
 
-  if (mobile) return <MobileHome counts={counts} />;
+  if (mobile) return <MobileHome />;
 
   return (
     <div className="home-main-stage">

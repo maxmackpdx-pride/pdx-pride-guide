@@ -21,7 +21,7 @@ import { getMissedConnectionWindow, pacificCalendarDate, pacificTodayDate } from
 import { canSharePublicEvent, hasPublicEventFlags } from "@shared/publicEventVisibility";
 import { eventPath, eventShareImagePath } from "@shared/eventSlug";
 import EventzCalendar, { type CalendarItem } from "./EventzCalendar";
-import { DemoBEventDetail } from "./DemoBEventCards";
+import { DemoBEventDetail, EventCardRsvp } from "./DemoBEventCards";
 import { calendarTiming, relatedEvents } from "./eventzSchedule";
 
 const Expanded = lazy(() => import("./EventzExpanded"));
@@ -193,12 +193,12 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   const makeItem = useCallback((event: EventListing, linked = false): CalendarItem | null => {
     const timing = calendarTiming(event, now);
     if (!timing) return null;
-    const { day, start, past } = timing;
+    const { day, start, past, live } = timing;
     const window = past && demoB ? getMissedConnectionWindow(event.dateStart,event.dateEnd,now) : null;
     if (!linked && past && (demoB ? !window?.canPost : start < now - 7 * 86400000)) return null;
     return {
       minutesLeft: window?.canPost ? Math.ceil((window.closesAt - now) / 60000) : undefined,
-      event, day, start, past, key: listingKey(event), time: eventTimeLabel(event.dateStart),
+      event, day, start, past, live, key: listingKey(event), time: eventTimeLabel(event.dateStart),
       tonight: isEventTonight(event, now),
       tags: [...tags(event.eventTypes), ...getEventTypeTagsForEvent(event)], poster: listingPosterUrl(event),
       facts: eventPrice(event.admission) + " · " + eventAge(event.ageRequirement),
@@ -212,7 +212,8 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
 
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
-    <Calendar key={posters ? "posters-" + visit : schedule ? "schedule" : "discover"} posters={posters} schedule={schedule}
+    <EventCardRsvp.Provider value={going}>
+    <Calendar now={now} key={posters ? "posters-" + visit : schedule ? "schedule" : "discover"} posters={posters} schedule={schedule}
       items={items} categories={EVENT_TYPE_PICKER_LABELS} today={pacificTodayDate(now)} makeSearch={createEventSearch}
       onChat={event => {setChat(true); setSelected(event);}}
       signedIn={!!user} onSignIn={() => setAuth(true)} onOpen={setSelected}
@@ -221,7 +222,8 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
       retrySchedule={() => { void saved.retry(); void going.retry(); }}
       saving={saved.pending || saved.loading}
       onSave={id => user ? saved.toggleSave(id) : setAuth(true)} />
-    {auth && <AuthModal onClose={() => setAuth(false)} />}
+    </EventCardRsvp.Provider>
+    {(auth || going.showAuth) && <AuthModal onClose={() => { setAuth(false); going.setShowAuth(false); }} />}
     {selected && <Suspense fallback={<p role="status">Opening event…</p>}>
       <Expanded key={selected.id} event={selected} openChat={chat} onClose={() => {setChat(false); setSelected(null);}}
         onOpenEvent={event => {setChat(false); setSelected(event);}} onEventUpdated={setSelected} documentMeta={false} />

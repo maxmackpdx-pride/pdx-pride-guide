@@ -143,6 +143,7 @@ export type MemberProfileData = {
   username: string;
   displayName: string | null;
   pronouns?: string | null;
+  identityAnswers?: string[];
   location?: string | null;
   bio?: string | null;
   photoUrl?: string | null;

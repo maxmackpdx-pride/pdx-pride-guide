@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Heart, Radio, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import DiscoveryIdentityEditor from "@/components/profile/DiscoveryIdentityEditor";
 import "./zay-live.css";
 
 const base = "/api/maps/v1/zaydark";
 type Deck = {
-  next: {name:string; card:string} | null;
+  next: {name:string; card:string; answers?:string[]} | null;
   matches: {name:string; username:string}[];
   remaining: number;
   swipes: {limit:number; left:number};
@@ -19,6 +20,7 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
     gcTime:0, staleTime:0, retry:false,
   });
   const [deck,setDeck] = useState<Deck|null>(null);
+  const [dirty,setDirty] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState(false);
   const [dx,setDx] = useState(0);
@@ -98,14 +100,16 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
     <div className="zl-head">
       <h2><Radio size={21} aria-hidden/>{deck?"On air":"Portland Live"}</h2>
       <button type="button" className={"zd-button"+(deck||busy?"":" zd-primary")}
-        onClick={()=>deck||busy?stop():void update("start")}>
+        disabled={dirty} onClick={()=>deck||busy?stop():void update("start")}>
         {deck||busy?"Stop Live":"Go Live"}
       </button>
     </div>
     {!deck ? <>
-      <p>Other adults live in the Portland room will see <b>{name}</b>. No GPS. Mutual likes reveal profile links and let you message through Inbox.</p>
+      <p>Adults in your Portland audience will see <b>{name}</b>. No GPS. Mutual likes reveal profile links and let you message through Inbox.</p>
       <p className="zd-byline">10 swipes a day, 25 for City Chat moderators. Likes and passes both count.</p>
       <p className="zd-byline">Opening City Chat, leaving the drawer or hiding this tab ends Live. Matches last while you’re both live.</p>
+      {!busy && <DiscoveryIdentityEditor account={account} live onDirty={setDirty}/>}
+      {dirty && <p role="status">Save or cancel your choices before going live.</p>}
       {busy&&<p role="status">Connecting…</p>}
       {error&&<p role="alert">Disconnected. Visibility expires within 20 seconds. Try again.</p>}
     </> : <>
@@ -131,6 +135,7 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
               void update(delta>0?"like":"pass",d.card);
           }}>
           <strong>{candidate.name}</strong>
+          {!!candidate.answers?.length && <small>{candidate.answers.join(" · ")}</small>}
           <small>{dx>55?"Like":dx< -55?"Pass":"Swipe left to pass, right to like"}</small>
         </div>
         <div className="zd-tools">

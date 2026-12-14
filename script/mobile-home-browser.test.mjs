@@ -63,22 +63,18 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.ok(Math.abs(box.y + box.height / 2 - (await sheet.boundingBox()).y) <= 1,
       "Gel centerline follows the top of the drawer");
   }
-  await page.getByRole("button", { name: "Explore worlds" }).waitFor();
+  await page.locator('[data-stop="half"] .world-tour').waitFor();
   await checkRim();
   const globe = await page.locator(".mobile-home__globe canvas").elementHandle();
   assert.equal(await page.locator(".site-header,.site-footer,.site-hub-mobile-bar,.home-front").count(), 0);
-  const stats = await page.locator(".home-stat-strip").boundingBox();
-  const wordmark = await page.locator(".mobile-home__globe h1").boundingBox();
-  assert.ok(stats.y + stats.height <= wordmark.y, "Stats stay above the globe wordmark");
-  await grip.press("ArrowUp");
-  await page.locator('[data-stop="half"] .world-tour').waitFor();
+  assert.equal(await page.locator(".home-stat-strip").count(), 0);
   for (const [width, height] of [[320,568],[375,667],[390,844],[430,932]]) {
     await page.setViewportSize({width, height});
     await checkRim();
     const cta = await page.locator(".world-tour__join").boundingBox();
     const dockBox = await dock.boundingBox();
     const art = page.locator('.world-tour article[aria-hidden="false"] img');
-    assert.ok(await art.isVisible(), "Tour art is visible on short phones");
+    assert.equal(await art.count(), 0, "The globe carries the Hub logo in the half drawer");
     assert.ok(cta.y + cta.height <= dockBox.y, "Registration fits above dock at " + width);
   }
   await grip.press("ArrowUp");
@@ -89,6 +85,11 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   for (let i = 0; i < 13; i++) {
     const title = await slider.getAttribute("aria-valuetext");
     seen.add(title);
+    const labels = dock.locator(".mobile-world-dock__ribbon > :not(.mobile-world-dock__dots)");
+    assert.deepEqual(
+      await labels.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).textTransform)),
+      Array(5).fill("uppercase"),
+    );
     const active = page.locator('.world-tour article[aria-hidden="false"]');
     const src = await active.locator("img").getAttribute("src");
     if (title !== "Hub") assert.match(src, /^\/brand\/tour\/rev4\/.+\.webp$/);

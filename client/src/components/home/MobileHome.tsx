@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
 import { PortlandMetroGlobe } from "@/components/ui/portland-metro-globe";
+import { HandwritingText } from "@/components/ui/handwriting-text";
 import MobileLip from "./MobileLip";
 import MobileWorldDock from "./MobileWorldDock";
 import WorldTour from "./WorldTour";
@@ -40,7 +41,7 @@ function entry(room: DiscoveryRoom | null): Stop {
 }
 type Tab = "hub" | "deck" | "updates";
 
-function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: ReactNode; discovery: boolean }) {
+function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
   const { calmMode } = useTheme();
   const [still, setStill] = useState(prefersStillMotion);
@@ -54,17 +55,17 @@ function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: Rea
     <div className="mobile-home__stage" inert={paused}>
       <div className="mobile-home__globe">
         <PortlandMetroGlobe active={!paused} still={calmMode || still} backdrop />
-        <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
-        <p>Not your daddy's Craigslist.</p>
+        <div className="mobile-home__globe-brand" data-hub={hub || undefined}>
+          <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
+          <p><HandwritingText text="Not your daddy's Craigslist." animate={false} height="1.35em" /></p>
+        </div>
         <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a></small>
       </div>
-      {counts}
     </div>
   );
 }
 
 type Props = {
-  counts: ReactNode;
   mapRoom?: Exclude<DiscoveryRoom, "hub">;
   mapDrawerOpen?: boolean;
   onMapDrawerOpenChange?: (open: boolean) => void;
@@ -72,7 +73,7 @@ type Props = {
   children?: ReactNode;
 };
 
-export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawerOpenChange, pageRoom, children }: Props) {
+export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChange, pageRoom, children }: Props) {
   const inboxHost = useInboxHostRef();
   const { user, loading } = useAuth();
   const [path, navigate] = useLocation();
@@ -85,7 +86,12 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
   if (drawer === "needz") content.delete("door");
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
-  const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? "full" : "peek");
+  const guest = !loading && !user;
+  const guestTour = guest && !pageRoom && !mapRoom && !drawer;
+  const homeEntry: Stop = guestTour ? "half" : "full";
+  const welcomeSet = useRef(false);
+  const [gripHint, setGripHint] = useState(false);
+  const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? homeEntry : "peek");
   const [drawerStop, setDrawerStop] = useState<Stop>(entry(drawer));
   const stop = mapRoom && mapDrawerOpen === false ? "peek" : drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
@@ -103,6 +109,20 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
   const selected = drawer ? drawerIndex : user && homeStop !== "peek" ? 0 : world;
 
   useLayoutEffect(() => {
+    if (loading || welcomeSet.current) return;
+    welcomeSet.current = true;
+    if (guestTour && discovery && path === "/" && !requested && !builder) {
+      setHomeStop("half");
+      try {
+        if (!sessionStorage.getItem("zaylist:welcome-grip")) {
+          sessionStorage.setItem("zaylist:welcome-grip", "1");
+          setGripHint(true);
+        }
+      } catch { setGripHint(true); }
+    }
+  }, [loading, guestTour, discovery, path, requested, builder]);
+
+  useLayoutEffect(() => {
     if (builder) return;
     body.current?.scrollTo(0, 0);
     if (drawer) {
@@ -115,11 +135,12 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
     } else if (requested === "hub") {
       setWorld(0);
       setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
-      setHomeStop("full");
+      setHomeStop(homeEntry);
     }
-  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom, detail]);
+  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom, detail, homeEntry]);
 
   function setStop(next: Stop) {
+    setGripHint(false);
     if (next === "header") body.current?.scrollTo(0, 0);
     if (mapRoom) {
       onMapDrawerOpenChange?.(next !== "peek");
@@ -146,7 +167,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
     setWorld(0);
     openRoom("hub", params);
     setTab(next);
-    setHomeStop("full");
+    setHomeStop(homeEntry);
     body.current?.scrollTo(0, 0);
   }
 
@@ -194,7 +215,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
     el.style.removeProperty("top");
     if (event.type !== "pointerup" || touchBusy()) return;
     if (!d.moved) {
-      setStop(stop === "peek" ? "full" : "peek");
+      setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek");
       return;
     }
     if (discovery && drawer) {
@@ -216,7 +237,6 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
     setWorld(index);
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
-  const guest = !loading && !user;
   const touring = guest && !pageRoom && !drawer && stop !== "peek";
   function choose(index: number) {
     if (touring) return selectWorld(index);
@@ -264,9 +284,9 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
       data-room={discovery ? worlds[selected][0] : undefined} data-scrubbing={scrub !== null || undefined}
       style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
-      {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />}
+      {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full" || !!preview} />}
       {!mapRoom && discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
-      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? worlds[drawerIndex][1] : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
+      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
           // Expanding on focus moves the button between touch-down and click.
           if (drawer === "placez" && e.target instanceof Element && e.target.closest("#pzrFilter")) setDrawerStop("full");
@@ -290,10 +310,10 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
           <span>{scrub !== selected ? "Release to switch" : previewState?.moved ? "Release to stay" : "Slide to choose"}</span>
         </div>}
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
-          <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
-            aria-label={stop === "peek" && mapRoom ? "Open " + worlds[drawerIndex][1] + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
+          <button className="mobile-home__grip" data-ui-cue={gripHint && guestTour && stop === "half" ? "grip" : undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
+            aria-label={stop === "peek" && mapRoom ? "Open " + (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
-            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? "full" : "peek"); }}
+            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek"); }}
             onKeyDown={e => {
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");
@@ -302,12 +322,12 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
           </button>
         </MobileLip>
         <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>
-          {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {worlds[drawerIndex][1]}…</p>}>
+          {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {(discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1])}…</p>}>
             {drawer === "eventz" ? <EventzDrawer demoB={discovery} />
               : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
               : <WorldBody key={drawer + content.toString()} room={drawer} collapsed={stop === "header"} />}
           </Suspense> : (pulling || stop !== "peek") && (guest
-            ? <WorldTour discovery={discovery} index={world} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
+            ? <WorldTour discovery={discovery} index={world} showHubLogo={stop === "full"} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
                 <MobileHubBody key={hubVisit} tab={tab} onTab={(next: Tab) => open(next, false)} />
               </Suspense>)}

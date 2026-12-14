@@ -10,7 +10,7 @@ import { PRIMARY_NAV } from "@/lib/siteNav";
 type SearchHit = { key: string; label: string; subtitle: string; detail?: string; href: string };
 type SearchGroup = { label: string; hits: SearchHit[] };
 type PlatformHit = { id: string; type: string; name: string; summary?: string | null; url: string; venueName?: string; neighborhood?: string; placeType?: string; location?: string; category?: string; memberCount?: number };
-type SiteSearchProps = { open: boolean; onClose: () => void };
+type SiteSearchProps = { roomLinks?: {label:string;href:string}[]; open: boolean; onClose: () => void };
 
 const PLATFORM_TYPES = "event,place,community,listing,gig,guide,profile,organization";
 const GROUP_LABELS: Record<string, string> = {
@@ -73,7 +73,7 @@ function platformGroups(objects: PlatformHit[]): SearchGroup[] {
 }
 
 /** Sitewide search, opened from the nav or with Cmd/Ctrl+K. */
-export default function SiteSearch({ open, onClose }: SiteSearchProps) {
+export default function SiteSearch({ open, onClose, roomLinks }: SiteSearchProps) {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -133,12 +133,12 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
   const groups = useMemo<SearchGroup[]>(() => {
     if (query.trim().length < 2) return [];
     const resource = resourceHits(query.trim());
-    const pages = PAGE_LINKS.filter((page) => normalized(page.label).includes(normalized(query.trim()))).map((page) => ({
+    const pages = (roomLinks ?? PAGE_LINKS).filter((page) => normalized(page.label).includes(normalized(query.trim()))).map((page) => ({
       key: `page-${page.href}`, label: page.label, subtitle: "Page", href: page.href,
     }));
     const all = [...platformGroups(objects), ...(resource.length ? [{ label: "NEEDZ", hits: resource }] : []), ...(pages.length ? [{ label: "PAGES", hits: pages }] : [])];
     return all.sort((a, b) => GROUP_ORDER.indexOf(a.label) - GROUP_ORDER.indexOf(b.label));
-  }, [objects, query]);
+  }, [objects, query, roomLinks]);
   const flat = useMemo(() => groups.flatMap((group) => group.hits), [groups]);
   useEffect(() => setActiveIndex(0), [query]);
   useEffect(() => {
@@ -174,7 +174,7 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
         <button type="button" className="site-search__close" onClick={onClose} aria-label="Close search"><X size={20} /></button>
       </div>
       <div id={listId} className="site-search__body" role="listbox" aria-label="Search results">
-        {query.trim().length < 2 && <p className="site-search__hint">Search NEEDZ, EVENTZ, PLACEZ, Our BoardZ, people, and pages.</p>}
+        {query.trim().length < 2 && <p className="site-search__hint">{roomLinks ? "Search worlds, events, places, listings and people." : "Search NEEDZ, EVENTZ, PLACEZ, Our BoardZ, people, and pages."}</p>}
         {loading && <p className="site-search__hint" role="status">Searching…</p>}
         {query.trim().length >= 2 && !loading && !failed && flat.length === 0 && <p className="site-search__hint">No matches for “{query.trim()}”.</p>}
         {groups.map((group) => <section className="site-search__group" key={group.label}>

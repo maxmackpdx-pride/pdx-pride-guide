@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { MizzedRenewButton } from "../MizzedRenewButton";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronDown, MapPin, Plus, Sparkles } from "lucide-react";
 import type { BoardPost } from "@/lib/allBoards";
@@ -184,7 +185,7 @@ export function Gigz({ params, posts, saves, forMember, ready, mine, setMine }: 
     <div className="mbm-actions">
       {mode === "all" && !mine
         ? <Link state={{fromDrawer:true}} href="/b?drawer=gigz">Talent <ArrowUpRight size={16} /></Link>
-        : <Link state={{fromDrawer:true}} href="/boardz?board=gigz">Gigz board <ArrowUpRight size={16} /></Link>}
+        : <Link state={{fromDrawer:true}} href="/b?drawer=gigz&board=gigz">Gigz board <ArrowUpRight size={16} /></Link>}
       <button type="button" aria-pressed={mine} onClick={() => forMember(() => {
         if (mine) setMode("all");
         setMine(!mine);
@@ -249,6 +250,13 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
   const looking = filtered.filter(p => p.intent === "looking");
   const rooms = filtered.filter(p => p.intent !== "looking");
   return <>
+    <Link className="mbm-cta" href={builderHref("housing", intent === "all" ? undefined : intent)}>
+      <Plus size={19} /> Post in HAÜZ
+    </Link>
+    <div className="mbm-actions">
+      <Link state={{fromDrawer:true}} href="/b?drawer=houz&board=housing&mine=1">My posts <ArrowUpRight size={16} /></Link>
+      <Link state={{fromDrawer:true}} href="/b?drawer=houz&board=housing&saved=1">Saved <ArrowUpRight size={16} /></Link>
+    </div>
     {(intent === "looking" || intent === "all") && <>
       <div className="mbm-row"><h3>Looking for a room</h3><small>Newest first</small></div>
       {!!looking.length && <div className="mbm-rail" role="region" aria-label="People looking for a room">
@@ -274,13 +282,6 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
       {rooms.map(post => <HousingCard key={post.key} post={post} saves={saves} />)}
       {ready && !rooms.length && <p className="mbm-empty" role="status">No matching listings yet.</p>}
     </>}
-    <Link className="mbm-cta" href={builderHref("housing", intent === "all" ? undefined : intent)}>
-      <Plus size={19} /> Post in HAÜZ
-    </Link>
-    <div className="mbm-actions">
-      <Link state={{fromDrawer:true}} href="/boardz?board=housing&mine=1">My posts <ArrowUpRight size={16} /></Link>
-      <Link state={{fromDrawer:true}} href="/boardz?board=housing&saved=1">Saved <ArrowUpRight size={16} /></Link>
-    </div>
   </>;
 }
 
@@ -288,7 +289,16 @@ const worlds: Record<string, string> = {
   all: "All worlds", placez: "Placez", outzide: "OutZide", events: "Eventz", spot: "Other",
 };
 
-export function Mizzed({ posts, saves, ready }: RoomProps) {
+export function Mizzed({ posts, saves, ready, mine, params, forMember }: RoomProps) {
+  const [, navigate] = useLocation();
+  const view = mine ? "mine" : params.get("status") === "expired" ? "expired" : "active";
+  function selectView(next:string) {
+    if (next === view) return;
+    const show = () => navigate("/b?drawer=mizzed&board=mizzed" + (next === "mine" ? "&mine=1" : next === "expired" ? "&status=expired" : ""),
+      { state: {fromDrawer:true} });
+    if (next === "mine") forMember(show);
+    else show();
+  }
   const [world, setWorld] = useState("all");
   const [when, setWhen] = useState("all");
   const [since, setSince] = useState(0);
@@ -296,22 +306,25 @@ export function Mizzed({ posts, saves, ready }: RoomProps) {
     setWhen(next);
     setSince(next === "all" ? 0 : Date.now() - Number(next.slice(1)) * 86400000);
   }
-  const results = filterBoardFeatures(posts.filter(p => !since || Date.parse(p.createdAt) >= since),
+  const results = filterBoardFeatures(posts.filter(p => view === "expired" || !since || Date.parse(p.createdAt) >= since),
     { source: world === "all" ? "" : world });
   return <>
     <Link className="mbm-cta" href={builderHref("mizzed")}>Post a Mizzed</Link>
+    {params.get("saved") !== "1" && <Chips label="Mizzed posts" active={view}
+      select={selectView} options={{active:"Active",mine:"My posts",expired:"Expired"}} />}
     <Chips label="Connection source" active={world} select={setWorld} options={worlds} />
-    <Chips label="Posted within" active={when} select={chooseTime}
-      options={{ all: "Any time", d1: "24 hours", d7: "7 days", d30: "30 days" }} />
+    {view !== "expired" && <Chips label="Posted within" active={when} select={chooseTime}
+      options={{ all: "Any time", d1: "24 hours", d7: "7 days", d30: "30 days" }} />}
     <div className="mbm-row"><h3>Mizzed <span>Connections</span></h3><small>Every world, one board</small></div>
     {results.map(post => <article key={post.key} className="mbm-paper" data-source={post.source}>
       <SavePost post={post} saves={saves} />
       <ListingLink post={post}>
         <strong>{post.title}</strong>
-        <span className="mbm-clamp">{post.description}</span>
+        <span>{post.description}</span>
         <small>{[worlds[post.source || "spot"], post.value, post.area, post.detail].filter(Boolean).join(" · ")}</small>
-        <b>{post.isMine ? "My post" : "That was me"} <ArrowUpRight size={15} /></b>
+        <b>{post.status === "EXPIRED" ? "Expired" : post.isMine ? "My post" : "That was me"} <ArrowUpRight size={15} /></b>
       </ListingLink>
+      {post.status === "EXPIRED" && post.isMine && <MizzedRenewButton postId={post.id} />}
     </article>)}
     {ready && !results.length && <p className="mbm-empty" role="status">No matching connections yet.</p>}
   </>;

@@ -55,6 +55,7 @@
   position: absolute;
   top: var(--title-y);
   white-space: nowrap;
+  text-transform: uppercase;
   font: 700 16px/1 var(--font-body, sans-serif);
   opacity: .8;
   transform: translateY(-50%) scaleX(.67);

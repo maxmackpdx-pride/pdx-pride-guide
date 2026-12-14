@@ -1,0 +1,35 @@
+[data-ui-cue] {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+[data-ui-cue="field"] {
+  outline: 2px solid var(--neon-yellow);
+  outline-offset: 3px;
+}
+.ui-request-cue {
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  opacity: .5;
+  pointer-events: none;
+}
+.afterz-list-jumps button { position: relative; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm-mode) [data-ui-cue="grip"] > span {
+    animation: ui-grip-lift .75s ease-out both;
+  }
+  :root:not(.calm-mode) [data-ui-cue]:not([data-ui-cue="grip"]),
+  :root:not(.calm-mode) .ui-request-cue {
+    animation: ui-cue-ring .8s ease-out both;
+  }
+}
+@keyframes ui-grip-lift {
+  45% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+@keyframes ui-cue-ring {
+  35% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 24%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}

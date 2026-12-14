@@ -20,7 +20,7 @@ export const worlds = [
   ["houz", "My Hoüz", "/boardz?board=housing"],
   ["needz", "Needz", "/needz"],
   ["gigz", "Gigz", "/boardz?board=gigz"],
-  ["boardz", "Boardz", "/boardz"],
+  ["boardz", "Glitz", "/boardz"],
   ["scenez", "Scenez", "/scenez"],
   ["eventz", "Eventz", "/?drawer=eventz"],
 ] as const;

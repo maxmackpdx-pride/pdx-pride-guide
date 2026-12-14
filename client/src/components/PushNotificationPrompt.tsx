@@ -1,3 +1,4 @@
+import { claimInstallNudge } from "@/lib/pwa";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -93,12 +94,16 @@ export default function PushNotificationPrompt() {
   useEffect(() => {
     if (!eligible || !interacted) return;
     let retry: number | undefined;
-    const tryShow = () => { if (claimFirstRun("push")) setVisible(true); };
+    const tryShow = () => {
+      if (!claimFirstRun("push")) return;
+      if (installMode && !claimInstallNudge()) { setEligible(false); releaseFirstRun("push"); return; }
+      setVisible(true);
+    };
     tryShow();
     // When Welcome frees the slot, give the visitor a moment before the next note appears.
     const off = subscribeFirstRun(() => { if (retry) window.clearTimeout(retry); retry = window.setTimeout(tryShow, 4000); });
     return () => { off(); if (retry) window.clearTimeout(retry); releaseFirstRun("push"); };
-  }, [eligible, interacted]);
+  }, [eligible, interacted, installMode]);
 
   const dismiss = useCallback(() => {
     if (userId) rememberDismissed(dismissKey(userId));

@@ -340,7 +340,7 @@ export function MizzedComposer({linkableEvents, onPosted, initialSource}: {linka
       onPosted(data.id);
       queryClient.invalidateQueries({ queryKey: ["/api/missed-connections"] });
       queryClient.invalidateQueries({ queryKey: ["/api/missed-connections/mine"] });
-      toast({ title: "Posted", description: "Your note is live. You stay anonymous until you both reveal in inbox." });
+      toast({ title: "Posted", description: "Your note is live for 30 days. When it expires, people can still read it and you can renew it." });
     },
     onError: (err: Error) => toast({ title: "Could not post", description: err.message, variant: "destructive" }),
   });
@@ -434,7 +434,7 @@ export function MizzedComposer({linkableEvents, onPosted, initialSource}: {linka
       <BoardComposerPreview category="mizzed" fields={{title:draftTitle,body:draftBody,venueHint:draftCustomLocation||draftVenueHint||chosenPlace?.name||chosenEvent?.venueName||'',eventTitle:chosenEvent?.title}}/>
       <label className="gifting-rules" style={{ marginTop: 16 }}>
         <input type="checkbox" checked={acceptRules} onChange={e => setAcceptRules(e.target.checked)} />
-        I agree: kind, specific, PG-13, no full names or outing. I understand I stay anonymous until I choose to reveal.
+        I agree to keep it kind, specific and PG-13. No full names or outing. Replies start anonymously. Sharing a name is optional. Profiles open only if both agree.
       </label>
       <Button
         variant="solid"

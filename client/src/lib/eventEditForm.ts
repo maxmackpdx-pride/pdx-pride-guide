@@ -19,6 +19,7 @@ export type EventEditFormState = {
   isHouseParty: boolean;
   isSexPositive: boolean;
   nudityOk: boolean;
+  entryGuide?: Event["entryGuide"];
   selectedTypes: string[];
   storedTypes?: string[];
 };
@@ -48,6 +49,7 @@ export function eventToEditForm(evt: Event): EventEditFormState {
     isHouseParty: !!evt.isHouseParty,
     isSexPositive: !!evt.isSexPositive,
     nudityOk: !!evt.nudityOk,
+    entryGuide: evt.entryGuide,
     selectedTypes: jsonTagsToSubmitLabels(storedTypes),
     storedTypes,
   };

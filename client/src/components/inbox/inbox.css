@@ -1250,7 +1250,26 @@ html.calm-mode .inbox-overlay::after,
   gap: 8px;
 }
 
+.mizzed-share-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mizzed-share-name input {
+  color: inherit;
+  padding: 7px 10px;
+  border: 1px solid var(--text-mid, currentColor);
+  border-radius: 10px;
+  background: var(--ink-850);
+  flex: 1 1 135px;
+  min-width: 0;
+  font-size: 16px;
+  min-height: 44px;
+}
+.inbox-exp-thread__btn-reveal:disabled { opacity: .55; cursor: default; }
 .inbox-exp-thread__btn-reveal {
+  min-height: 44px;
   font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 11px;
   letter-spacing: 0.08em;

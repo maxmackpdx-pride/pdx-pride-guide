@@ -26,6 +26,10 @@ const requests=new Map<number,PlacezPageRequest>();
 const defaultRequest:PlacezPageRequest={page:1,request:0};
 let sequence=0;
 export const selectedPlacezPage=(id:number):PlacezPageRequest=>requests.get(id)||defaultRequest;
+/** "Claim this business" on a quick card opens the place with its claim form ready (Dec 14). */
+const claimIntents=new Set<number>();
+export function requestPlacezClaim(id:number){claimIntents.add(id);}
+export function takePlacezClaimIntent(id:number){const wanted=claimIntents.has(id);claimIntents.delete(id);return wanted;}
 export function requestPlacezPage(id:number,page=1){
  const next={page:Math.max(0,Math.min(4,Math.trunc(page))),request:++sequence};
  requests.set(id,next);

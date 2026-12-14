@@ -17,7 +17,7 @@ type RecordSet = {events:SavedEvent[]; places:HubFollowedPlace[]};
 type Card = {key:string; title:string; href:string; subtitle?:string|null; image?:string|null};
 const load = async <T,>(path:string):Promise<T> => (await apiRequest("GET",path)).json();
 const day = new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",weekday:"short"});
-const icons = {Upcoming:CalendarDays,Placez:MapPin,Outzide:Mountain,Needz:BookOpen,Boardz:Pin,Past:CalendarDays};
+const icons = {Upcoming:CalendarDays,Placez:MapPin,Outzide:Mountain,Needz:BookOpen,Posts:Pin,Past:CalendarDays};
 type Category = keyof typeof icons;
 
 function Rail({name,cards}:{name:Category;cards:Card[]}) {
@@ -55,7 +55,7 @@ export default function MemberDeck(){
     staleTime:0,enabled:!!user,
   }))});
   if (!user) return null;
-  const groups:Record<Category,Card[]>={Upcoming:[],Placez:[],Outzide:[],Needz:[],Boardz:[],Past:[]};
+  const groups:Record<Category,Card[]>={Upcoming:[],Placez:[],Outzide:[],Needz:[],Posts:[],Past:[]};
   const saved=hearts.data||[];
   const eventHearts=new Map(saved.filter(h=>h.kind==="event").map(h=>[Number(h.ref),h]));
   const now=Date.now();
@@ -75,7 +75,7 @@ export default function MemberDeck(){
   }
   for(const h of saved){
     if(h.kind==="event" || (h.kind==="place" && places.has(h.ref)) || !/^\/(?![\/\\])/.test(h.href))continue;
-    const group={place:"Placez",outz:"Outzide",resource:"Needz",board:"Boardz"} as const;
+    const group={place:"Placez",outz:"Outzide",resource:"Needz",board:"Posts"} as const;
     groups[group[h.kind]].push({...h,key:h.kind+":"+h.ref});
   }
   feeds.forEach((feed,i)=>{
@@ -83,7 +83,7 @@ export default function MemberDeck(){
     const board=boards[i];
     for(const post of boardFeaturePosts(board.id,feed.data,user.id)){
       if(!keys.has(post.key))continue;
-      groups[board.id==="outz"?"Outzide":"Boardz"].push({key:post.key,title:post.title,image:post.photo,
+      groups[board.id==="outz"?"Outzide":"Posts"].push({key:post.key,title:post.title,image:post.photo,
         subtitle:board.label,href:boardBrowseHref(board.id,"post="+post.id)});
     }
   });

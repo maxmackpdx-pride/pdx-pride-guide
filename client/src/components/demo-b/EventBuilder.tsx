@@ -9,6 +9,8 @@ import Submit, {type EventDraft, type EventFormProps} from "@/pages/Submit";
 import { apiRequest } from "@/lib/queryClient";
 import { eventAge, eventPrice } from "@/lib/eventFacts";
 import { eventDateLabel, eventTimeLabel } from "@/lib/eventDisplay";
+import { EntryGuideSummary } from "@/components/events/EntryGuide";
+import { entryGuideError, blankGuide, eventEntryGuideSchema } from "@shared/eventEntryGuide";
 import { eventDatesError } from "@shared/eventIntakeDates";
 import { eventPath } from "@shared/eventSlug";
 import { pacificCalendarDate } from "@shared/missedConnections";
@@ -27,6 +29,7 @@ const draftKey = (account: number) => "eventz:builder:v1:" + account;
 const text = z.string();
 const draftSchema = z.object({
   event: z.object({
+    entryGuide: eventEntryGuideSchema.default(() => blankGuide()),
     title: text, description: text, venueName: text, address: text, neighborhood: text,
     dateStart: text, dateEnd: text, ageRequirement: text, admission: text, ticketUrl: text,
     posterImageUrl: text, isPublic: z.literal(true), isHouseParty: z.boolean(),
@@ -74,9 +77,11 @@ function Review({draft, applying}: {draft: EventDraft; applying: boolean}) {
       <dt>Entry</dt><dd>{eventPrice(event.admission)} · {eventAge(event.ageRequirement)}</dd>
       {event.ticketUrl && <><dt>Tickets</dt><dd>{event.ticketUrl}</dd></>}
       {flags.length > 0 && <><dt>Tags</dt><dd>{flags.join(" · ")}</dd></>}
+      {event.entryGuide.showOnZayDark && <><dt>Also shown on</dt><dd>ZayDark</dd></>}
       {draft.submitterOrg && <><dt>Organizer</dt><dd>{draft.submitterOrg}</dd></>}
     </dl>
     <p className="eb-copy">{event.description}</p>
+    <EntryGuideSummary guide={event.entryGuide}/>
     {applying && <details><summary>Promoter application</summary>
       <p className="eb-copy">{draft.appReason}</p>{draft.proofUrl && <p>{draft.proofUrl}</p>}
     </details>}
@@ -101,6 +106,13 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
   const [issue, setIssue] = useState("");
   const [leaving, setLeaving] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  function cueField(field: HTMLElement | null | undefined, focus = true) {
+    if (!field) return;
+    form.current?.querySelector('[data-ui-cue="field"]')?.removeAttribute("data-ui-cue");
+    field.dataset.uiCue = "field";
+    if (focus) field.focus();
+  }
   const busy = uploading || sending;
   const changed = baseline !== JSON.stringify(draft);
   useBuilderClose(() => {
@@ -134,7 +146,17 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
     if (stage === "Review") { void submit(); return; }
     const {event} = draft;
     const dateError = eventDatesError(event);
-    if (dateError) { setIssue(dateError); return; }
+    const guideError = entryGuideError(event);
+    if (dateError || guideError) {
+      setIssue(dateError || guideError || "");
+      if (dateError) {
+        const dates = form.current?.querySelectorAll<HTMLElement>('input[type="datetime-local"]');
+        cueField(dates?.[1]);
+      } else if (event.entryGuide?.showOnZayDark && event.ageRequirement !== "18_PLUS" && event.ageRequirement !== "21_PLUS") {
+        cueField(form.current?.querySelector<HTMLElement>('select[data-event-age]'));
+      }
+      return;
+    }
     if (event.ticketUrl && !/^https?:\/\//i.test(event.ticketUrl.trim())) {
       setIssue("Enter an http or https address for the ticket link."); return;
     }
@@ -157,8 +179,15 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
       <button type="button" className="eb-btn" onClick={() => setLeaving(false)}>Keep editing</button>
       <button type="button" className="eb-text" onClick={close}>Discard unsaved changes</button>
     </div>}
-    <form key={stage} hidden={leaving} className="eb-form" onInput={() => {clearError(); setIssue(""); setMessage("");}}
-      onInvalidCapture={invalid} onSubmit={e => {e.preventDefault(); advance();}}>
+    <form key={stage} ref={form} hidden={leaving} className="eb-form" onInput={event => {
+      event.currentTarget.querySelector('[data-ui-cue="field"]')?.removeAttribute("data-ui-cue");
+      clearError(); setIssue(""); setMessage("");
+    }}
+      onInvalidCapture={event => {
+        invalid();
+        const first = event.currentTarget.querySelector<HTMLElement>('input:invalid, select:invalid, textarea:invalid');
+        if (event.target === first) cueField(first, false);
+      }} onSubmit={e => {e.preventDefault(); advance();}}>
       {stage === "Flyer" ? <>
         <p>Upload the poster and we’ll fill in what we can. You can also enter everything by hand.</p>
         <div className="eb-drop">

@@ -10,6 +10,7 @@ import { PLACE_ACCENTS } from './discovery/placeTokens';
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight } from "lucide-react";
 import VenueClaimForm from "./placez/VenueClaimForm";
+import { takePlacezClaimIntent } from "./placez/nativeModel";
 import DetailActions from "./DetailActions";
 import type React from "react";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
@@ -245,6 +246,7 @@ function PlaceModalInner({
   const { toast } = useToast();
   const { user } = useAuth();
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const [claimIntent] = useState(() => place ? takePlacezClaimIntent(place.id) : false);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<EditableFields>(BLANK_FIELDS);
   const [ownerForm, setOwnerForm] = useState<OwnerEditableFields>(BLANK_OWNER_FIELDS);
@@ -752,7 +754,8 @@ function PlaceModalInner({
                   </button>
                 )}
                 <VenueClaimForm key={place.id} placeId={place.id} claimed={!!place.ownerId}
-                  locations={multiLoc ? locations.length : 1} userId={user?.id} onRequireAuth={onRequireAuth}/>
+                  locations={multiLoc ? locations.length : 1} userId={user?.id} onRequireAuth={onRequireAuth}
+                  startOpen={claimIntent}/>
               </div>
             </>
           )}

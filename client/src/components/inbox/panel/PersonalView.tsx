@@ -2,7 +2,7 @@ import { useMyGroupChats, type GroupChatRow as SharedGroupChatRow } from "@/hook
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import type { Gathering } from "@/components/afterz/AfterzInvitations";
-import { darkPartyPath, type DarkParty } from "@shared/zaydarkParties";
+import { darkPartyPath, partyMember, type DarkParty } from "@shared/zaydarkParties";
 import {visibleThreads} from "../visibleThreads";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
@@ -36,7 +36,8 @@ function tagFor(cat: string) {
 export type GroupChatRow = SharedGroupChatRow | (Omit<SharedGroupChatRow,"kind"> & { kind:"AFTERZ" | "ZAYDARK_PARTY" });
 
 function groupSub(row: GroupChatRow, now: number): string {
-  if (row.kind === 'COMMUNITY') return `${row.muted ? 'Muted · ' : ''}${row.unreadCount || 0} unread`;
+  if (row.kind === 'COMMUNITY' || row.kind === 'SCENE_GROUP' || row.kind === 'ZAYDARK_GROUP')
+    return [row.muted && "Muted", row.unreadCount && row.unreadCount + " unread"].filter(Boolean).join(" · ");
   if (row.state === "BEFORE" && row.opensAt) {
     const live = formatOpensIn(row.opensAt, now);
     if (live) return live;
@@ -68,7 +69,7 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
   const [now, setNow] = useState(() => Date.now());
 
   // Tick while any group chat is waiting to open so the countdown stays fun.
-  const { data: shared = [], isPending: groupsLoading, isError: groupsFailed, refetch: retryGroups } = useMyGroupChats();
+  const { data: shared = [], isPending: groupsLoading, isFetchedAfterMount: checked, isError: groupsFailed, refetch: retryGroups } = useMyGroupChats();
   const { user } = useAuth();
   const parties = useQuery<Gathering[]>({
     queryKey: ["/api/afterz/gatherings", "mine", user?.id],
@@ -85,24 +86,25 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
       kind: "AFTERZ", id: room.id, title: room.title, state: "OPEN", opensAt: null,
       closesAt: new Date(room.closesAt).toISOString(), href: "/map?mode=afterz&gathering=" + encodeURIComponent(room.id),
     }));
-  const dark = useQuery<Pick<DarkParty,"id"|"startsAt"|"closesAt">[]>({
+  const dark = useQuery<Pick<DarkParty,"id"|"startsAt"|"closesAt"|"going"|"role">[]>({
     queryKey: [darkPartyPath, "inbox", user?.id],
     queryFn: async ({ signal }) => {
       const { privateRead } = await import("@/components/afterz/AfterzInvitations");
-      return privateRead(darkPartyPath + "?inbox=1", signal);
+      return privateRead(darkPartyPath + "?inbox=1&invites=1", signal);
     },
     enabled: !!user, retry: false, refetchInterval: 15_000, gcTime: 0, refetchOnMount: "always",
   });
   const nights = user && dark.isFetchedAfterMount && !dark.isError ? dark.data || [] : [];
   const darkRows = nights.filter(night => night.closesAt > Date.now()).map<GroupChatRow>(night=>({
     kind:"ZAYDARK_PARTY", id:night.id, state:"OPEN", opensAt:null,
-    title: "Private night · " + new Date(night.startsAt).toLocaleString("en-US",{
+    title: (partyMember(night.role)?"Private night":"Private night invite") + " · " + new Date(night.startsAt).toLocaleString("en-US",{
       month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZone:"America/Los_Angeles",
-    }) + " PT",
+    }) + " PT · " + night.going + " going",
     closesAt:new Date(night.closesAt).toISOString(), href:"/b?drawer=zaydark",
   }));
   // Apply search only after server membership and private invitation gates.
-  const permitted = [...darkRows, ...privateRows, ...(groupsFailed ? [] : shared)];
+  const permitted = [...darkRows, ...privateRows, ...(groupsFailed ? [] : shared.filter(row =>
+    checked || (row.kind!=="ZAYDARK_GROUP" && row.kind!=="SCENE_GROUP")))];
   const groupChats = matches ? permitted.filter(matches) : permitted;
 
   const hasPreOpen = groupChats.some((g) => g.state === "BEFORE" && g.opensAt);

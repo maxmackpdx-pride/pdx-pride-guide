@@ -185,7 +185,7 @@
 .mbm-paper > a { display: grid; gap: 9px; padding: 16px 16px 12px 23px; }
 .mbm-paper > a strong { padding-right: 44px; min-height: 31px; font: 800 23px/1.1 var(--font-display); }
 .mbm-paper small { color: rgb(112 41 87); font: 500 12px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .12em; }
-.mbm-paper .mbm-clamp { -webkit-line-clamp: 4; }
+.mbm-paper > a span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .mbm-paper .mbm-heart { background: rgb(38 27 35); }
 .mbm-paper b { display: inline-flex; align-items: center; justify-self: end; gap: 5px; padding: 6px 12px; min-height: 44px; border: 1px solid rgb(151 103 126); border-radius: 6px; color: rgb(112 41 87); font: 700 16px var(--font-display); text-transform: uppercase; transform: rotate(-2deg); }
 @container (min-width: 570px) {

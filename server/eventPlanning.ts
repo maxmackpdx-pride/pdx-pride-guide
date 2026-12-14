@@ -1,3 +1,4 @@
+import { registerRidePreference, rideMatch } from "./rideAudience";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler, Response } from "express";
@@ -15,6 +16,25 @@ import type { IStorage } from "./storage";
 export const RIDE_DRIVER_VISIBLE_TO_VIEWER = `u.status='active' AND NOT EXISTS (SELECT 1 FROM member_blocks b WHERE
     (b.blocker_user_id=@viewer AND b.blocked_user_id=o.driver_id) OR
     (b.blocked_user_id=@viewer AND b.blocker_user_id=o.driver_id))`;
+
+// Lease IDs identify a seat for one uninterrupted membership. Never revive
+// sharing when SQLite reuses an offer ID, or a passenger rejoins the same ride.
+export function ensureSeatKeys(db: Database.Database) {
+  db.exec(`CREATE TABLE IF NOT EXISTS ride_seat_keys (
+    offer INTEGER NOT NULL, rider INTEGER NOT NULL, ticket TEXT NOT NULL, PRIMARY KEY(offer,rider)
+  );
+  CREATE TRIGGER IF NOT EXISTS issue_ride_key AFTER INSERT ON event_ride_offers
+    BEGIN INSERT OR REPLACE INTO ride_seat_keys VALUES(new.id,0,hex(randomblob(16))); END;
+  CREATE TRIGGER IF NOT EXISTS issue_seat_key AFTER INSERT ON event_ride_requests
+    BEGIN INSERT OR REPLACE INTO ride_seat_keys VALUES(new.offer_id,new.rider_id,hex(randomblob(16))); END;
+  CREATE TRIGGER IF NOT EXISTS clear_ride_key AFTER DELETE ON event_ride_offers
+    BEGIN DELETE FROM ride_seat_keys WHERE offer=old.id; END;
+  CREATE TRIGGER IF NOT EXISTS clear_seat_key AFTER DELETE ON event_ride_requests
+    BEGIN DELETE FROM ride_seat_keys WHERE offer=old.offer_id AND rider=old.rider_id; END;
+  CREATE TRIGGER IF NOT EXISTS reset_seat_key AFTER UPDATE OF accepted ON event_ride_requests
+    WHEN new.accepted!=old.accepted
+    BEGIN INSERT OR REPLACE INTO ride_seat_keys VALUES(new.offer_id,new.rider_id,hex(randomblob(16))); END;`);
+}
 
 export function createPlanningStore(db: Database.Database) {
   db.exec(`
@@ -41,6 +61,7 @@ export function createPlanningStore(db: Database.Database) {
       accepted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(offer_id,rider_id)
     )
   `);
+  ensureSeatKeys(db);
   return {
     linkGig(gigId: number, eventId: number, date: string) {
       db.prepare(
@@ -94,7 +115,8 @@ export function createPlanningStore(db: Database.Database) {
         mine: !!o.mine,
         myRequest: o.myRequest === -1 ? null : o.myRequest,
         declined: o.myRequest === -1,
-        requests: o.mine ? requests.all(o.id, viewer, viewer) : [],
+        requests: o.mine ? (requests.all(o.id, viewer, viewer) as {id:number; username:string; accepted:number}[])
+          .filter(r => r.accepted === 1 || rideMatch(db,r.id,viewer)) : [],
       }));
     },
     offer(
@@ -197,6 +219,7 @@ export function registerEventPlanning(
   notifyRiders?: RideNotice,
 ) {
   const store = createPlanningStore(db);
+  registerRidePreference(app,db,requireAuth);
   function occurrence(id: number, date: unknown) {
     if (
       !Number.isSafeInteger(id) ||
@@ -347,6 +370,7 @@ export function registerEventPlanning(
           return [
             {
               ...ride,
+              requests: ride.requests.filter(r=>r.accepted===1 || night.visible(offer,meta,r.id)),
               plan: meta
                 ? {
                     kind: meta.kind,
@@ -363,7 +387,7 @@ export function registerEventPlanning(
       : null;
     const attending = !!viewer && night.attendance(event.id, viewer);
     const homeArea = attending ? night.present(event.id, date, viewer)?.area : null;
-    const needs = viewer ? db.prepare(`SELECT u.username,n.direction,n.area,n.rider_id=@viewer AS mine
+    const needs = viewer ? db.prepare(`SELECT n.rider_id,u.username,n.direction,n.area,n.rider_id=@viewer AS mine
       FROM event_ride_needs n JOIN users u ON u.id=n.rider_id AND u.status='active'
       WHERE n.event_id=@eventId AND n.occurrence=@date
       AND NOT EXISTS(SELECT 1 FROM member_blocks b WHERE (b.blocker_user_id=@viewer AND b.blocked_user_id=n.rider_id)
@@ -372,7 +396,11 @@ export function registerEventPlanning(
         (lower(n.area)=lower(@homeArea) AND EXISTS(SELECT 1 FROM night_matching_presence p JOIN attendances a ON a.event_id=p.event_id AND a.user_id=p.user_id
           WHERE p.event_id=n.event_id AND p.occurrence=n.occurrence AND p.user_id=n.rider_id AND p.valid_until>@now
           AND lower(trim(p.home_area))=lower(n.area) AND a.is_active=1 AND (a.expires_at IS NULL OR a.expires_at>@nowIso))))))
-      ORDER BY mine DESC,n.rowid DESC`).all({viewer,eventId:event.id,date,open:Number(res.locals.open),homeArea:homeArea?.trim() || null,now:Date.now(),nowIso:new Date().toISOString()}) : null;
+      ORDER BY mine DESC,n.rowid DESC`).all({viewer,eventId:event.id,date,open:Number(res.locals.open),homeArea:homeArea?.trim() || null,now:Date.now(),nowIso:new Date().toISOString()})
+      .flatMap(row => {
+        const {rider_id,...card} = row as {rider_id:number; username:string; direction:string; area:string; mine:number};
+        return rideMatch(db,rider_id,viewer) ? [card] : [];
+      }) : null;
     const allowGps = !event.isHouseParty && !hasRegistrationOnlyLocation(event) && event.lat != null && event.lng != null;
     res.json({
       title: event.title,
@@ -555,9 +583,13 @@ export function registerEventPlanning(
     ridePath + "/requests/me",
     requireAuth,
     scope,
-    rideScope,
     (req, res) => {
-      store.withdraw(res.locals.ride, req.session.userId!);
+      // The rider can always withdraw their own request, even when a new
+      // preference or block hides this offer. Do not confirm its existence.
+      const id=Number(req.params.ride);
+      const offer=night.offer(id);
+      if (offer && offer.event_id===res.locals.event.id && offer.occurrence===res.locals.date)
+        store.withdraw(id, req.session.userId!);
       res.json({ ok: true });
     },
   );
@@ -577,6 +609,8 @@ export function registerEventPlanning(
     rideScope,
     driverOnly,
     (req, res) => {
+      if (!night.visible(night.offer(res.locals.ride)!, night.plan(res.locals.ride), Number(req.params.rider)))
+        return res.status(409).json({error:"Pending request unavailable"});
       const result = db
         .prepare(
           "UPDATE event_ride_requests SET accepted=-1 WHERE offer_id=? AND rider_id=? AND accepted=0",

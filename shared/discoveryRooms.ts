@@ -14,6 +14,7 @@ export function readRoom(value: string | null): DiscoveryRoom | null {
 
 const selectors: Partial<Record<DiscoveryRoom, Record<string, string[]>>> = {
   eventz: { view: ["posters", "schedule"] },
+  zaydark: { tab: ["nights", "groups"] },
   afterz: { tab: ["invites"] },
   hub: { tab: ["deck", "updates", "admin", "work"] },
   placez: { type: ["cafe", "restaurant", "bar"] },
@@ -26,7 +27,7 @@ const selectors: Partial<Record<DiscoveryRoom, Record<string, string[]>>> = {
 };
 
 export function roomPath(room: DiscoveryRoom, source?: URLSearchParams) {
-  const params = new URLSearchParams({ drawer: room });
+  const params = new URLSearchParams({ drawer: room === "boardz" ? "glitz" : room });
   const allowed = selectors[room];
   if (source && allowed) {
     for (const [key, values] of Object.entries(allowed)) {
@@ -41,6 +42,7 @@ export function roomPath(room: DiscoveryRoom, source?: URLSearchParams) {
       if (builder !== "giftz") params.delete("intent");
     }
     params.set("builder", builder);
+    if (builder === "eventz" && source?.get("source") === "zaydark") params.set("source", "zaydark");
   }
   return "/b?" + params.toString();
 }
@@ -80,8 +82,8 @@ const menuLinks = new Map([
   ["/dashboard?edit=profile", builderHref("profile")],
   ["/mizzed", roomPath("mizzed")],
   ["/gigz", roomPath("gigz")],
-  ["/giftz", "/b?drawer=boardz&board=giftz"],
-  ["/sellz", "/b?drawer=boardz&board=sellz"],
+  ["/giftz", "/b?drawer=glitz&board=giftz"],
+  ["/sellz", "/b?drawer=glitz&board=sellz"],
 ]);
 
 export function accountMenuHref(path: string, href: string) {

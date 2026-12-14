@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { previewDoor } from "@/components/afterz/AfterzDoor";
 import { PlanChips } from "@/components/afterz/AfterzPlan";
 import { base } from "@/components/afterz/AfterzInvitations";
 import NightOptions, { defaultOptions, useEligibleAfterzEvents, type EligibleAfterzEvent } from "@/components/afterz/NightOptions";
@@ -26,6 +27,7 @@ export default function NightHostBuilder({ start, back, open }: Props) {
   const [requestId] = useState(() => crypto.randomUUID());
   const event = events.data?.find(item => item.id === options.eventId && item.date === options.occurrence);
   const unavailable = !!options.eventId && (!event || events.isError);
+  const preview = previewDoor(options,event);
   const matches = events.data?.filter(item => (item.title + " " + item.date).toLowerCase().includes(search.trim().toLowerCase()));
 
   useLayoutEffect(() => {
@@ -67,7 +69,7 @@ export default function NightHostBuilder({ start, back, open }: Props) {
     </div>
     {step === "event" ? <>
       <label>Find an event<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Event name or date" autoComplete="off"/></label>
-      <p>Pick an event within three days. The gathering closes 30 minutes after it ends.</p>
+      <p>Pick an event within three days. Discovery stays open until 30 minutes after it ends.</p>
       <button type="button" className="bn-btn" onClick={() => link()}>Use a private link instead</button>
       {events.isError ? <button type="button" className="bn-btn" onClick={() => void events.refetch()}>Retry events</button>
         : events.isPending ? <p role="status">Finding events…</p>
@@ -79,16 +81,16 @@ export default function NightHostBuilder({ start, back, open }: Props) {
       {unavailable && <p role="alert">We couldn’t verify this event. Pick another event or switch to a private link.</p>}
       {step === "details" ? <form className="afterz-drawer" onSubmit={e => {
         e.preventDefault();
-        if (title.trim() && !uploading && !unavailable) setStep("review");
+        if (title.trim() && !uploading && !unavailable && preview) setStep("review");
       }}>
         <label>Gathering title<input value={title} placeholder="Name your Afterz" autoComplete="off" maxLength={80} required onChange={e => setTitle(e.target.value)} /></label>
         <small>Guests can see your name and title. Keep the address private.</small>
         <button className="bn-row" type="button" disabled={uploading} onClick={() => setStep("event")}>
           <span>{options.eventId ? "Change event" : "Link an event"}<small>{event ? event.date : options.eventId ? "Unavailable" : "Private invite link only"}</small></span><ChevronRight aria-hidden />
         </button>
-        {!options.eventId && <p>Your link closes at 6 AM Pacific.</p>}
+        {!options.eventId && <p>Private invites close by 6 AM Pacific.</p>}
         <NightOptions privateOnly={!options.eventId} scopedTitle={event?.title ?? "your selected event"} options={options} onChange={setOptions} onUploading={setUploading} />
-        <button className="bn-btn bn-primary" disabled={uploading || unavailable || !title.trim()}>{uploading ? "Uploading…" : "Review invite"}</button>
+        <button className="bn-btn bn-primary" disabled={uploading || unavailable || !title.trim() || !preview}>{uploading ? "Uploading…" : "Review invite"}</button>
       </form> : <form onSubmit={e => {
         e.preventDefault();
         if (confirmed && !create.isPending && !unavailable) create.mutate();
@@ -97,9 +99,12 @@ export default function NightHostBuilder({ start, back, open }: Props) {
           <i className="bn-orbit" aria-hidden />
           <small>{options.eventId ? "After an event" : "Private link"} · 18+</small>
           <h2>{title.trim()}</h2>
-          {event ? <p>{event.title} · {event.date}</p> : !options.eventId && <p>Closes at 6 AM Pacific</p>}
+          {event && <p>{event.title} · {event.date}</p>}
+          {preview && <p>Ends {new Date(preview.endsAt).toLocaleString("en-US",{timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"})} PT</p>}
         </section>
-        <PlanChips plan={options}/>
+        <PlanChips plan={{...options,door:preview}}/>
+        {options.houseRules?.trim() && <p>House rules · {options.houseRules}</p>}
+        {options.instructions?.trim() && <p>Approved guests only · {options.instructions}</p>}
         <p>Max Spots · {options.capacity} · Automatic waitlist
           {(options.sexPositive || options.theme === "sex party") && " · Sex positive"}{options.nudityOk && " · Nudity OK"}</p>
         {options.eventId && <>

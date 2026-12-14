@@ -1,4 +1,5 @@
 import { TERMINAL_GIFTING } from "@shared/boardModeration";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { Sprout } from "lucide-react";
 import { roomToast } from "@/lib/roomToast";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -2285,9 +2286,10 @@ function AdminWorkspace() {
                           accent="pink"
                           disabled={unassignHostMutation.isPending && unassignHostMutation.variables === ev.id}
                           onClick={() => {
-                            if (window.confirm(`Remove @${ev.claimedBy} from "${ev.title}" and make it claimable again?`)) {
-                              unassignHostMutation.mutate(ev.id);
-                            }
+                            void confirmSheet({ kicker: "ADMIN · UN-CLAIM", title: `Remove @${ev.claimedBy} from "${ev.title}"?`,
+                              body: "They lose host tools for this event and it becomes claimable again. They are not told automatically.",
+                              confirmLabel: "Remove host", cancelLabel: "Keep host", destructive: true,
+                            }).then(ok => { if (ok) unassignHostMutation.mutate(ev.id); });
                           }}
                         >
                           {unassignHostMutation.isPending && unassignHostMutation.variables === ev.id ? "REMOVING..." : "UNASSIGN"}
@@ -2505,9 +2507,10 @@ function AdminWorkspace() {
                                 <Button type="button" size="sm" accent="pink"
                                   disabled={unassignHostMutation.isPending && unassignHostMutation.variables === ev.id}
                                   onClick={() => {
-                                    if (window.confirm(`Remove @${ev.claimedBy} from "${ev.title}" and make it claimable again?`)) {
-                                      unassignHostMutation.mutate(ev.id);
-                                    }
+                                    void confirmSheet({ kicker: "ADMIN · UN-CLAIM", title: `Remove @${ev.claimedBy} from "${ev.title}"?`,
+                                      body: "They lose host tools for this event and it becomes claimable again. They are not told automatically.",
+                                      confirmLabel: "Remove host", cancelLabel: "Keep host", destructive: true,
+                                    }).then(ok => { if (ok) unassignHostMutation.mutate(ev.id); });
                                   }}>
                                   {unassignHostMutation.isPending && unassignHostMutation.variables === ev.id ? "REMOVING..." : "UNASSIGN"}
                                 </Button>
@@ -3312,13 +3315,12 @@ function AdminWorkspace() {
                                   biz.ownerProfile?.username ||
                                   biz.ownerProfile?.displayName ||
                                   String(biz.ownerId);
-                                if (
-                                  window.confirm(
-                                    `Remove @${who} as owner of "${biz.name}"? It will be unowned again.`,
-                                  )
-                                ) {
-                                  unassignVenueOwnerMutation.mutate(biz.id);
-                                }
+                                void confirmSheet({
+                                  kicker: "ADMIN · VENUE OWNER",
+                                  title: `Remove @${who} as owner of "${biz.name}"?`,
+                                  body: "They lose the venue dashboard and the listing goes back to unowned.",
+                                  confirmLabel: "Remove owner", cancelLabel: "Keep owner", destructive: true,
+                                }).then(ok => { if (ok) unassignVenueOwnerMutation.mutate(biz.id); });
                               }}
                             >
                               {unassignVenueOwnerMutation.isPending &&

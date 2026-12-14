@@ -10,6 +10,8 @@ import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation, useSearch } from "wouter";
 import type { Event } from "@shared/schema";
+import { blankGuide } from "@shared/eventEntryGuide";
+import { EntryGuideFields } from "@/components/events/EntryGuide";
 import EventTypeTag from "@/components/EventTypeTag";
 import PageHeader from "@/components/PageHeader";
 import type { PageHeaderAccent } from "@/components/PageHeader";
@@ -152,7 +154,8 @@ type PathDef = {
 /* ── Inline line-glyph icon stroke set (matches the brand icon system) ── */
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-const emptyEventForm = () => ({
+const emptyEventForm = (darkVenue = false) => ({
+  entryGuide: blankGuide(darkVenue),
   title: "", description: "", venueName: "", address: "", neighborhood: "SE Portland",
   dateStart: "", dateEnd: "",
   ageRequirement: "UNVERIFIED", admission: "UNKNOWN", ticketUrl: "",
@@ -244,7 +247,7 @@ export default function Submit({builder}: SubmitProps = {}) {
 
   const [mode, setMode] = useState<PageMode>(builder ? "submit" : initialMode);
   const [submitStep, setSubmitStep] = useState<SubmitStep>("promoter_app");
-  const [eventForm, setEventForm] = useState(() => builder?.draft?.event ?? emptyEventForm());
+  const [eventForm, setEventForm] = useState(() => builder?.draft?.event ?? emptyEventForm(!!builder && params.get("source") === "zaydark"));
   const [uploading, setUploading] = useState(false);
   const [suggestDate, setSuggestDate] = useState("");
   const [flyerReadStatus, setFlyerReadStatus] = useState<"idle" | "reading" | "filled" | "error">("idle");
@@ -374,16 +377,14 @@ export default function Submit({builder}: SubmitProps = {}) {
 
   const backToLanding = () => setMode("landing");
   const submitChip = liveChip(isApproved);
-  const claimChip = liveChip(isApproved);
+  const claimChip = liveChip(false);
   const applyChip: StatusChip = { label: "One-time review", color: "var(--panel-purple, #b06bff)" };
   const suggestChip: StatusChip = { label: "No promoter status", color: "var(--panel-magenta, #ff1fa0)" };
 
   const submitNote = isApproved
     ? "Verified submissions can publish immediately. Possible duplicates go to review."
     : "Your promoter application and event go to review.";
-  const claimNote = isApproved
-    ? "Eligible verified promoters can claim an available event immediately."
-    : "Your claim and promoter status will be reviewed.";
+  const claimNote = "A reviewer checks your connection to this event. Promoter access has its own application.";
 
   const paths: PathDef[] = [
     {
@@ -496,6 +497,8 @@ export default function Submit({builder}: SubmitProps = {}) {
           submitterOrg,
         } : {
           ...eventForm,
+          entryGuide: builder && (eventForm.entryGuide.showOnZayDark || eventForm.entryGuide.tags.length || eventForm.entryGuide.notes.trim())
+            ? eventForm.entryGuide : undefined,
           dayOfWeek: prideDayFromDate(eventForm.dateStart),
           eventTypes: submitLabelsToJsonTags(eventForm.selectedTypes),
           submitterOrg,
@@ -993,7 +996,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                       <div className="gifting-form-grid">
                       <label>
                         Age
-                        <select className="board-text-field" value={eventForm.ageRequirement} onChange={e => setEventForm(f => ({ ...f, ageRequirement: e.target.value }))}>
+                        <select className="board-text-field" data-event-age value={eventForm.ageRequirement} onChange={e => setEventForm(f => ({ ...f, ageRequirement: e.target.value }))}>
                           <option value="UNVERIFIED">Not confirmed</option>
                           <option value="ALL_AGES">All ages</option>
                           <option value="18_PLUS">18+</option>
@@ -1025,7 +1028,8 @@ export default function Submit({builder}: SubmitProps = {}) {
                         </div>
                       </label>
                       </div>
-                      <div className="submit-choice-group">
+                      <details className="submit-choice-group">
+                        <summary>Optional categories and tags</summary>
                         <div className="submit-choice-group__label">Categories <span>Choose any that fit</span></div>
                         <div className="submit-choice-row">
                           {EVENT_TYPES.map(t => (
@@ -1034,7 +1038,6 @@ export default function Submit({builder}: SubmitProps = {}) {
                             </BoardFilterChip>
                           ))}
                         </div>
-                      </div>
                       <div className="submit-choice-group">
                         <div className="submit-choice-group__label">Tags <span>Choose any that apply</span></div>
                         <div className="submit-choice-row">
@@ -1054,6 +1057,9 @@ export default function Submit({builder}: SubmitProps = {}) {
                           </div>
                         )}
                       </div>
+                      </details>
+                      {builder && <EntryGuideFields value={eventForm.entryGuide} collapseDetails
+                        onChange={entryGuide => setEventForm(f => ({ ...f, entryGuide }))} />}
                     </FormSection>
                   </ScrollReveal>
 
@@ -1323,9 +1329,7 @@ export default function Submit({builder}: SubmitProps = {}) {
               <Button type="submit" disabled={sendingApplication || eventMutation.isPending} variant="solid" accent="cyan" size="lg" arrow block data-testid="submit-button">
                 {eventMutation.isPending
                   ? "Submitting..."
-                  : isApproved
-                    ? "Claim this event"
-                    : "Submit claim for review"}
+                  : "Submit claim for review"}
               </Button>
             </form>
           </section>

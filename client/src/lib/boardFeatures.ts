@@ -1,15 +1,16 @@
 import { toBoardPosts, type BoardCategory, type BoardPayload, type BoardPost, type BoardIntent } from "./allBoards";
 
-export function boardFeaturePosts(category: BoardCategory, payload: BoardPayload, userId?: number, mine = false): BoardPost[] {
+export function boardFeaturePosts(category: BoardCategory, payload: BoardPayload, userId?: number, mine = false, expired = false): BoardPost[] {
  const raw = Array.isArray(payload) ? payload : payload.posts;
  const byId = new Map(raw.map(p => [p.id, p]));
- return toBoardPosts(category, payload, mine).map(post => {
+ const expiredMizzed = category === "mizzed" && expired && !mine;
+ return toBoardPosts(category, payload, mine || expiredMizzed).filter(post => !expiredMizzed || post.status === "EXPIRED").map(post => {
   const p = byId.get(post.id) as unknown as Record<string, any>;
   return {...post, motifChoice: typeof p.motifChoice === "string" ? p.motifChoice : undefined, isDemo: Boolean(p.isDemo), status: p.status, saved: Boolean(p.saved), tags: Array.isArray(p.tags) ? p.tags : [],
    isMine: Boolean(p.isMine || (userId && (p.userId === userId || p.author?.userId === userId))),
    itemCategory: typeof p.category === "string" ? p.category : undefined, condition: p.condition,
    priceCents: p.priceCents, isRemote: Boolean(p.isRemote),
-   source: category === "outz" ? post.source : p.eventId ? "events" : p.placeId ? "placez" : p.beachId ? "outzide" : "spot"};
+   source: category === "outz" ? post.source : p.eventId ? "events" : p.placeId ? "placez" : p.beachId || p.outzPlaceId ? "outzide" : "spot"};
  }).filter(post => !mine || post.isMine);
 }
 

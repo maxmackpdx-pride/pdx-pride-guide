@@ -33,6 +33,12 @@ export function needsBoardPage(params: URLSearchParams) {
     .some(key => !!params.get(key));
 }
 
+export function listingHref(category: BoardCategory, key: string) {
+  const room = rooms[category];
+  const params = new URLSearchParams({ drawer: room === "boardz" ? "glitz" : room, board: category, post: key });
+  return "/b?" + params;
+}
+
 export function boardListHref(params: URLSearchParams, category: BoardCategory) {
   const next = new URLSearchParams(params);
   for (const key of ["post", "listing", "art", "compose", "build", "join", "waitlist", "chat", "drawer", "builder"]) next.delete(key);
@@ -40,5 +46,9 @@ export function boardListHref(params: URLSearchParams, category: BoardCategory) 
   // A shared Outzide post has no combined-board origin. Preserve explicit
   // list filters, but take a bare link back to its own room.
   if (category === "outz" && next.size === 1) return "/b?drawer=outzide";
+  if (params.has("drawer") && category !== "outz" && !needsBoardPage(next)) {
+    const room = rooms[category];
+    return "/b?drawer=" + (room === "boardz" ? "glitz" : room) + "&" + next;
+  }
   return "/boardz?" + next;
 }

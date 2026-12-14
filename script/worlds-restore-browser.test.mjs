@@ -87,15 +87,61 @@ test("Scenez tabs preserve room, board post, active membership and old chat link
   await page.locator('[aria-label="Scene board"] button[aria-pressed=true]').filter({hasText:"Following"}).waitFor();
 });
 
-test("Home uses the 90-day metric and both avatar menus honor the configured Stripe link", options, async t => {
+for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
+  test("Signed-out Home opens a half drawer with its welcome at " + width, options, async t => {
+    const page = await phone(t, width);
+    await page.setViewportSize({width, height});
+    await open(page, "/");
+    const sheet = page.locator(".mobile-home__sheet");
+    const grip = sheet.locator(".mobile-home__grip");
+    const labels = page.locator(".mobile-world-dock__ribbon > :not(.mobile-world-dock__dots)");
+    await sheet.getByRole("heading", {name:"Portland, in person."}).waitFor();
+    assert.equal(await sheet.getAttribute("data-stop"), "half");
+    const globeLogo = page.locator('.mobile-home__globe img[alt="Zaylist"]');
+    const drawerLogo = sheet.getByRole("img", { name: "Zaylist", exact: true });
+    const slogan = page.locator(".mobile-home__globe svg[aria-label]");
+    async function checkGlobeBrand() {
+      await globeLogo.waitFor();
+      await slogan.waitFor();
+      const logo = await globeLogo.boundingBox();
+      const art = await slogan.boundingBox();
+      assert.ok(art.y > logo.y + logo.height, "The tagline sits below the logo");
+      assert.ok(art.y + art.height <= (await sheet.boundingBox()).y, "The drawer clears the tagline");
+      assert.equal(await drawerLogo.count(), 0);
+    }
+    await checkGlobeBrand();
+    assert.deepEqual(
+      await labels.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).textTransform)),
+      Array(5).fill("uppercase"),
+    );
+    assert.equal(await grip.getAttribute("data-ui-cue"), "grip");
+    assert.equal(await grip.locator("span").evaluate(el=>getComputedStyle(el).animationName), "none");
+    await grip.press("ArrowUp");
+    assert.equal(await sheet.getAttribute("data-stop"), "full");
+    await drawerLogo.waitFor();
+    await sheet.getByText("They took down our flyers. Zaylist is our fuck you back.").waitFor();
+    await globeLogo.waitFor({ state: "hidden" });
+    await grip.press("Escape");
+    assert.equal(await sheet.getAttribute("data-stop"), "peek");
+    await checkGlobeBrand();
+    await grip.press("Enter");
+    assert.equal(await sheet.getAttribute("data-stop"), "half");
+    await checkGlobeBrand();
+    await sheet.getByRole("button", {name:"Next world"}).tap();
+    const placez = sheet.getByRole("article", { name: "Placez" });
+    await placez.locator(".world-tour__art").waitFor();
+    await placez.getByText("Local businesses for us or by us. Coffee before a date. Dinner before the orgy.").waitFor();
+  });
+}
+
+test("Mobile Home uses handwritten copy without counters and both avatar menus honor the configured Stripe link", options, async t => {
   const page = await phone(t);
   const config = await (await page.request.get("/api/site/tip-links")).json();
-  const before = await (await page.request.get("/api/home/stats")).json();
   for (const member of [false,true]) {
     if (member) await localUser(page);
     await open(page,"/");
-    await page.getByText("Not your daddy's Craigslist.", {exact:true}).first().waitFor();
-    await page.locator('[aria-label="' + before.newUsers90Days + ' new users within 90 days"]').first().waitFor();
+    await page.getByRole("img", {name:"Not your daddy's Craigslist.",exact:true}).waitFor();
+    assert.equal(await page.locator('.mobile-home__stage [aria-label$="new users within 90 days"]').count(),0);
     await page.locator(member ? '[aria-label^="Open profile menu"]' : '[aria-label^="Join, sign in"]').first().tap();
     await page.locator(".mobile-lip-account").waitFor();
     const donate = page.locator(".mobile-lip-account a").filter({hasText:"Donate"});

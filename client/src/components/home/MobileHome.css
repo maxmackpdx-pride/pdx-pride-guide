@@ -32,14 +32,17 @@
   isolation: isolate;
 }
 .mobile-home__globe canvas { height: calc(100% - clamp(96px, 17.5dvh, 168px)); pointer-events: none; }
-.mobile-home__globe h1 {
+.mobile-home__globe-brand:not([data-hub]) { display: contents; }
+.mobile-home__globe-brand[data-hub], .mobile-home__globe-brand:not([data-hub]) h1 {
   position: absolute;
-  margin: 0;
   grid-row: 2 / -1;
   top: max(4px, calc(25% - 92px));
   left: 50%;
   transform: translateX(-50%);
   width: min(calc(100% - 40px), 72dvh);
+}
+.mobile-home__globe h1 {
+  margin: 0;
   background: radial-gradient(ellipse, var(--z-oled), transparent 72%);
   filter: drop-shadow(0 3px 6px var(--z-oled));
 }
@@ -51,6 +54,10 @@
   margin: 0;
   font: 400 clamp(19px,6.4vw,27px)/1.25 var(--font-body, sans-serif);
   text-shadow: 0 1px 4px var(--z-oled), 0 1px 10px var(--z-oled);
+}
+.mobile-home__globe-brand[data-hub] p {
+  position: static;
+  margin-top: 6px;
 }
 .mobile-home__globe small {
   position: absolute;
@@ -176,7 +183,15 @@
 .mobile-home__sheet[data-stop=half] {
   top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - 290px));
 }
-.mobile-home:has([data-stop=half]) .mobile-home__globe p { opacity: 0; }
+.mobile-home:has([data-stop=half]) .mobile-home__globe-brand:not([data-hub]) p { opacity: 0; }
+.mobile-home[data-tour]:has([data-stop=half]) .mobile-home__globe-brand:not([data-hub]) p {
+  top: clamp(105px, calc(40dvh - 106px), 230px);
+  bottom: auto;
+  opacity: 1;
+}
+@media (orientation: portrait) {
+  .mobile-home[data-tour]:has([data-stop=half]) .mobile-home__globe-brand:not([data-hub]) p { display: block; }
+}
 .mobile-home:has([data-stop=half]) .mobile-home__globe small { visibility: hidden; }
 @media (max-height: 795px) {
   .mobile-home__sheet[data-stop=half] { top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - 236px)); }
@@ -221,7 +236,12 @@
   .mobile-home .home-stat-strip__cell { flex-direction: row; gap: 8px; text-align: left; }
   .mobile-home__globe { grid-row: 2; }
   .mobile-home__globe canvas { height: 94%; }
-  .mobile-home__globe h1 { grid-row: auto; top: 39%; transform: translate(-50%, -50%); width: min(50dvh, 46vw); }
+  .mobile-home__globe-brand[data-hub], .mobile-home__globe-brand:not([data-hub]) h1 {
+    grid-row: auto;
+    top: 39%;
+    transform: translate(-50%, -50%);
+    width: min(50dvh, 46vw);
+  }
   .mobile-home__globe p { font-size: 16px; bottom: 12%; }
   .mobile-home__globe small { bottom: 0; }
   .mobile-home__sheet[data-stop=half] { top: var(--rim-clearance); }

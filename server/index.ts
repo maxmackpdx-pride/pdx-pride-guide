@@ -330,20 +330,23 @@ export function log(message: string, source = "express") {
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
+  const privateInbox = /^\/api\/(?:admin\/)?(?:messages|missed-connections|outz\/(?:board|wall|feed))(?:\/|$)/i.test(path);
+  const privatePosition = path.startsWith("/api/live-position/");
   const privateDark = path.startsWith("/api/maps/v1/zaydark/");
   const privateAfterz = path.startsWith("/api/afterz/");
   let capturedJsonResponse: Record<string, any> | undefined = undefined;
 
   const originalResJson = res.json;
   res.json = function (bodyJson, ...args) {
-    if (!privateDark && !privateAfterz) capturedJsonResponse = bodyJson;
+    if (!privateInbox && !privatePosition && !privateDark && !privateAfterz) capturedJsonResponse = bodyJson;
     return originalResJson.apply(res, [bodyJson, ...args]);
   };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      const loggedPath = privateDark ? path.replace(/(\/parties)\/[^/]+/, "$1/:party")
+      const loggedPath = privateInbox ? path.replace(/(\/(?:thread|archive))\/[^/]+/i, "$1/:thread")
+        : privatePosition ? "/api/live-position/:kind/:room" : privateDark ? path.replace(/(\/parties)\/[^/]+/, "$1/:party").replace(/(\/vault)\/[^/]+/, "$1/:photo")
         : privateAfterz ? path.replace(/(\/gatherings)\/[^/]+/, "$1/:gathering")
             .replace(/(\/guests)\/[^/]+/, "$1/:guest") : path;
       let logLine = `${req.method} ${loggedPath} ${res.statusCode} in ${duration}ms`;

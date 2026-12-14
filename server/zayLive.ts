@@ -1,3 +1,5 @@
+import { inAudience } from "../shared/discoveryIdentity";
+import { liveAnswers, readIdentity } from "./discoveryIdentity";
 import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { afterzClosesAt } from "../shared/afterzWindow";
@@ -110,7 +112,8 @@ export function registerZayLive(app: Express, storage: Directory, db: Database.D
 
       // Return one undecided card. Neither one-sided likes nor profile handles
       // are disclosed. A fresh opt-in creates a fresh, unlinkable card id.
-      let next: { card: string; name: string } | null = null;
+      const identity = readIdentity(db, id);
+      let next: { card: string; name: string; answers?: string[] } | null = null;
       const matches: { name: string; username: string }[] = [];
       let applied = false;
       for (const [uid, peer] of room) {
@@ -120,7 +123,11 @@ export function registerZayLive(app: Express, storage: Directory, db: Database.D
           leave(uid);
           continue;
         }
-        if (storage.isMemberInteractionBlocked(id, uid)) {
+        // Recheck both audiences on every pulse and decision. Stale cards
+        // cannot spend a swipe or maintain a match after visibility changes.
+        const theirs = readIdentity(db, uid);
+        if (storage.isMemberInteractionBlocked(id, uid) ||
+            !inAudience(theirs, identity) || !inAudience(identity, theirs)) {
           me.choices.delete(peer.card);
           peer.choices.delete(me.card);
           continue;
@@ -133,7 +140,10 @@ export function registerZayLive(app: Express, storage: Directory, db: Database.D
               me.choices.set(peer.card, action);
               applied = true;
             }
-          } else next = { card: peer.card, name: peer.name };
+          } else {
+            const answers = liveAnswers(db, uid, theirs);
+            next = { card: peer.card, name: peer.name, ...(answers.length ? {answers} : {}) };
+          }
         }
         if (me.choices.get(peer.card) === "like" && peer.choices.get(me.card) === "like")
           matches.push({ name: peer.name, username: other.username });

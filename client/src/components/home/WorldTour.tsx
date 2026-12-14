@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight, BriefcaseBusiness, CalendarDays, CarFront, ChevronLeft, ChevronRight,
   Clock3, Coffee, DoorOpen, HandHeart, Heart, House, KeyRound, Lightbulb, Link2,
@@ -26,8 +26,8 @@ type Slide = {
 const tour: Record<World, Slide> = {
   hub: {
     art: "zaylist", accent: "--neon-cyan",
-    headline: "Skip the screenshot hunt.",
-    intro: "Your plans, passes and favorites live together in your Hub.",
+    headline: "Your plans. Your people. Your pass.",
+    intro: "You’re at the door. The screenshot is 300 photos back. Your pass is in Hub.",
     features: [
       [CalendarDays, "See what’s next on your schedule"],
       [Ticket, "Pull up your pass at the door"],
@@ -37,8 +37,8 @@ const tour: Record<World, Slide> = {
   },
   placez: {
     art: "placez", accent: "--room-placez",
-    headline: "Where do we go first?",
-    intro: "Get to know queer Portland, from a first date over coffee to the last stop of the night.",
+    headline: "Pick the first stop.",
+    intro: "Local businesses for us or by us. Coffee before a date. Dinner before the orgy.",
     features: [
       [Coffee, "Meet for coffee", "/directory?type=cafe"],
       [Utensils, "Pick a dinner spot", "/directory?type=restaurant"],
@@ -48,8 +48,8 @@ const tour: Record<World, Slide> = {
   },
   afterz: {
     art: "afterz", accent: "--yellow",
-    headline: "Who’s coming over?",
-    intro: "Take the afterparty out of the group chat. You decide who gets an invite.",
+    headline: "The night has a second act.",
+    intro: "Start an Afterz, set the house rules and decide who gets through the door.",
     features: [
       [Link2, "Text a private invite link"],
       [UserRoundCheck, "Review each guest request"],
@@ -59,8 +59,8 @@ const tour: Record<World, Slide> = {
   },
   outzide: {
     art: "outzide", accent: "--room-outz",
-    headline: "Who’s up for a day trip?",
-    intro: "Check conditions, find a buddy and sort out a ride before you head out.",
+    headline: "The group chat needs a trailhead.",
+    intro: "Pick a trail, a beach or a hot spring. Check conditions and see who wants to go.",
     features: [
       [Mountain, "Pick a hiking trail", "/directory?type=outzide&sub=trail"],
       [Waves, "Find a beach", "/directory?type=outzide&sub=beach"],
@@ -70,8 +70,8 @@ const tour: Record<World, Slide> = {
   },
   zaydark: {
     art: "zaydark", accent: "--room-zaydark",
-    headline: "Still up?",
-    intro: "See who else is awake. Start in City Chat or go Live when you’re ready to meet.",
+    headline: "Still up? Same.",
+    intro: "Say hi in City Chat. If you’re looking to meet, go Live when you feel like being found.",
     features: [
       [MessageCircle, "Join the citywide conversation"],
       [UserRound, "Swipe through live profiles"],
@@ -81,8 +81,8 @@ const tour: Record<World, Slide> = {
   },
   mizzed: {
     art: "mizzed", accent: "--room-mizzed",
-    headline: "Should’ve said hi?",
-    intro: "You locked eyes across the dance floor. Give them a way to find you.",
+    headline: "That look across the room.",
+    intro: "Post a Mizzed. Give them the place, the night, and what made you look twice.",
     features: [
       [MapPin, "Describe where you crossed paths"],
       [ShieldCheck, "Post without sharing your name"],
@@ -92,8 +92,8 @@ const tour: Record<World, Slide> = {
   },
   ridez: {
     art: "ridez", accent: "--neon-orange",
-    headline: "Need a lift? Got a seat?",
-    intro: "Find someone headed the same way, whether it’s the coast or the club.",
+    headline: "Same direction? Good start.",
+    intro: "Ask for a ride to the show or offer the empty seat on your way to the coast.",
     features: [
       [CarFront, "Ask for a ride or offer a seat"],
       [Clock3, "Leave now or plan ahead"],
@@ -103,8 +103,8 @@ const tour: Record<World, Slide> = {
   },
   houz: {
     art: "our-hauz", accent: "--room-hauz",
-    headline: "Who’s moving in?",
-    intro: "Have a room, need one or want to start fresh with a new crew?",
+    headline: "Everyone loves a clean sink.",
+    intro: "Find a room, fill one or start a household. Ask about the dishes before the deposit.",
     features: [
       [KeyRound, "Browse available rooms", "/boardz?board=housing&intent=offering"],
       [UserRound, "Meet people looking for a room", "/boardz?board=housing&intent=looking"],
@@ -114,8 +114,8 @@ const tour: Record<World, Slide> = {
   },
   needz: {
     art: "needz", accent: "--green-acid",
-    headline: "Know who to call.",
-    intro: "Find help with food, rent or bills. Get local numbers and the words to start the call.",
+    headline: "Food, rent, bills. Start here.",
+    intro: "Find local help, who to call and what to ask for.",
     features: [
       [ShoppingBasket, "I need groceries", "/needz?q=groceries"],
       [House, "I’m behind on rent", "/needz?q=rent"],
@@ -125,19 +125,19 @@ const tour: Record<World, Slide> = {
   },
   gigz: {
     art: "gigz", accent: "--room-gigz-ink",
-    headline: "Who’s hiring? Who’s free?",
-    intro: "Need a DJ for Friday, or have a gap in your calendar? Start with local talent.",
+    headline: "Friday needs a DJ.",
+    intro: "Find someone for the booth or find the next gig to put on your calendar.",
     features: [
       [BriefcaseBusiness, "See who’s hiring", "/boardz?board=gigz&intent=hiring"],
       [Users, "Find talent for your event", "/boardz?board=gigz&intent=available"],
       [Search, "Browse all gigs", "/boardz?board=gigz"],
     ],
-    benefit: "Put your photo and skills on the flyer wall.",
+    benefit: "Make a talent profile so people can find and book you.",
   },
   boardz: {
     art: "glitz", accent: "--yellow",
-    headline: "Give it a second life.",
-    intro: "Furnishing your first place or clearing out the garage? Try the community boards.",
+    headline: "Somebody wants that lamp.",
+    intro: "Give away a good thing, buy secondhand or find art from someone in town.",
     features: [
       [HandHeart, "Find free stuff on Giftz", "/boardz?board=giftz&intent=giving"],
       [ShoppingBag, "Shop secondhand on Sellz", "/boardz?board=sellz"],
@@ -147,8 +147,8 @@ const tour: Record<World, Slide> = {
   },
   scenez: {
     art: "scenez", accent: "--neon-cyan",
-    headline: "Find your regular crowd.",
-    intro: "Turn a shared interest into people you’ll see again next week.",
+    headline: "Your people have a group chat.",
+    intro: "Find a club, a cause, or a very specific reason to leave the house.",
     features: [
       [Users, "Explore local groups"],
       [DoorOpen, "See how to join"],
@@ -158,8 +158,8 @@ const tour: Record<World, Slide> = {
   },
   eventz: {
     art: "eventz", accent: "--room-eventz",
-    headline: "What’s on tonight?",
-    intro: "Pick a day, check the cover and see who’s playing across Portland.",
+    headline: "Doors at nine. Plans at eight fifty.",
+    intro: "See who’s playing, what it costs, and when doors open. Send the flyer to the group chat.",
     features: [
       [CalendarDays, "Browse the lineup by date", "/?drawer=eventz"],
       [Ticket, "Flip through the Flyer Wall", "/flyer-wall"],
@@ -171,25 +171,28 @@ const tour: Record<World, Slide> = {
 
 const introSlide: Slide = {
   art: "zaylist", accent: "--neon-cyan",
-  headline: "Meet queer Portland.",
-  intro: "Find a party, a gig, a roommate or someone to go home with.",
+  headline: "Portland, in person.",
+  intro: "You’re not looking for content. You want a flyer, a friend, a gig, or someone to invite over at 3 a.m.",
   features: [
-    [Clock3, "Social media without the free labor. You don’t owe us a post."],
-    [Heart, "I love meeting people by chance. Sometimes I just want to suck a dick. We built this for both."],
-    [MessageCircle, "It worked for Craigslist. Ask a daddy if you don’t believe me."],
+    [Clock3, "Find the door time, the cover, and who’s playing."],
+    [Heart, "They took down our flyers. Zaylist is our fuck you back."],
+    [MessageCircle, "Got a party? Get it on Zaylist."],
   ],
   benefit: "",
 };
 
-type Props = { discovery?: boolean; index: number; select: (index: number) => void; join: () => void };
+type Props = { discovery?: boolean; index: number; showHubLogo: boolean; select: (index: number) => void; join: () => void };
 
 function tourHref(href: string, discovery?: boolean) {
   // The default Gigz room opens Talent. The board URL includes hiring posts too.
-  return href === "/boardz?board=gigz" ? href : worldHref(href, discovery);
+  return href === "/boardz?board=gigz" && discovery ? "/b?drawer=gigz&board=gigz" : worldHref(href, discovery);
 }
 
-export default function WorldTour({ discovery, index, select, join }: Props) {
+export default function WorldTour({ discovery, index, showHubLogo, select, join }: Props) {
   const rail = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{x:number;y:number} | null>(null);
+  const cueUsed = useRef(false);
+  const [showNextHint,setShowNextHint] = useState(false);
   const [key, originalName] = worlds[index];
   const name = discovery && key === "boardz" ? "Glitz" : originalName;
   const slideFor = (id: World) => discovery && id === "hub" ? introSlide : tour[id];
@@ -205,12 +208,27 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
   }, [index]);
 
   return <section className="world-tour" aria-label="Explore worlds" aria-roledescription="carousel"
+    data-compact-hub={key === "hub" && !showHubLogo || undefined}
     style={{ "--tour-color": "var(" + accent + ", var(--neon-cyan))" } as CSSProperties}>
     <div className="world-tour__nav">
       <button type="button" aria-label="Previous world" onClick={() => select((index + worlds.length - 1) % worlds.length)}><ChevronLeft /></button>
-      <button type="button" aria-label="Next world" onClick={() => select((index + 1) % worlds.length)}><ChevronRight /></button>
+      <button type="button" aria-label="Next world" data-ui-cue={showNextHint ? "world" : undefined} onClick={() => {setShowNextHint(false); select((index + 1) % worlds.length);}}><ChevronRight /></button>
     </div>
     <div className="world-tour__rail" ref={rail}
+      onTouchStart={event=>{
+        const touch=event.touches[0];
+        touchStart.current=event.touches.length===1 && touch ? {x:touch.clientX,y:touch.clientY} : null;
+      }}
+      onTouchCancel={()=>{touchStart.current=null;}}
+      onTouchEnd={event=>{
+        const start=touchStart.current, touch=event.changedTouches[0];
+        touchStart.current=null;
+        if (!start || !touch || cueUsed.current) return;
+        const dx=Math.abs(touch.clientX-start.x), dy=Math.abs(touch.clientY-start.y);
+        if (dx<40 || dx<=dy*1.2) return;
+        cueUsed.current=true;
+        setShowNextHint(true);
+      }}
       onScroll={event => {
         const node = event.currentTarget;
         if (!node.clientWidth) return;
@@ -233,9 +251,9 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
           [MessageCircle, "Find a group chat", "/b?drawer=scenez&tab=chats"],
         ] : features;
         return <article key={id} aria-label={discovery && id === "boardz" ? "Glitz" : title} aria-hidden={index !== i} inert={index !== i}>
-          <img className="world-tour__art" alt={id === "hub" ? "Zaylist" : id === "boardz" ? "Glitz Market" : id === "houz" ? "Our Haüz" : title}
+          {(id !== "hub" || showHubLogo) && <img className="world-tour__art" alt={id === "hub" ? "Zaylist" : id === "boardz" ? "Glitz Market" : id === "houz" ? "Our Haüz" : title}
             src={id === "hub" ? "/brand/family/zaylist-primary.svg" : "/brand/tour/rev4/" + art + ".webp"}
-            draggable={false} loading={i === index ? "eager" : "lazy"} />
+            draggable={false} loading={i === index ? "eager" : "lazy"} />}
           <div className="world-tour__copy">
             <h2>{headline}</h2>
             <p>{intro}</p>

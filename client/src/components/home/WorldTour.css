@@ -38,6 +38,8 @@
   pointer-events: auto;
   touch-action: manipulation;
 }
+.world-tour[data-compact-hub] .world-tour__nav { height: 48px; }
+.world-tour[data-compact-hub] article[aria-hidden="false"] { padding-top: 48px; }
 .world-tour__rail {
   grid-area: slide;
   display: flex;

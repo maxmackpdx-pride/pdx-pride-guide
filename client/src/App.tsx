@@ -1,3 +1,4 @@
+import "./components/home/ui-nudges.css";
 import { DestinationCardRenderer } from "./components/outz/MapDestinationCommunity";
 import { boardBrowseHref } from "@/lib/boardBrowseHref";
 import type { BoardCategory } from "@/lib/allBoards";
@@ -237,7 +238,7 @@ function AppLayout() {
         <RouteBoundary>
           <Suspense fallback={routePath === "/" ? <div dangerouslySetInnerHTML={{ __html: homeBootLogoHtml }} /> : livingMap ? <MapBootLoader map="mapz" /> : routePath === "/outzide" ? <MapBootLoader map="outz" /> : <SpectrumLoader variant="full" label="Loading page" />}>
             {world ? <Home mobile /> : embeddedRoom ? (
-              <MobileHome counts={null} pageRoom={embeddedRoom}>
+              <MobileHome pageRoom={embeddedRoom}>
                 {["/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath) &&
                   <Link className="z2-account-return" href="/b?drawer=hub" onClick={event => {
                     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

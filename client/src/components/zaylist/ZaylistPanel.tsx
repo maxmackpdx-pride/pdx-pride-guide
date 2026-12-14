@@ -252,28 +252,6 @@ export default function ZaylistPanel({
       {error ? <p className="zl-error" role="alert">{error}</p> : null}
       {notice ? <p className="zl-ok" role="status">{notice}</p> : null}
 
-      {listSection("Pending", grouped.pending)}
-      {listSection("On the list", grouped.live)}
-      {listSection("Arrived", grouped.arrived)}
-      {grouped.settled.length ? (
-        <details>
-          <summary className="zl-note" style={{ cursor: "pointer", marginTop: 14 }}>
-            Settled · {grouped.settled.length}
-          </summary>
-          <div className="zl-list">
-            {grouped.settled.map((entry) => (
-              <PersonRow
-                key={entry.id}
-                entry={entry}
-                canRemove={false}
-                canDrinks={false}
-                onRemove={() => undefined}
-              />
-            ))}
-          </div>
-        </details>
-      ) : null}
-
       {canAdd ? (
         <>
           <h3>Add to the list</h3>
@@ -343,6 +321,28 @@ export default function ZaylistPanel({
         </>
       ) : null}
 
+      {listSection("Pending", grouped.pending)}
+      {listSection("On the list", grouped.live)}
+      {listSection("Arrived", grouped.arrived)}
+      {grouped.settled.length ? (
+        <details>
+          <summary className="zl-note" style={{ cursor: "pointer", marginTop: 14 }}>
+            Settled · {grouped.settled.length}
+          </summary>
+          <div className="zl-list">
+            {grouped.settled.map((entry) => (
+              <PersonRow
+                key={entry.id}
+                entry={entry}
+                canRemove={false}
+                canDrinks={false}
+                onRemove={() => undefined}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
+
       {allowUser && perms.allocator ? (
         <>
           <h3>Allowance for {allowUser.displayName || allowUser.username}</h3>
@@ -395,7 +395,8 @@ export default function ZaylistPanel({
       ) : null}
 
       {perms.allocator && payload.allowances ? (
-        <>
+        <details className="zl-tool">
+          <summary>Allowances</summary>
           {payload.allowances.length ? (
             <>
               {["Team allowances", "Upcoming talent"].map(section => {
@@ -439,7 +440,7 @@ export default function ZaylistPanel({
           ) : (
             <p className="zl-note">No allowances yet. Search a member above and choose Allowance.</p>
           )}
-        </>
+        </details>
       ) : null}
 
       {perms.isOwner && payload.grants ? (
@@ -472,8 +473,8 @@ export default function ZaylistPanel({
       ) : null}
 
       {perms.allocator ? (
-        <>
-          <h3>Pool and draw</h3>
+        <details className="zl-tool">
+          <summary>Pool and draw</summary>
           <div className="zl-row">
             <div>
               <label className="zl-label" htmlFor="zl-pool">Pool size</label>
@@ -554,12 +555,12 @@ export default function ZaylistPanel({
               ))}
             </div>
           ) : null}
-        </>
+        </details>
       ) : null}
 
       {perms.editor ? (
-        <>
-          <h3>Messages</h3>
+        <details className="zl-tool">
+          <summary>Messages</summary>
           <label className="zl-label" htmlFor="zl-general">Message everyone who accepts sees</label>
           <textarea
             id="zl-general"
@@ -656,7 +657,7 @@ export default function ZaylistPanel({
               {new Date(b.createdAt).toLocaleString()} · {b.recipientCount} on the list · {b.body}
             </p>
           ))}
-        </>
+        </details>
       ) : null}
     </div>
   );

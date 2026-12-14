@@ -239,7 +239,7 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
               <ul aria-label="Recent messages">
                 {messages.data.items.map((m) => (
                   <li key={m.id}>
-                    <strong>@{m.username}</strong> {m.body}
+                    <strong>@{m.username}</strong> {m.body}{desk.messageAction(m.id)}
                   </li>
                 ))}
               </ul>

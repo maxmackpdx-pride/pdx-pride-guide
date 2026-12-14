@@ -1,4 +1,5 @@
 import type { AdRecord, AdStats } from "@/lib/adTypes";
+import { confirmSheet } from "@/components/ConfirmSheet";
 
 type Props = {
   stats: AdStats | null;
@@ -155,9 +156,9 @@ export default function AdLiveTracker({ stats, ads, loading, onStatus, onDelete 
                               type="button"
                               className="ad-mgr__mini-btn"
                               onClick={() => {
-                                if (window.confirm(`Delete ${ad.business || ad.title}?`)) {
-                                  onDelete(ad.id);
-                                }
+                                void confirmSheet({ kicker: "ADMIN · ADS", title: `Delete ${ad.business || ad.title}?`,
+                                  body: "The ad stops running and its record is removed.", confirmLabel: "Delete ad", destructive: true,
+                                }).then(ok => { if (ok) onDelete(ad.id); });
                               }}
                             >
                               Delete

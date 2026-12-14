@@ -135,10 +135,23 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
     404,
   );
   assert.equal((await request(ride + "/requests", 2, "POST")).status, 201);
+  const preference = (rider:number, preference:string) => request("/api/ridez/preference",rider,"PUT",{account:rider,preference});
+  assert.equal((await preference(2,"circle")).status,200);
+  assert.deepEqual((await (await request(second,1)).json()).rides[0].requests,[]);
+  assert.equal((await request(ride + "/requests/2",1,"PUT")).status,409);
+  assert.equal((await request(ride + "/requests/2",1,"DELETE")).status,409);
+  assert.equal((await request(ride + "/requests/me",2,"DELETE")).status,200);
+  await preference(2,"all");
+  assert.deepEqual((await (await request(second,1)).json()).rides[0].requests,[]);
+  assert.equal((await request(ride + "/requests",2,"POST")).status,201);
   assert.equal((await request(ride + "/requests", 3, "POST")).status, 201);
   assert.equal((await request(ride + "/requests/2", 3, "PUT")).status, 403);
   assert.equal((await request(ride + "/requests/2", 1, "PUT")).status, 200);
   assert.equal((await request(ride + "/requests/3", 1, "PUT")).status, 409);
+  await preference(2,"circle");
+  assert.equal((await (await request(second,2)).json()).rides[0].myRequest,1);
+  assert.ok((await (await request(second,1)).json()).rides[0].requests.some((r:{id:number;accepted:number})=>r.id===2&&r.accepted===1));
+  await preference(2,"all");
   const adminLink = { eventId: 10, occurrenceDate: "2099-07-01", ownerId: 1, postType: "POSTING_GIG" };
   assert.deepEqual(validateAdminGigEventLink(adminLink, planning, storage), {
     eventId: 10, occurrenceDate: "2099-07-01", ownerId: 1,

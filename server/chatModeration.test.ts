@@ -18,8 +18,8 @@ function fixture(t: TestContext) {
     CREATE TABLE member_blocks(blocker_user_id INTEGER,blocked_user_id INTEGER);
     CREATE TABLE attendances(event_id INTEGER,user_id INTEGER,is_anonymous INTEGER,visibility TEXT);
     CREATE TABLE beach_chat_messages(id INTEGER PRIMARY KEY,beach_id TEXT,user_id INTEGER,body TEXT,is_anonymous INTEGER);
-    CREATE TABLE event_chat_messages(id INTEGER PRIMARY KEY,event_id INTEGER,user_id INTEGER,body TEXT,is_anonymous INTEGER);
-    INSERT INTO event_chat_messages VALUES (89,11,3,'hidden identity',1),(90,12,2,'other room',0);
+    CREATE TABLE event_chat_messages(id INTEGER PRIMARY KEY,event_id INTEGER,user_id INTEGER,body TEXT,is_anonymous INTEGER,identity_recorded INTEGER DEFAULT 0);
+    INSERT INTO event_chat_messages(id,event_id,user_id,body,is_anonymous) VALUES (89,11,3,'hidden identity',1),(90,12,2,'other room',0);
     CREATE TABLE roster_chat_messages(id INTEGER PRIMARY KEY,kind TEXT,ref INTEGER,room TEXT,user_id INTEGER,body TEXT);
     INSERT INTO roster_chat_messages VALUES (1,'events',11,'team',3,'staff'),(2,'events',11,'combined',2,'promoters');`);
   for(let i=1;i<=9;i++) db.prepare("INSERT INTO users VALUES(?,?,?,'active',0)").run(i,"m"+i,"Test "+i);

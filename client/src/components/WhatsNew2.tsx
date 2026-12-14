@@ -20,7 +20,7 @@ const guides = {
   afterz: ["Afterz", "Invite a friend", "Hosting? Share your private invite link by text. You can review requests from your guest list.", "--day-wed"],
   zaydark: ["ZayDark", "Go Live on your terms", "Join City Chat or go Live to swipe. A mutual like opens the option to connect. Your location stays private.", "--room-zaydark"],
   ridez: ["Ridez", "Need a ride or offering one?", "Choose now or later, then pick a destination. Follow up in Inbox.", "--neon-orange"],
-  boardz: ["Boardz", "See what’s on the board", "Choose a board, then search posts and save the ones you want to revisit.", "--neon-cyan"],
+  boardz: ["Glitz", "See what’s in the market", "Browse Artitz, Giftz and Sellz, then save the ones you want to revisit.", "--neon-cyan"],
   mizzed: ["Mizzed", "Get a second chance", "Describe a missed connection and where it happened. Leave private details out of your public post.", "--room-mizzed"],
   gigz: ["Gigz", "Find work or hire", "Show your work with a photo and skills. Post your talent card to the Flyer Wall once every 90 days.", "--room-gigz"],
   housing: ["My Hoüz", "Make a home together", "Look for a room, list an opening or start a household with others.", "--room-hauz"],

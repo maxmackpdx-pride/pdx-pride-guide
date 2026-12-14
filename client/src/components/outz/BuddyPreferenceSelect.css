@@ -42,3 +42,33 @@
   right: calc(100% + 3px);
   top: 50%;
 }
+
+.outz-buddy-nudge {
+  margin: 0;
+  font: 500 14px/1.35 var(--font-body);
+  color: var(--text-mid);
+}
+.outz-buddy-edit .trail-goals { grid-column: 1 / -1; }
+.trail-goals {
+  min-width:0;
+  margin-block:8px;
+  font: 500 15px/1.4 var(--font-body);
+  color:var(--text-hi);
+}
+.trail-goals summary {cursor:pointer;padding:12px 0}
+.trail-goals label {display:grid;gap:6px;min-width:0}
+.trail-goals input, .trail-goals button {
+  box-sizing:border-box;
+  background:var(--z-black);
+  color:var(--text-hi);
+  font:inherit;
+  min-height:44px;
+  border:1px solid var(--ink-border-strong);
+  padding:8px 11px;
+  border-radius:14px;
+}
+.trail-goals input {min-width:0;width:100%;font-size:16px}
+.trail-goals [role=group] {display:flex;gap:6px;flex-wrap:wrap;margin-block:10px}
+.trail-goals [role=group] > span {flex-basis:100%}
+.trail-goals button {cursor:pointer;flex:0 1 auto}
+.trail-goals button[aria-pressed=true] {color:var(--room-outz);border-color:currentColor}

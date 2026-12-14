@@ -1,3 +1,4 @@
+import { rideMatch } from "./rideAudience";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler, Response } from "express";
 import type { IStorage } from "./storage";
@@ -24,6 +25,7 @@ export type RideNeedCard = {
   area: string;
   direction: "arriving" | "departing" | "now";
   mine: boolean;
+  myResponse: "coming" | "arrived" | null;
   sameEvent: boolean;
   sameAfterz: boolean;
   circle: SocialCircle;
@@ -54,17 +56,9 @@ export function createRideNeeds(db: Database.Database, storage: IStorage) {
       need_id INTEGER NOT NULL REFERENCES ride_needs(id) ON DELETE CASCADE, driver_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       created_at INTEGER NOT NULL, lat REAL, lng REAL, located_at INTEGER, arrived_at INTEGER, PRIMARY KEY(need_id, driver_id));`);
 
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('ride_need_responses') WHERE name='share_nonce'").get())
+    db.exec("ALTER TABLE ride_need_responses ADD COLUMN share_nonce TEXT");
   const blocked = (a: number, b: number) => storage.getMemberBlockStatus(a, b).interactionBlocked;
-  /** Both are host or accepted guest of the same still-open Afterz gathering. */
-  const sameAfterz = (a: number, b: number) => {
-    try {
-      return !!db.prepare(`SELECT 1 FROM afterz_ride_gatherings g WHERE g.closes_at>@now
-        AND (g.host_id=@a OR EXISTS(SELECT 1 FROM afterz_guests x WHERE x.gathering_id=g.id AND x.user_id=@a AND x.status='accepted'))
-        AND (g.host_id=@b OR EXISTS(SELECT 1 FROM afterz_guests y WHERE y.gathering_id=g.id AND y.user_id=@b AND y.status='accepted')) LIMIT 1`)
-        .get({ now: Date.now(), a, b });
-    } catch { return false; } // Afterz tables absent (isolated tests)
-  };
-
   return {
     /** Upsert the viewer's need for a place (event occurrence or a bare location). */
     post(user: number, need: { eventId: number | null; occurrence: string | null; direction: string; area: string; lat: number | null; lng: number | null; expiresAt: number }) {
@@ -79,42 +73,49 @@ export function createRideNeeds(db: Database.Database, storage: IStorage) {
         .run(user, eventId ?? 0, occurrence ?? "").changes > 0;
     },
     /** Cards for a viewer: same event occurrence, plus anyone within the radius who needs a ride now. */
-    list(viewer: number, scope: { eventId?: number; occurrence?: string; at?: { lat: number; lng: number } | null }): RideNeedCard[] {
+    list(viewer: number, scope: { responsesOnly?: boolean; eventId?: number; occurrence?: string; at?: { lat: number; lng: number } | null }): RideNeedCard[] {
       const now = Date.now();
-      const rows = db.prepare(`SELECT n.*, u.username FROM ride_needs n JOIN users u ON u.id=n.user_id
-        WHERE u.status='active' AND n.expires_at>? ORDER BY n.created_at DESC LIMIT 400`).all(now) as NeedRow[];
+      // Join only this driver's response so a refresh restores controls without
+      // revealing who else replied or requiring a new location reading.
+      const rows = db.prepare(`SELECT n.*, u.username,
+        CASE WHEN r.arrived_at IS NOT NULL THEN 'arrived' WHEN r.driver_id IS NOT NULL THEN 'coming' END AS myResponse
+        FROM ride_needs n JOIN users u ON u.id=n.user_id
+        LEFT JOIN ride_need_responses r ON r.need_id=n.id AND r.driver_id=?
+        WHERE u.status='active' AND n.expires_at>? AND (?=0 OR r.driver_id IS NOT NULL)
+        ORDER BY n.created_at DESC LIMIT 400`).all(viewer,now,Number(!!scope.responsesOnly)) as (NeedRow & Pick<RideNeedCard,"myResponse">)[];
       const circleOf = createCircleOf(storage, viewer);
       const at = scope.at && validCoord(scope.at.lat, scope.at.lng) ? scope.at : null;
       const out: RideNeedCard[] = [];
       for (const n of rows) {
-        if (n.user_id !== viewer && blocked(viewer, n.user_id)) continue;
+        if (n.user_id !== viewer && (blocked(viewer, n.user_id) || !rideMatch(db,n.user_id,viewer))) continue;
         const same = scope.eventId != null && n.event_id === scope.eventId && n.occurrence === scope.occurrence;
         const dist = at && n.lat != null && n.lng != null ? milesBetween(at, { lat: n.lat, lng: n.lng }) : null;
         const nearNow = dist != null && dist <= NEED_RADIUS_MI && n.created_at > now - NEED_NOW_MS;
-        if (!same && !nearNow) continue;
+        if (!same && !nearNow && !scope.responsesOnly) continue;
         out.push({
           id: n.id, user: n.username, photoUrl: (storage.getUserById(n.user_id) as { photoUrl?: string | null } | undefined)?.photoUrl ?? null, area: n.area,
           direction: n.direction === "departing" ? "departing" : n.direction === "arriving" ? "arriving" : "now",
-          mine: n.user_id === viewer, sameEvent: same, sameAfterz: n.user_id !== viewer && sameAfterz(viewer, n.user_id),
+          mine: n.user_id === viewer, myResponse: n.myResponse, sameEvent: same, sameAfterz: false,
           circle: circleOf(n.user_id), distanceMi: same || dist == null ? null : Math.round(dist * 10) / 10,
         });
       }
       return out.slice(0, 60);
     },
     validCoord,
+    eligible: (rider:number, driver:number) => rideMatch(db,rider,driver),
     need(id: number) {
       return db.prepare("SELECT * FROM ride_needs WHERE id=? AND expires_at>?").get(id, Date.now()) as NeedRow | undefined;
     },
     /** Driver says I'M COMING. Returns false when already on record (no repeat notice). */
     coming(needId: number, driver: number, at: { lat: number; lng: number } | null) {
-      return db.prepare(`INSERT INTO ride_need_responses(need_id,driver_id,created_at,lat,lng,located_at) VALUES(?,?,?,?,?,?)
+      return db.prepare(`INSERT INTO ride_need_responses(need_id,driver_id,created_at,lat,lng,located_at,share_nonce) VALUES(?,?,?,?,?,?,hex(randomblob(16)))
         ON CONFLICT(need_id,driver_id) DO NOTHING`).run(needId, driver, Date.now(), at?.lat ?? null, at?.lng ?? null, at ? Date.now() : null).changes > 0;
     },
     withdraw(needId: number, driver: number) {
       return db.prepare("DELETE FROM ride_need_responses WHERE need_id=? AND driver_id=?").run(needId, driver).changes > 0;
     },
     locate(needId: number, driver: number, at: { lat: number; lng: number }) {
-      return db.prepare("UPDATE ride_need_responses SET lat=?,lng=?,located_at=? WHERE need_id=? AND driver_id=?").run(at.lat, at.lng, Date.now(), needId, driver).changes > 0;
+      return db.prepare("UPDATE ride_need_responses SET lat=?,lng=?,located_at=? WHERE need_id=? AND driver_id=? AND arrived_at IS NULL").run(at.lat, at.lng, Date.now(), needId, driver).changes > 0;
     },
     arrived(needId: number, driver: number) {
       return db.prepare("UPDATE ride_need_responses SET arrived_at=? WHERE need_id=? AND driver_id=? AND arrived_at IS NULL").run(Date.now(), needId, driver).changes > 0;
@@ -138,7 +139,7 @@ export function createRideNeeds(db: Database.Database, storage: IStorage) {
         needId: n.id, area: n.area, eventId: n.event_id, direction: (n.direction === "departing" ? "departing" : n.direction === "arriving" ? "arriving" : "now") as RideNeedCard["direction"],
         drivers: (db.prepare(`SELECT r.*, u.username FROM ride_need_responses r JOIN users u ON u.id=r.driver_id
           WHERE r.need_id=? AND u.status='active' ORDER BY r.created_at`).all(n.id) as (ResponseRow & { username: string })[])
-          .filter(r => !blocked(rider, r.driver_id))
+          .filter(r => !blocked(rider, r.driver_id) && rideMatch(db,rider,r.driver_id))
           .map(r => ({
             user: r.username,
             photoUrl: (storage.getUserById(r.driver_id) as { photoUrl?: string | null } | undefined)?.photoUrl ?? null,
@@ -167,7 +168,7 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
   const answerable = (req: Parameters<RequestHandler>[0], res: Parameters<RequestHandler>[1]) => {
     const need = needs.need(Number(req.params.id));
     const me = req.session.userId!;
-    if (!need || need.user_id === me || storage.getMemberBlockStatus(me, need.user_id).interactionBlocked) {
+    if (!need || need.user_id === me || (req.method !== "DELETE" && !needs.eligible(need.user_id,me)) || storage.getMemberBlockStatus(me, need.user_id).interactionBlocked) {
       res.status(404).json({ error: "Ride need unavailable" });
       return null;
     }
@@ -179,7 +180,7 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
     const need = answerable(req, res);
     if (!need) return;
     const me = req.session.userId!, driver = storage.getUserById(me);
-    if (!needs.coming(need.id, me, coord(req.body))) return res.json({ ok: true, already: true });
+    if (!needs.coming(need.id, me, null)) return res.json({ ok: true, already: true });
     const title = `@${driver?.username ?? "A driver"} is coming`;
     const body = `@${driver?.username ?? "A driver"} saw that you need a ride from ${need.area} and is on the way. Open Ridez to see who's coming.`;
     storage.sendMessage(me, need.user_id, title, body, { contextType: "THREAD" });
@@ -191,6 +192,11 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
     res.json({ ok: true });
   });
   app.put("/api/ridez/needs/:id/coming/location", requireAuth, (req, res) => {
+    // Older apps could attach a one-off ETA to a reply. A browser permission
+    // or a response to a ride request is not a grant to send that position.
+    if (req.body?.consent !== true || req.body?.account !== req.session.userId)
+      return res.status(403).json({ error: "Choose whether to share this trip location first." });
+    if (!answerable(req,res)) return;
     const at = coord(req.body);
     if (!at) return res.status(400).json({ error: "Invalid location." });
     if (!needs.locate(Number(req.params.id), req.session.userId!, at)) return res.status(404).json({ error: "You haven't said you're coming." });
@@ -204,6 +210,10 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
     const driver = storage.getUserById(me);
     opts.notify?.([need.user_id], me, `@${driver?.username ?? "Your driver"} is here`, "Your ride has arrived.", link(need), `need-arrived-${need.id}-${me}`);
     res.json({ arrived: true });
+  });
+  app.get("/api/ridez/needs/mine/responses", requireAuth, (req, res) => {
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
+    res.json({ needs: needs.list(req.session.userId!, { responsesOnly: true }) });
   });
   // Rider side: who's coming (avatar, rides given, rounded distance for the ETA).
   app.get("/api/ridez/needs/mine/coming", requireAuth, (req, res) => {

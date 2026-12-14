@@ -115,14 +115,16 @@ test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Ba
     await panel.locator('a[href="tel:+19714423224"]').waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
 
-    for (const world of ["placez", "zaydark"]) {
-      await open("/b/?drawer=" + world);
-      await page.locator("#home-drawer").getByRole("link", { name: /^Needz/i }).tap();
-      await search.waitFor();
-      await checkRoom();
-      await page.goBack();
-      await page.locator(`.mobile-home[data-room="${world}"]`).waitFor();
-    }
+    await open("/b/?drawer=placez");
+    await page.locator("#home-drawer").getByRole("link", { name: /^Needz/i }).tap();
+    await search.waitFor();
+    await checkRoom();
+    await page.goBack();
+    await page.locator('.mobile-home[data-room="placez"]').waitFor();
+    // ZayDark intentionally no longer promotes Needz on its front.
+    await open("/b/?drawer=zaydark");
+    await page.locator("#home-drawer").getByRole("button",{name:/City Chat/i}).first().waitFor();
+    assert.equal(await page.locator("#home-drawer").getByRole("link", { name: /^Needz/i }).count(), 0);
     await page.setViewportSize({ width: 1366, height: 900 });
     await open("/needz?need=food");
     await page.locator("#needz-food-zip").fill("97205");

@@ -198,7 +198,7 @@ function DirectoryBrowse(){
     <div className="pl-body">
       <div className="pl-content-switch">
         <div className="pl-content-tabs" role="tablist" aria-label="Choose PlaceZ content">
-          {[['places','Discover'],['board','Boardz posts']].map(([id,label],i)=>
+          {[['places','Discover'],['board','Posts']].map(([id,label],i)=>
             <button key={id} role="tab" id={'pl-tab-'+id} aria-selected={tab===id} aria-controls={'pl-panel-'+id}
               tabIndex={tab===id?0:-1} onClick={()=>setTab(id)}
               onKeyDown={e=>{

@@ -59,7 +59,7 @@ export function afterzNights(
     db
       .prepare("SELECT " + rows + " FROM afterz_nights WHERE gathering_id=?")
       .get(id) as Night | undefined;
-  const timing = (event: Event, date: string) => {
+  const timing = (event: Event, date: string, existingRoom = false) => {
     if (
       event.status !== "LIVE" ||
       !hasPublicEventFlags(event) ||
@@ -76,14 +76,16 @@ export function afterzNights(
       start == null ||
       end == null ||
       now() < start - 72 * hour ||
-      now() >= end + hour / 2
+      (!existingRoom && now() >= end + hour / 2)
     )
       return;
-    return { start, closesAt: end + hour / 2 };
+    return { start, end, closesAt: end + hour / 2 };
   };
   const live = (night: Night) => {
     const e = catalog?.event(night.eventId);
-    return e && timing(e, night.occurrence) ? e : undefined;
+    // Discovery ends half an hour after the event. An approved guest may
+    // return to their independent room until its own closing time.
+    return e && timing(e, night.occurrence, true) ? e : undefined;
   };
   const adult = (user: number) =>
     !!db
@@ -201,7 +203,7 @@ export function afterzNights(
         expandMultiDayEvents([e]).flatMap((o) => {
           const date = pacificCalendarDate(o.dateStart);
           return date && timing(e, date)
-            ? [{ id: e.id, title: e.title, date }]
+            ? [{ id: e.id, title: e.title, date, endsAt: parsePacificDateTime(o.dateEnd), startsAt: parsePacificDateTime(o.dateStart) }]
             : [];
         }),
       ),

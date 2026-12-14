@@ -141,6 +141,8 @@ export function createBoardArchive(db: Database.Database) {
   if (!Number.isFinite(+now)) throw new Error("Invalid archive date.");
   let archived=0,purged=0;
   for (const board of ARCHIVE_BOARDS) {
+   // Mizzed has a renewable 30-day window. Expired listings remain readable.
+   if (board==="mizzed") continue;
    const table=sources[board];
    if(!hasTable(db,table))continue;
    const posts=db.prepare(`SELECT p.* FROM ${table} p WHERE NOT EXISTS (SELECT 1 FROM board_post_archives a WHERE a.board=? AND a.post_id=p.id)`).all(board) as Row[];
