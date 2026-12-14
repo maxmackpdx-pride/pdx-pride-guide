@@ -76,6 +76,10 @@
   transition: top .3s cubic-bezier(.23,.85,.25,1);
 }
 .mobile-home[data-room=needz] { --rim-clearance: 62px; }
+/* Taller phones give the world ribbon room for its dial curve. */
+@media (min-height: 700px) {
+  .mobile-home { --dock: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}
 .mobile-home__sheet > .mobile-lip { margin-top: var(--rim-gap); }
 /* Keep the top half of the mark clear of the counters at full extension. */
 .mobile-home__sheet[data-stop=full]:not([data-dragging])::before {

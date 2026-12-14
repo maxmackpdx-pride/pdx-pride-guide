@@ -1,12 +1,26 @@
 .mobile-world-dock {
-  display: grid;
-  grid-template-columns: 1fr 1.12fr 1fr;
-  padding-inline: clamp(4px, 3vw, 18px);
-  border-top: 1px solid var(--border-default);
+  --arc-names: 22px;
+  --arc-dots: 46px;
+  overflow: hidden;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
+  border-top: 1px solid var(--border-default);
 }
+.mobile-world-dock__ribbon {
+  position: absolute;
+  inset: 0 26px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 16% 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 16% 84%, transparent);
+}
+.mobile-world-dock__ribbon > * {
+  position: absolute;
+  white-space: nowrap;
+  transition: left .28s cubic-bezier(.23,.85,.25,1), top .28s cubic-bezier(.23,.85,.25,1), transform .28s cubic-bezier(.23,.85,.25,1), opacity .2s ease;
+}
+.mobile-world-dock[data-dragging] .mobile-world-dock__ribbon > *,
+.mobile-world-dock[data-dragging] .mobile-world-dock__dots i { transition: none; }
 .mobile-world-dock button, .world-picker button {
   display: flex;
   justify-content: center;
@@ -19,22 +33,47 @@
   color: var(--text-body);
   cursor: pointer;
 }
-.mobile-world-dock button:first-child { justify-content: flex-start; }
-.mobile-world-dock button:last-child { justify-content: flex-end; }
-.mobile-world-dock button:first-child svg { color: var(--world-last); }
-.mobile-world-dock button:last-child svg { color: var(--world-next); }
-.mobile-world-dock button[aria-haspopup] {
-  flex-direction: column;
-  gap: 6px;
-  font: 800 clamp(15px,4.5vw,19px)/1 var(--font-display, sans-serif);
-  color: var(--text-hi);
-  letter-spacing: .025em;
-  text-transform: uppercase;
+.mobile-world-dock__ribbon > span:not(.mobile-world-dock__dots) {
+  font: 700 12px/1 var(--font-body, sans-serif);
+  color: var(--text-body);
 }
-.mobile-world-dock button span { display: flex; align-items: center; gap: 3px; }
-.mobile-world-dock i { background: color-mix(in srgb, var(--text-hi) 26%, transparent); width: 2px; height: 4px; border-radius: 3px; }
-.mobile-world-dock i[data-current] { background: var(--world-ink); width: 6px; height: 7px; }
+.mobile-world-dock__ribbon > [data-current] {
+  font: 800 clamp(18px,5.4vw,22px)/1 var(--font-display, sans-serif);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--world-ink) 74%, var(--text-hi));
+}
+.mobile-world-dock__ribbon > button { min-height: 40px; padding-inline: 6px; }
+.mobile-world-dock__dots { position: absolute; inset: 0; pointer-events: none; }
+.mobile-world-dock__dots i {
+  position: absolute;
+  width: 2px;
+  height: 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text-hi) 26%, transparent);
+  transition: left .28s cubic-bezier(.23,.85,.25,1), top .28s cubic-bezier(.23,.85,.25,1), transform .28s cubic-bezier(.23,.85,.25,1);
+}
+.mobile-world-dock__dots i[data-current] {
+  width: 6px;
+  height: 7px;
+  background: var(--world-ink);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--world-ink) 60%, transparent);
+}
+.mobile-world-dock__step {
+  position: absolute;
+  top: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  width: 40px;
+}
+.mobile-world-dock__step[data-side=before] { left: 0; color: var(--world-last); }
+.mobile-world-dock__step[data-side=after] { right: 0; color: var(--world-next); }
 .mobile-world-dock button:active { opacity: .65; }
+@media (min-height: 700px) {
+  .mobile-world-dock { --arc-names: 26px; --arc-dots: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-world-dock__ribbon > *, .mobile-world-dock__dots i { transition: none; }
+}
 .world-picker {
   pointer-events: auto;
   width: min(92vw, 400px);
