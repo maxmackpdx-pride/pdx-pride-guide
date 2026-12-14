@@ -74,7 +74,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     const cta = await page.locator(".world-tour__join").boundingBox();
     const dockBox = await dock.boundingBox();
     const art = page.locator('.world-tour article[aria-hidden="false"] img');
-    assert.ok(await art.isVisible(), "Tour art is visible on short phones");
+    assert.equal(await art.count(), 0, "The globe carries the Hub logo in the half drawer");
     assert.ok(cta.y + cta.height <= dockBox.y, "Registration fits above dock at " + width);
   }
   await grip.press("ArrowUp");
@@ -85,6 +85,11 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   for (let i = 0; i < 13; i++) {
     const title = await slider.getAttribute("aria-valuetext");
     seen.add(title);
+    const labels = dock.locator(".mobile-world-dock__ribbon > :not(.mobile-world-dock__dots)");
+    assert.deepEqual(
+      await labels.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).textTransform)),
+      Array(5).fill("uppercase"),
+    );
     const active = page.locator('.world-tour article[aria-hidden="false"]');
     const src = await active.locator("img").getAttribute("src");
     if (title !== "Hub") assert.match(src, /^\/brand\/tour\/rev4\/.+\.webp$/);

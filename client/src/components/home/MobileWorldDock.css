@@ -17,6 +17,7 @@
 .mobile-world-dock__ribbon > * {
   position: absolute;
   white-space: nowrap;
+  text-transform: uppercase;
   transition: left .28s cubic-bezier(.23,.85,.25,1), top .28s cubic-bezier(.23,.85,.25,1), transform .28s cubic-bezier(.23,.85,.25,1), opacity .2s ease;
 }
 .mobile-world-dock[data-dragging] .mobile-world-dock__ribbon > *,
@@ -40,7 +41,6 @@
 .mobile-world-dock__ribbon > [data-current] {
   font: 800 clamp(18px,5.4vw,22px)/1 var(--font-display, sans-serif);
   letter-spacing: .03em;
-  text-transform: uppercase;
   color: color-mix(in srgb, var(--world-ink) 74%, var(--text-hi));
 }
 .mobile-world-dock__ribbon > button { min-height: 40px; padding-inline: 6px; }

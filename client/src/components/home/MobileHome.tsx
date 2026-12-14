@@ -41,7 +41,7 @@ function entry(room: DiscoveryRoom | null): Stop {
 }
 type Tab = "hub" | "deck" | "updates";
 
-function HomeGlobe({ paused, discovery }: { paused: boolean; discovery: boolean }) {
+function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
   const { calmMode } = useTheme();
   const [still, setStill] = useState(prefersStillMotion);
@@ -55,8 +55,10 @@ function HomeGlobe({ paused, discovery }: { paused: boolean; discovery: boolean 
     <div className="mobile-home__stage" inert={paused}>
       <div className="mobile-home__globe">
         <PortlandMetroGlobe active={!paused} still={calmMode || still} backdrop />
-        <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
-        <p><HandwritingText text="Not your daddy's Craigslist." animate={false} height="1.35em" /></p>
+        <div className="mobile-home__globe-brand" data-hub={hub || undefined}>
+          <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
+          <p><HandwritingText text="Not your daddy's Craigslist." animate={false} height="1.35em" /></p>
+        </div>
         <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a></small>
       </div>
     </div>
@@ -282,7 +284,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       data-room={discovery ? worlds[selected][0] : undefined} data-scrubbing={scrub !== null || undefined}
       style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
-      {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} />}
+      {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full" || !!preview} />}
       {!mapRoom && discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
@@ -325,7 +327,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
               : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
               : <WorldBody key={drawer + content.toString()} room={drawer} collapsed={stop === "header"} />}
           </Suspense> : (pulling || stop !== "peek") && (guest
-            ? <WorldTour discovery={discovery} index={world} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
+            ? <WorldTour discovery={discovery} index={world} showHubLogo={stop === "full"} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
                 <MobileHubBody key={hubVisit} tab={tab} onTab={(next: Tab) => open(next, false)} />
               </Suspense>)}

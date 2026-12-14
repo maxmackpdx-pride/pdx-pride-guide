@@ -58,5 +58,5 @@
   }
 }
 @media (max-height: 645px) {
-  .mobile-home[data-discovery] .mobile-home__globe p { display: none; }
+  .mobile-home[data-discovery] .mobile-home__globe-brand:not([data-hub]) p { display: none; }
 }
