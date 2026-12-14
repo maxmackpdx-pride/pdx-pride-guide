@@ -30,7 +30,7 @@ function onArc(x: number, base: "names" | "dots"): CSSProperties {
 // drag the ribbon of world names, tap a side name to step, tap the middle for every world.
 export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) {
   const picker = useRef<HTMLDialogElement>(null);
-  const drag = useRef<{ x: number; id: number; moved: boolean; steps: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; id: number; moved: boolean; steps: number } | null>(null);
   const dragged = useRef(false);
   const [offset, setOffset] = useState(0);
   const before = wrap(index - 1);
@@ -40,14 +40,20 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
   function down(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     dragged.current = false;
-    drag.current = { x: event.clientX, id: event.pointerId, moved: false, steps: 0 };
+    drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false, steps: 0 };
   }
   function move(event: PointerEvent<HTMLElement>) {
     const d = drag.current;
     if (!d || d.id !== event.pointerId) return;
     const dx = event.clientX - d.x;
-    if (!d.moved && Math.abs(dx) < 8) return;
     if (!d.moved) {
+      const dy = Math.abs(event.clientY - d.y);
+      if (Math.max(Math.abs(dx), dy) < 8) return;
+      if (Math.abs(dx) < 2 * dy) {
+        dragged.current = true;
+        cancel();
+        return;
+      }
       d.moved = true;
       event.currentTarget.setPointerCapture?.(event.pointerId);
     }
@@ -64,8 +70,10 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
     drag.current = null;
     if (!d.moved) return;
     dragged.current = true;
-    const steps = Math.round(-(event.clientX - d.x) / STEP);
+    const dx = event.clientX - d.x;
     setOffset(0);
+    if (Math.abs(dx) < 2 * Math.abs(event.clientY - d.y)) return;
+    const steps = Math.round(-dx / STEP);
     if (steps) choose(wrap(index + steps));
   }
   function cancel() {

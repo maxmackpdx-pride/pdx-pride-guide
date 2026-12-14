@@ -107,8 +107,8 @@ test('drawer height keeps the world selected, diagonal drags do nothing, and gue
   const initial = await sheet.getAttribute('data-stop');
   assert.equal(initial, 'half');
   const touch = await page.context().newCDPSession(page);
-  const swipe = async (dx, dy) => {
-    const box = await grip.boundingBox();
+  const swipe = async (dx, dy, target = grip) => {
+    const box = await target.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await touch.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y}]});
     for (const step of [.15, .4, 1]) {
@@ -121,6 +121,10 @@ test('drawer height keeps the world selected, diagonal drags do nothing, and gue
   await swipe(90, 90);
   assert.equal(await sheet.getAttribute('data-stop'), initial);
   assert.equal(page.url(), href);
+  const picker = home.locator('.mobile-world-dock [aria-haspopup="dialog"]');
+  await swipe(90, -90, picker);
+  assert.equal(page.url(), href);
+  assert.equal(await page.getByRole('dialog', {name:'All worlds'}).count(), 0);
   await swipe(0, 290);
   assert.equal(await sheet.getAttribute('data-stop'), 'peek');
   assert.equal(page.url(), href);
