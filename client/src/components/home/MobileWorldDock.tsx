@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { worlds } from "./WorldSlider2";
 import "./MobileWorldDock.css";
 
@@ -10,33 +10,31 @@ type Props = {
   openWorld: (index: number) => void;
 };
 
-// Names and dots ride a shallow arc, like a tuner dial.
-const STEP = 76;
-const DOT_STEP = 9;
-const RADIUS = 700;
+// The worlds sit on a drum seen from the side: the name stays in the middle,
+// the dots squeeze and fade toward the edges, and the drum stops at Hub and Eventz.
+const RADIUS = 180;
+const DEG = 9;
+const NAME_DEG = 48;
+const STEP_PX = 32;
 const count = worlds.length;
-const wrap = (i: number) => ((i % count) + count) % count;
+const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
+const rad = (d: number) => d * Math.PI / 180;
 
-function onArc(x: number, base: "names" | "dots"): CSSProperties {
-  const a = x / RADIUS;
-  return {
-    left: `calc(50% + ${(RADIUS * Math.sin(a)).toFixed(1)}px)`,
-    top: `calc(var(--arc-${base}) + ${(RADIUS * (1 - Math.cos(a))).toFixed(1)}px)`,
-    transform: `translate(-50%, -50%) rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`,
-  };
-}
-
-// The bottom control is a thumb-reachable remote for the one live wheel:
-// drag the ribbon of world names, tap a side name to step, tap the middle for every world.
 export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) {
   const picker = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean; steps: number } | null>(null);
   const dragged = useRef(false);
-  const [offset, setOffset] = useState(0);
-  const before = wrap(index - 1);
-  const after = wrap(index + 1);
+  const [turn, setTurn] = useState(0);
   const name = (i: number) => discovery && worlds[i][0] === "boardz" ? "Glitz" : worlds[i][1];
 
+  // Drag right-to-left turns toward Eventz. Past an end the drum gives a little, then stops.
+  function turnFor(dx: number) {
+    const raw = -dx / STEP_PX * DEG;
+    const min = -index * DEG, max = (count - 1 - index) * DEG;
+    if (raw < min) return min - Math.min(DEG / 2, (min - raw) / 4);
+    if (raw > max) return max + Math.min(DEG / 2, (raw - max) / 4);
+    return raw;
+  }
   function down(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     dragged.current = false;
@@ -57,12 +55,13 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
       d.moved = true;
       event.currentTarget.setPointerCapture?.(event.pointerId);
     }
-    const steps = Math.round(-dx / STEP);
+    const t = turnFor(dx);
+    const steps = clamp(index + Math.round(t / DEG)) - index;
     if (steps !== d.steps) {
       d.steps = steps;
       navigator.vibrate?.(6);
     }
-    setOffset(-dx);
+    setTurn(t);
   }
   function up(event: PointerEvent<HTMLElement>) {
     const d = drag.current;
@@ -71,63 +70,63 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
     if (!d.moved) return;
     dragged.current = true;
     const dx = event.clientX - d.x;
-    setOffset(0);
+    setTurn(0);
     if (Math.abs(dx) < 2 * Math.abs(event.clientY - d.y)) return;
-    const steps = Math.round(-dx / STEP);
-    if (steps) choose(wrap(index + steps));
+    const target = clamp(index + Math.round(turnFor(dx) / DEG));
+    if (target !== index) choose(target);
   }
   function cancel() {
     drag.current = null;
-    setOffset(0);
+    setTurn(0);
   }
 
-  const names = [-2, -1, 0, 1, 2].map(k => {
-    const i = wrap(index + k);
-    const x = k * STEP - offset;
-    const near = Math.abs(x) / STEP;
-    const style = { ...onArc(x, "names"), opacity: near < .5 ? 1 : near < 1.6 ? .72 : .32 };
-    return { k, i, style, center: near < .5 };
-  });
+  const shown = clamp(index + Math.round(turn / DEG));
+  const before = index > 0 ? index - 1 : null;
+  const after = index < count - 1 ? index + 1 : null;
+  const at = (deg: number, r = RADIUS) => `calc(50% + ${(r * Math.sin(rad(deg))).toFixed(1)}px)`;
+  const nameX = ((RADIUS + 8) * Math.sin(rad(NAME_DEG))).toFixed(1);
 
   return (
     <>
       <nav className="mobile-world-dock" aria-label="Worlds" data-world-control
-        data-dragging={offset !== 0 || undefined}
+        data-dragging={turn !== 0 || undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
         onClickCapture={event => {
-          // A drag ends on whatever name sits under the thumb. It is not a tap.
+          // A drag ends on whatever sits under the thumb. It is not a tap.
           if (dragged.current) { event.stopPropagation(); event.preventDefault(); dragged.current = false; }
         }}>
-        <div className="mobile-world-dock__ribbon">
-          {names.map(({ k, i, style, center }) => k === 0 ? (
-            <button key={worlds[i][0]} type="button" style={style} data-current={center || undefined}
-              aria-haspopup="dialog" aria-label={name(index) + ", all worlds"}
-              onClick={() => picker.current?.showModal()}>
-              {name(i)}
-            </button>
-          ) : Math.abs(k) === 1 ? (
-            <button key={worlds[i][0]} type="button" style={style} data-current={center || undefined}
-              tabIndex={-1} aria-hidden onClick={() => choose(i)}>
-              {name(i)}
-            </button>
-          ) : (
-            <span key={worlds[i][0]} aria-hidden style={style} data-current={center || undefined}>{name(i)}</span>
-          ))}
-          <span className="mobile-world-dock__dots" aria-hidden>
-            {Array.from({ length: count }, (_, n) => n - Math.floor(count / 2)).map(k => (
-              <i key={worlds[wrap(index + k)][0]} data-current={k === 0 || undefined}
-                style={onArc(k * DOT_STEP - offset * DOT_STEP / STEP, "dots")} />
-            ))}
-          </span>
+        <div className="mobile-world-dock__drum" aria-hidden style={{ "--name-x": nameX + "px" } as CSSProperties}>
+          {worlds.map(([id], i) => {
+            const a = (i - index) * DEG - turn;
+            if (Math.abs(a) >= 88) return null;
+            const k = Math.cos(rad(a));
+            const current = i === shown;
+            return <i key={id} data-current={current || undefined}
+              style={{ left: at(a), width: ((current ? 6 : 2.2) * k + .6).toFixed(1) + "px", opacity: ((current ? 1 : .55) * k).toFixed(2) }} />;
+          })}
+          {[-.5, count - .5].map(edge => {
+            const a = (edge - index) * DEG - turn;
+            return Math.abs(a) < 88
+              ? <b key={edge} style={{ left: at(a), opacity: (.5 * Math.cos(rad(a))).toFixed(2) }} />
+              : null;
+          })}
+          <s />
+          {before !== null && turn === 0 && <span data-side="before">{name(before)}</span>}
+          {after !== null && turn === 0 && <span data-side="after">{name(after)}</span>}
         </div>
-        <button type="button" className="mobile-world-dock__step" data-side="before"
-          onClick={() => choose(before)} aria-label={"Previous world, " + name(before)}>
-          <ChevronLeft size={18} aria-hidden />
+        <button type="button" className="mobile-world-dock__title"
+          aria-haspopup="dialog" aria-label={name(index) + ", all worlds"}
+          onClick={() => picker.current?.showModal()}>
+          {name(shown)}
         </button>
-        <button type="button" className="mobile-world-dock__step" data-side="after"
-          onClick={() => choose(after)} aria-label={"Next world, " + name(after)}>
-          <ChevronRight size={18} aria-hidden />
-        </button>
+        {before !== null && (
+          <button type="button" className="mobile-world-dock__step" data-side="before"
+            onClick={() => choose(before)} aria-label={"Previous world, " + name(before)} />
+        )}
+        {after !== null && (
+          <button type="button" className="mobile-world-dock__step" data-side="after"
+            onClick={() => choose(after)} aria-label={"Next world, " + name(after)} />
+        )}
       </nav>
       <dialog className="world-picker" ref={picker} aria-label="All worlds"
         onClick={e => { if (e.target === e.currentTarget) picker.current?.close(); }}>

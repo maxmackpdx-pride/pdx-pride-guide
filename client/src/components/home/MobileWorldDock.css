@@ -1,27 +1,76 @@
 .mobile-world-dock {
-  --arc-names: 22px;
-  --arc-dots: 46px;
+  --title-y: 22px;
+  --dots-y: 45px;
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   border-top: 1px solid var(--border-default);
 }
-.mobile-world-dock__ribbon {
+/* The drum: everything fades out toward both sides. */
+.mobile-world-dock__drum {
   position: absolute;
-  inset: 0 26px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, black 16% 84%, transparent);
-  mask-image: linear-gradient(90deg, transparent, black 16% 84%, transparent);
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, black 22% 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, black 22% 78%, transparent 100%);
 }
-.mobile-world-dock__ribbon > * {
+.mobile-world-dock__drum i {
   position: absolute;
+  top: var(--dots-y);
+  height: 6px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  background: color-mix(in srgb, var(--text-hi) 70%, transparent);
+  transition: left .28s cubic-bezier(.23,.85,.25,1), width .28s ease, opacity .28s ease;
+}
+.mobile-world-dock__drum i[data-current] {
+  height: 8px;
+  background: var(--world-ink);
+  box-shadow: 0 0 6px var(--world-ink);
+}
+/* End caps: the track stops at Hub and Eventz. */
+.mobile-world-dock__drum b {
+  position: absolute;
+  top: var(--dots-y);
+  width: 1px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: var(--text-hi);
+  transition: left .28s cubic-bezier(.23,.85,.25,1), opacity .28s ease;
+}
+/* Center hairline under the name, so it reads as a dial. */
+.mobile-world-dock__drum s {
+  position: absolute;
+  left: 50%;
+  top: var(--dots-y);
+  width: 1px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  background: var(--world-ink);
+  opacity: .3;
+}
+/* The next-door worlds sit far around the drum: squashed and fading into the edge. */
+.mobile-world-dock__drum span {
+  position: absolute;
+  top: var(--title-y);
   white-space: nowrap;
   text-transform: uppercase;
-  transition: left .28s cubic-bezier(.23,.85,.25,1), top .28s cubic-bezier(.23,.85,.25,1), transform .28s cubic-bezier(.23,.85,.25,1), opacity .2s ease;
+  font: 700 16px/1 var(--font-body, sans-serif);
+  opacity: .8;
+  transform: translateY(-50%) scaleX(.67);
 }
-.mobile-world-dock[data-dragging] .mobile-world-dock__ribbon > *,
-.mobile-world-dock[data-dragging] .mobile-world-dock__dots i { transition: none; }
+.mobile-world-dock__drum span[data-side=before] {
+  right: calc(50% + var(--name-x));
+  transform-origin: right center;
+  color: color-mix(in srgb, var(--world-last) 80%, var(--text-hi));
+}
+.mobile-world-dock__drum span[data-side=after] {
+  left: calc(50% + var(--name-x));
+  transform-origin: left center;
+  color: color-mix(in srgb, var(--world-next) 80%, var(--text-hi));
+}
+.mobile-world-dock[data-dragging] .mobile-world-dock__drum * { transition: none; }
 .mobile-world-dock button, .world-picker button {
   display: flex;
   justify-content: center;
@@ -34,45 +83,35 @@
   color: var(--text-body);
   cursor: pointer;
 }
-.mobile-world-dock__ribbon > span:not(.mobile-world-dock__dots) {
-  font: 700 12px/1 var(--font-body, sans-serif);
-  color: var(--text-body);
-}
-.mobile-world-dock__ribbon > [data-current] {
-  font: 800 clamp(18px,5.4vw,22px)/1 var(--font-display, sans-serif);
-  letter-spacing: .03em;
-  color: color-mix(in srgb, var(--world-ink) 74%, var(--text-hi));
-}
-.mobile-world-dock__ribbon > button { min-height: 40px; padding-inline: 6px; }
-.mobile-world-dock__dots { position: absolute; inset: 0; pointer-events: none; }
-.mobile-world-dock__dots i {
+/* The name stays in the middle. Tap it for every world. */
+.mobile-world-dock__title {
   position: absolute;
-  width: 2px;
-  height: 4px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--text-hi) 26%, transparent);
-  transition: left .28s cubic-bezier(.23,.85,.25,1), top .28s cubic-bezier(.23,.85,.25,1), transform .28s cubic-bezier(.23,.85,.25,1);
+  left: 50%;
+  top: var(--title-y);
+  transform: translate(-50%, -50%);
+  padding-inline: 10px;
+  white-space: nowrap;
+  font: 800 clamp(19px,5.8vw,23px)/1 var(--font-display, sans-serif) !important;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--world-ink) !important;
+  text-shadow: 0 0 10px rgba(0,0,0,.9);
 }
-.mobile-world-dock__dots i[data-current] {
-  width: 6px;
-  height: 7px;
-  background: var(--world-ink);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--world-ink) 60%, transparent);
-}
+/* Tap zones over the next-door names. */
 .mobile-world-dock__step {
   position: absolute;
   top: 0;
   bottom: env(safe-area-inset-bottom, 0px);
-  width: 40px;
+  width: 26%;
 }
-.mobile-world-dock__step[data-side=before] { left: 0; color: var(--world-last); }
-.mobile-world-dock__step[data-side=after] { right: 0; color: var(--world-next); }
+.mobile-world-dock__step[data-side=before] { left: 0; }
+.mobile-world-dock__step[data-side=after] { right: 0; }
 .mobile-world-dock button:active { opacity: .65; }
 @media (min-height: 700px) {
-  .mobile-world-dock { --arc-names: 26px; --arc-dots: 56px; }
+  .mobile-world-dock { --title-y: 28px; --dots-y: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mobile-world-dock__ribbon > *, .mobile-world-dock__dots i { transition: none; }
+  .mobile-world-dock__drum * { transition: none; }
 }
 .world-picker {
   pointer-events: auto;
