@@ -515,6 +515,12 @@ function invalidateAdminQueue(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ["/api/missed-connections"] });
 }
 
+const CONTACT_LABELS = new Set(["email", "phone"]);
+/** Phone numbers and email addresses, including a "From" line that is an address. */
+function isContactField([label, value]: [string, string]) {
+  return CONTACT_LABELS.has(label.toLowerCase()) || (/^(from)$/i.test(label) && /@|\d{3}[^\d]?\d{3}[^\d]?\d{4}/.test(value));
+}
+
 export default function QueueView({
   mode,
   queueFolder,
@@ -531,6 +537,8 @@ export default function QueueView({
   const { user } = useAuth();
   const qc = useQueryClient();
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  // Contact details stay folded until asked for, so reviewing a case in public shows less (Dec 14).
+  const [shownContacts, setShownContacts] = useState<Record<string, boolean>>({});
   const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
   /** NEW PLACE rows: typed @handle when the owner isn't the submitter. */
   const [ownerInputs, setOwnerInputs] = useState<Record<string, string>>({});
@@ -1258,9 +1266,18 @@ export default function QueueView({
                 })()}
               </div>
             )}
-            {q.fields.length > 0 && (
+            {(() => {
+              const contact = q.fields.filter(isContactField);
+              return contact.length > 0 && !shownContacts[q.id] ? (
+                <button type="button" className="inbox-workspace__note" style={{ display: "block", margin: "0 0 8px", padding: "7px 11px", border: `1px solid ${C.border2}`, borderRadius: 999, background: "transparent", color: C.body, fontFamily: MONO, fontSize: 10, letterSpacing: ".08em", textTransform: "uppercase" }}
+                  onClick={() => setShownContacts(prev => ({ ...prev, [q.id]: true }))}>
+                  Show contact details
+                </button>
+              ) : null;
+            })()}
+            {q.fields.some(field => shownContacts[q.id] || !isContactField(field)) && (
               <div style={{ borderRadius: 12, overflow: "hidden", border: `1px solid ${C.border2}` }}>
-                {q.fields.map(([label, value], fi) => (
+                {q.fields.filter(field => shownContacts[q.id] || !isContactField(field)).map(([label, value], fi) => (
                   <div key={fi} style={{ display: "flex", gap: 10, padding: "9px 12px", background: C.inset2, borderTop: fi > 0 ? `1px solid ${C.divider}` : undefined }}>
                     <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: ".1em", color: C.faint, width: 66, flex: "none", textTransform: "uppercase", paddingTop: 1 }}>
                       {label}

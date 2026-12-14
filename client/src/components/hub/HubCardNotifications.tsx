@@ -12,7 +12,7 @@ export default function HubCardNotifications({enabled,onNavigate}:{enabled:boole
  const outz=q.data?.outzide.filter(r=>r.unreadCount>0)||[],scenes=q.data?.scenez.filter(r=>r.unreadCount>0)||[];
  const boards=[...(q.data?.placez||[]),...(q.data?.scenezBoards||[])].filter(r=>r.unreadCount>0);
  if(!outz.length&&!scenes.length&&!boards.length)return null;
- return <section aria-label="New card activity" className="hub-reader__card-notifications"><div className="hub-reader__section">Your card updates</div>{[...outz,...boards].map(r=><Link key={r.href} href={r.href} state={{fromDrawer:true}} onClick={onNavigate} className="hub-reader__card-update"><span>{r.title}</span><span>{r.unreadCount} new Boardz posts</span></Link>)}{scenes.map(r=><button key={r.id} className="hub-reader__card-update" onClick={event=>{
+ return <section aria-label="New card activity" className="hub-reader__card-notifications"><div className="hub-reader__section">Your card updates</div>{[...outz,...boards].map(r=><Link key={r.href} href={r.href} state={{fromDrawer:true}} onClick={onNavigate} className="hub-reader__card-update"><span>{r.title}</span><span>{r.unreadCount} new {r.unreadCount===1?'post':'posts'}</span></Link>)}{scenes.map(r=><button key={r.id} className="hub-reader__card-update" onClick={event=>{
    onNavigate?.();
    openSheet({view:'chats',account:'personal',group:{kind:'COMMUNITY',id:r.id,title:r.title}},event.currentTarget);
  }}><span>{r.title}</span><span>{r.unreadCount} unread{r.muted?' · muted':''}</span></button>)}</section>;

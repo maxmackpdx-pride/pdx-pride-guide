@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pin, Shield } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -64,7 +65,10 @@ function ModeratorDesk({endpoint,state,messages,refresh,desk,chosen,choose}:{
     onError:()=>void client.invalidateQueries({queryKey:["chat-moderation",endpoint,user?.id]}),
   });
   const act = (body:Action, warning?:string) => {
-    if (!action.isPending && (!warning || window.confirm(warning))) action.mutate(body);
+    if (action.isPending) return;
+    if (!warning) { action.mutate(body); return; }
+    void confirmSheet({ kicker: "CHAT · MODERATOR", title: warning, confirmLabel: "Confirm", cancelLabel: "Cancel", destructive: true })
+      .then(ok => { if (ok && !action.isPending) action.mutate(body); });
   };
   const selected = messages.find(m=>m.id===chosen);
   const free = state.limit - state.seats.length;

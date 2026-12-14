@@ -17,7 +17,7 @@ import { DemoBEventCards, EventSpotlight, type EventCardView } from "./DemoBEven
 import "./EventzCalendar.css";
 
 export type CalendarItem = {
-  event: EventListing; day: string; time: string; start: number; past: boolean; tonight: boolean;
+  event: EventListing; day: string; time: string; start: number; past: boolean; tonight: boolean; live?: boolean;
   key: string; tags: string[]; poster?: string; facts: string; saved: boolean; going: boolean; interested?: boolean;
   minutesLeft?: number;
 };

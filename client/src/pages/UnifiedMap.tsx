@@ -169,12 +169,15 @@ export default function UnifiedMap(){
    cleanup=()=>result.unmount();
    window.dispatchEvent(new CustomEvent('zaylist:map-ready',{detail:{map:'unified',release:release.tag}}));
   };
-  void load().catch(reason=>{if(!disposed)setError(reason instanceof Error?reason.message:'Map could not load.');});
+  void load().catch(reason=>{if(disposed)return;console.warn('[map] engine failed to start',reason);setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;queueMicrotask(()=>{cleanup?.();releaseStyles?.();});};
  // Navigation within an engine is handled by the mounted map. Changes
  // to camera coordinates or a selected marker must not replace it.
  },[attempt,user?.id,placezRenderer,outdoor,mapRoom]);
  const detailOpen=nativeDetail || !!legacyDetail;
+ const drawerWorld=mode==='afterz'||mode==='zaydark';
+ // When the map can't start, raise the drawer so the world's controls are right there.
+ useEffect(()=>{if(error&&drawerWorld)setDrawerOpen(true);},[error,drawerWorld]);
  return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!mapRoom && !nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
     <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} showWorldSwitcher={!mapRoom}/>
@@ -195,7 +198,7 @@ export default function UnifiedMap(){
     <DestinationCard key={JSON.stringify([destinationId,initialSection,params.get('wallPost')])} placeId={destinationId} onClose={closeDestination}
       initial={initialSection} wallPostId={params.get('wallPost')??undefined}/>
   </Suspense>}
-  {(!error || (mode==='afterz' && params.has('gathering'))) && <Suspense fallback={null}>
+  {(!error || drawerWorld) && <Suspense fallback={null}>
     {mapRoom ? <div hidden={detailOpen} inert={detailOpen}>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
       <DiscoveryDrawer mapRoom={mapRoom} mapDrawerOpen={drawerOpen} onMapDrawerOpenChange={setDrawerOpen}/>
@@ -206,7 +209,10 @@ export default function UnifiedMap(){
         {mode === "mapz" && <PlacezMapDrawer/>}
       </>)}
   </Suspense>}
-  {error&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map unavailable</h1><p>{error}</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/b?drawer=eventz">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
+  {/* Kinder map fallback (Dec 14). Afterz and ZayDark keep their drawers (invites, requests, host tools) with a small
+      note on top. Other worlds get a plain full-screen note. The engine's technical reason goes to the console only. */}
+  {error&&drawerWorld&&<div role="alert" className="unified-map-resting">Map's resting. Everything still works below. <button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry</button></div>}
+  {error&&!drawerWorld&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map's resting</h1><p>The map didn't load on this device. Everything else still works.</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/b?drawer=eventz">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
   {legacyError&&<div role="alert" style={{position:'absolute',top:80,left:16,right:16,padding:16,background:'var(--z-black)',color:'white',zIndex:300}}>{legacyError} <button onClick={closeLegacy}>Dismiss</button></div>}
   {current&&legacyDetail&&<Suspense fallback={<p role="status">Loading bookmarked details…</p>}>{legacyDetail.kind==='event'?<EventCard event={legacyDetail.record} onClose={closeLegacy}/>:!expandedPlace?<MapPlacePreview place={legacyDetail.record} onExpand={()=>setExpandedPlace(true)} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>:<PlaceModal place={legacyDetail.record} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>}</Suspense>}
   {current&&authOpen&&!user&&<AuthModal defaultTab={params.get("auth")==="register"?"register":"login"} onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}

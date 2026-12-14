@@ -31,7 +31,7 @@ test("editing a historical event keeps earlier aliases and metadata without addi
   assert.deepEqual(editFormToApiPayload({...form, selectedTypes:["Dance Party"]}).eventTypes, [...tags.slice(1), "DANCE_PARTY"]);
 });
 
-test("Pacific midnight retires yesterday's unknown ends, preserving scheduled overnight events and Mizzed", () => {
+test("a timed event with no end retires after a four-hour estimate, preserving scheduled overnight events and Mizzed", () => {
   const event = { dateStart: "2026-12-12T20:00:00", dateEnd: "" };
   const midnight = Date.parse("2026-12-13T08:00:00Z");
   assert.equal(calendarTiming(event, midnight - 1)?.past, false);
@@ -40,6 +40,12 @@ test("Pacific midnight retires yesterday's unknown ends, preserving scheduled ov
   assert.equal(calendarTiming({...event, dateEnd: "2026-12-13T02:00:00"}, midnight)?.past, false);
   assert.equal(calendarTiming({...event, dateEnd: "2026-12-13T02:00:00"}, midnight + 7200000)?.past, true);
   assert.equal(getMissedConnectionWindow(event.dateStart, event.dateEnd, midnight)?.canPost, true);
+  // A 10 AM listing with no end has left Upcoming by 2 PM, and shows as happening now before that.
+  const morning = { dateStart: "2026-12-13T10:00:00", dateEnd: "" };
+  assert.equal(calendarTiming(morning, Date.parse("2026-12-13T21:59:00Z"))?.live, true);
+  assert.equal(calendarTiming(morning, Date.parse("2026-12-13T22:00:00Z"))?.past, true);
+  // A date-only listing still runs to Pacific midnight.
+  assert.equal(calendarTiming({ dateStart: "2026-12-13T00:00:00", dateEnd: "" }, Date.parse("2026-12-14T07:59:00Z"))?.past, false);
 });
 
 test("only detail suggestions have a seven-date horizon, including a daylight saving transition", () => {

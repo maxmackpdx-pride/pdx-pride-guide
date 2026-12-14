@@ -87,7 +87,8 @@
 .b-member .hb-next {min-height:150px;justify-content:center}
 .b-member .hb-next .hb-k {line-height:1.3;letter-spacing:.15em}
 .b-member .hb-night .hb-k {display:flex;align-items:center;gap:4px}
-.b-member .hb-line,.b-member .hb-list span {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-member .hb-line,.b-member .hb-list span,.b-member .hb-list a {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-member .hb-sched a {color:inherit;text-decoration:none}
 .b-member .hb-line + .hb-line {color:var(--ink-dim)}
 .b-member .hb-list {min-width:0}
 .b-member .hb-list em {text-transform:uppercase}

@@ -43,6 +43,7 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
   const [relief,setRelief] = useState(true);
   const [ready,setReady] = useState(false);
   const [mapError,setMapError] = useState('');
+  const [mapAttempt,setMapAttempt] = useState(0);
   const filtered=useMemo(()=>places.filter(place=>!activity||activity===place.category),[places,activity]);
   const areas=useMemo(()=>destinationAreas(places),[places]);
   const activityOptions=[...new Set(places.map(place=>place.category))].sort();
@@ -83,9 +84,9 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
         window.dispatchEvent(new CustomEvent('zaylist:map-ready',{detail:{map:'outzide',release:'outzide-terrain'}}));
       });
     };
-    void init().catch(()=>{if(!disposed){setMapError('The map could not load. You can still browse destinations.');setDrawerOpen(true);}});
+    void init().catch(reason=>{if(!disposed){console.warn('[outzide] map failed to start',reason);setMapError("Map's resting. Everything still works below.");setDrawerOpen(true);}});
     return ()=>{disposed=true;clearTimeout(timeout);map?.remove();mapRef.current=null;};
-  },[setDrawerOpen]);
+  },[setDrawerOpen,mapAttempt]);
   useEffect(()=>{
     const map=mapRef.current;
     if(!map||!ready)return;
@@ -231,7 +232,7 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
     <div ref={host} className="outz-new-canvas" aria-label="Interactive Outzide terrain map"/>
     {group&&!drawerOpen&&<DestinationZipline key={group.members.map(p=>p.id).join(',')} places={group.members} title={group.title} onOpen={select} paused={active}/>}
     {catalogError&&<p className="outz-new-status" role="alert">Destination data could not load. <button onClick={retry}>Retry</button></p>}
-    {mapError&&<p className="outz-new-status" role="status">{mapError}</p>}
+    {mapError&&<p className="outz-new-status" role="status">{mapError} <button type="button" onClick={()=>{setMapError('');setMapAttempt(v=>v+1);}}>Retry</button></p>}
     {group&&!drawerOpen&&<button className="outz-leave-group" type="button" onClick={leaveBundle} aria-label="Back to map overview"><X size={18}/> {group.title}</button>}
   </main>;
 }

@@ -258,6 +258,14 @@ function ShareListing({ post }: { post: Listing }) {
 
 type MessageProps = { post: Listing; endpoint: string; art: boolean; forMember: RoomProps["forMember"] };
 
+// The server closes requests on a gift at three (storage.ts gifting interests). Say so on the button,
+// so nobody thinks they joined a queue that doesn't exist.
+const GIFT_REQUEST_SPOTS = 3;
+function giftSpotsLabel(count?: number | null) {
+  const left = Math.max(0, GIFT_REQUEST_SPOTS - Number(count || 0));
+  return `Request item · ${left} of ${GIFT_REQUEST_SPOTS} spots left`;
+}
+
 function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
   const { user } = useAuth();
   const client = useQueryClient();
@@ -270,7 +278,7 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
   const optional = post.intent === "grab";
   const action = gift && post.intent === "iso" ? "offer" : gift || sell ? "interest" : missed ? "reply" : "message";
   const label = missed ? "Reply privately" : sell ? (art ? "Enquire about this piece" : "Message the seller")
-    : gift ? (post.intent === "iso" ? "Offer this item" : optional ? "On my way" : post.interestCount ? "Join waiting list" : "Request item")
+    : gift ? (post.intent === "iso" ? "Offer this item" : optional ? "On my way" : giftSpotsLabel(post.interestCount))
     : post.intent === "available" ? "Message talent" : "Reply to gig";
   const send = useMutation({
     mutationFn: async () => {
@@ -291,7 +299,7 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
   if (send.isSuccess || post.interested) return <p role="status">{gift
     ? (post.intent === "iso" ? "Offer sent." : "Your request is in.")
     : missed ? "Private reply sent. Share a name in Inbox. Profiles only open if both of you agree." : "Message sent."}</p>;
-  if (gift && post.intent === "giving" && (post.interestCount ?? 0) >= 3) return <p>Request list full.</p>;
+  if (gift && post.intent === "giving" && (post.interestCount ?? 0) >= GIFT_REQUEST_SPOTS) return <p role="status">Full. All {GIFT_REQUEST_SPOTS} request spots are taken.</p>;
   if (!user) return <button type="button" className="mbm-cta" onClick={() => forMember(() => {})}>Sign in to reply</button>;
   return <form className="mbm-reply" onSubmit={e => {
     e.preventDefault();

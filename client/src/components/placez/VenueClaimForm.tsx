@@ -4,9 +4,9 @@ import {apiRequest,parseApiError} from "@/lib/queryClient";
 
 type ClaimReceipt = {autoApproved:boolean;claimId?:number;claim?:{id:number}};
 
-type Props={placeId:number;claimed:boolean;locations:number;userId?:number;onRequireAuth:()=>void};
+type Props={placeId:number;claimed:boolean;locations:number;userId?:number;onRequireAuth:()=>void;startOpen?:boolean};
 export default function VenueClaimForm(props: Props) {
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(!!props.startOpen && !props.claimed);
   if (!open) return props.claimed ? null : <button type="button" className="btn-neon pdx-glass-rebind" onClick={()=>setOpen(true)}>{props.locations>1?"Claim this brand listing":"Claim this business"}</button>;
   return <ClaimFields key={props.userId??'guest'} {...props} close={()=>setOpen(false)}/>;
 }

@@ -66,18 +66,21 @@ function subscribeClock(tick: () => void) {
 const second = () => Math.floor(Date.now() / 1000);
 const digits = (n: number) => String(n).padStart(2, "0");
 
-function Countdown({start, end, now}: {start: number; end: number | null; now: number}) {
+// Calm countdown (Dec 14): hours and minutes only, no ticking seconds. An event
+// with no listed end reads "On now" while it is inside its estimated run.
+function Countdown({start, end, now, live}: {start: number; end: number | null; now: number; live?: boolean}) {
   "use memo";
   const left = Math.max(0, Math.ceil(start / 1000) - now);
-  const hours = Math.floor(left / 3600), minutes = Math.floor(left % 3600 / 60), seconds = left % 60;
+  const totalMinutes = Math.ceil(left / 60);
+  const wholeHours = Math.floor(totalMinutes / 60), wholeMinutes = totalMinutes % 60;
   const unknown = end == null || end <= start;
-  const status = unknown ? "End time unknown" : now * 1000 >= end ? "Ended" : "On now";
-  return <span className="ezb-count" role="timer" aria-live="off" data-compact={hours >= 100 || undefined}
-    data-unknown={left === 0 && unknown || undefined}
-    aria-label={left ? "Starts in " + hours + " hours " + minutes + " minutes " + seconds + " seconds" : status}>
+  const status = unknown ? (live ? "On now" : "End time unknown") : now * 1000 >= end ? "Ended" : "On now";
+  return <span className="ezb-count" role="timer" aria-live="off" data-compact={wholeHours >= 100 || undefined}
+    data-unknown={left === 0 && unknown && !live || undefined}
+    aria-label={left ? "Starts in " + (wholeHours ? wholeHours + " hours " : "") + wholeMinutes + " minutes" : status}>
     {left === 0 ? <b>{status}</b> : <>
-      {hours > 0 && <><b>{hours}</b><small>Hrs</small><i>:</i></>}
-      <b>{digits(minutes)}</b><small>Min</small><i>:</i><b>{digits(seconds)}</b><small>Sec</small>
+      {wholeHours > 0 && <><b>{wholeHours}</b><small>Hrs</small><i>:</i></>}
+      <b>{digits(wholeMinutes)}</b><small>Min</small>
     </>}
   </span>;
 }
@@ -112,7 +115,7 @@ function WideCards({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
         <Art row={row} />
         <span className="ezb-wide-copy">
           <strong>{row.event.title}</strong>
-          <Countdown now={now} start={row.start} end={parsePacificDateTime(row.event.dateEnd)} />
+          <Countdown now={now} start={row.start} end={parsePacificDateTime(row.event.dateEnd)} live={row.live} />
           <span>{shortTime(row)} · {row.event.venueName}</span>
         </span>
       </button>
@@ -225,7 +228,7 @@ export function EventSpotlight({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
 function DetailClock({row}: {row: Item}) {
   "use memo";
   const now = useSyncExternalStore(subscribeClock, second);
-  return <Countdown start={row.start} end={parsePacificDateTime(row.event.dateEnd)} now={now} />;
+  return <Countdown start={row.start} end={parsePacificDateTime(row.event.dateEnd)} now={now} live={row.live} />;
 }
 
 export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelated}: {

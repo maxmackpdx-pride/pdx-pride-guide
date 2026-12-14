@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 
 type PairingRequest = {
   id: string;
@@ -53,7 +54,7 @@ export default function AdminQSearchPairing() {
   }, []);
 
   async function act(path: string, confirmation: string) {
-    if (!window.confirm(confirmation)) return;
+    if (!(await confirmSheet({ kicker: "ADMIN · QSEARCH", title: confirmation, confirmLabel: "Confirm", cancelLabel: "Cancel", destructive: true }))) return;
     setBusy(true);
     setError("");
     try {

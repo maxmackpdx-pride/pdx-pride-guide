@@ -22,6 +22,7 @@ import { CardStage } from "@/components/cards/CardStage";
 import { eventCardOrigin } from "@/components/cards/CardAPI";
 import { formatCardCountdown } from "@/lib/countdown";
 import { EventActionTiles, EventMapPanel, EventPosterDialog } from "./EventCardActions";
+import { EventClaimSheet } from "./EventClaimSheet";
 import { memberProfileHref } from "@/lib/avatarLinks";
 import { OpenCardMeta } from "@/components/cards/react19Card";
 import { closeOpenCard } from "@/components/cards/react19CardModel";
@@ -193,6 +194,8 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [showAuth, setShowAuth] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
+  const [claimSent, setClaimSent] = useState(false);
   const [page, setPage] = useState(openPlanning ? 0 : 1);
   const [visited, setVisited] = useState<EventPage[]>([]);
   const currentPage = PAGES[page];
@@ -361,7 +364,10 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
             ? <Link state={{fromDrawer:true}} href={placePath(venue.id, venue.name)}>{event.venueName}</Link>
             : <strong>{event.venueName}</strong>}</p>
           <div className="evz-x__chips">
-            <span className="evz-x__chip" data-claimed={claimed}>{claimed ? "Claimed" : "Unclaimed"}</span>
+            {/* Claim status is staff and host information. Members see a claim action only where it applies. */}
+            {canManage ? <span className="evz-x__chip" data-claimed={claimed}>{claimed ? "Claimed" : "Unclaimed"}</span>
+              : claimable && !hasPendingClaim && !claimSent && user ? <button type="button" className="evz-x__chip evz-x__chip--claim" onClick={() => setClaimOpen(true)}>Host? Claim it</button>
+              : null}
             {chips.map(chip => <span className="evz-x__chip" key={chip}>{chip}</span>)}
           </div>
         </div>
@@ -420,7 +426,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
               Source link <ArrowUpRight size={16} aria-hidden="true" />
             </a>}
             {claimable ? (
-              <p className="evz-x__note">This event has not been claimed by its organizer. Details were sourced from public listings. Please confirm time, venue, and ticketing directly before attending.{hasPendingClaim ? " A claim is pending admin review." : ""}</p>
+              <p className="evz-x__note">Listed from public info. Check with the venue.</p>
             ) : null}
             <div className="evz-x__manage">
               {canManage ? <button type="button" className="evz-x__managebtn" onClick={onManage}>Manage event</button> : null}
@@ -461,8 +467,8 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
                   {hostGroup ? <Link href={`/z/${hostGroup.slug}`} className="evz-x__venuelink">{hostGroup.name}</Link> : <p className="evz-x__claim-s">No public event host is listed.</p>}
                   {hasPendingClaim ? <p className="evz-x__claim-s">A claim is pending admin review.</p> : null}
                 </div>
-                {claimable && !hasPendingClaim ? (
-                  <button type="button" className="evz-x__act" onClick={() => { if (user) setLocation(`/submit/claim/${event.id}`); else setShowAuth(true); }}>
+                {claimable && !hasPendingClaim && !claimSent ? (
+                  <button type="button" className="evz-x__act" onClick={() => { if (user) setClaimOpen(true); else setShowAuth(true); }}>
                     <span className="evz-x__act-main">
                       <span className="evz-x__act-t">Claim this event</span>
                       <span className="evz-x__act-s">Are you the host? Claim it to manage this listing.</span>
@@ -625,6 +631,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
         </div>
       </footer>
 
+      {claimOpen && user && <EventClaimSheet event={event} onClose={() => setClaimOpen(false)} onSent={() => setClaimSent(true)}/>}
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
     </div>
     </div>

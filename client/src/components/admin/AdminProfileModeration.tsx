@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { ChevronDown } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, parseApiError, queryClient } from "@/lib/queryClient";
@@ -172,13 +173,11 @@ export default function AdminProfileModeration({
             className={`pp-admin-mod__go${action === "delete" ? " is-danger" : ""}`}
             disabled={mutation.isPending}
             onClick={() => {
-              if (action === "delete") {
-                const ok = window.confirm(
-                  `Delete @${username}? Their public profile will be removed. This soft-deletes the account.`,
-                );
-                if (!ok) return;
-              }
-              mutation.mutate();
+              if (action !== "delete") { mutation.mutate(); return; }
+              void confirmSheet({ kicker: "ADMIN · PROFILE", title: `Delete @${username}?`,
+                body: "Their public profile is removed and the account is soft-deleted.",
+                confirmLabel: "Delete profile", cancelLabel: "Keep profile", destructive: true,
+              }).then(ok => { if (ok) mutation.mutate(); });
             }}
           >
             {mutation.isPending ? "Working…" : `Confirm ${action}`}

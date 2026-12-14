@@ -11,6 +11,7 @@ import {placePath} from "@shared/placeSlug";
 import {accent, categories, type Listing} from "./discoveryListing";
 import {openPlaceShare} from "./placezShare";
 import {builderHref} from "../demo-b/builders";
+import { takePlacezClaimIntent } from "./nativeModel";
 import VenueClaimForm from "./VenueClaimForm";
 
 function Logo({item}: {item: Listing}) {
@@ -100,7 +101,8 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
   "use memo";
   const {user} = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<"contact" | "steward" | null>(null);
+  const [claimIntent] = useState(() => takePlacezClaimIntent(item.place.id));
+  const [panel, setPanel] = useState<"contact" | "steward" | null>(claimIntent && !item.place.ownerId ? "steward" : null);
   const steward = panel === "steward";
   const contact = panel === "contact";
   const {place, model, locations, tags, category} = item;
@@ -167,7 +169,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
             {place.isFollowing ? "Unfollow" : "Follow this place"}</button>
           {manage && <button type="button" className="pzr-btn" onClick={() => onMore(1)}>Manage venue details</button>}
           <VenueClaimForm placeId={place.id} claimed={!!place.ownerId} locations={locations.length}
-            userId={user?.id} onRequireAuth={onRequireAuth}/>
+            userId={user?.id} onRequireAuth={onRequireAuth} startOpen={claimIntent}/>
           <Link href={builderHref("placez")}>Add a place <ArrowUpRight size={16}/></Link>
         </div>
         <h3 className="pzr-kicker">Where</h3>

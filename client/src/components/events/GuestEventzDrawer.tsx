@@ -193,12 +193,12 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   const makeItem = useCallback((event: EventListing, linked = false): CalendarItem | null => {
     const timing = calendarTiming(event, now);
     if (!timing) return null;
-    const { day, start, past } = timing;
+    const { day, start, past, live } = timing;
     const window = past && demoB ? getMissedConnectionWindow(event.dateStart,event.dateEnd,now) : null;
     if (!linked && past && (demoB ? !window?.canPost : start < now - 7 * 86400000)) return null;
     return {
       minutesLeft: window?.canPost ? Math.ceil((window.closesAt - now) / 60000) : undefined,
-      event, day, start, past, key: listingKey(event), time: eventTimeLabel(event.dateStart),
+      event, day, start, past, live, key: listingKey(event), time: eventTimeLabel(event.dateStart),
       tonight: isEventTonight(event, now),
       tags: [...tags(event.eventTypes), ...getEventTypeTagsForEvent(event)], poster: listingPosterUrl(event),
       facts: eventPrice(event.admission) + " · " + eventAge(event.ageRequirement),

@@ -96,15 +96,17 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
       <span className="hb-fan" aria-hidden><i/><i/><i/></span>
       <span className="hb-n">{deck.failed || deck.loading ? <small>Open saves</small> : <>{deck.cards.length}<small>saved</small></>}</span>
     </button>
-    <Link className="hb-tile hb-sched" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>
-      <span className="hb-k">Schedule</span>
+    {/* Each plan opens its own date, so weekly repeats are told apart. The heading and count open the full schedule. */}
+    <section className="hb-tile hb-sched" aria-label="Schedule">
+      <Link className="hb-k" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>Schedule</Link>
       <span className="hb-list">{upcoming.slice(0,3).map(({event,occurrenceDate})=>{
         const date = parsePacificDateTime(event.dateStart);
         const wd = date!=null ? day.format(date) : "";
-        return <span key={event.id+":"+occurrenceDate}><em data-day={wd}>{wd}</em> {event.title}</span>;
+        return <Link key={event.id+":"+occurrenceDate} state={{eventFromBrowse:true}}
+          href={eventPath(event.id,event.title,event.dayOfWeek,occurrenceDate)}><em data-day={wd}>{wd}</em> {event.title}</Link>;
       })}</span>
-      <span className="hb-m">{upcoming.length ? upcoming.length+" upcoming" : "Browse Eventz"}</span>
-    </Link>
+      <Link className="hb-m" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>{upcoming.length ? upcoming.length+" upcoming" : "Browse Eventz"}</Link>
+    </section>
     <Recent/>
     <button type="button" className="hb-tile hb-rooms" onClick={e=>openSheet({view:"chats",account:"personal"},e.currentTarget)}>
       <span className="hb-k">Rooms</span><span className="hb-dots" aria-hidden><i/><i/><i/></span>

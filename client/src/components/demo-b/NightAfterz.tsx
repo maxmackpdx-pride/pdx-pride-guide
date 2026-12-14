@@ -1,5 +1,5 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, Info, MapPin } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -134,7 +134,11 @@ export default function NightAfterz() {
   const selectedEvent = linkedEventId(search);
   const { open } = afterzWindowState(useDrawerClock());
   const cache = useQueryClient();
-  const [tab, setTab] = useState<Tab>(() => params.get("tab") === "invites" ? "Invites" : "Host");
+  // Guests land on Going (Dec 14). Invite links still open the exact room below, a linked
+  // event still opens Host, and a guest with only pending invites lands on Invites.
+  const [tab, setTabState] = useState<Tab>(() => params.get("tab") === "invites" ? "Invites" : selectedEvent ? "Host" : "Going");
+  const tabTouched = useRef(params.has("tab") || !!selectedEvent);
+  const setTab = (next: Tab) => { tabTouched.current = true; setTabState(next); };
   const [login, setLogin] = useState(false);
   const [lists, setLists] = useState(false);
   const [localRoom, setRoom] = useState<string | null>(null);
@@ -155,7 +159,16 @@ export default function NightAfterz() {
   const rooms = new Map<string, AfterzListing | AfterzCard>();
   if (mine.isSuccess) for (const item of mine.data) rooms.set(item.id, item);
   if (access.isSuccess && access.data.confirmed && nights.isSuccess) for (const item of nights.data) rooms.set(item.id, item);
-  const filtered = Array.from(rooms.values()).filter(item => {
+  const allRooms = Array.from(rooms.values());
+  const hosting = allRooms.find(item => item.role === "host" && item.closesAt > Date.now());
+  const hasGoing = allRooms.some(item => item.role === "accepted");
+  const hasInvites = allRooms.some(item => item.role !== "host" && item.role !== "accepted");
+  const loaded = mine.isSuccess && (!user || nights.isSuccess || nights.isError);
+  useEffect(() => {
+    if (tabTouched.current || !loaded) return;
+    if (!hasGoing && hasInvites) setTabState("Invites");
+  }, [loaded, hasGoing, hasInvites]);
+  const filtered = allRooms.filter(item => {
     if (item.role === "host") return tab === "Host";
     if (item.role === "accepted") return tab === "Going";
     return tab === "Invites";
@@ -185,6 +198,9 @@ export default function NightAfterz() {
           {name === "Info" ? <Info size={19} aria-hidden/> : name}
         </button>)}
     </nav>
+    {hosting && tab !== "Host" && <button type="button" className="bn-row" onClick={() => selectRoom(hosting.id)}>
+      Your room · {hosting.title}<ChevronRight aria-hidden />
+    </button>}
     {tab === "Host" && selectedEvent && (user
       ? <LinkedEvent id={selectedEvent} choose={setPlan} />
       : <button type="button" className="bn-row" onClick={() => setLogin(true)}>Sign in to host after an event<ChevronRight aria-hidden /></button>)}

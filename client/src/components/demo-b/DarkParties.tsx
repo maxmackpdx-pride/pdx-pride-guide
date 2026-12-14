@@ -164,10 +164,10 @@ function Party({ account, name, id, back }: Identity & { id:string; back:()=>voi
     {!inside ? <button type="button" className="bn-btn" disabled={busy} onClick={()=>act.mutate({action:"leave"})}>
       {room.role==="requested"?"Withdraw request":room.role==="waitlisted"?"Leave waitlist":"Decline"}</button>
       : closing ? <>
-        <p>{owner?"Close this party and erase its address, invitations, photos and chat? Reported messages stay with the owner for review.":"Leave and lose access to the address, photos and chat?"}</p>
+        <p role="alert">{owner?`Close ${room.title || "this party"} for everyone? Its address, invitations, photos and chat are erased and can't come back. Reported messages stay with the owner for review.`:"Leave and lose access to the address, photos and chat?"}</p>
         <div className="bn-actions">
-          <button type="button" className="bn-btn" disabled={busy} onClick={()=>setClosing(false)}>Cancel</button>
-          <button type="button" className="bn-btn" disabled={busy} onClick={()=>act.mutate({action:owner?"close":"leave"})}>Confirm</button>
+          <button type="button" className="bn-btn" disabled={busy} onClick={()=>setClosing(false)}>{owner?"Keep it open":"Stay"}</button>
+          <button type="button" className="bn-btn" disabled={busy} onClick={()=>act.mutate({action:owner?"close":"leave"})}>{owner?"Close and erase":"Leave party"}</button>
         </div>
       </> : <button type="button" className="bn-btn" onClick={()=>setClosing(true)}>{owner?"Close party":"Leave party"}</button>}
     <GatheringReport id={id} zaydark/>

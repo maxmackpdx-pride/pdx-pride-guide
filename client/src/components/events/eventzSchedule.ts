@@ -1,16 +1,22 @@
 import { isEventSchedulePast, pacificCalendarDate, pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
 import type { CalendarItem } from "./EventzCalendar";
 
-/** Only the discovery calendar retires an unknown end at Pacific midnight.
- * An explicit overnight end still wins. Chat and Mizzed use their own clocks. */
+/** One rule for Upcoming, Spotlight and Last 7 days (Dec 14): an event leaves the
+ * upcoming lists once it ends. An explicit end wins, overnight included. With no
+ * end, a timed event gets a fair estimate (four hours), and a date-only listing
+ * (midnight start) runs to Pacific midnight. Chat and Mizzed use their own clocks. */
+export const ESTIMATED_RUN_MS = 4 * 60 * 60 * 1000;
 export function calendarTiming(event: { dateStart: string; dateEnd?: string | null }, now: number) {
   const day = pacificCalendarDate(event.dateStart);
   const start = parsePacificDateTime(event.dateStart);
   if (!day || start == null) return null;
-  const past = parsePacificDateTime(event.dateEnd) == null
-    ? day < pacificTodayDate(now)
-    : isEventSchedulePast(event.dateStart, event.dateEnd, now);
-  return { day, start, past };
+  const end = parsePacificDateTime(event.dateEnd);
+  const dateOnly = !/T\d\d:\d\d/.test(event.dateStart) || /T00:00(:00)?/.test(event.dateStart);
+  const past = end != null
+    ? isEventSchedulePast(event.dateStart, event.dateEnd, now)
+    : dateOnly ? day < pacificTodayDate(now) : now >= start + ESTIMATED_RUN_MS;
+  const live = !past && now >= start;
+  return { day, start, past, live };
 }
 
 /** The seven Pacific dates scope only the suggestions on a detail card.
