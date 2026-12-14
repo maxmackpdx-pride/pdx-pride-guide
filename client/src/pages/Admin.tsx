@@ -1,7 +1,8 @@
 import { TERMINAL_GIFTING } from "@shared/boardModeration";
 import { Sprout } from "lucide-react";
 import { roomToast } from "@/lib/roomToast";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { ActiveDrawer } from "@/components/home/DrawerHistory";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -377,12 +378,15 @@ function AdminWorkspace() {
     return () => { cancelled = true; };
   }, [authLoading, user, applySession]);
 
+  const activeDrawer = useContext(ActiveDrawer);
   const syncAdminTabFromUrl = useCallback(() => {
+    // A Back into the Hub may already have changed the URL before unmount.
+    if (!activeDrawer || !/^\/admin\/?$/.test(window.location.pathname)) return;
     const rawTab = new URLSearchParams(window.location.search).get("tab");
     if (rawTab === "owner" && !isPrimaryOwner) {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "overview");
-      window.history.replaceState({}, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
       setActiveTab("overview");
       return;
     }
@@ -391,7 +395,7 @@ function AdminWorkspace() {
       setActiveTab("overview");
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "overview");
-      window.history.replaceState({}, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
       openSheet(sheetOpts);
       return;
     }
@@ -400,9 +404,9 @@ function AdminWorkspace() {
     if (rawTab && rawTab !== tab) {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "overview");
-      window.history.replaceState({}, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
     }
-  }, [isPrimaryOwner, access, openSheet]);
+  }, [activeDrawer, isPrimaryOwner, access, openSheet]);
 
   useEffect(() => {
     if (!authenticated) return;
@@ -1679,7 +1683,7 @@ function AdminWorkspace() {
     setActiveTab(tab);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", tab);
-    window.history.replaceState({}, "", url.toString());
+    window.history.replaceState(window.history.state, "", url.toString());
   };
 
   const openAdminSheet = (opts: InboxSheetOpenOpts) => {

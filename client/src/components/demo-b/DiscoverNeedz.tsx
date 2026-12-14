@@ -58,13 +58,11 @@ export default function DiscoverNeedz({ params }: RoomProps) {
   const communities = useCommunities();
   const hearts = useHearts();
   const [auth, setAuth] = useState(false);
-  const [detail, setDetail] = useState<ResourceCardRow | null>(null);
   const sharedId = params.get("resource");
   const sharedName = (sharedId && providers.find(({org}) => resourceId(org) === sharedId)?.org.name)
     || sharedId || params.get("find");
   const communitySlug = params.get("community") || undefined;
-  const selected = detail ? { name: detail.org.name, communitySlug: detail.community?.slug }
-    : sharedName || communitySlug ? { name: sharedName || "Community", communitySlug } : null;
+  const selected = sharedName || communitySlug ? { name: sharedName || "Community", communitySlug } : null;
   const [service, setService] = useState("");
   const [area, setArea] = useState("ALL");
   const [search, setSearch] = useState(params.get("q") || "");
@@ -103,10 +101,18 @@ export default function DiscoverNeedz({ params }: RoomProps) {
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: "nearest" });
   };
+  // Keep searches and guide choices in the source drawer. Only the selected
+  // provider needs a shareable URL, just like cards opened from the map.
+  const openProvider = ({ org, community }: ResourceCardRow) => {
+    const target = new URLSearchParams(params);
+    target.delete("find");
+    if (community) target.set("community", community.slug);
+    else target.set("resource", resourceId(org));
+    navigate(path + "?" + target, { state: { fromDrawer: true } });
+  };
   // Site search can open an exact provider on top of either support door.
   const closeProvider = () => {
-    if (detail) setDetail(null);
-    else if (window.history.state?.needzDetailFromBrowse) window.history.back();
+    if (window.history.state?.needzDetailFromBrowse) window.history.back();
     else closeDrawerDestination(navigate, destination(support ? door : undefined));
   };
   const provider = selected && <Suspense fallback={<p role="status">Opening provider…</p>}>
@@ -148,7 +154,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       {food && !mine && <DiscoverFood />}
       {!mine && section !== "all" && <ResourceGuides key={area + section + term}
         rows={local} categories={categoryIds} search={term} expand={section === "unsure"}
-        fallback={!rows.length} onOpen={setDetail} />}
+        fallback={!rows.length} onOpen={openProvider} />}
     </>}
     {home ? <>
       <div className="bdis-topics">{topics.map(({ id, title, hint, icon: Icon, color }) =>
@@ -172,7 +178,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       {services.slice(0, limit).map(row => {
         const { org, community } = row;
         return <article className="bdis-service" key={community?.slug || org.name}>
-          <button type="button" onClick={() => setDetail(row)}>
+          <button type="button" onClick={() => openProvider(row)}>
             <Art src={org.logo} />
             <strong>{org.name}</strong><small>{org.sub || org.scope}</small>
           </button>

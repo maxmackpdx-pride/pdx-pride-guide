@@ -137,7 +137,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
   }
   function open(next: Tab, reset = true) {
     const params = new URLSearchParams({ tab: next });
-    if (mapRoom) { navigate(roomPath("hub", params)); return; }
+    if (mapRoom) { navigate(roomPath("hub", params), { state: { fromDrawer: true } }); return; }
     // Leave the collapsed source untouched while opening a new Hub visit.
     if (!requested) return openRoom("hub", params);
     if (reset) setHubVisit(n => n + 1);
@@ -212,22 +212,26 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
   }
   function selectWorld(index: number) {
     setWorld(index);
-    if (requested && index !== drawerIndex) closeDrawer();
-    if (!user && (stop === "peek" || drawer)) setHomeStop(stop === "peek" ? "half" : stop);
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
   const guest = !loading && !user;
+  const touring = guest && !pageRoom && !drawer && stop !== "peek";
   function choose(index: number) {
-    // A wheel swipe in an open guest tour previews the next slide. From the
-    // collapsed lip or an open world it lands directly in the selected room.
-    if (guest && !pageRoom && !drawer && stop !== "peek") return selectWorld(index);
+    if (touring) return selectWorld(index);
+    openWorld(index);
+  }
+  // The dialog and the slide's Open action enter a room, even when its
+  // preview is already selected. Only next/previous and swipes browse slides.
+  function openWorld(index: number) {
     const room = worlds[index][0];
     if (room === "hub") return open("hub");
     if (mapRoom) {
       if (mapRoom !== room) navigate(adjacentMapHref(room), {replace:true});
+      else if (stop === "peek") setStop("half");
       return;
     }
     if (room === drawer && !pageRoom) return;
+    if (touring) return openRoom(room, undefined, "push");
     keepFull.current = stop === "full";
     openRoom(room);
   }
@@ -275,11 +279,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
           <WorldSlider2 rim onHub={() => { setWorld(0); open("hub"); }}
             discovery={discovery} worldIndex={selected} onWorldChange={choose}
             previewWheel={previewWheel}
-            onOpenWorld={() => {
-              if (mapRoom) return setStop("half");
-              if (!selected) return open("hub");
-              openRoom(worlds[selected][0]);
-            }}
+            onOpenWorld={() => openWorld(selected)}
             onCloseDrawer={(drawer || pageRoom) && stop !== "peek" ? closeRoom : undefined} />
         </div>
         <div className="mobile-home__shade" aria-hidden />
@@ -311,7 +311,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
               </Suspense>)}
         </div>
       </section>
-      <MobileWorldDock discovery={discovery} index={scrub ?? selected} choose={choose} />
+      <MobileWorldDock discovery={discovery} index={scrub ?? selected} choose={choose} openWorld={openWorld} />
     </div>
   );
 }

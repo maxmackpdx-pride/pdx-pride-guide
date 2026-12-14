@@ -41,10 +41,10 @@ export function useHomeDrawer(pageRoom?: DiscoveryRoom) {
     }
     navigate(url.pathname + url.search + url.hash, { replace: true });
   }
-  function openRoom(room: DiscoveryRoom, values?: URLSearchParams) {
+  function openRoom(room: DiscoveryRoom, values?: URLSearchParams, history: "push" | "replace" = drawer ? "replace" : "push") {
     if (!discovery) return;
     const url = destination(room, values);
-    if (url !== path + "?" + query) navigate(url, { replace: !!drawer, state: drawer ? undefined : { fromDrawer: true } });
+    if (url !== path + "?" + query) navigate(url, history === "replace" ? { replace: true } : { state: { fromDrawer: true } });
   }
   return { drawer, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query };
 }

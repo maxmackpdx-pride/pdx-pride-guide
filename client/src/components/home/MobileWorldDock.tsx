@@ -3,10 +3,15 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { worlds } from "./WorldSlider2";
 import "./MobileWorldDock.css";
 
-type Props = { index: number; discovery?: boolean; choose: (index: number) => void };
+type Props = {
+  index: number;
+  discovery?: boolean;
+  choose: (index: number) => void;
+  openWorld: (index: number) => void;
+};
 
 // The bottom control is a quiet, thumb-reachable remote for the one live wheel.
-export function MobileWorldDock({ index, discovery, choose }: Props) {
+export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) {
   const picker = useRef<HTMLDialogElement>(null);
   const before = (index + worlds.length - 1) % worlds.length;
   const after = (index + 1) % worlds.length;
@@ -33,7 +38,7 @@ export function MobileWorldDock({ index, discovery, choose }: Props) {
           <button type="button" aria-label="Close world picker" onClick={() => picker.current?.close()}><X size={20} /></button>
           {worlds.map(([id], i) => (
             <button key={id} type="button" aria-current={index === i ? "true" : undefined}
-              onClick={() => { picker.current?.close(); if (index !== i) choose(i); }}>
+              onClick={() => { picker.current?.close(); openWorld(i); }}>
               {name(i)}
             </button>
           ))}

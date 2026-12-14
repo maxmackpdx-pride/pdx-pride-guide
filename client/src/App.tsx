@@ -16,7 +16,7 @@ import CalmAccountSync from "./components/CalmAccountSync";
 import InvitePopupHost from "./components/invites/InvitePopupHost";
 import Nav from "./components/Nav";
 import DrawerHistory, { ActiveDrawer, navigateDrawer } from "./components/home/DrawerHistory";
-import { drawerRoute } from "./lib/drawerRoutes";
+import { closeDrawerDestination, drawerRoute } from "./lib/drawerRoutes";
 import type { DiscoveryRoom } from "@shared/discoveryRooms";
 import MobileBottomNav from "./components/MobileBottomNav";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -166,7 +166,7 @@ function watchHomeViewport(update: () => void) {
 const isMobileViewport = () => homeViewport.matches;
 
 function AppLayout() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const pathname = location.split("?")[0];
   const active = useContext(ActiveDrawer);
   const hub = isHubPath(location);
@@ -223,7 +223,11 @@ function AppLayout() {
             {world ? <Home mobile /> : embeddedRoom ? (
               <MobileHome counts={null} pageRoom={embeddedRoom}>
                 {["/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath) &&
-                  <Link className="z2-account-return" href="/b?drawer=hub">← Back to Hub</Link>}
+                  <Link className="z2-account-return" href="/b?drawer=hub" onClick={event => {
+                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    closeDrawerDestination(navigate, "/b?drawer=hub");
+                  }}>← Back{active && window.history.state?.fromDrawer ? "" : " to Hub"}</Link>}
                 <PageRoutes mobileHome />
                 {(routePath === "/about" || routePath === "/aboutz") && <Footer />}
               </MobileHome>
@@ -335,7 +339,7 @@ function PageRoutes({ mobileHome }: { mobileHome: boolean }) {
             <Route path="/legal" component={Legal} />
             <Route path="/admin" component={Admin} />
             <Route path="/dashboard" component={Dashboard} />
-            <Route path="/hub/help" component={HubHelp} />
+            <Route path="/hub/help"><HubHelp embedded={mobileHome} /></Route>
             <Route path="/hub"><HostHub embedded={mobileHome} /></Route>
             <Route path="/settings/notifications" component={NotificationSettings} />
             <Route path="/reset-password" component={ResetPassword} />

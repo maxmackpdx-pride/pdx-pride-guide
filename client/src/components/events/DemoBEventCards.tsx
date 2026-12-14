@@ -270,7 +270,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
       {!row.past && <EventGoingButton eventId={event.id} past={false} />}
       {!row.past && ticket && <a className="ezb-ticket" href={ticket} target="_blank" rel="noopener noreferrer">Tickets &amp; RSVP <ArrowUpRight size={16} aria-hidden /></a>}
       {!row.past && <><button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "rides")}>Ridez</button>
-        <Link href={roomPath("afterz") + "&event=" + encodeURIComponent(String(event.id))}>Afterz</Link></>}
+        <Link href={roomPath("afterz") + "&event=" + encodeURIComponent(String(event.id))} state={{fromDrawer:true}}>Afterz</Link></>}
       {showPanel && <div className="ezb-panel">
         <Suspense fallback={<p role="status">Opening {row.past ? "Mizzed" : "Ridez"}…</p>}>
           {row.past ? <Connections mode="event" eventId={event.id} compact /> :

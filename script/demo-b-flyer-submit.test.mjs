@@ -117,6 +117,12 @@ test("a loaded flyer opens its exact event, retains the wall position and works 
   const shared = await page.evaluate(() => window.sharedEvent);
   assert.equal(shared.title, "Flyer 30");
   assert.equal(shared.url, url.href);
+  await detail.getByRole("link",{name:"Afterz",exact:true}).tap();
+  await page.locator('.mobile-home[data-room="afterz"]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("event"), "10030");
+  await page.getByRole("link",{name:"Close Afterz",exact:true}).tap();
+  await detail.getByRole("heading",{name:"Flyer 30",exact:true}).waitFor();
+  assert.equal(page.url(), url.href);
   await detail.getByRole("button",{name:"Back",exact:true}).tap();
   await sheet.waitFor();
   await page.waitForFunction(top => Math.abs(document.querySelector('.dbfw-sheet[data-event-id="10030"]').getBoundingClientRect().top - top) < 2, before.y);

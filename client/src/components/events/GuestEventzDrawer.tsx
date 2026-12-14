@@ -8,6 +8,7 @@ import { useEventRsvp } from "@/hooks/useEventRsvp";
 import { useHearts } from "@/hooks/useHearts";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { roomTitle } from "@/lib/rooms";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import { apiRequest } from "@/lib/queryClient";
 import { listingPosterUrl } from "@/lib/dsEvent";
 import { eventAge, eventPrice } from "@/lib/eventFacts";
@@ -77,10 +78,9 @@ function LinkedEvent({ rawId, params, items, loading, reload, makeItem }: {
     } : {skip:true});
 
   function back() {
-    if (window.history.state?.eventFromBrowse && window.history.length > 1) return window.history.back();
     const view = params.get("view");
     const suffix = view === "posters" || view === "schedule" ? "&view=" + view : "";
-    navigate((path === "/" ? "/" : "/b") + "?drawer=eventz" + suffix, {replace:true});
+    closeDrawerDestination(navigate, (path === "/" ? "/" : "/b") + "?drawer=eventz" + suffix);
   }
   function related(next: EventListing) {
     navigate(eventPath(next.id,next.title,next.dayOfWeek,pacificCalendarDate(next.dateStart)), {state:{eventFromBrowse:true}});

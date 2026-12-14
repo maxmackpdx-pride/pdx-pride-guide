@@ -78,6 +78,20 @@ test("guest board links select the requested drawer and protect personal filters
   }
 });
 
+test("Gigz All posts clears My posts and the previous feed filter", options, async t => {
+  const { page } = await phone(t, true);
+  await visit(page, "/?drawer=gigz", "gigz");
+  const tabs = page.getByRole("navigation", { name: "Gigz", exact: true });
+  for (const name of ["Talent", "Find work", "Saved"]) {
+    await tabs.getByRole("button", { name, exact: true }).tap();
+    await page.getByRole("button", { name: "My posts", exact: true }).tap();
+    await page.getByRole("heading", { name: "My posts", exact: true }).waitFor();
+    await page.getByRole("button", { name: "All posts", exact: true }).tap();
+    assert.equal(await tabs.locator('[aria-pressed=true]').count(), 0, name);
+    await page.getByRole("heading", { name: "Gigz board", exact: true }).waitFor();
+  }
+});
+
 test("post a Mizzed, view that exact post and return to confirmation", options, async t => {
   const { page } = await phone(t, true);
   await visit(page, "/b/?drawer=mizzed", "mizzed");

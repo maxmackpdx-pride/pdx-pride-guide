@@ -63,7 +63,7 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
   const ready = next && entries?.some(e=>e.state==="accepted" && e.eventId===next.id);
   return <div className="hb-grid">
     {error ? <button type="button" className="hb-tile hb-next" onClick={()=>void retry()}>Schedule unavailable. Retry</button> :
-      <Link className="hb-tile hb-next" state={next ? {eventFromBrowse:true} : undefined}
+      <Link className="hb-tile hb-next" state={next ? {eventFromBrowse:true} : {fromDrawer:true}}
         href={next ? eventPath(next.id,next.title,next.dayOfWeek,upcoming[0].occurrenceDate) : "/b?drawer=eventz"}>
         <span className="hb-k">Up next{start!=null && " · "+when.format(start)}</span>
         <span className="hb-t">{loading ? "Loading…" : next?.title || "Find your next event"}</span>
@@ -75,7 +75,7 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
       <span className="hb-fan" aria-hidden><i/><i/><i/></span>
       <span className="hb-n">{deck.failed || deck.loading ? <small>Open saves</small> : <>{deck.cards.length}<small>saved</small></>}</span>
     </button>
-    <Link className="hb-tile hb-sched" href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>
+    <Link className="hb-tile hb-sched" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>
       <span className="hb-k">Schedule</span>
       <span className="hb-list">{upcoming.slice(0,3).map(({event,occurrenceDate})=>{
         const date = parsePacificDateTime(event.dateStart);
@@ -142,7 +142,7 @@ function Staff() {
   const owner = !!user.isPrimaryOwner;
   const items = hubAdminNavItems(!!user.canManageTeam,owner,!!user.canViewUsers,!!user.canManageCatalog);
   const group = (ids:string[])=>items.filter(i=>ids.includes(i.section)).map(i=>
-    <Link key={i.section} href={hubAdminHref(i.section)}>{i.label}</Link>);
+    <Link key={i.section} state={{fromDrawer:true}} href={hubAdminHref(i.section)}>{i.label}</Link>);
   return <div className="hb-staff">
     <details><summary><ShieldCheck/>Inbox & reviews<ChevronRight/></summary>
       <button type="button" onClick={e=>openSheet({account:"admin",view:"inbox",queueFolder:"inbox"},e.currentTarget)}>Staff messages</button>
@@ -155,12 +155,12 @@ function Staff() {
     </details>
     <details><summary><ClipboardList/>Listings & claims<ChevronRight/></summary>
       {group(["tbl-events","tbl-werk","tbl-claims","tbl-ads"])}
-      {user.canPush && <Link href="/admin?tab=push">Broadcasts</Link>}
+      {user.canPush && <Link state={{fromDrawer:true}} href="/admin?tab=push">Broadcasts</Link>}
       {owner && <Link state={{fromDrawer:true}} href="/hub?tab=admin&tool=planning">Planning requests</Link>}
     </details>
     <details onToggle={e=>setReport(e.currentTarget.open)}><summary><BarChart3/>Insights<ChevronRight/></summary>
       <button type="button" onClick={e=>openSheet({account:"admin",view:"stats"},e.currentTarget)}>Analytics</button>
-      <Link href="/admin?tab=overview">Site overview</Link>
+      <Link state={{fromDrawer:true}} href="/admin?tab=overview">Site overview</Link>
       {report && (owner || user.canViewUsers) && <div className="hb-report">
         <Suspense fallback={<p role="status">Loading reports…</p>}><StatsView/></Suspense>
       </div>}
@@ -196,8 +196,8 @@ export default function MemberHub({tab,onTab,entries}:Props) {
       <button type="button" aria-pressed={current==="updates"} onClick={()=>onTab("updates")}>
         Updates{hasNewActivity && <span className="hb-unread"><span className="sr-only">New activity</span></span>}
       </button>
-      {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>navigate("/b?drawer=hub&tab=work")}>Work</button>}
-      {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>navigate("/b?drawer=hub&tab=admin")}>Admin</button>}
+      {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>navigate("/b?drawer=hub&tab=work", {state:{fromDrawer:true}})}>Work</button>}
+      {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>navigate("/b?drawer=hub&tab=admin", {state:{fromDrawer:true}})}>Admin</button>}
     </nav>
     {current==="hub" && <MemberBuilders/>}
     {current==="updates" ?
@@ -208,9 +208,9 @@ export default function MemberHub({tab,onTab,entries}:Props) {
     <div className="hb-links">
       <MemberProfile username={user.username}>My profile</MemberProfile>
       <button type="button" onClick={e=>openSheet({account:"personal",view:"stats"},e.currentTarget)}>My stats</button>
-      <Link href="/settings/notifications">Alert settings</Link>
-      <Link href="/hub/help">Help</Link>
-      <Link href="/about">About</Link>
+      <Link state={{fromDrawer:true}} href="/settings/notifications">Alert settings</Link>
+      <Link state={{fromDrawer:true}} href="/hub/help">Help</Link>
+      <Link state={{fromDrawer:true}} href="/about">About</Link>
     </div>
   </div>;
 }

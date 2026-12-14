@@ -91,7 +91,7 @@ export default function Community({ params, embedded = false }: { params: { comm
   const visiblePosts = item.posts.filter(entry => `${entry.title} ${entry.body} ${entry.author.displayName || ""} ${entry.author.username}`.toLowerCase().includes(searchTerm.trim().toLowerCase())).sort((a, b) => sort === "top" ? b.score - a.score || b.id - a.id : sort === "discussed" ? b.replies.length - a.replies.length || b.id - a.id : b.id - a.id);
   function renderEvent(entry: CommunityEvent) {
     const date=parsePacificDateTime(entry.dateStart);
-    return <Link key={entry.id} href={entry.url} className="z-community-event"><div className="z-community-event__poster">{entry.posterImageUrl ? <img src={entry.posterImageUrl} alt="" loading="lazy"/> : <CalendarDays size={30}/>}</div><div><time dateTime={entry.dateStart}>{date==null ? entry.dateStart.slice(0,10) : new Date(date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric",timeZone:"America/Los_Angeles"})}</time><h2>{entry.title}</h2><p>{entry.venueName}</p></div><span aria-hidden="true"><ArrowUpRight size={14} aria-hidden="true" /></span></Link>;
+    return <Link key={entry.id} href={entry.url} state={{fromDrawer:true}} className="z-community-event"><div className="z-community-event__poster">{entry.posterImageUrl ? <img src={entry.posterImageUrl} alt="" loading="lazy"/> : <CalendarDays size={30}/>}</div><div><time dateTime={entry.dateStart}>{date==null ? entry.dateStart.slice(0,10) : new Date(date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric",timeZone:"America/Los_Angeles"})}</time><h2>{entry.title}</h2><p>{entry.venueName}</p></div><span aria-hidden="true"><ArrowUpRight size={14} aria-hidden="true" /></span></Link>;
   }
   const share = async (url: string) => {
     try {
@@ -155,7 +155,7 @@ export default function Community({ params, embedded = false }: { params: { comm
     </main><aside>
       <section className="z-community-panel pdx-glass-rebind"><h2>RULES</h2><ol>{item.rules.map(rule => <li key={rule}>{rule}</li>)}</ol></section>
       <section className="z-community-panel pdx-glass-rebind"><h2>MODERATORS</h2>{item.moderators.length ? item.moderators.map(mod => <Link key={mod.id} href={`/u/${mod.username}`}>{mod.displayName || mod.username}</Link>) : <p>This page is listed by ZayList. Group organizers are welcome to run it here.</p>}</section>
-      <section className="z-community-panel pdx-glass-rebind"><h2>RELATED PRODUCTS</h2>{item.related.map(entry => <Link key={`${entry.type}-${entry.id}`} href={entry.url}><strong>{entry.type === "event" ? "EVENTZ" : entry.type === "sellz" ? "SELLZ" : entry.type === "gig" ? "GIGZ" : entry.type === "place" ? "PLACE" : "GUIDE"}:</strong> {entry.name}</Link>)}{item.related.length === 0 ? <p>No related products yet.</p> : null}</section>
+      <section className="z-community-panel pdx-glass-rebind"><h2>RELATED PRODUCTS</h2>{item.related.map(entry => <Link key={`${entry.type}-${entry.id}`} href={entry.url} state={{fromDrawer:true}}><strong>{entry.type === "event" ? "EVENTZ" : entry.type === "sellz" ? "SELLZ" : entry.type === "gig" ? "GIGZ" : entry.type === "place" ? "PLACE" : "GUIDE"}:</strong> {entry.name}</Link>)}{item.related.length === 0 ? <p>No related products yet.</p> : null}</section>
     </aside></div>
     {managing ? <section className="z-community-panel z-community-manage pdx-glass-rebind"><h2>MODERATOR DESK</h2>
       <Button onClick={() => setEditing(value => !value)}>{editing ? "CLOSE EDITOR" : "EDIT COMMUNITY"}</Button>

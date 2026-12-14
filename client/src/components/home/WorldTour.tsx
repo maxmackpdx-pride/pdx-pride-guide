@@ -183,6 +183,11 @@ const introSlide: Slide = {
 
 type Props = { discovery?: boolean; index: number; select: (index: number) => void; join: () => void };
 
+function tourHref(href: string, discovery?: boolean) {
+  // The default Gigz room opens Talent. The board URL includes hiring posts too.
+  return href === "/boardz?board=gigz" ? href : worldHref(href, discovery);
+}
+
 export default function WorldTour({ discovery, index, select, join }: Props) {
   const rail = useRef<HTMLDivElement>(null);
   const [key, originalName] = worlds[index];
@@ -236,7 +241,7 @@ export default function WorldTour({ discovery, index, select, join }: Props) {
             <p>{intro}</p>
             <ul>
               {actions.map(([Icon, text, href]) => <li key={text}>
-                {href ? <Link href={worldHref(href, discovery)} state={href === "/flyer-wall" ? {flyerFromZaylist: true} : {fromDrawer: true}}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
+                {href ? <Link href={tourHref(href, discovery)} state={href === "/flyer-wall" ? {flyerFromZaylist: true} : {fromDrawer: true}}><Icon aria-hidden />{text}<ArrowUpRight aria-hidden /></Link>
                   : <span><Icon aria-hidden />{text}</span>}
               </li>)}
             </ul>

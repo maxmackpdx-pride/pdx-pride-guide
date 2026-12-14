@@ -63,6 +63,17 @@ test("map drawer opens the exact listing and restores camera, filter and scroll 
     assert.ok(Math.abs(await body.evaluate(el => el.scrollTop) - scroll) < 2);
     assert.equal(await page.locator(legacy).count(),0);
   }
+  const source = page.url();
+  const scroll = await body.evaluate(el => el.scrollTop);
+  await page.locator('.mobile-world-dock [aria-haspopup="dialog"]').tap();
+  await page.locator(".world-picker").getByRole("button", { name:"Hub", exact:true }).tap();
+  await page.locator(".world-tour").waitFor();
+  await page.goBack();
+  await input.waitFor();
+  assert.equal(page.url(),source);
+  assert.equal(await original.evaluate(el => el.isConnected),true);
+  assert.equal(await input.inputValue(),"a");
+  assert.ok(Math.abs(await body.evaluate(el => el.scrollTop) - scroll) < 2);
 });
 
 test("directory bookmarks and Scenez links retain exact records even across refresh", options, async t => {

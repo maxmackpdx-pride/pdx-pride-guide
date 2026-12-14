@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, MessageCircle } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import type { CommunitySummary, CommunityDetail } from "@shared/community";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
@@ -10,6 +10,7 @@ import AuthModal from "@/components/AuthModal";
 import { CardHeartButton } from "@/components/CardHeartButton";
 import { sceneModel, sceneTypes } from "@/components/scenez/sceneModel";
 import { apiRequest } from "@/lib/queryClient";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import DiscoverSceneDetails from "./DiscoverSceneDetails";
 import { Art, Retry, SearchBox, Tabs, useCommunities, type RoomProps } from "./DiscoverCommon";
 
@@ -45,28 +46,21 @@ export default function DiscoverScenez({ params }: RoomProps) {
   const communities = useCommunities();
   const cache = useQueryClient();
   const [auth, setAuth] = useState(false);
-  const [detail,setDetail] = useState<CommunitySummary | null>(null);
+  const [path, navigate] = useLocation();
+  const slug = params.get("community");
+  // Resolve the selection against this viewer’s list, independent of search
+  // or pagination. DrawerHistory keeps the original browse surface mounted.
+  const visible = (communities.data ?? []).filter(scene => scene.visibility !== "private" || (user && scene.viewerRole));
+  const detail = slug && visible.find(scene => scene.slug === slug);
   const back = useRef<HTMLButtonElement>(null);
-  const origin = useRef<{node: HTMLAnchorElement; top: number; scroller: HTMLElement | null} | null>(null);
-  useLayoutEffect(() => {
-    if (detail) {
-      back.current?.focus({preventScroll:true});
-      back.current?.scrollIntoView({block:"start"});
-    } else if (origin.current) {
-      const {node,top,scroller} = origin.current;
-      if (scroller) scroller.scrollTop = top;
-      if (node.isConnected) node.focus({preventScroll:true});
-      origin.current = null;
-    }
-  },[detail]);
-  function open(event: MouseEvent<HTMLAnchorElement>, scene: CommunitySummary) {
-    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    const node = event.currentTarget;
-    const scroller = node.closest<HTMLElement>(".mobile-home__body");
-    origin.current = {node,scroller,top:scroller?.scrollTop || 0};
-    setDetail(scene);
+  useEffect(() => { back.current?.focus({preventScroll:true}); }, [slug]);
+  function destination(next?: string) {
+    const target = new URLSearchParams(params);
+    if (next) target.set("community", next);
+    else target.delete("community");
+    return path + (target.size ? "?" + target : "");
   }
+  const close = () => closeDrawerDestination(navigate, destination());
   const [tab, setTab] = useState(["news", "chats"].includes(params.get("tab") || "") ? params.get("tab")! : "explore");
   const [search, setSearch] = useState(params.get("q") || "");
   const [category, setCategory] = useState("");
@@ -82,8 +76,7 @@ export default function DiscoverScenez({ params }: RoomProps) {
     },
   });
   const term = search.trim().toLowerCase();
-  const scenes = (communities.data ?? []).filter(scene => {
-    if (scene.visibility === "private" && !(user && scene.viewerRole)) return false;
+  const scenes = visible.filter(scene => {
     if (tab === "explore" && category && scene.sceneCategory !== category) return false;
     if (tab === "chats" && (!scene.chat || scene.chat.mode === "off")) return false;
     if (tab === "news" && !(user && scene.viewerRole && scene.viewerFollowing)) return false;
@@ -91,17 +84,19 @@ export default function DiscoverScenez({ params }: RoomProps) {
   }).sort((a, b) => Number(b.viewerFollowing) - Number(a.viewerFollowing));
   const gated = !user && tab !== "explore";
   return <>
-    {detail && <div className="bdis-detail" onKeyDown={event => {
+    {slug ? <div className="bdis-detail" onKeyDown={event => {
       if (event.key === "Escape" && !event.defaultPrevented && !auth && event.target === event.currentTarget.ownerDocument.activeElement &&
           !(event.target as HTMLElement).closest("form, [role=dialog],select")) {
-        event.stopPropagation(); setDetail(null);
+        event.stopPropagation(); close();
       }
     }}>
-      <div className="bdis-tools"><button type="button" ref={back} onClick={() => setDetail(null)}><ArrowLeft size={17}/> Back to scenes</button></div>
-      <DiscoverSceneDetails scene={detail} signIn={() => setAuth(true)} onFollow={scene => follow.mutate(scene)} saving={follow.isPending} />
-      {follow.isError && follow.variables.id === detail.id && <p role="alert">Couldn’t update this follow.</p>}
-    </div>}
-    <div className="bdis-scene-browse" hidden={!!detail}>
+      <div className="bdis-tools"><button type="button" ref={back} onClick={close}><ArrowLeft size={17}/> Back to scenes</button></div>
+      {detail ? <DiscoverSceneDetails scene={detail} signIn={() => setAuth(true)} onFollow={scene => follow.mutate(scene)} saving={follow.isPending} />
+        : communities.isPending ? <p role="status">Opening scene…</p>
+        : communities.isError ? <Retry retry={() => void communities.refetch()}>Couldn’t load this scene.</Retry>
+        : <p role="alert">This scene is unavailable.</p>}
+      {detail && follow.isError && follow.variables.id === detail.id && <p role="alert">Couldn’t update this follow.</p>}
+    </div> : <div className="bdis-scene-browse">
     <Tabs label="Scenez" items={[["explore","Explore"],["chats","Chats"],["news","News"]]} value={tab}
       select={next => {setTab(next);setLimit(10);setSearch("");}} />
     {tab === "explore" ? <div className="bdis-tools">
@@ -124,14 +119,14 @@ export default function DiscoverScenez({ params }: RoomProps) {
         tab === "news" ? "Join a scene and follow its feed to see updates here." :
         tab === "chats" ? "No rooms available. Explore a scene to check its membership options." : "No scenes listed yet."}</p>}
       {scenes.slice(0,limit).map((scene,index) => {
-        const href = "/z/" + encodeURIComponent(scene.slug);
+        const href = destination(scene.slug);
         const model = sceneModel(scene);
         const joinedChat = tab === "chats" && scene.chat?.joined;
         const firstInSection = index === 0 || scene.viewerFollowing !== scenes[index - 1].viewerFollowing;
         return <div className="bdis-group" key={scene.id}>
           {firstInSection && tab === "explore" && <h3>{scene.viewerFollowing ? "Your scenes" : "Directory of scenes"}</h3>}
           <article className="bdis-scene">
-          <Link href={href} className="bdis-summary" onClick={event => open(event,scene)}>
+          <Link href={href} className="bdis-summary" state={{fromDrawer:true}}>
             {tab === "explore" && <Art src={model.logo || model.customArt} />}
             <small>{model.kind}{scene.viewerFollowing ? " · Following" : ""}</small>
             <strong>{scene.name}</strong>
@@ -140,13 +135,13 @@ export default function DiscoverScenez({ params }: RoomProps) {
           </Link>
           {user && scene.viewerRole ? <CardHeartButton active={scene.viewerFollowing} disabled={follow.isPending}
             aria-label={(scene.viewerFollowing ? "Unfollow " : "Follow ") + scene.name} onClick={() => follow.mutate(scene)} /> :
-            <Link href={href} onClick={event => open(event,scene)} className="bdis-arrow" aria-label={"How to join " + scene.name}><ArrowUpRight size={22}/></Link>}
+            <Link href={href} state={{fromDrawer:true}} className="bdis-arrow" aria-label={"How to join " + scene.name}><ArrowUpRight size={22}/></Link>}
           {follow.isError && follow.variables.id === scene.id && <Retry retry={() => follow.mutate(scene)}>Couldn’t update this follow.</Retry>}
           {tab === "news" && <SceneNews scene={scene} />}
           {joinedChat ? <button type="button" className="bdis-action" onClick={event => openSheet({
             view: "chats", account: "personal", group: { kind: "COMMUNITY", id: scene.slug, title: scene.name }
           }, event.currentTarget)}><MessageCircle size={17} /> Open in Inbox{scene.chat?.unreadCount ? " · " + scene.chat.unreadCount : ""}</button> :
-            <Link className="bdis-action" href={href} onClick={event => open(event,scene)}>{tab === "chats" && scene.chat?.canJoin ? "View chat options" : membership(scene)} <ArrowUpRight size={16} /></Link>}
+            <Link className="bdis-action" href={href} state={{fromDrawer:true}}>{tab === "chats" && scene.chat?.canJoin ? "View chat options" : membership(scene)} <ArrowUpRight size={16} /></Link>}
         </article></div>;
       })}
       {scenes.length > limit && <button className="bdis-more" type="button" onClick={() => setLimit(n => n + 10)}>More scenes</button>}
@@ -156,7 +151,7 @@ export default function DiscoverScenez({ params }: RoomProps) {
         </details>
       </>}
     </>}
-    </div>
+    </div>}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;
 }

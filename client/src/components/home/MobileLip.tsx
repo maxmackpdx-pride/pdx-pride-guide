@@ -89,7 +89,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
               {user ? <ProfileMenuPanel user={user} profilePath={`/u/${encodeURIComponent(user.username)}`}
                 location={location} onClose={close} logout={logout} home={{ onHub, onDeck }} />
                 : <div className="site-profile-menu__panel">
-                  <Link className="site-profile-menu__item" href="/about" onClick={close}>About Zaylist</Link>
+                  <Link className="site-profile-menu__item" state={{ fromDrawer: true }} href="/about" onClick={close}>About Zaylist</Link>
                   <button className="site-profile-menu__item" type="button" onClick={() => setOverlay("login")}>Sign in</button>
                   <button className="site-profile-menu__item site-profile-menu__workspace" type="button" onClick={() => setOverlay("register")}>Join Zaylist</button>
                 </div>}

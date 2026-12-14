@@ -73,6 +73,8 @@ for (const member of [false, true]) {
     page.on('pageerror', e => errors.push([page.url(), e.message]));
     const touch = await context.newCDPSession(page);
     const picker = page.getByRole('slider', { name: 'Choose a world' });
+    // The center of the rim is now a native Open/Close link above the swipe rail.
+    const openSelected = page.locator('.mobile-home__band').getByRole('link', { name: /^Open /i });
     const home = page.getByRole('navigation', { name: 'Explore Portland' });
     const drawer = page.locator('#home-drawer');
     const tour = drawer.locator('.world-tour article[aria-hidden=false]');
@@ -96,11 +98,44 @@ for (const member of [false, true]) {
         // Re-enter Home with the picker on Hub, independent of the last world.
         assert.equal((await page.goto('/', navigation)).status(), 200);
         await home.waitFor();
-        if (room === 'hub') await (member ? home.getByRole('button', { name: /my hub/i }) : picker).tap();
+        if (room === 'hub') await (member ? home.getByRole('button', { name: /my hub/i }) : openSelected).tap();
         else await home.locator('a[href$="drawer=' + room + '"]').tap();
         await roomReady(room);
         await page.goBack(navigation);
         await home.waitFor();
+      }
+    });
+
+    async function pick(room) {
+      await page.locator('.mobile-world-dock [aria-haspopup="dialog"]').tap();
+      const dialog = page.getByRole('dialog', { name: 'All worlds' });
+      const label = { houz: 'My Hoüz', boardz: 'Glitz' }[room] || room;
+      await dialog.getByRole('button', { name: new RegExp('^' + label + '$', 'i') }).tap();
+      await dialog.waitFor({ state: 'hidden' });
+    }
+
+    await t.test('All worlds opens every room from closed Home including the current selection', async () => {
+      await page.goto('/', navigation);
+      for (const room of rooms) {
+        await home.waitFor();
+        await pick(room);
+        await roomReady(room);
+        await page.goBack(navigation);
+        await home.waitFor();
+      }
+    });
+
+    if (!member) await t.test('Explicit world picks open the drawer and Back restores the active Hub tour slide', async () => {
+      await page.goto('/?drawer=hub', navigation);
+      await roomReady('hub');
+      await page.locator('.mobile-world-dock').getByRole('button', { name: 'Next world, Placez' }).tap();
+      await drawer.locator('.world-tour article[aria-hidden=false][aria-label="Placez"]').waitFor();
+      for (const room of ['placez', 'needz']) {
+        await pick(room);
+        await roomReady(room);
+        await page.goBack(navigation);
+        await tour.waitFor();
+        assert.equal(await tour.getAttribute('aria-label'), 'Placez');
       }
     });
 
@@ -111,7 +146,7 @@ for (const member of [false, true]) {
       for (const room of rooms.slice(1)) {
         await button(/^Next world$/i).tap();
         const title = await tour.getAttribute('aria-label');
-        await picker.tap();
+        await openSelected.tap();
         await roomReady(room);
         await page.goBack(navigation);
         await tour.waitFor();
@@ -123,7 +158,8 @@ for (const member of [false, true]) {
       await page.goto('/b/', navigation);
       await home.waitFor();
       for (const room of [...rooms.slice(1), 'hub']) {
-        await drag(touch, picker, -90, 0);
+        // Travel beyond a quarter of the viewport even on a slow renderer.
+        await drag(touch, picker, -130, 0);
         await roomReady(room);
       }
       await page.goBack(navigation);

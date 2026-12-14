@@ -1,12 +1,15 @@
 import {useState} from "react";
+import { useLocation } from "wouter";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import "../components/zaylist/zaylist.css";
 
-export default function HubHelp() {
+export default function HubHelp({ embedded = false }: { embedded?: boolean }) {
+  const [, navigate] = useLocation();
   const [shortOpen, setShortOpen] = useState(false);
   usePageSeo("How to use your Zay’list", "Find a guest pass, run your event list, check in guests and redeem drinks.");
   return <div className="zl-root"><article className="zl-wrap">
-    <header className="zl-hub-head"><div><a className="zl-help-back" href="/hub">Your hub</a><h1>How to use your Zay’list</h1></div></header>
+    <header className="zl-hub-head"><div>{!embedded && <a className="zl-help-back" href="/hub">Your hub</a>}<h1>How to use your Zay’list</h1></div></header>
     <section className="zl-section" aria-label="Walkthrough">
       <video controls playsInline preload="none" width="960" height="720" style={{width:"100%",height:"auto",background:"var(--zg-12)",display:"block"}} aria-label="How to use your Zay’list" poster="/guides/zaylist-walkthrough-cover.webp">
         <source src="/guides/zaylist-walkthrough.mp4" type="video/mp4" />
@@ -36,6 +39,8 @@ export default function HubHelp() {
         <track kind="captions" default srcLang="en" label="English" src="/guides/zaylist-portland.vtt" />
       </video>}
     </details>
-    <a className="zl-btn zl-btn--primary" href="/hub">Open your hub</a>
+    {embedded
+      ? <button type="button" className="zl-btn zl-btn--primary" onClick={() => closeDrawerDestination(navigate, "/b?drawer=hub")}>Open your hub</button>
+      : <a className="zl-btn zl-btn--primary" href="/hub">Open your hub</a>}
   </article></div>;
 }

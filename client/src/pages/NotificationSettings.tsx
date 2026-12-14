@@ -15,7 +15,7 @@ export default function NotificationSettings() {
 
   useEffect(() => {
     if (user) {
-      setLocation("/dashboard?section=settings");
+      setLocation("/dashboard?section=settings", { replace: true });
     }
   }, [user, setLocation]);
 

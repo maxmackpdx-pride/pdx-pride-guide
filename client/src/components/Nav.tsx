@@ -169,9 +169,11 @@ export function ProfileMenuPanel({
   const id = useId();
   // The mobile lip also opens over deep-linked rooms and maps.
   const menuPath = home ? "/b" : location;
+  const menuState = home ? { fromDrawer: true } : undefined;
   const page = location.split("?")[0];
   const query = new URLSearchParams(window.location.search);
-  const hubTab = page === "/hub" ? query.get("tab") : null;
+  const atHome = ["/", "/b", "/b/"].includes(page) && (!query.has("drawer") || query.get("drawer") === "hub");
+  const hubTab = page === "/hub" || (home && atHome) ? query.get("tab") : null;
   const openInbox = (view: "inbox" | "posts" = "inbox", account: "personal" | "admin" | "owner" = "personal") => {
     onClose();
     openSheet({ view, account });
@@ -199,15 +201,15 @@ export function ProfileMenuPanel({
 
   return (
     <div className="site-profile-menu__panel pdx-liquid-overlay" role="menu" aria-label="Your account">
-      {home && <Link href="/about" role="menuitem" className="site-profile-menu__item" onClick={onClose}>About Zaylist</Link>}
-      <Link href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
+      {home && <Link state={menuState} href="/about" role="menuitem" className="site-profile-menu__item" onClick={onClose}>About Zaylist</Link>}
+      <Link state={menuState} href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
         <span className="site-profile-menu__name">{user.displayName || user.username}</span>
         <span className="site-profile-menu__username">@{user.username}</span>
         <span className="site-profile-menu__identity-hint">View public profile</span>
       </Link>
-      <Link href={accountMenuHref(menuPath, "/hub?tab=deck")} role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={event => {
+      <Link state={menuState} href={accountMenuHref(menuPath, "/hub?tab=deck")} role="menuitem" className="site-profile-menu__item" aria-current={hubTab === "deck" ? "page" : undefined} onClick={event => {
         onClose();
-        if (home) { event.preventDefault(); home.onDeck(); }
+        if (home && atHome) { event.preventDefault(); home.onDeck(); }
       }}>
         <Ticket size={17} aria-hidden="true" />Deck · Passes &amp; saves
       </Link>
@@ -222,40 +224,40 @@ export function ProfileMenuPanel({
         {unread > 0 && <span className="site-profile-menu__messages-badge" aria-hidden="true">{unread}</span>}
       </button>
       {canWork && (
-        <Link href={accountMenuHref(menuPath, "/hub?tab=work")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "work" ? "page" : undefined} onClick={onClose}>
+        <Link state={menuState} href={accountMenuHref(menuPath, "/hub?tab=work")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "work" ? "page" : undefined} onClick={onClose}>
           <BriefcaseBusiness size={17} aria-hidden="true" />Work
         </Link>
       )}
       {canAdmin && (
-        <Link href={accountMenuHref(menuPath, "/hub?tab=admin")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "admin" ? "page" : undefined} onClick={onClose}>
+        <Link state={menuState} href={accountMenuHref(menuPath, "/hub?tab=admin")} role="menuitem" className="site-profile-menu__item site-profile-menu__workspace" aria-current={hubTab === "admin" ? "page" : undefined} onClick={onClose}>
           <ShieldCheck size={17} aria-hidden="true" />Hub admin
           {actionQueue > 0 && <span className="site-profile-menu__messages-badge">{actionQueue}</span>}
         </Link>
       )}
       <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); window.dispatchEvent(new Event("zaylist:whats-new")); }}>What’s new in 2.0</button>
-      <Link href="/schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+      <Link state={menuState} href="/schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
         <CalendarDays size={17} aria-hidden="true" />My schedule
       </Link>
       {folder("profile", "Profile & posts", <>
-        <Link href={accountMenuHref(menuPath, "/dashboard?edit=profile")} role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <Link state={menuState} href={accountMenuHref(menuPath, "/dashboard?edit=profile")} role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <UserRound size={16} aria-hidden="true" />Edit profile
         </Link>
         <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => openInbox("posts")}>
           <Files size={16} aria-hidden="true" />My posts
         </button>
-        <Link href="/dashboard?section=events" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <Link state={menuState} href="/dashboard?section=events" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <CalendarDays size={16} aria-hidden="true" />My events
         </Link>
-        <Link href="/dashboard?section=people" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <Link state={menuState} href="/dashboard?section=people" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <UsersRound size={16} aria-hidden="true" />People
         </Link>
-        <ProfileBoardsFolder location={menuPath} onClose={onClose} />
+        <ProfileBoardsFolder location={menuPath} onClose={onClose} fromDrawer={!!home} />
       </>)}
       {folder("settings", "Settings & access", <>
-        <Link href="/dashboard?section=settings" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <Link state={menuState} href="/dashboard?section=settings" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <Settings size={16} aria-hidden="true" />Account settings
         </Link>
-        <Link href="/settings/notifications" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+        <Link state={menuState} href="/settings/notifications" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <Bell size={16} aria-hidden="true" />Notification settings
         </Link>
         {canAdmin && (
@@ -272,7 +274,7 @@ export function ProfileMenuPanel({
         )}
         <NotifyMenu userId={user.id} unreadCount={unread} openSheet={openSheet} onClose={onClose} />
       </>)}
-      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); if (home) home.onHub(); else goToHub(roomPath("hub")); }}>
+      <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); if (home && atHome) home.onHub(); else goToHub(roomPath("hub"), { state: menuState }); }}>
         <House size={17} aria-hidden="true" />Hub
       </button>
       <button
@@ -290,11 +292,11 @@ export function ProfileMenuPanel({
   );
 }
 
-function ProfileBoardsFolder({ location, onClose }: { location: string; onClose: () => void }) {
+function ProfileBoardsFolder({ location, onClose, fromDrawer }: { location: string; onClose: () => void; fromDrawer: boolean }) {
   const [open, setOpen] = useState(false);
   return <div className="hub-member-folder">
     <button type="button" className="site-profile-menu__item hub-member-folder__toggle" aria-expanded={open} aria-controls="profile-board-links" onClick={() => setOpen(value => !value)}><span>Boardz</span><ChevronDown size={14} strokeWidth={2.4} aria-hidden style={{ transform: open ? "rotate(180deg)" : "none" }} /></button>
-    {open && <div id="profile-board-links" className="hub-member-folder__children" role="group" aria-label="Boardz">{BOARD_NAV.map(item => <Link key={item.href} href={accountMenuHref(location, item.href)} role="menuitem" className={`site-profile-menu__item hub-member-folder__child${location === item.href ? " active" : ""}`} onClick={onClose}>{item.label}</Link>)}</div>}
+    {open && <div id="profile-board-links" className="hub-member-folder__children" role="group" aria-label="Boardz">{BOARD_NAV.map(item => <Link key={item.href} state={fromDrawer ? { fromDrawer: true } : undefined} href={accountMenuHref(location, item.href)} role="menuitem" className={`site-profile-menu__item hub-member-folder__child${location === item.href ? " active" : ""}`} onClick={onClose}>{item.label}</Link>)}</div>}
   </div>;
 }
 

@@ -179,7 +179,11 @@ export function Gigz({ params, posts, saves, forMember, ready, mine, setMine }: 
       {mode === "all" && !mine
         ? <Link state={{fromDrawer:true}} href="/b?drawer=gigz">Talent <ArrowUpRight size={16} /></Link>
         : <Link state={{fromDrawer:true}} href="/boardz?board=gigz">Gigz board <ArrowUpRight size={16} /></Link>}
-      <button type="button" aria-pressed={mine} onClick={() => forMember(() => { setMine(!mine); setQuery(""); })}>
+      <button type="button" aria-pressed={mine} onClick={() => forMember(() => {
+        if (mine) setMode("all");
+        setMine(!mine);
+        setQuery("");
+      })}>
         {mine ? "All posts" : "My posts"} <ArrowUpRight size={16} />
       </button>
       <Link href="/inbox">Messages <ArrowUpRight size={16} /></Link>

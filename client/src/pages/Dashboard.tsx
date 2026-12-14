@@ -1,8 +1,9 @@
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowRight } from "lucide-react";
 import { roomToast } from "@/lib/roomToast";
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useContext, useEffect, useState } from "react";
+import { ActiveDrawer } from "@/components/home/DrawerHistory";
+import { Link, useLocation, useSearch } from "wouter";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { useAuth } from "@/context/AuthContext";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -77,7 +78,9 @@ function AccountDashboard() {
   const { toast } = useToast();
   const [location, setLocation] = useLocation();
   const [showAuth, setShowAuth] = useState(false);
-  const readSearch = () => new URLSearchParams(window.location.search);
+  const active = useContext(ActiveDrawer);
+  const search = useSearch();
+  const readSearch = () => new URLSearchParams(search);
   const [hubSection, setHubSection] = useState<HubSection>(() =>
     typeof window === "undefined" ? "feed" : hubSectionFromSearch(readSearch()),
   );
@@ -103,15 +106,11 @@ function AccountDashboard() {
     setPostsFocus(postsFocusFromSearch(params));
   };
 
+  // Each retained drawer has its own location. A global popstate listener
+  // would also apply the next page's parameters to this account page.
   useEffect(() => {
     applySearchParams(readSearch());
-  }, [location]);
-
-  useEffect(() => {
-    const onPopState = () => applySearchParams(readSearch());
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [location, search]);
 
   const [displayName, setDisplayName] = useState(user?.displayName || "");
   const [username, setUsername] = useState(user?.username || "");
@@ -135,6 +134,7 @@ function AccountDashboard() {
   const [gigForm, setGigForm] = useState({ title: "", description: "", skills: "", compensation: "", location: "" });
 
   useEffect(() => {
+    if (!active) return;
     const url = new URL(window.location.href);
     if (hubSection === "events") {
       url.searchParams.set("view", "posts");
@@ -153,8 +153,8 @@ function AccountDashboard() {
     else if (!pendingEditEventId) url.searchParams.delete("editEvent");
     if (editingGig) url.searchParams.set("editGig", String(editingGig.id));
     else if (!pendingEditGigId) url.searchParams.delete("editGig");
-    window.history.replaceState({}, "", url.toString());
-  }, [hubSection, editMode, editingEvent, editingGig, pendingEditEventId, pendingEditGigId, postsFocus]);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url.href);
+  }, [active, hubSection, editMode, editingEvent, editingGig, pendingEditEventId, pendingEditGigId, postsFocus]);
 
   const fetchMine = async (url: string) => {
     const r = await fetch(url, { credentials: "include" });
@@ -653,7 +653,7 @@ function LegacyHubEntry() {
 
 export default function Dashboard() {
   const [location] = useLocation();
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(useSearch());
   const account = params.has("edit") || params.has("editEvent") || params.has("editGig")
     || params.get("view") === "posts" || !["", "feed", "post"].includes(params.get("section") || "");
   return account ? <AccountDashboard key={location} /> : <LegacyHubEntry />;
