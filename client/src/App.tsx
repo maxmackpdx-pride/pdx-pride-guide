@@ -189,12 +189,13 @@ function AppLayout() {
   const mapSurface = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/");
   const mobile = useSyncExternalStore(watchHomeViewport, isMobileViewport);
   const search = useSearch();
-  const alias = worldDoorTarget(routePath, window.location.search, window.location.hash);
+  const alias = worldDoorTarget(routePath, search ? "?" + search : "", active ? window.location.hash : "");
   if (alias) return <Redirect replace to={alias} state={window.history.state} />;
   // An explicit drawer link still belongs to its room when the viewport widens.
   // Keep the desktop discovery pages available for their own standalone tools.
   const params = new URLSearchParams(search);
   const inDrawer = mobile || window.history.state?.drawerShell === true || window.history.state?.fromDrawer === true ||
+    window.history.state?.eventFromBrowse === true || window.history.state?.builderFromBrowse === true ||
     (routePath === "/" && !!readRoom(params.get("drawer"))) ||
     routePath === "/flyer-wall" || routePath === "/inbox" ||
     routePath === "/submit" || routePath.startsWith("/submit/") ||

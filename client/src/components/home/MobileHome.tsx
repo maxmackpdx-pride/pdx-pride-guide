@@ -101,12 +101,12 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const [joinRequest, setJoinRequest] = useState(0);
   const sheet = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const drag = useRef<(Travel & { min: number }) | null>(null);
+  const drag = useRef<(Travel & { min: number; x: number }) | null>(null);
   const previewWheel = useRef<WorldPreview | null>(null);
   const [previewState, setPreviewState] = useState<{ index: number; moved: boolean } | null>(null);
   const scrub = previewState?.index ?? null;
   const keepFull = useRef(false);
-  const selected = drawer ? drawerIndex : user && homeStop !== "peek" ? 0 : world;
+  const selected = drawer ? drawerIndex : world;
 
   useLayoutEffect(() => {
     if (loading || welcomeSet.current) return;
@@ -147,16 +147,8 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       if (next !== "peek" || !onMapDrawerOpenChange) setDrawerStop(next);
       return;
     }
-    if (requested === "hub" && next === "peek") closeDrawer();
-    if (!drawer && !requested && user && next !== "peek") {
-      setWorld(0);
-      setTab("hub");
-    }
-    if (drawer && next !== "peek") setDrawerStop(next);
-    else {
-      if (drawer) closeDrawer();
-      setHomeStop(next);
-    }
+    if (drawer) setDrawerStop(next);
+    else setHomeStop(next);
   }
   function open(next: Tab, reset = true) {
     const params = new URLSearchParams({ tab: next });
@@ -185,7 +177,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (!el || !event.isPrimary || event.button !== 0 || touchBusy() ||
       (event.pointerType === "touch" && edgeStart(event.clientX))) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { id: event.pointerId, y: event.clientY, top: el.offsetTop,
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, top: el.offsetTop,
       min: parseFloat(getComputedStyle(el).getPropertyValue("--rim-clearance")),
       max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - event.currentTarget.parentElement!.offsetTop - 4,
       lastTime: event.timeStamp, lastY: event.clientY, speed: 0, moved: false };
@@ -195,7 +187,14 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     const el = sheet.current;
     if (!d || d.id !== event.pointerId || !el) return;
     const dy = event.clientY - d.y;
-    if (!d.moved && Math.abs(dy) < 5) return;
+    if (!d.moved) {
+      const dx = Math.abs(event.clientX - d.x);
+      if (Math.max(dx, Math.abs(dy)) < 8) return;
+      if (Math.abs(dy) < 2 * dx) {
+        cancelGrip();
+        return;
+      }
+    }
     if (!d.moved) setPulling(true);
     d.moved = true;
     if (event.timeStamp > d.lastTime) d.speed = (event.clientY - d.lastY) / (event.timeStamp - d.lastTime);
@@ -214,6 +213,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     delete el.dataset.dragging;
     el.style.removeProperty("top");
     if (event.type !== "pointerup" || touchBusy()) return;
+    if (d.moved && Math.abs(event.clientY - d.y) < 2 * Math.abs(event.clientX - d.x)) return;
     if (!d.moved) {
       setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek");
       return;

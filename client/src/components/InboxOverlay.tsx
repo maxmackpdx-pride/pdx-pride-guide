@@ -54,6 +54,7 @@ type InboxOverlayProps = {
   initialGroup?: InboxGroupChatTarget;
   cardPortal?: HTMLElement | null;
   drawerHost?: HTMLElement | null;
+  showGuestPanel?: boolean;
 };
 
 const ACCOUNTS: Array<[Account, string, string]> = [
@@ -131,7 +132,7 @@ type HousingThreadGate = {
   canNudge: boolean;
 };
 
-export default function InboxOverlay({ open, trigger, onClose, onNavigate = onClose, initialView, initialAccount, initialThreadId, initialGroup, cardPortal, drawerHost, initialQueueFolder, initialQueueBucket, initialQueueItem }: InboxOverlayProps) {
+export default function InboxOverlay({ open, trigger, onClose, onNavigate = onClose, initialView, initialAccount, initialThreadId, initialGroup, cardPortal, drawerHost, showGuestPanel, initialQueueFolder, initialQueueBucket, initialQueueItem }: InboxOverlayProps) {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const worldPanel = Boolean(drawerHost?.hasAttribute("data-discovery"));
@@ -339,14 +340,13 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
 
   // Local preview shares the same frame and keeps real messages behind sign-in.
   if (!user) {
-    if (!isLocalDemo()) return null;
+    if (!showGuestPanel && !isLocalDemo()) return null;
     return <>
       <HeaderDropdown portalContainer={cardPortal ?? drawerHost} open={open} onOpenChange={next => { if (!next) onClose(); }} trigger={trigger} triggerSelector="[data-inbox-open-trigger]" id="inbox-panel" title="Inbox" description="Your messages and posts." className={`inbox-overlay inbox-dropdown b-inbox dock-inbox${worldPanel ? " b-inbox--world" : ""}`}>
         <Tabs.Root value={channel} onValueChange={value => setView(value as View)} className="inbox-dropdown__reader">
           <MemberInboxHeader close={onClose} channel={channel} worldPanel={worldPanel}/>
           <Tabs.Content value={channel} className="hub-reader__state">
-            <h3>Your conversations are here.</h3>
-            <p>Sign in to read your messages and manage your posts.</p>
+            <p>Sign in to open {channel === "alerts" ? "notifications" : "chats"}.</p>
             <button type="button" className="hub-reader__action pdx-glass-rebind" data-testid="inbox-demo-login" onClick={() => setShowAuth(true)}>Log in / Join</button>
           </Tabs.Content>
         </Tabs.Root>

@@ -40,6 +40,7 @@ async function phone(t, member = false) {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/submit" && route.request().method() === "POST") writes.push(path);
     if (path === "/api/events" || path === "/api/events/unclaimed") return route.fulfill({json:events});
+    if (path === "/api/gigs") return route.fulfill({json:[{id:8,title:"Test lighting gig",createdAt:"2027-01-20T20:00:00Z",status:"LIVE"}]});
     if (path === "/api/events/12000") return route.fulfill({json:{...events[30],id:12000,title:"Shared listing"}});
     if (path === "/api/me/zaylist") return route.fulfill({json:{entries:[]}});
     if (path === "/api/hub/workspace") return route.fulfill({json:{events:[],venues:[],personal:{}}});
@@ -103,9 +104,8 @@ test("a loaded flyer opens its exact event, retains the wall position and works 
   const sheet = page.locator('.dbfw-sheet[data-event-id="10030"]');
   await sheet.locator("img").waitFor();
   await sheet.scrollIntoViewIfNeeded();
-  assert.equal(await sheet.locator(".dbfw-fallback").count(),0);
-  assert.ok(await page.locator(".dbfw .ab-pin").count());
-  await page.waitForFunction(() => [...document.querySelectorAll(".dbfw-sheet")].every(el => el.style.aspectRatio));
+  await page.getByRole("link", {name:"Open gig: Test lighting gig"}).waitFor();
+  assert.equal(await page.locator(".events-page").count(), 0);
   const before = await sheet.boundingBox();
   await sheet.getByRole("link",{name:"Open Flyer 30",exact:true}).tap();
   const detail = page.locator(".ezb-detail");

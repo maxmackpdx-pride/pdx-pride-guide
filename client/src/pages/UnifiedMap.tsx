@@ -58,7 +58,8 @@ export default function UnifiedMap(){
  const requestedRoom=readRoom(params.get('mapRoom'));
  // Standalone desktop bookmarks keep the desktop map shell. Every mobile
  // map, including bare bookmarks, has the same single owner as Open map.
- const mapRoom=mobile || (requestedRoom && requestedRoom!=='hub') ? entry.room : null;
+ const fromDrawer = window.history.state?.fromDrawer === true || window.history.state?.drawerShell === true;
+ const mapRoom=mobile || fromDrawer || (requestedRoom && requestedRoom!=='hub') ? entry.room : null;
  const goToListing=useCallback((href:string) => {
    const url=new URL(href,window.location.origin);
    if (url.origin===window.location.origin && /^\/(?:directory|events|scenez|z|needz|boardz)(?:\/|$)/.test(url.pathname)) {
@@ -198,7 +199,7 @@ export default function UnifiedMap(){
     <DestinationCard key={JSON.stringify([destinationId,initialSection,params.get('wallPost')])} placeId={destinationId} onClose={closeDestination}
       initial={initialSection} wallPostId={params.get('wallPost')??undefined}/>
   </Suspense>}
-  {(!error || drawerWorld) && <Suspense fallback={null}>
+  {(!error || drawerWorld || mapRoom) && <Suspense fallback={null}>
     {mapRoom ? <div hidden={detailOpen} inert={detailOpen}>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
       <DiscoveryDrawer mapRoom={mapRoom} mapDrawerOpen={drawerOpen} onMapDrawerOpenChange={setDrawerOpen}/>

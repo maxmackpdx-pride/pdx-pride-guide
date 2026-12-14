@@ -120,7 +120,7 @@
   --wi-top: 8px;
   inset:var(--wi-top) 0 auto !important;
   width:100%;
-  height:min(71dvh,calc(100% - var(--wi-top) - var(--dock) - 14px));
+  height:calc(100% - var(--wi-top) - var(--dock) - 6px);
   border:1px solid var(--chrome-border,var(--ink-border-strong)) !important;
   border-radius:18px;
   background:radial-gradient(ellipse 80% 120px at 50% 0%,var(--ink-800),transparent),var(--z-oled) !important;
@@ -129,9 +129,6 @@
 .mobile-home[data-discovery]:has(> .mobile-home__sheet[data-stop=full]) > .hub-panel.inbox-dropdown.pdx-glass-rebind.b-inbox--world {
   --wi-top:67px; /* the sheet's border plus its 66px MobileLip */
 }
-.mobile-home[data-discovery] > .hub-panel.inbox-dropdown.pdx-glass-rebind.b-inbox--world.b-inbox--working {
-  height:calc(100% - var(--wi-top) - var(--dock) - 6px);
-}
 .mobile-home[data-discovery]:has(> .b-inbox--world[data-state=open]) > .mobile-home__sheet {visibility:visible}
 .mobile-home[data-discovery]:has(> .b-inbox--world[data-state=open]) > :is(.mobile-home__stage,.b-map),
 .mobile-home[data-discovery]:has(> .b-inbox--world[data-state=open]) > .mobile-home__sheet > .mobile-home__body {
@@ -139,26 +136,19 @@
   pointer-events:none;
 }
 .b-inbox--world .wi-head .dock-inbox-head {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);
-  gap:0;
-}
-.b-inbox--world .wi-head .dock-inbox-head > button {
-  justify-self:start;
-  text-transform:uppercase;
-  letter-spacing:.1em;
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
 }
 .b-inbox--world .wi-head h2 {
   margin:0;
-  text-transform:uppercase;
-  letter-spacing:.17em;
-  font-weight:800;
+  font:700 clamp(22px, 6.5vw, 30px)/1 var(--font-display);
 }
 .b-inbox--world .wi-head__actions {
   display:flex;
-  justify-self:end;
+  align-items:center;
 }
-.b-inbox--world .wi-head__actions button {color:var(--wi-dim)}
+.b-inbox--world .wi-head__actions button {color:var(--wi-dim);min-height:44px}
 .b-inbox--world .wi-tabs {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));

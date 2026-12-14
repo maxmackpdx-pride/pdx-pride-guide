@@ -81,3 +81,61 @@ test('2.0 phone: Flyer Wall, account routes and both maps own their chrome', {
     await browser.close();
   }
 });
+
+test('drawer height keeps the world selected, diagonal drags do nothing, and guest Inbox uses the 2.0 panel', {
+  skip: !base && 'Set ZAYLIST_LOCAL_PREVIEW to the built local app',
+  timeout: 60_000,
+}, async t => {
+  const server = new URL(base);
+  assert.ok(['localhost', '127.0.0.1'].includes(server.hostname));
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: browserArgs,
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: {width:390, height:844}, isMobile:true, hasTouch:true, reducedMotion:'reduce',
+    serviceWorkers:'block',
+  });
+  await isolateMobilePreview(page);
+  const href = new URL('/b/?drawer=gigz', base).href;
+  assert.equal((await page.goto(href)).status(), 200);
+  const home = page.locator('.mobile-home[data-room="gigz"]');
+  const grip = home.locator('.mobile-home__grip');
+  const sheet = home.locator('.mobile-home__sheet');
+  await grip.waitFor();
+  const initial = await sheet.getAttribute('data-stop');
+  const touch = await page.context().newCDPSession(page);
+  const swipe = async (dx, dy) => {
+    const box = await grip.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await touch.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x,y}]});
+    for (const step of [.15, .4, 1]) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type:'touchMove', touchPoints:[{x:x + dx * step,y:y + dy * step}],
+      });
+    }
+    await touch.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  };
+  await swipe(90, 90);
+  assert.equal(await sheet.getAttribute('data-stop'), initial);
+  assert.equal(page.url(), href);
+  await swipe(0, 400);
+  assert.equal(await sheet.getAttribute('data-stop'), 'peek');
+  assert.equal(page.url(), href);
+  await swipe(0, -400);
+  assert.equal(await sheet.getAttribute('data-stop'), 'full');
+  assert.equal(page.url(), href);
+  await home.getByRole('button', {name:'Sign in to open inbox'}).tap();
+  const inbox = home.locator('.b-inbox--world');
+  await inbox.getByRole('tab', {name:'Chats', exact:true}).waitFor();
+  await inbox.getByRole('tab', {name:'Notifications', exact:true}).tap();
+  await inbox.getByText('Sign in to open notifications.').waitFor();
+  await inbox.getByRole('button', {name:'Close inbox', exact:true}).tap();
+  assert.equal(page.url(), href);
+  assert.equal(await page.locator(legacy).count(), 0);
+
+  assert.equal((await page.goto(new URL('/inbox?thread=example', base).href)).status(), 200);
+  await page.locator('.b-inbox--world').getByRole('tab', {name:'Chats', exact:true}).waitFor();
+  assert.equal(await page.locator(legacy).count(), 0);
+});

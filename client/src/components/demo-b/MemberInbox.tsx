@@ -25,12 +25,12 @@ export function MemberInboxHeader({close,refresh,refreshing,channel,worldPanel,c
   return <header className="wi-head">
     <div className="dock-inbox-head">
       {worldPanel ? <>
-        {closeButton}
-        <h2>Inbox</h2>
+        <h2>{titles[channel]}</h2>
         <div className="wi-head__actions">
           {compose && !more && <button type="button" onClick={compose} aria-label="New message" title="New message"><SquarePen size={17}/></button>}
           {more && refreshButton}
           {moreButton}
+          {closeButton}
         </div>
       </> : <>
         <h2>{titles[channel]}</h2>
@@ -41,8 +41,8 @@ export function MemberInboxHeader({close,refresh,refreshing,channel,worldPanel,c
     </div>
     <Tabs.List className="wi-tabs" aria-label="Inbox panels" onClick={()=>setMore(false)}>
       {worldPanel ? <>
-        <Tabs.Trigger value="inbox">Messages</Tabs.Trigger>
         <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
+        <Tabs.Trigger value="inbox">Chats</Tabs.Trigger>
       </> : <>
         <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
         <Tabs.Trigger value="inbox">Chats</Tabs.Trigger>

@@ -25,7 +25,7 @@ function localGesture(target: Element, root: HTMLElement) {
   )) return true;
   for (let el: Element | null = target; el && el !== root; el = el.parentElement) {
     if (el.classList.contains("world-tour__rail")) return false;
-    if (el.matches(".mobile-home__grip,.dock-drawer__grip")) return false;
+    if (el.matches(".mobile-home__grip,.dock-drawer__grip")) return true;
     const style = getComputedStyle(el);
     if (style.touchAction === "none" ||
         (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(style.overflowX))) return true;
@@ -116,7 +116,7 @@ export function useWorldSwipe({index, select, preview, cancelGrip, page, hold, w
     const dx = d.x - e.clientX, dy = Math.abs(e.clientY - d.y);
     if (!d.horizontal) {
       if (Math.max(Math.abs(dx), dy) < 8) return;
-      if (Math.abs(dx) < 1.45 * dy) return abort();
+      if (Math.abs(dx) < 2 * dy) return abort();
       claim(d);
       if (contact.current !== d) return;
     }
@@ -141,11 +141,12 @@ export function useWorldSwipe({index, select, preview, cancelGrip, page, hold, w
     abort();
     if (d.index !== index || touchBusy() || e.defaultPrevented) return;
     if (d.held) {
+      if (Math.abs(e.clientX - d.x) < 2 * Math.abs(e.clientY - d.y)) return;
       if (d.offset) select((d.index + d.offset + count) % count);
       return;
     }
     const dx = d.x - e.clientX, dy = Math.abs(e.clientY - d.y);
-    if (Math.abs(dx) < Math.max(32, 1.55 * dy)) return;
+    if (Math.abs(dx) < Math.max(32, 2 * dy)) return;
     const duration = Math.max(0, e.timeStamp - d.at);
     const direction = Math.sign(dx);
     const quick = duration <= 430 && Math.abs(dx) >= duration * .32;

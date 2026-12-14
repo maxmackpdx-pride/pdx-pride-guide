@@ -1,11 +1,11 @@
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import BoardPushPin from "@/components/board/BoardPushPin";
-import "@/components/board/punk/push-pins.css";
 import { EventFrontHeart } from "@/components/events/EventParticipation";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { apiRequest } from "@/lib/queryClient";
+import type { GigPost } from "@/pages/PrideWork";
+import { toBoardPosts } from "@/lib/allBoards";
 import { listingPosterUrl } from "@/lib/dsEvent";
 import { builderHref } from "@shared/discoveryRooms";
 import { createEventSearch } from "@shared/eventSearch";
@@ -15,43 +15,34 @@ import { isEventSchedulePast, pacificCalendarDate, parsePacificDateTime } from "
 import { hasPublicEventFlags } from "@shared/publicEventVisibility";
 import "./DemoBFlyerWall.css";
 
-const PulledFlyerArchive = lazy(() => import("@/components/events/FlyerBoard"));
 const PAGE_SIZE = 24;
+const dateFilters = ["All dates", "Today", "This weekend"] as const;
+const tags = ["Sex positive", "Nudity OK", "Free", "Ticketed", "Door fee", "21+", "All ages", "Public", "House party"];
+const pacific = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric",
+  hour: "numeric", minute: "2-digit",
+});
 const paints = ["#f78328", "#b31c34", "#3d9bff", "#f1c447", "#3ddc74", "#6937a8"];
-const angles = [-1.2, 0.9, -0.4, 1.15, -0.8, 0.45];
-const posterRatios = new Map<string, number>();
 
 function Sheet({ item, index }: { item: EventListing; index: number }) {
   const src = listingPosterUrl(item);
   const [failed, setFailed] = useState(false);
-  const [ratio, setRatio] = useState(() => src ? posterRatios.get(src) : undefined);
   const date = parsePacificDateTime(item.dateStart);
-  const printedDate = date == null ? "" : new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric",
-    hour: "numeric", minute: "2-digit",
-  }).format(date);
   const art = src && !failed;
-  const pinned = index % 3 === 2;
   const paint = /^#[\da-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : paints[index % paints.length];
   const href = eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart));
-  return <article className="dbfw-sheet" data-event-id={item.id} data-landscape={ratio !== undefined && ratio >= 1.18}
-    style={{ "--dbfw-paper": paint, "--dbfw-angle": angles[index % angles.length] + "deg",
-      ...(art && ratio ? { aspectRatio: ratio } : {}) } as CSSProperties}>
+  return <article className="dbfw-sheet" data-event-id={item.id} style={{ "--dbfw-paper": paint } as CSSProperties}>
     <Link className="dbfw-art" href={href} state={{ eventFromBrowse: true }} aria-label={"Open " + item.title}>
-      {art ? <img src={src} alt="" loading={index < 8 ? "eager" : "lazy"} decoding="async"
-        onError={() => setFailed(true)}
-        onLoad={({ currentTarget: img }) => {
-          if (!img.naturalHeight) return;
-          const next = img.naturalWidth / img.naturalHeight;
-          posterRatios.set(src, next);
-          setRatio(next);
-        }}/> : <span className="dbfw-fallback">
-        <strong>{item.title}</strong>
-        {printedDate && <span>{printedDate}</span>}
-        {item.venueName && <span>{item.venueName}</span>}
-      </span>}
+      <span className="dbfw-print">
+        {art ? <img src={src} alt="" loading={index < 6 ? "eager" : "lazy"} decoding="async"
+          onError={() => setFailed(true)} /> : <strong>{item.title}</strong>}
+      </span>
+      <span className="dbfw-caption">
+        {art && <strong>{item.title}</strong>}
+        {date != null && <time dateTime={item.dateStart ?? undefined}>{pacific.format(date)}</time>}
+        <span>{item.venueName}</span>
+      </span>
     </Link>
-    {pinned ? <BoardPushPin postKey={listingKey(item)} /> : <span className="dbfw-tape" aria-hidden="true" />}
     <EventFrontHeart listing={item} className="dbfw-heart" />
   </article>;
 }
@@ -68,14 +59,18 @@ function Wall({ search }: { search: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [visit] = useState(() => window.history.state?.flyerView);
   const [limit, setLimit] = useState<number>(visit?.limit ?? PAGE_SIZE);
-  const [archiveQuery, setArchiveQuery] = useState(() => params.get("q") || "");
-  const [archivePeriod, setArchivePeriod] = useState("all");
-  const [archiveTags, setArchiveTags] = useState(new Set<string>());
+  const [dateFilter, setDateFilter] = useState<typeof dateFilters[number]>(visit?.dateFilter ?? "All dates");
+  const [tag, setTag] = useState<string>(visit?.tag ?? "");
   const now = Date.now();
   const { data, isPending, isError, refetch } = useQuery<EventListing[]>({
     queryKey: ["/api/events", "public-browse"],
     queryFn: () => apiRequest("GET", "/api/events?visibility=public").then(res => res.json()),
     staleTime: 60_000,
+  });
+  const gigs = useQuery<GigPost[]>({
+    queryKey: ["/api/gigs"],
+    queryFn: () => apiRequest("GET", "/api/gigs").then(res => res.json()),
+    enabled: !archived,
   });
   usePageSeo("Flyer Wall | Zaylist", "Flip through Portland’s event flyers, straight from the wall.");
   const matchText = params.get("q") || "";
@@ -103,10 +98,32 @@ function Wall({ search }: { search: string }) {
       });
   }, [data, archived, matchText, sort]);
 
+  const today = pacificCalendarDate(new Date(now).toISOString());
+  const dateIndex = (day: string | null) => day ? Date.parse(day + "T00:00:00Z") / 86_400_000 : NaN;
+  const todayIndex = dateIndex(today);
+  const weekday = new Date(todayIndex * 86_400_000).getUTCDay();
+  const saturday = todayIndex + (weekday === 0 ? -1 : 6 - weekday);
+  function matchesDate(value?: string | null) {
+    if (dateFilter === "All dates") return true;
+    const day = dateIndex(pacificCalendarDate(value));
+    return dateFilter === "Today" ? day === todayIndex : day === saturday || day === saturday + 1;
+  }
+  const visible = events.filter(event => {
+    if (!archived && !matchesDate(event.dateStart)) return false;
+    if (!tag || archived) return true;
+    const values = [
+      event.admission?.replaceAll("_", " "), event.ageRequirement === "21_PLUS" ? "21+" : event.ageRequirement?.replaceAll("_", " "),
+      event.isPublic && "PUBLIC", event.isHouseParty && "HOUSE PARTY",
+      event.isSexPositive && "SEX POSITIVE", event.nudityOk && "NUDITY OK",
+    ];
+    return values.includes(tag.toUpperCase());
+  });
+  const jobs = !archived && !tag && gigs.data ? toBoardPosts("gigz", gigs.data.filter(gig => matchesDate(gig.gigDate))) : [];
+
   // Save only the wall's position on its own history entry. A fresh ticket
   // tap starts at the first row, even if another wall is in browser history.
   function rememberWall() {
-    const flyerView = { limit, top: scroller.current?.scrollTop ?? 0 };
+    const flyerView = { limit, dateFilter, tag, top: scroller.current?.scrollTop ?? 0 };
     window.history.replaceState({ ...window.history.state, flyerView }, "");
   }
   useLayoutEffect(() => {
@@ -123,44 +140,58 @@ function Wall({ search }: { search: string }) {
     window.scrollTo(0, 0);
   }
 
-  const sheets = events.slice(0, limit);
-  const slots = new Set([1, 5, 6]);
-  const slotCount = archived || isPending || isError ? 0 : sheets.length >= 6 ? slots.size : 1;
-  let index = 0;
-  return <section className="dbfw boardz-punk-scope" aria-label="Flyer Wall">
+  const cards: React.ReactNode[] = [];
+  let nextGig = 0;
+  for (const [index, event] of visible.slice(0, limit).entries()) {
+    cards.push(<Sheet key={listingKey(event)} item={event} index={index} />);
+    if (index % 6 === 1 && nextGig < jobs.length) addGig(jobs[nextGig++]);
+  }
+  for (const gig of jobs.slice(nextGig, Math.max(nextGig, Math.ceil(limit / 6)))) addGig(gig);
+  function addGig(gig: (typeof jobs)[number]) {
+    cards.push(<Link key={gig.key} className="dbfw-gig" href={`/boardz?board=gigz&post=${gig.id}`}
+      state={{ fromDrawer: true }} aria-label={"Open gig: " + gig.title}>
+      <img src="/brand/family/gigz.svg" alt="Gigz" />
+      <strong>{gig.title}</strong><small>{gig.value || gig.area}</small>
+    </Link>);
+  }
+  if (!archived && !isPending && !isError) {
+    cards.splice(Math.min(5, cards.length), 0, <Link key="post-event" href={builderHref("eventz")}
+      state={{ builderFromBrowse: true }} className="dbfw-slot" aria-label="Submit an event"><span aria-hidden="true">+</span>Post your event</Link>);
+    cards.splice(Math.min(13, cards.length), 0, <Link key="post-gig" href={builderHref("gigz")}
+      state={{ builderFromBrowse: true }} className="dbfw-slot"><span aria-hidden="true">+</span>Post a gig</Link>);
+  }
+
+  return <section className="dbfw" aria-label="Flyer Wall">
     <h1 className="sr-only">Flyer Wall</h1>
     <div className="dbfw-scroll" ref={scroller} data-no-pull-to-refresh
-      onClickCapture={e => { if ((e.target as Element).closest(".dbfw-art,.dbfw-slot")) rememberWall(); }}>
-      {isPending && <p className="dbfw-status" role="status">Loading flyers…</p>}
+      onClickCapture={e => { if ((e.target as Element).closest(".dbfw-art,.dbfw-slot,.dbfw-gig,.dbfw-mizzed")) rememberWall(); }}>
+      {!archived && <header className="dbfw-edition">
+        {!isPending && !isError && <span>{visible.length} events · {jobs.length} gigs</span>}
+        <details>
+          <summary>Filters{dateFilter !== "All dates" || tag ? " •" : ""}</summary>
+          <div className="dbfw-filters">
+            <div role="group" aria-label="Flyer dates">
+              {dateFilters.map(value => <button key={value} type="button" aria-pressed={value === dateFilter}
+                onClick={() => { setDateFilter(value); setLimit(PAGE_SIZE); }}>{value}</button>)}
+            </div>
+            <label>Event type <select value={tag} onChange={e => { setTag(e.target.value); setLimit(PAGE_SIZE); }}>
+              <option value="">All types</option>{tags.map(value => <option key={value}>{value}</option>)}
+            </select></label>
+          </div>
+        </details>
+      </header>}
+      {archived && <h2>The Pile · Past 7 Days</h2>}
+      {isPending && <p className="dbfw-status" role="status">Loading the wall…</p>}
       {isError && <p className="dbfw-status" role="alert">Flyers couldn’t load. <button onClick={() => void refetch()}>Retry</button></p>}
-      {!isPending && !isError && !events.length && <p className="dbfw-status">{archived ? "No pulled flyers from the last seven days." : "No upcoming flyers yet."}</p>}
-      {archived && !isPending && !isError && <Suspense fallback={<p role="status">Opening the pile…</p>}>
-        <PulledFlyerArchive events={[]} pastEvents={events} pastView now={now}
-          onEnterPast={() => viewPast(true)} onExitPast={() => viewPast(false)}
-          onOpen={item => {
-            rememberWall();
-            navigate(eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart)),
-              { state: { eventFromBrowse: true } });
-          }}
-          query={archiveQuery} setQuery={setArchiveQuery} fday={archivePeriod} setFday={setArchivePeriod}
-          tags={archiveTags} setTags={setArchiveTags}
-          onClear={() => { setArchiveQuery(""); setArchivePeriod("all"); setArchiveTags(new Set()); }}/>
-      </Suspense>}
-      {!archived && <div className="dbfw-grid" aria-label="Event flyers">
-        {Array.from({ length: sheets.length + slotCount }, (_, cell) => {
-          if ((!archived && slots.has(cell) && (slotCount === 3 || cell === 1)) || !sheets[index]) {
-            return <Link key={"submit-" + cell} href={builderHref("eventz")} state={{ builderFromBrowse: true }}
-              className="dbfw-slot" aria-label="Submit an event"><span className="dbfw-tape" aria-hidden="true"/></Link>;
-          }
-          const item = sheets[index++];
-          return <Sheet key={listingKey(item)} item={item} index={cell} />;
-        })}
-      </div>}
+      {!archived && gigs.isError && <p role="alert">Gigs couldn’t load. <button onClick={() => void gigs.refetch()}>Retry</button></p>}
+      {!isPending && !isError && !visible.length && !jobs.length && <p className="dbfw-status">{archived ? "No pulled flyers from the last seven days." : "No postings match these filters."}</p>}
+      <div className="dbfw-grid" aria-label="Flyers">{cards}</div>
       <div className="dbfw-actions">
-        {!archived && !isPending && !isError && limit < events.length && <button type="button" onClick={() => setLimit(n => n + 12)}>Load more</button>}
-        {!archived && !isPending && !isError && <button className="dbfw-pile" type="button" onClick={() => viewPast(true)}>
-          <span aria-hidden="true"><i/><i/><i/></span>The Pile · Past 7 Days
-        </button>}
+        {!isPending && !isError && (limit < visible.length || Math.ceil(limit / 6) < jobs.length) &&
+          <button type="button" onClick={() => setLimit(n => n + 12)}>Load more</button>}
+        {!archived && <Link className="dbfw-mizzed" href="/b?drawer=mizzed" state={{ fromDrawer: true }}>Mizzed Connections ↗</Link>}
+        {!archived && !isPending && !isError && <button className="dbfw-pile" type="button" onClick={() => viewPast(true)}>The Pile · Past 7 Days</button>}
+        {archived && <button type="button" onClick={() => viewPast(false)}>Back to the wall</button>}
       </div>
     </div>
     <div className="dbfw-actions dbfw-return">

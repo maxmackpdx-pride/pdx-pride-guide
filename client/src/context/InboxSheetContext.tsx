@@ -13,6 +13,7 @@ import type { InboxGroupChatTarget } from "@/components/inbox/InboxGroupChat";
 
 export type InboxSheetOpenOpts = {
   group?: InboxGroupChatTarget;
+  showGuestPanel?: boolean;
   view?: "inbox" | "chats" | "posts" | "stats" | "alerts";
   account?: "personal" | "admin" | "owner";
   threadId?: string | null;
@@ -69,7 +70,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
   const lastPathRef = useRef<string | null>(null);
 
   const openSheet = useCallback((opts?: InboxSheetOpenOpts, element?: HTMLElement) => {
-    if (!user && !isLocalDemo()) {
+    if (!user && !isLocalDemo() && !opts?.showGuestPanel) {
       // Anonymous callers used to set open=true on an unmounted overlay.
       // Resume only personal views. Group access is checked by the server.
       writeDoor({
@@ -103,7 +104,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
     lastPathRef.current = key;
     if (prevPath !== null || inboxDoor) { writeDoor(null); setAuthOpen(false); }
     if (inboxDoor) {
-      openSheet({view:"inbox", account:"personal", threadId});
+      openSheet({view:"inbox", account:"personal", threadId, showGuestPanel:true});
       return;
     }
     setOpen(false);
@@ -145,7 +146,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
   );
 
   // Members always; localhost/Vite also mounts the sheet so glass chrome can demo.
-  const showOverlay = Boolean(user) || isLocalDemo();
+  const showOverlay = Boolean(user) || isLocalDemo() || openOpts?.showGuestPanel;
   const awaitingDrawer = inboxDoor && !drawerHost && window.matchMedia("(max-width: 959px)").matches;
 
   return (
@@ -158,6 +159,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
               key={String(user?.id) + "/" + Boolean(user?.isAdmin || user?.isSuperAdmin) + "/" + Boolean(user?.isPrimaryOwner)}
               open={open && !awaitingDrawer}
               drawerHost={drawerHost}
+              showGuestPanel={openOpts?.showGuestPanel}
               trigger={trigger}
               onClose={dismissSheet}
               onNavigate={closeSheet}

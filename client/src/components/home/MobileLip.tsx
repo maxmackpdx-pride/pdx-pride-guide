@@ -85,7 +85,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
         <button type="button" className="mobile-lip__control"
           aria-label={user ? (unread ? `Inbox, ${unread} unread` : "Inbox") : "Sign in to open inbox"}
           disabled={loading && !user}
-          onClick={event => openSheet({ view: "inbox", account: "personal" }, event.currentTarget)}>
+          onClick={event => openSheet({ view: "inbox", account: "personal", showGuestPanel: true }, event.currentTarget)}>
           <svg viewBox="0 0 24 24" width="29" height="29" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" />
           </svg>
