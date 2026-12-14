@@ -21,7 +21,7 @@ import { resolveDirectoryLogo } from "@shared/directoryLogos";
 import { CardStage } from "@/components/cards/CardStage";
 import { eventCardOrigin } from "@/components/cards/CardAPI";
 import { formatCardCountdown } from "@/lib/countdown";
-import { EventActionTiles, EventPosterDialog } from "./EventCardActions";
+import { EventActionTiles, EventMapPanel, EventPosterDialog } from "./EventCardActions";
 import { memberProfileHref } from "@/lib/avatarLinks";
 import { OpenCardMeta } from "@/components/cards/react19Card";
 import { closeOpenCard } from "@/components/cards/react19CardModel";
@@ -104,7 +104,8 @@ type EventDetail = {
   nearby: { restaurants: SlimPlace[]; events: NearbyEvent[] };
 };
 
-const PAGES = ["Feed", "Info", "People", "More", "Nearby"] as const;
+const PAGES = ["Feed", "Info", "Maps", "People", "More", "Nearby"] as const;
+type EventPage = typeof PAGES[number];
 
 type EventzExpandedProps = {
   openPlanning?: boolean;
@@ -193,10 +194,12 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
   const [, setLocation] = useLocation();
   const [showAuth, setShowAuth] = useState(false);
   const [page, setPage] = useState(openPlanning ? 0 : 1);
-  const [visited, setVisited] = useState<number[]>([]);
+  const [visited, setVisited] = useState<EventPage[]>([]);
+  const currentPage = PAGES[page];
   function selectPage(index: number) {
     setPage(index);
-    if (index >= 2) setVisited(previous => previous.includes(index) ? previous : [...previous, index]);
+    const name = PAGES[index];
+    setVisited(previous => previous.includes(name) ? previous : [...previous, name]);
   }
   const [mizzedOpen, setMizzedOpen] = useState(false);
   const [venueDay, setVenueDay] = useState<string | null>(null);
@@ -275,14 +278,14 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
   const placeQuery = useQuery<{ upcomingEvents?: PlaceUpcomingEvent[]; promoters?: PlacePromoter[] }>({
     queryKey: ["/api/placez", venue?.id, "card-extras", user?.id],
     queryFn: () => apiRequest("GET", `/api/placez/${venue!.id}`).then((r) => r.json()),
-    enabled: Boolean(venue?.id) && (visited.includes(2) || visited.includes(3)),
+    enabled: Boolean(venue?.id) && (visited.includes("People") || visited.includes("More")),
     staleTime: 300_000,
   });
   const placeData = placeQuery.data;
   const venueUpcoming: PlaceUpcomingEvent[] = Array.isArray(placeData?.upcomingEvents) ? placeData.upcomingEvents : [];
   const promoters: PlacePromoter[] = Array.isArray(placeData?.promoters) ? placeData.promoters : [];
   const eventDayKey = pacificDayKey(event.dateStart);
-  const stripDays = eventDayKey && visited.includes(3)
+  const stripDays = eventDayKey && visited.includes("More")
     ? Array.from({ length: 7 }, (_, i) => {
         const key = shiftDayKey(eventDayKey, i);
         const dayEvents = venueUpcoming.filter((e) => e.id !== event.id && pacificDayKey(e.dateStart) === key);
@@ -378,11 +381,11 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
 
       <div className="evz-x__pageswrap">
         <div className="evz-x__pages" ref={pagesRef} onScroll={onPagesScroll}>
-          <section className="evz-x__page" inert={page !== 0} aria-hidden={page !== 0} aria-label="Feed">
-            {page === 0 && event.id > 0 && <EventPlanning section="feed" eventId={event.id} occurrenceDate={event.dateStart} />}
+          <section className="evz-x__page" inert={currentPage !== "Feed"} aria-hidden={currentPage !== "Feed"} aria-label="Feed">
+            {currentPage === "Feed" && event.id > 0 && <EventPlanning section="feed" eventId={event.id} occurrenceDate={event.dateStart} />}
           </section>
 
-          <section className="evz-x__page" inert={page !== 1} aria-hidden={page !== 1} aria-label="Info">
+          <section className="evz-x__page" inert={currentPage !== "Info"} aria-hidden={currentPage !== "Info"} aria-label="Info">
 
             <StartsInBox event={event} hostName={hostGroup?.name} />
             <h3 className="evz-x__sech">Night at a glance</h3>
@@ -428,8 +431,13 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
             <EventHostNotice className="evz-x__note" />
           </section>
 
-          <section className="evz-x__page" inert={page !== 2} aria-hidden={page !== 2} aria-label="People">
-            {visited.includes(2) && <>
+          <section className="evz-x__page" inert={currentPage !== "Maps"} aria-hidden={currentPage !== "Maps"} aria-label="Maps">
+            {currentPage === "Maps" && <EventMapPanel event={event} flyerAccent={flyerAccent}
+              googleDirections={googleDirections} appleDirections={appleDirections}/>}
+          </section>
+
+          <section className="evz-x__page" inert={currentPage !== "People"} aria-hidden={currentPage !== "People"} aria-label="People">
+            {visited.includes("People") && <>
             <div className="evz-x__sech"><span>{hosts.length === 1 ? "Host" : "Hosts"}</span></div>
             {!Array.isArray(detail?.hosts) ? detailStatus : hosts.length > 0 ? (
               <div className="evz-x__people">
@@ -495,8 +503,8 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
             </>}
           </section>
 
-          <section className="evz-x__page" inert={page !== 3} aria-hidden={page !== 3} aria-label="More">
-            {visited.includes(3) && <>
+          <section className="evz-x__page" inert={currentPage !== "More"} aria-hidden={currentPage !== "More"} aria-label="More">
+            {visited.includes("More") && <>
             {venue && !Array.isArray(placeData?.upcomingEvents) && <EventReadStatus label="More at this venue" query={placeQuery} />}
             {venue && stripDays.some((d) => d.events.length > 0) ? (
               <>
@@ -506,7 +514,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
                     <button key={d.key} type="button" className={selectedDay?.key === d.key ? "evz-x__day hot" : "evz-x__day"} onClick={() => setVenueDay(d.key)} aria-pressed={selectedDay?.key === d.key}>
                       <span className="evz-x__day-d">{d.dow}</span>
                       <span className="evz-x__day-n">{d.num}</span>
-                      <span className="evz-x__day-c">{d.events.length ? `${d.events.length} event${d.events.length === 1 ? "" : "s"}` : "—"}</span>
+                      <span className="evz-x__day-c">{d.events.length ? `${d.events.length} event${d.events.length === 1 ? "" : "s"}` : "–"}</span>
                     </button>
                   ))}
                 </div>
@@ -532,12 +540,12 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
               </>
             ) : null}
             <EventMizzedBlock event={event} hasNotes={missedCount > 0} onOpen={() => setMizzedOpen(true)}/>
-            {page === 3 && <EventPlanning section="gigs" eventId={event.id} occurrenceDate={event.dateStart}/>}
+            {currentPage === "More" && <EventPlanning section="gigs" eventId={event.id} occurrenceDate={event.dateStart}/>}
             </>}
           </section>
 
-          <section className="evz-x__page" inert={page !== 4} aria-hidden={page !== 4} aria-label="Nearby">
-            {visited.includes(4) && <>
+          <section className="evz-x__page" inert={currentPage !== "Nearby"} aria-hidden={currentPage !== "Nearby"} aria-label="Nearby">
+            {visited.includes("Nearby") && <>
             <div className="evz-x__sech"><span>Restaurants close by</span></div>
             {!Array.isArray(detail?.nearby?.restaurants) ? detailStatus : restaurants.length === 0 ? (
               <p className="evz-x__empty">No restaurants mapped close by yet.</p>

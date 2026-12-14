@@ -117,7 +117,7 @@ export default function ZaylistPanel({
     setError(null);
     setNotice(null);
     if (preview) {
-      setNotice(`Previewing as ${preview.roleLabel} — changes are off in preview.`);
+      setNotice(`Previewing as ${preview.roleLabel}. Changes are off in preview.`);
       return;
     }
     try {
@@ -232,7 +232,7 @@ export default function ZaylistPanel({
     <div>
       {preview ? (
         <p className="zl-note" role="status">
-          Previewing as {preview.roleLabel} — this panel shows what {preview.roleLabel} sees.
+          Previewing as {preview.roleLabel}. This panel shows what {preview.roleLabel} sees.
           Changes are off in preview.
         </p>
       ) : null}

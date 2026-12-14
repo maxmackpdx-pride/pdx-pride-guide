@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import { boardCategories } from "@/lib/allBoards";
 import { useBuilderClose } from "./builders";
+import { hauzPostColors, hauzPostLabels } from "./hauzPosts";
 import "@/pages/Housing.css";
 import "./MarketBuilder.css";
 
@@ -44,9 +45,9 @@ function InlineForm({ id, room, testId, title, intro, kicker, onClose, children 
       }
     }}>
     <div className="mbuild-lead">
-      <span><Sparkles size={15} aria-hidden />{room === "gigz" ? kicker : "Your next good thing"}</span>
+      <span><Sparkles size={15} aria-hidden />{room === "gigz" ? kicker : room === "giftz" ? "Giftz" : "Sellz"}</span>
       <h3>{room === "giftz" && title === "Post an in search of" ? "What are you looking for?" : title}</h3>
-      {intro ? <p>{intro}</p> : room === "sellz" && <p>A good photo and a little detail go a long way.</p>}
+      {intro ? <p>{intro}</p> : room === "sellz" && <p>Add a photo, set your price and choose how to hand it off.</p>}
     </div>
     {!!images.length && <div className="mbuild-photos" aria-label="Selected photos">
       {images.map((url, index) => <img key={url} src={url} alt={index ? "Additional photo " + index : "Cover photo"} />)}
@@ -84,7 +85,7 @@ function HousingDraft({ intent, onPosted, onClose, displayName }: DraftProps) {
   const type = intent === "looking" ? "LOOKING" : intent === "offering" ? "OFFERING"
     : intent === "forming" ? "FORMING" : intent === "managed" ? (approved ? "MANAGED" : "PM") : null;
   return <div className="mbuild-housing">
-    <Housing initialType={type} isPropertyManager={approved}
+    <Housing initialType={type} isPropertyManager={approved} typeLabels={hauzPostLabels} typeColors={hauzPostColors}
       managerName={pm.data?.manager?.company || pm.data?.manager?.name || null}
       viewerDisplayName={displayName} onPosted={onPosted} onClose={onClose} />
   </div>;

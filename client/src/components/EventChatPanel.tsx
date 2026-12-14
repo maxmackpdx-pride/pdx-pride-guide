@@ -1,10 +1,11 @@
+import { useChatModeration } from "@/components/ChatModeration";
 import { useEventChatHistory } from "@/hooks/useEventChatHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import UserAvatar from "@/components/UserAvatar";
 import { memberProfileHref } from "@/lib/avatarLinks";
-import AdultContentGate from "@/components/AdultContentGate";
+import AdultContentGate, { useAdultChatAck } from "@/components/AdultContentGate";
 
 type ChatMessage = {
   id: number;
@@ -72,6 +73,8 @@ export default function EventChatPanel({ eventId, onClose }: Props) {
   const messages = data?.messages ?? [];
   const expiresAt = data?.expiresAt ?? null;
   const chatOpen = data?.chatOpen ?? false;
+  const acknowledged = useAdultChatAck();
+  const desk = useChatModeration(`/api/events/${eventId}/chat/moderation`,chatOpen && acknowledged,messages,history.retry);
   const windowState = data?.windowState ?? (chatOpen ? "OPEN" : "CLOSED");
   const opensAtLabel = formatOpensAt(data?.opensAt);
   const isHost = Boolean(data?.isHost);
@@ -132,6 +135,7 @@ export default function EventChatPanel({ eventId, onClose }: Props) {
         </header>
 
         <AdultContentGate onDecline={onClose}>
+        {desk.panel}
         {pinned && (
           <div className="event-chat-panel__pin" data-testid="event-chat-pin">
             <span className="event-chat-panel__pin-label">Pinned · host</span>
@@ -233,14 +237,14 @@ export default function EventChatPanel({ eventId, onClose }: Props) {
                   ? "Chat hasn't opened yet"
                   : "Chat closed"
             }
-            disabled={!chatOpen || postMutation.isPending}
+            disabled={!chatOpen || desk.muted || postMutation.isPending}
             maxLength={500}
             data-testid="event-chat-input"
           />
           <button
             type="button"
             className="display event-chat-panel__send"
-            disabled={!chatOpen || !body.trim() || postMutation.isPending}
+            disabled={!chatOpen || desk.muted || !body.trim() || postMutation.isPending}
             onClick={() => postMutation.mutate(body.trim())}
             data-testid="event-chat-send"
           >

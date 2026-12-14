@@ -403,7 +403,7 @@ export default function RiverBratsCarpool({ beachId, accent, initialDate }: Prop
                     {row.isMine ? (
                       <>
                         <button type="button" className="rb-link-btn pdx-glass-rebind" onClick={() => setActivePostId(row.id)}>
-                          Requests ({row.requestCount ?? "—"})
+                          Requests ({row.requestCount ?? "–"})
                         </button>
                         <button type="button" className="rb-link-btn pdx-glass-rebind" onClick={() => deleteMutation.mutate(row.id)}>
                           Remove

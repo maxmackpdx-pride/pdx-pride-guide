@@ -34,7 +34,7 @@ export const FOOD_PANTRIES = [
     url: "https://www.snowcap.org/services.html",
   },
   {
-    name: "Lift UP — Preston’s Pantry",
+    name: "Lift UP · Preston’s Pantry",
     hours:
       "Thu & Fri 3–6pm; Tue 3–5:30pm by accessibility appointment (waitlist).",
     address: "1838 SW Jefferson St",
@@ -70,13 +70,13 @@ export const FOOD_RESOURCE: ResourceOrg = {
   mark: "FOOD",
   locations: [
   {
-    "name": "Sunshine Division — SE",
+    "name": "Sunshine Division · SE",
     "address": "12436 SE Stark St, Portland, OR 97233",
     "lat": 45.5188663,
     "lng": -122.5351289
   },
   {
-    "name": "Sunshine Division — NW",
+    "name": "Sunshine Division · NW",
     "address": "2121 NW Front Ave, Portland, OR 97209",
     "lat": 45.5379072,
     "lng": -122.6894358
@@ -100,7 +100,7 @@ export const FOOD_RESOURCE: ResourceOrg = {
     "lng": -122.4798273
   },
   {
-    "name": "Lift UP — Preston’s Pantry",
+    "name": "Lift UP · Preston’s Pantry",
     "address": "1838 SW Jefferson St, Portland, OR 97201",
     "lat": 45.5175364,
     "lng": -122.6935156

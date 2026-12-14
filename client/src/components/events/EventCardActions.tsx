@@ -16,6 +16,18 @@ const tiles = [
 ] as const;
 type Tile = typeof tiles[number];
 
+export function EventMapPanel({event, flyerAccent, googleDirections, appleDirections}: {
+  event: EventListing; flyerAccent?: string | null; googleDirections: string; appleDirections: string;
+}) {
+  if (event.isPrivate) return <p className="evz-x__note">Location provided upon RSVP</p>;
+  return <>
+    {/* MapLibre paint values need literal colors, including when no flyer accent is available. */}
+    <EventMapSurface event={event} primary={flyerAccent || "#FF0000"} complementary="#FFFFFF">
+      <a className="evz-x__link evz-map-open" href={`/placez/map?mode=mapz&item=event-${event.id}`}>Open on PlaceZ <MapPin size={16}/></a>
+    </EventMapSurface>
+    <EventDirections event={event} google={googleDirections} apple={appleDirections}/>
+  </>;
+}
 
 export function EventActionTiles({ event, flyerAccent, website, googleDirections, appleDirections }: {
   event: EventListing; flyerAccent?: string | null; website?: string | null; googleDirections: string; appleDirections: string;
@@ -52,12 +64,8 @@ export function EventActionTiles({ event, flyerAccent, website, googleDirections
       </div>}
       {open.key === "ridez" && <EventPlanning eventId={event.id} occurrenceDate={event.dateStart} section="rides"/>}
       {open.key === "afterz" && <NightDrawer eventId={event.id} occurrenceDate={event.dateStart}/>}
-      {open.key === "transport" && <>
-        <EventMapSurface event={event} primary={flyerAccent || "var(--neon-red)"} complementary="var(--text-hi)">
-          {!event.isPrivate && <a className="evz-x__link evz-map-open" href={`/placez/map?mode=mapz&item=event-${event.id}`}>Open on PlaceZ <MapPin size={16}/></a>}
-        </EventMapSurface>
-        <EventDirections event={event} google={googleDirections} apple={appleDirections}/>
-      </>}
+      {open.key === "transport" && <EventMapPanel event={event} flyerAccent={flyerAccent}
+        googleDirections={googleDirections} appleDirections={appleDirections}/>}
       {open.key === "website" && website && <><h3>{event.venueName}</h3><a className="evz-x__link" href={website} target="_blank" rel="noreferrer">Visit website</a></>}
     </section>}
   </>;

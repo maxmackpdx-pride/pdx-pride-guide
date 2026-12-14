@@ -21,6 +21,7 @@ import { BOARD_NAV, MOBILE_TOP_NAV, PRIMARY_NAV, navLinkActive } from "@/lib/sit
 import type { NavAccent } from "@/lib/siteNav";
 import type { AuthUser } from "@/context/AuthContext";
 import type { ApiMessageRow } from "@/components/inbox/types";
+import { useTipLinks } from "@/hooks/useTipLinks";
 import { useHubAccess } from "@/components/hub/useHubAccess";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { useInboxAttentionCount } from "@/hooks/useInboxAttentionCount";
@@ -144,6 +145,15 @@ function NavDropdown({
   );
 }
 
+export function DonateMenuItem({ onClose, guest = false }: { onClose: () => void; guest?: boolean }) {
+  const { stripePaymentLink } = useTipLinks();
+  if (!stripePaymentLink) return null;
+  return <a className="site-profile-menu__item" role={guest ? undefined : "menuitem"}
+    href={stripePaymentLink} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+    Donate<span className="sr-only"> via Stripe (opens in a new tab)</span>
+  </a>;
+}
+
 type ProfileSection = "profile" | "settings";
 
 export function ProfileMenuPanel({
@@ -202,6 +212,7 @@ export function ProfileMenuPanel({
   return (
     <div className="site-profile-menu__panel pdx-liquid-overlay" role="menu" aria-label="Your account">
       {home && <Link state={menuState} href="/about" role="menuitem" className="site-profile-menu__item" onClick={onClose}>About Zaylist</Link>}
+      {home && <DonateMenuItem onClose={onClose} />}
       <Link state={menuState} href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
         <span className="site-profile-menu__name">{user.displayName || user.username}</span>
         <span className="site-profile-menu__username">@{user.username}</span>

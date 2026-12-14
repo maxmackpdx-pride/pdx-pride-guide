@@ -8,6 +8,7 @@ import {registerMapSocialRoutes} from './mapSocialRoutes';
 
 async function setup(){
  const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY)");
  const users=new Map([[7,{id:7,status:'active'}],[8,{id:8,status:'active'}]]);
  const sessions=new session.MemoryStore();
  const app=express();app.use(express.json());app.use(session({secret:'only-local-test-session-secret',store:sessions,resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:'lax'}}));

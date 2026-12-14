@@ -1,3 +1,4 @@
+import { useChatModeration } from "@/components/ChatModeration";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Lock, MapPin, MessageCircle } from "lucide-react";
@@ -139,6 +140,8 @@ export default function RiverBratsGroupChat({
   const messages = room?.messages ?? [];
   const expiresAt = room?.expiresAt ?? null;
   const chatOpen = room?.chatOpen ?? false;
+  const desk = useChatModeration(`/api/river-brats/checkins/chat/moderation?beach=${beachId}`,chatOpen,messages,
+    ()=>queryClient.invalidateQueries({queryKey:chatKey}));
   const members = room?.members ?? [];
   const countdown = useMemo(() => formatCountdown(expiresAt), [expiresAt, tick]);
 
@@ -233,6 +236,7 @@ export default function RiverBratsGroupChat({
       </div>
 
       <MaybeAdultGate gated={checkedIn}>
+      {desk.panel}
       <div className="rb-group-chat__thread" ref={listRef}>
         <div className="rb-group-chat__day-marker">
           Opens {RIVER_BRATS_CHAT_OPENS_COPY} · one shared room per beach ·{" "}
@@ -312,13 +316,13 @@ export default function RiverBratsGroupChat({
                 }
               }}
               placeholder={chatOpen ? "Message the group…" : "Chat closed"}
-              disabled={!chatOpen || postMutation.isPending}
+              disabled={!chatOpen || desk.muted || postMutation.isPending}
               maxLength={500}
             />
             <button
               type="button"
               className={`rb-group-chat__send rb-group-chat__send--${accent} pdx-glass-rebind`}
-              disabled={!chatOpen || !body.trim() || postMutation.isPending}
+              disabled={!chatOpen || desk.muted || !body.trim() || postMutation.isPending}
               onClick={() => postMutation.mutate(body.trim())}
             >
               Send

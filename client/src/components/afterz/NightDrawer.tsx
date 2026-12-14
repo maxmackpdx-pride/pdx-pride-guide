@@ -101,14 +101,12 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
   const refresh = () => Promise.all([eventId ? undefined : mine.refetch(), nights.refetch(), discovery.refetch()]);
   const respond = async (night: AfterzListing, yes: boolean) => {
     if (busy) return;
-    if (yes && night.role !== "guest" && night.role !== "passed") { pick(night.id); return; }
-    if (yes && !discovery.data?.confirmed) { pick(night.id); return; }
+    if (yes) { pick(night.id); return; }
     setBusy(night.id); setProblem("");
     const path = `${base}/${encodeURIComponent(night.id)}`;
-    const endpoint = path + (yes ? "/request" : "/leave");
-    const payload = yes ? { confirmed18: true } : { pass: true };
+
     try {
-      await apiRequest("POST", endpoint, payload);
+      await apiRequest("POST", path + "/leave", { pass: true });
       client.removeQueries({ queryKey: [path + "/chat"] });
       await refresh();
     } catch (e) { setProblem(e instanceof Error ? e.message : "Could not update your RSVP. Try again."); }

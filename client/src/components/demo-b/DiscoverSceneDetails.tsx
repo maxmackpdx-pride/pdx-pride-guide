@@ -13,10 +13,10 @@ import { visiblePlace } from "@/components/placez/discoveryListing";
 import { Art, Retry } from "./DiscoverCommon";
 
 type Props = {
-  scene: CommunitySummary; signIn: () => void; onFollow: (scene: CommunitySummary) => void; saving: boolean;
+  selectedPost?: number; scene: CommunitySummary; signIn: () => void; onFollow: (scene: CommunitySummary) => void; saving: boolean;
 };
 
-export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }: Props) {
+export default function DiscoverSceneDetails({ selectedPost, scene, signIn, onFollow, saving }: Props) {
   "use memo";
   const { user } = useAuth();
   const cache = useQueryClient();
@@ -49,6 +49,7 @@ export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }
   if (!group) return <p role="status">Opening {scene.name}…</p>;
   if (group.visibility === "private" && !(user && group.viewerRole)) return <p role="alert">Private scene.</p>;
   const model = sceneModel(group);
+  const selected = group.posts.find(post => post.id === selectedPost);
   const upcoming = group.events.upcoming;
   const pending = group.viewerMembershipStatus === "pending";
   const blocked = group.viewerMembershipStatus === "removed" || group.viewerMembershipStatus === "rejected";
@@ -59,6 +60,10 @@ export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }
       <h2>{group.name}</h2>
       {group.neighborhood && <p>{group.neighborhood}</p>}
     </div>
+    {!!selectedPost && <section className="bdis-board" aria-label="Selected post">
+      {selected ? <><h3>{selected.title || "Scene post"}</h3><p>{selected.body}</p></> :
+        <p role="status">That post is no longer on this board.</p>}
+    </section>}
     <p>{group.description}</p>
     {!!group.rules.length && <details open={!group.viewerRole}>
       <summary>Group rules</summary>
@@ -86,12 +91,12 @@ export default function DiscoverSceneDetails({ scene, signIn, onFollow, saving }
         <span>{event.dateStart.slice(0,10)} · {event.venueName}</span>
       </Link>)}
     </section>}
-    {!!group.posts.length && <section className="bdis-board">
+    {group.posts.length > (selected ? 1 : 0) && <section className="bdis-board">
       <h3>On the board</h3>
-      {group.posts.slice(0,limit).map(post => <div key={post.id}>
+      {group.posts.filter(post => post.id !== selectedPost).slice(0,limit).map(post => <div key={post.id}>
         <strong>{post.title}</strong><p>{post.body}</p>
       </div>)}
-      {group.posts.length > limit && <button type="button" onClick={() => setLimit(n => n + 4)}>More posts</button>}
+      {group.posts.length > limit + (selected ? 1 : 0) && <button type="button" onClick={() => setLimit(n => n + 4)}>More posts</button>}
     </section>}
     {place.data && place.data.id === placeId && visiblePlace(place.data) && <Link className="bdis-more" href={`/directory/${group.sourcePlaceId}`} state={{fromDrawer:true}}>
       View linked place

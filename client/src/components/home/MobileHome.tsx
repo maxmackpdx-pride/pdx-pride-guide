@@ -55,7 +55,7 @@ function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: Rea
       <div className="mobile-home__globe">
         <PortlandMetroGlobe active={!paused} still={calmMode || still} backdrop />
         <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
-        <p>Not your daddies Craigslist</p>
+        <p>Not your daddy's Craigslist.</p>
         <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a></small>
       </div>
       {counts}

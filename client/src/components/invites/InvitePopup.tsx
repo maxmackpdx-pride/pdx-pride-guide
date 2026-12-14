@@ -27,7 +27,7 @@ export const INVITE_TAB: Record<InviteVariant, string> = {
 
 export default function InvitePopup(props: {
   variant: InviteVariant;
-  kicker?: string;
+  kicker?: ReactNode;
   title: string;
   fromLine?: ReactNode;
   hook?: string;

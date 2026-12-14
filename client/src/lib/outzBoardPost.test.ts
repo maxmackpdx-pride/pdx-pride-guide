@@ -19,6 +19,15 @@ test("board post keeps the place as the card location", () => {
   assert.equal(post.detail, "Rooster Rock");
 });
 
+test("the Buddy card shows a selected preference without inferring it for older posts or rides", () => {
+  const card = { id: 8, postKind: "LOOKING_FOR_COMPANY", body: "Morning hike", tripDate: "2026-12-15" };
+  assert.equal(outzWallToBoardPost(card)?.description, "Morning hike · 2026-12-15");
+  assert.equal(outzWallToBoardPost({ ...card, buddyPreference: "Keep it clothed" })?.description,
+    "Keep it clothed · Morning hike · 2026-12-15");
+  assert.equal(outzWallToBoardPost({ ...card, postKind: "CARPOOL", buddyPreference: "Either way" })?.description,
+    "Morning hike · 2026-12-15");
+});
+
 test("pinboard placement is stable and mixes sizes", () => {
   assert.deepEqual(pinboardPlacement("a", false), pinboardPlacement("a", false));
   const sizes = new Set(Array.from({ length: 40 }, (_, i) => pinboardPlacement(`k${i}`, false).small));

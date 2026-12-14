@@ -130,6 +130,10 @@
 .b-night .md-wide-short::after { content: "›"; color: var(--text-mid); margin-left: auto; font-size: 24px; }
 
 /* ZayDark */
+.b-night[data-night="zaydark"] .bn-tabs :is(a,button) {
+  flex: 1 1 auto; font-size: clamp(14px, 4.3vw, 17px); letter-spacing: .015em;
+  overflow-wrap: normal; text-wrap: balance;
+}
 .b-night[data-night="zaydark"] {
   --md-accent: color-mix(in srgb,var(--room-zaydark) 64%,var(--text-hi));
   --zd-line: var(--bn-line); --zd-surface: var(--ink-750); --zd-signal: var(--md-accent);

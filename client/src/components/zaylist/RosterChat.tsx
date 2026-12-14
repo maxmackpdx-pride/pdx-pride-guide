@@ -1,3 +1,4 @@
+import { useChatModeration } from "@/components/ChatModeration";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
@@ -97,6 +98,8 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
     refetchInterval: 5000,
     retry: false,
   });
+  const desk = useChatModeration(path+"/rooms/"+room+"/moderation",!!room && !messages.isError && !!messages.data,
+    messages.data?.items ?? [],messages.refetch);
   async function action(
     method: string,
     suffix: string,
@@ -228,6 +231,7 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
               </button>
             ))}
           </div>
+          {desk.panel}
           {messages.isError ? (
             <p role="status">Messages are unavailable.</p>
           ) : (
@@ -245,6 +249,7 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
             className="zl-row"
             onSubmit={(e) => {
               e.preventDefault();
+              if (desk.muted || messages.isError) return;
               if (request.current.body !== room + body)
                 request.current = {
                   body: room + body,
@@ -266,9 +271,10 @@ function RosterPanel({ kind, id }: { kind: Kind; id: number }) {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               aria-label="Team message"
+              disabled={desk.muted || messages.isError}
               maxLength={1500}
             />
-            <button className="zl-btn" disabled={busy || !body.trim()}>
+            <button className="zl-btn" disabled={busy || desk.muted || messages.isError || !body.trim()}>
               Send
             </button>
           </form>

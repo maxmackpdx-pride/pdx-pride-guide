@@ -249,3 +249,139 @@ test("Sellz listing options and Back preserve post identity and drawer scroll", 
   await product.waitFor();
   await guest.waitForFunction(before => Math.abs(document.getElementById("home-drawer").scrollTop - before) < 2, before);
 });
+
+test("Glitz filters and both composers share Pet Play while Artitz stays locked to Art", options, async t => {
+  const { page } = await phone(t, true);
+  for (const [board, endpoint, width] of [["giftz", "gifting", 390], ["sellz", "sellz", 320]]) {
+    await page.setViewportSize({ width, height: 844 });
+    const title = "Blue hood " + board;
+    const category = "Pet Play · Hoods";
+    const listing = await page.request.post("/api/" + endpoint, { data: {
+      title, price: "12", description: "Blue neoprene hood in good condition, local pickup.",
+      category, pickupPreference: "Public meetup", neighborhood: "Portland",
+      photoUrls: ["/brand/tour/rev4/glitz.webp"], acceptRules: true,
+    } });
+    assert.ok(listing.ok(), await listing.text());
+    assert.equal((await listing.json()).category, category);
+    await visit(page, board === "giftz" ? "/?drawer=boardz" : "/?drawer=boardz&board=sellz", "boardz");
+    if (board === "giftz") await page.locator('.mbm-segments [data-metal="giftz"]').tap();
+    const filter = page.getByRole("combobox", { name: "Listing category" });
+    await filter.waitFor();
+    assert.deepEqual(await page.locator(".mbm-segments button").allTextContents(), ["Artitz", "Giftz", "Sellz", "Your listings"]);
+    assert.doesNotMatch(await page.locator(".mbm").innerText(), /Explore the market/i);
+    const result = page.locator(".mbm-product", { hasText: title });
+    for (const group of ["Kink, Fetish & Circuit Wear", "Pet Play", category]) {
+      await filter.selectOption(group);
+      await result.waitFor();
+    }
+    await result.locator("a").tap();
+    await page.locator(".mbm-detail h2", { hasText: title }).waitFor();
+    await page.locator(".mbm-back button").tap();
+    assert.equal(await filter.inputValue(), category);
+    await filter.selectOption("Pet Supplies");
+    await result.waitFor({ state: "detached" });
+    const browseChoices = await filter.locator("option").allTextContents();
+    await page.locator(".mbm-intro .mbm-metal").tap();
+    const composer = page.locator(".mbuild").getByRole("combobox", { name: "Category", exact: true });
+    await composer.waitFor();
+    await composer.selectOption("Pet Play · Mitts and paws");
+    assert.equal(await composer.inputValue(), "Pet Play · Mitts and paws");
+    const options = await composer.locator("option").allTextContents();
+    assert.ok(options.every(item => browseChoices.includes(item)));
+    assert.ok(await composer.evaluate(el => el.getBoundingClientRect().right <= innerWidth + 1));
+  }
+  await visit(page, "/?drawer=boardz&board=artitz", "boardz");
+  await page.locator(".mbm-intro .mbm-metal").tap();
+  const art = page.locator(".mbuild").getByRole("combobox", { name: "Category", exact: true });
+  await art.waitFor();
+  assert.ok(await art.isDisabled());
+  assert.equal(await art.inputValue(), "Art");
+});
+
+test("HAÜZ type colors stay on cards, details and the picker, and managed posting stays gated", options, async t => {
+  const { page } = await phone(t, true);
+  const kinds = [
+    ["OFFERING", "Offering a room", "rgb(255, 140, 0)"],
+    ["LOOKING", "Looking", "rgb(25, 227, 255)"],
+    ["FORMING", "Forming a HAÜS", "rgb(43, 255, 0)"],
+    ["MANAGED", "Managed property", "rgb(176, 107, 255)"],
+  ];
+  const color = locator => locator.evaluate(el => getComputedStyle(el).color);
+  for (const [type, label, expected] of kinds) {
+    const response = await page.request.post("/api/housing", { data: {
+      type, headline: "Garden studio " + type, name: "Eastside",
+      body: "A quiet street near the park.", photos: ["/brand/tour/rev4/our-hauz.webp"],
+    } });
+    if (type === "MANAGED") {
+      assert.equal(response.status(), 403);
+      continue;
+    }
+    assert.ok(response.ok(), await response.text());
+    const { id } = await response.json();
+    await visit(page, "/?drawer=houz", "houz");
+    await page.locator('.mbm-brand img[alt="HAÜZ"]').waitFor();
+    const card = page.locator('.mbm-room:has(a[href*="post=housing%3A' + id + '"])');
+    const link = card.locator("a");
+    const kicker = card.locator(".mbm-kicker");
+    assert.equal(await kicker.textContent(), label);
+    assert.equal(await color(kicker), expected);
+    if (type !== "LOOKING") await card.locator("summary").tap();
+    await link.tap();
+    const detail = page.locator(".mbm-copy > .mbm-kicker");
+    await detail.waitFor();
+    assert.ok((await detail.textContent()).startsWith(label));
+    assert.equal(await color(detail), expected);
+    await page.locator(".mbm-back button").tap();
+    await card.waitFor();
+  }
+  await page.getByRole("link", { name: "Post in HAÜZ" }).tap();
+  for (const [, label, expected] of kinds) {
+    const tile = page.locator(".mbuild-housing .hz-ask").getByText(label, { exact: true });
+    assert.equal(await color(tile), expected);
+  }
+});
+
+test("Outzide hearts show aggregate saves and Trail Mate carries the Buddy filter into the destination", {
+  ...options,
+  skip: options.skip || (process.env.ZAYLIST_DISPOSABLE_DB !== "1" && "Requires a disposable local preview DB"),
+}, async t => {
+  const { page } = await phone(t, true);
+  const placeId = "rooster-rock";
+  const totals = async () => (await (await page.request.get("/api/outz/board/counts")).json()).saved;
+  const start = (await totals())[placeId] ?? 0;
+  await visit(page, "/?drawer=outzide", "outzide");
+  const spot = page.locator(".bdis-place", { hasText: "Rooster Rock" }).first();
+  await spot.getByText(start + " saved", { exact: true }).waitFor();
+  const save = spot.locator("[data-card-heart]");
+  assert.equal((await save.boundingBox()).width, 44);
+  await save.tap();
+  await spot.getByText((start + 1) + " saved", { exact: true }).waitFor();
+  await spot.getByRole("button", { name: /Buddies/ }).tap();
+  const card = page.getByTestId("outz-destination-card");
+  await card.getByText((start + 1) + " saved", { exact: true }).waitFor();
+  const choices = card.getByLabel("Clothing preference");
+  assert.deepEqual((await choices.locator("option").allTextContents()).slice(1), ["Nude-friendly", "Either way", "Keep it clothed"]);
+  await choices.selectOption({label:"Either way"});
+  const note = "An easy morning loop " + randomBytes(5).toString("hex");
+  await card.getByLabel("Your destination post").fill(note);
+  await card.getByRole("button", {name:"POST TO WALL"}).tap();
+  await card.locator(".outz-wall-post", {hasText:note}).getByText("Either way", {exact:true}).waitFor();
+  await card.getByRole("button", {name:"Close card", exact:true}).tap();
+  await page.setViewportSize({width:320, height:740});
+  await page.getByRole("button", {name:/^Trail Mate$/i}).tap();
+  const filter = page.locator(".bdis").getByLabel("Filter by Buddy preference").first();
+  await filter.selectOption({label:"Either way"});
+  await spot.getByRole("link", {name:/Rooster Rock/}).tap();
+  const inside = card.getByLabel("Filter by Buddy preference");
+  assert.equal(await inside.inputValue(), "Either way");
+  await card.locator(".outz-wall-post", {hasText:note}).waitFor();
+  assert.equal(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
+  await inside.selectOption({label:"Keep it clothed"});
+  await card.locator(".outz-wall-post", {hasText:note}).waitFor({state:"detached"});
+  await card.getByRole("button", {name:"Unsave Rooster Rock"}).tap();
+  await card.getByText(start + " saved", {exact:true}).waitFor();
+  await card.getByRole("button", {name:"Close card", exact:true}).tap();
+  assert.equal(await filter.inputValue(), "Either way");
+  assert.equal((await totals())[placeId] ?? 0, start);
+  assert.equal(await page.locator(legacy).count(), 0);
+});

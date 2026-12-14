@@ -1,0 +1,40 @@
+.chat-desk {
+  flex: 0 0 auto;
+  max-height: 38dvh;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  border-block: 1px solid color-mix(in srgb,currentColor 18%,transparent);
+}
+.chat-desk summary, .chat-desk__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.chat-desk summary { cursor: pointer; font-weight: 650; }
+.chat-desk summary::after { content: "+"; margin-inline-start: auto; }
+.chat-desk details[open] > summary::after { content: "−"; }
+.chat-desk summary svg { flex-shrink: 0; }
+.chat-desk__pin span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-desk fieldset { display: grid; gap: 8px; min-width: 0; border: 0; margin: 0; padding: 0 0 8px; }
+.chat-desk p { margin: 4px 0; font-size: 13px; line-height: 1.45; }
+.chat-desk__row { flex-wrap: wrap; justify-content: space-between; }
+.chat-desk button, .chat-desk select {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb,currentColor 35%,transparent);
+  color: inherit;
+  background: color-mix(in srgb,currentColor 9%,transparent);
+  font: inherit;
+}
+.chat-desk label { min-width: 0; }
+.chat-desk select { display: block; width: 100%; font-size: 16px; }
+.chat-desk option { background: Canvas; color: CanvasText; }
+.chat-desk button:disabled { opacity: .65; }

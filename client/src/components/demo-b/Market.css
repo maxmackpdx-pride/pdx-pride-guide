@@ -143,13 +143,10 @@
 .mbm-job strong { font: 700 22px/1.1 var(--font-display); }
 .mbm-job small { font: 500 12px/1.4 var(--font-mono); color: var(--mbm-acc); }
 
-/* My Hoüz */
+/* HAÜZ */
 .mbm[data-market=houz] { --mbm-acc: var(--room-hauz); }
 .mbm-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 0 10px; }
 .mbm-room { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(150deg, color-mix(in srgb, var(--mbm-acc) 25%, black), var(--ink-800)); border: 1.5px solid var(--mbm-acc); border-radius: 14px; box-shadow: 0 3px 12px -7px var(--mbm-acc); margin: 10px 0; }
-.mbm-room[data-kind=offering] { --mbm-acc: var(--neon-orange); }
-.mbm-room[data-kind=forming] { --mbm-acc: var(--green-acid); }
-.mbm-room[data-kind=managed] { --mbm-acc: var(--room-gigz-ink); }
 .mbm-room > img, .mbm-room::before { position: absolute; inset: 0; z-index: -2; }
 .mbm-room::before { content: ""; z-index: -1; background: linear-gradient(95deg, rgb(3 5 7 / .81), rgb(3 5 7 / .59) 62%, rgb(3 5 7 / .32)), linear-gradient(0deg, rgb(3 5 7 / .63), transparent); }
 .mbm-room[data-kind=looking] { flex: 0 0 min(300px, 98%); height: 180px; margin: 0; scroll-snap-align: start; }
@@ -232,9 +229,6 @@
 .mbm .mbm-hz-filters select { flex: 1 1 90px; min-width: 0; }
 .mbm .mbm-back { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
 .mbm-back button { display: flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 600; }
-.mbm-detail[data-kind=forming] { --mbm-acc: var(--green-acid); }
-.mbm-detail[data-kind=offering] { --mbm-acc: var(--neon-orange); }
-.mbm-detail[data-kind=managed] { --mbm-acc: var(--room-gigz-ink); }
 .mbm-expanded-card {
   position: relative; border-radius: 16px; overflow: hidden; background: var(--mbm-surface);
   border: 1px solid color-mix(in srgb, var(--mbm-acc) 35%, transparent);

@@ -1,3 +1,4 @@
+import { DoorLabel, PlanChips, useGuestConsent } from "@/components/afterz/AfterzPlan";
 import ReminderButton from "@/components/afterz/ReminderButton";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ export default function AfterzInviteFace({
     refetchInterval: 6_000,
     retry: false,
   });
-  const [confirmed, setConfirmed] = useState(false);
+  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username);
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -73,6 +74,7 @@ export default function AfterzInviteFace({
     setFailure("");
     try {
       await apiRequest("POST", path + suffix, payload);
+      if (suffix === "/request" || suffix === "/leave") consent.reset();
       await Promise.all([
         client.invalidateQueries({ queryKey: [base] }),
         client.invalidateQueries({ queryKey: ["/api/afterz/nights"] }),
@@ -93,6 +95,7 @@ export default function AfterzInviteFace({
   const fromLine = (
     <>
       Hosted by <strong>{details.hostName}</strong> · Closes {closes}
+      <PlanChips plan={details.plan}/>
     </>
   );
   const notes = (
@@ -108,13 +111,13 @@ export default function AfterzInviteFace({
   const remindButton = <ReminderButton id={id} reminded={!!details.reminded} className="inv-pop-btn"/>;
 
   if (role === "host") {
-    return <button className="inv-pop-btn inv-pop-btn-primary" type="button" onClick={onOpenRoom}>Manage guests</button>;
+    return <button className="inv-pop-btn inv-pop-btn-primary" type="button" onClick={onOpenRoom}><DoorLabel role="host"/></button>;
   }
   if (role === "accepted") {
     return (
       <InvitePopup
         variant="afterz"
-        kicker="You're in"
+        kicker={<DoorLabel role="accepted"/>}
         title={details.title}
         imageUrl={details.night?.poster}
         fromLine={fromLine}
@@ -186,23 +189,15 @@ export default function AfterzInviteFace({
     >
       {role === "passed" ? <p className="inv-pop-note">You passed on this one. You can still ask.</p> : null}
       {notes}
-      <label className="inv-pop-confirm">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-          required
-        />
-        <span>I am 18 or older. The host will see my request.</span>
-      </label>
+      {consent.fields}
       <div className="inv-pop-actions">
         <button
           type="button"
           className="inv-pop-btn inv-pop-btn-primary"
-          disabled={!confirmed || working}
-          onClick={() => void act("/request", { confirmed18: true })}
+          disabled={!consent.valid || working}
+          onClick={() => void act("/request", consent.payload)}
         >
-          I want to come
+          <DoorLabel role="guest"/>
         </button>
         {remindButton}
         {role === "guest" ? (

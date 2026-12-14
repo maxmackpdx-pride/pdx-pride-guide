@@ -5,7 +5,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
-import { ProfileMenuPanel, SiteSearch, useSiteSearchHotkey } from "../Nav";
+import { DonateMenuItem, ProfileMenuPanel, SiteSearch, useSiteSearchHotkey } from "../Nav";
 import AuthModal from "../AuthModal";
 import StankTicketGate from "../StankTicketGate";
 import UserAvatar from "../UserAvatar";
@@ -90,6 +90,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
                 location={location} onClose={close} logout={logout} home={{ onHub, onDeck }} />
                 : <div className="site-profile-menu__panel">
                   <Link className="site-profile-menu__item" state={{ fromDrawer: true }} href="/about" onClick={close}>About Zaylist</Link>
+                  <DonateMenuItem guest onClose={close} />
                   <button className="site-profile-menu__item" type="button" onClick={() => setOverlay("login")}>Sign in</button>
                   <button className="site-profile-menu__item site-profile-menu__workspace" type="button" onClick={() => setOverlay("register")}>Join Zaylist</button>
                 </div>}

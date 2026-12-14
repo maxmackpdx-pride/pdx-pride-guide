@@ -195,8 +195,8 @@ export function PropertyManagerBadge({ children }: { children: ReactNode }) {
  * board reads. Any element using this MUST also carry `.pdx-glass-rebind` or the
  * accent silently falls back to root cyan.
  */
-export function accentStyle(type: HousingType): CSSProperties {
-  const c = HOUSING_ACCENT_VAR[type];
+export function accentStyle(type: HousingType, colors = HOUSING_ACCENT_VAR): CSSProperties {
+  const c = colors[type];
   return { "--c": c, "--_c": c, "--hz-accent": c } as CSSProperties;
 }
 

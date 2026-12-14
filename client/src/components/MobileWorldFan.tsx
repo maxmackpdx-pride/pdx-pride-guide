@@ -119,7 +119,7 @@ export default function MobileWorldFan({ open, onClose, onNavigate, kind = "maps
                 "--wf-c": world.accent,
                 "--wf-delay": `${world.delay}ms`,
               } as CSSProperties}
-              aria-label={`${world.label} — ${world.descriptor.toLowerCase()}`}
+              aria-label={`${world.label} · ${world.descriptor.toLowerCase()}`}
               tabIndex={open ? 0 : -1}
               onClick={handleNodeClick}
             >

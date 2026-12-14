@@ -79,7 +79,7 @@ function claimState(row:any){
   const pending=sqlite.prepare("SELECT 1 FROM business_claims WHERE business_id=? AND status='PENDING' LIMIT 1").get(row.source_business_id);
   return {isClaimable:Boolean(source&&!source.owner_id&&!owner),hasPendingClaim:Boolean(pending)};
 }
-function summary(row:any,viewerId?:number){ const count=sqlite.prepare("SELECT COUNT(*) count FROM community_memberships WHERE community_id=? AND status='active'").get(row.id) as any; const viewer=member(row.id,viewerId); return {id:row.id,slug:row.slug,name:row.name,description:row.description,imageUrl:row.image_url||null,neighborhood:row.neighborhood||null,visibility:row.visibility,membershipPolicy:row.membership_policy,memberCount:Number(count?.count||0),viewerRole:role(row.id,viewerId),viewerMembershipStatus:viewer?.status||null,viewerFollowing:viewer?.status==="active"&&viewer.following!==0,canManage:isMod(row.id,viewerId),sourcePlaceId:row.source_business_id||null,sceneCategory:row.scene_category||null,nextEvent:readable(row,viewerId)?communityEvents(row.id).upcoming[0]||null:null,chat:communityChatState(row.id,viewerId),...claimState(row)}; }
+function summary(row:any,viewerId?:number){ const count=sqlite.prepare("SELECT COUNT(*) count FROM community_memberships WHERE community_id=? AND status='active'").get(row.id) as any; const viewer=member(row.id,viewerId); return {id:row.id,slug:row.slug,name:row.name,description:row.source_business_id ? row.description.replace(/\s*\u2014\s*/g, " · ") : row.description,imageUrl:row.image_url||null,neighborhood:row.neighborhood||null,visibility:row.visibility,membershipPolicy:row.membership_policy,memberCount:Number(count?.count||0),viewerRole:role(row.id,viewerId),viewerMembershipStatus:viewer?.status||null,viewerFollowing:viewer?.status==="active"&&viewer.following!==0,canManage:isMod(row.id,viewerId),sourcePlaceId:row.source_business_id||null,sceneCategory:row.scene_category||null,nextEvent:readable(row,viewerId)?communityEvents(row.id).upcoming[0]||null:null,chat:communityChatState(row.id,viewerId),...claimState(row)}; }
 export function linkQSearchCommunityEvent(eventId:number,brands:Array<{businessId:number;role:string}>){
   if(!Number.isSafeInteger(eventId)||eventId<1)return;
   // Keep approvals linked before publication; the events tab displays only live, public listings.
@@ -184,6 +184,30 @@ export function registerCommunityRoutes(app:Express,requireAuth:RequestHandler){
   registerCommunityBoard(app,sqlite,requireAuth);
   ensureCommunityTables();
   registerCommunityChatRoutes(app,requireAuth);
+  // One board query, with the same active-membership boundary as a scene.
+  // Discoverable groups are listed in Directory, never syndicated to guests.
+  app.get("/api/scenez/board/posts", (req, res) => {
+    const viewer = req.session?.userId ?? -1;
+    res.set("Cache-Control", "private, no-store");
+    res.json(sqlite.prepare(`
+      SELECT cp.id, cp.title, cp.body, c.slug, c.name
+      FROM community_posts cp
+      JOIN communities c ON c.id = cp.community_id
+      JOIN users u ON u.id = cp.user_id AND u.status = 'active'
+      WHERE cp.status = 'published' AND cp.parent_post_id IS NULL
+        AND (COALESCE(u.shadow_banned,0) = 0 OR u.id = ?)
+        AND (c.visibility = 'public' OR EXISTS (
+          SELECT 1 FROM community_memberships m
+          WHERE m.community_id = cp.community_id AND m.user_id = ? AND m.status = 'active'
+        ))
+        AND NOT EXISTS (
+          SELECT 1 FROM member_blocks b
+          WHERE (b.blocker_user_id = ? AND b.blocked_user_id = cp.user_id)
+             OR (b.blocker_user_id = cp.user_id AND b.blocked_user_id = ?)
+        )
+      ORDER BY cp.created_at DESC, cp.id DESC LIMIT 50
+    `).all(viewer, viewer, viewer, viewer));
+  });
   app.get("/api/communities",(req:any,res)=>{const rows=sqlite.prepare("SELECT * FROM communities WHERE visibility IN ('public','discoverable') OR id IN (SELECT community_id FROM community_memberships WHERE user_id=? AND status='active') ORDER BY name COLLATE NOCASE").all(req.session?.userId||-1);res.json(rows.map(row=>summary(row,req.session?.userId)));});
   app.get('/api/communities/:slug/boardz',(req:any,res)=>{
     res.setHeader('Cache-Control','no-store');

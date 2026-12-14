@@ -14,18 +14,17 @@ import { listingPosterUrl } from "@/lib/dsEvent";
 import { eventAge, eventPrice } from "@/lib/eventFacts";
 import { eventTimeLabel } from "@/lib/eventDisplay";
 import { isEventTonight } from "@shared/eventsTonight";
-import { EVENT_TYPE_FILTERS, EVENT_TYPE_PICKER_LABELS, getEventTypeTagsForEvent, jsonTagsToSubmitLabels } from "@shared/eventTypeTags";
+import { EVENT_TYPE_PICKER_LABELS, getEventTypeTagsForEvent, jsonTagsToSubmitLabels } from "@shared/eventTypeTags";
 import { createEventSearch } from "@shared/eventSearch";
 import { listingKey, type EventListing } from "@shared/multiDayEvents";
-import { getMissedConnectionWindow, isEventSchedulePast, pacificCalendarDate, pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
+import { getMissedConnectionWindow, pacificCalendarDate, pacificTodayDate } from "@shared/missedConnections";
 import { canSharePublicEvent, hasPublicEventFlags } from "@shared/publicEventVisibility";
 import { eventPath, eventShareImagePath } from "@shared/eventSlug";
 import EventzCalendar, { type CalendarItem } from "./EventzCalendar";
 import { DemoBEventDetail } from "./DemoBEventCards";
+import { calendarTiming, relatedEvents } from "./eventzSchedule";
 
 const Expanded = lazy(() => import("./EventzExpanded"));
-
-const categories = Array.from(new Set<string>([...EVENT_TYPE_PICKER_LABELS, ...EVENT_TYPE_FILTERS]));
 
 function tags(raw: string) {
   try {
@@ -34,15 +33,10 @@ function tags(raw: string) {
   } catch { return []; }
 }
 
-function relatedEvents(items: CalendarItem[], selected: CalendarItem, trail: string[] = []) {
-  return items.filter(row => !row.past && row.event.id !== selected.event.id && !trail.includes(row.key))
-    .sort((a,b) => Number(b.event.venueName === selected.event.venueName) - Number(a.event.venueName === selected.event.venueName)
-      || Math.abs(a.start - selected.start) - Math.abs(b.start - selected.start)).slice(0,4);
-}
-
 /** Resolve a shared occurrence without ever adding a private or archived record to the public calendar. */
-function LinkedEvent({ rawId, params, items, loading, reload, makeItem }: {
+function LinkedEvent({ rawId, params, items, today, loading, reload, makeItem }: {
   makeItem: (event: EventListing, linked?: boolean) => CalendarItem | null;
+  today: string;
   rawId: string; params: URLSearchParams; items: CalendarItem[]; loading: boolean; reload: () => void;
 }) {
   const { user } = useAuth();
@@ -100,7 +94,7 @@ function LinkedEvent({ rawId, params, items, loading, reload, makeItem }: {
   const planning = ["rides", "safety"].includes(params.get("night") || "");
   const primary = (id < 0 || (!chat && !planning)) && row;
   return <>
-    {primary && <DemoBEventDetail row={primary} related={relatedEvents(items, primary)} onBack={back}
+    {primary && <DemoBEventDetail row={primary} related={relatedEvents(items, primary, today)} onBack={back}
       onRelated={related} onTools={() => setTool("tools")} onChat={() => setTool("chat")} />}
     {(!primary || tool) && <Suspense fallback={<p role="status">Opening event…</p>}>
       <Expanded event={event} openChat={chat || tool === "chat"} openPlanning={planning} documentMeta={false}
@@ -119,7 +113,7 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
   const [trail, setTrail] = useState<string[]>([]);
   const key = trail.at(-1);
   const selected = items.find(row => row.key === key);
-  const related = selected ? relatedEvents(items, selected, trail) : [];
+  const related = selected ? relatedEvents(items, selected, props.today, trail) : [];
   const origin = useRef<{button: HTMLButtonElement; scroll: HTMLElement | null; top: number} | null>(null);
   const open = (event: EventListing, button?: HTMLButtonElement) => {
     if (button) {
@@ -197,10 +191,9 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   });
 
   const makeItem = useCallback((event: EventListing, linked = false): CalendarItem | null => {
-    const day = pacificCalendarDate(event.dateStart);
-    const start = parsePacificDateTime(event.dateStart);
-    if (!day || start == null) return null;
-    const past = isEventSchedulePast(event.dateStart, event.dateEnd, now);
+    const timing = calendarTiming(event, now);
+    if (!timing) return null;
+    const { day, start, past } = timing;
     const window = past && demoB ? getMissedConnectionWindow(event.dateStart,event.dateEnd,now) : null;
     if (!linked && past && (demoB ? !window?.canPost : start < now - 7 * 86400000)) return null;
     return {
@@ -215,12 +208,12 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   const items = useMemo(() => (feed.data ?? []).flatMap(event => makeItem(event) ?? []), [feed.data, makeItem]);
 
   if (linkedId != null) return <LinkedEvent key={linkedId + ":" + search + ":" + user?.id}
-    rawId={linkedId} params={params} items={items} makeItem={makeItem} loading={feed.isLoading} reload={() => void feed.refetch()} />;
+    rawId={linkedId} params={params} items={items} today={pacificTodayDate(now)} makeItem={makeItem} loading={feed.isLoading} reload={() => void feed.refetch()} />;
 
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
     <Calendar key={posters ? "posters-" + visit : schedule ? "schedule" : "discover"} posters={posters} schedule={schedule}
-      items={items} categories={categories} today={pacificTodayDate(now)} makeSearch={createEventSearch}
+      items={items} categories={EVENT_TYPE_PICKER_LABELS} today={pacificTodayDate(now)} makeSearch={createEventSearch}
       onChat={event => {setChat(true); setSelected(event);}}
       signedIn={!!user} onSignIn={() => setAuth(true)} onOpen={setSelected}
       loading={feed.isLoading} error={feed.isError} retry={() => void feed.refetch()}

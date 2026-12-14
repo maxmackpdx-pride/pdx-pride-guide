@@ -15,7 +15,7 @@ import "./Market.css";
 const rooms = {
   boardz: { name: "Glitz Market", asset: "glitz", board: "giftz", Body: Glitz },
   gigz: { name: "Gigz", asset: "gigz", board: "gigz", Body: Gigz },
-  houz: { name: "My Hoüz", asset: "our-hauz", board: "housing", Body: Houz },
+  houz: { name: "HAÜZ", asset: "our-hauz", board: "housing", Body: Houz },
   mizzed: { name: "Mizzed Connections", asset: "mizzed", board: "mizzed", Body: Mizzed },
 } as const;
 

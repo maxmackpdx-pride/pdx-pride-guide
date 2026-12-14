@@ -149,14 +149,11 @@
 .mbuild-housing .hz-input { min-width: 0; font-size: 16px; }
 .mbuild-housing .hz-ask > button { min-height: 74px; text-align: left; }
 .mbuild-housing .hz-sheet > .hz-ask > button {
-  --tile: var(--room-hauz);
+  --tile: var(--hz-accent);
   border: 1px solid color-mix(in srgb, var(--tile) 62%, transparent);
   border-radius: 14px; color: var(--text-hi);
   background: linear-gradient(115deg, color-mix(in srgb, var(--tile) 12%, var(--z-oled)), var(--ink-800));
 }
-.mbuild-housing .hz-sheet > .hz-ask > button:first-child { --tile: var(--neon-orange); }
-.mbuild-housing .hz-sheet > .hz-ask > button:nth-child(3) { --tile: var(--green-acid); }
-.mbuild-housing .hz-sheet > .hz-ask > button:nth-child(4) { --tile: var(--room-gigz-ink); }
 .mbuild-housing .hz-sheet > .hz-ask > button b { color: var(--tile); font: 800 20px/1.1 var(--font-display); }
 .mbuild-housing .hz-sheet > .hz-ask > button small { color: var(--mb-dim); font: 500 14px/1.35 var(--font-body); }
 .mbuild .mbuild-housing .hz-ask > button:focus-visible { outline-color: var(--mb-accent); }

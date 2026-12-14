@@ -621,7 +621,7 @@ export default function FlyerBoard({
               <p className="pastsub">
                 LAST 7 DAYS · {pastList.length} EVENTS · {mcTotal} MIZZED CONNECTIONS
                 <br />
-                POSTERS SIT IN GREY — HOVER BRINGS THE COLOR BACK
+                POSTERS SIT IN GREY. HOVER BRINGS THE COLOR BACK
                 <br />
                 TAP A POSTER TO FAN ITS CONNECTIONS OUT · SORT THEM WITH THE ARROWS
               </p>
@@ -692,7 +692,7 @@ export default function FlyerBoard({
               className="pilewrap"
               role="button"
               tabIndex={0}
-              aria-label="Go back in time — past 7 days of mizzed connections"
+              aria-label="Go back in time · past 7 days of mizzed connections"
               onClick={onEnterPast}
               onKeyDown={ev => {
                 if (isPosterActivation(ev.key, ev.target === ev.currentTarget)) onEnterPast();
@@ -738,7 +738,7 @@ export default function FlyerBoard({
                   <div className="mag-s">PAST 7 DAYS · MIZZED CONNECTIONS</div>
                 </div>
               </div>
-              <p className="pile-cap">THE PILE · SWIPE ACROSS IT, DRAG IT, TWO-FINGER SWIPE IT — OR JUST CLICK IT</p>
+              <p className="pile-cap">THE PILE · SWIPE ACROSS IT, DRAG IT, TWO-FINGER SWIPE IT OR JUST CLICK IT</p>
             </div>
           </div>
         )}
@@ -780,7 +780,7 @@ export default function FlyerBoard({
                   <span className="fc-quote">&ldquo;</span>
                   <div className="fc-title">No mizzed connections yet</div>
                   <p className="fc-body">
-                    Nobody has posted one for {fan.listing.venueName} from this night. Be the first — posts stay
+                    Nobody has posted one for {fan.listing.venueName} from this night. Be the first. These posts stay
                     readable after they expire.
                   </p>
                   <div className="fc-foot">

@@ -21,7 +21,50 @@ function membership(c: CommunitySummary) {
   return c.membershipPolicy === "request" ? "Request to join" : "Join scene";
 }
 
-// Only request posts when the member chooses News. Leave posting and moderation
+// Feature real groups across the three scene types. Never promote a private
+// or discoverable group, and make a search reach the full directory.
+function featuredScenes(scenes: CommunitySummary[]) {
+  const ranked = scenes.filter(scene => scene.visibility === "public")
+    .sort((a, b) => b.memberCount - a.memberCount || a.name.localeCompare(b.name));
+  const picks = new Set<CommunitySummary>();
+  for (const [key] of sceneTypes) {
+    const match = ranked.find(scene => scene.sceneCategory === key);
+    if (match) picks.add(match);
+  }
+  return [...new Set([...picks, ...ranked])].slice(0, 6);
+}
+
+type BoardItem = { id: number; title: string; body: string; slug: string; name: string };
+
+function SceneBoard({ term, destination, limit, more }: {
+  term: string; destination: (slug: string) => string; limit: number; more: () => void;
+}) {
+  const { user } = useAuth();
+  const path = "/api/scenez/board/posts";
+  const result = useQuery<BoardItem[]>({
+    queryKey: [path, user?.id],
+    queryFn: () => apiRequest("GET", path).then(response => response.json()),
+    retry: false, gcTime: 0,
+  });
+  if (result.isPending) return <p role="status">Loading posts…</p>;
+  if (result.isError) return <Retry retry={() => void result.refetch()}>Couldn’t load the scene board.</Retry>;
+  const posts = result.data.filter(p => [p.name, p.title, p.body].join(" ").toLowerCase().includes(term));
+  if (!posts.length) return <p role="status">{term ? "No posts match your search." : "No posts yet. Open a scene in Directory to join the conversation."}</p>;
+  return <>
+    {posts.slice(0, limit).map(post =>
+      <article key={post.id} className="bdis-scene">
+        <Link className="bdis-summary" href={destination(post.slug) + "&scenePost=" + post.id} state={{fromDrawer:true}}>
+          <small>{post.name}</small>
+          {post.title && <strong>{post.title}</strong>}
+          <p>{post.body}</p>
+          <span>Read in {post.name}</span>
+        </Link>
+      </article>)}
+    {posts.length > limit && <button className="bdis-more" type="button" onClick={more}>More posts</button>}
+  </>;
+}
+
+// Only request followed posts on demand. Leave posting and moderation
 // in the existing workspace, where the server checks the viewer's permissions.
 function SceneNews({ scene }: { scene: CommunitySummary }) {
   const { user } = useAuth();
@@ -57,11 +100,22 @@ export default function DiscoverScenez({ params }: RoomProps) {
   function destination(next?: string) {
     const target = new URLSearchParams(params);
     if (next) target.set("community", next);
-    else target.delete("community");
+    else { target.delete("community"); target.delete("scenePost"); }
     return path + (target.size ? "?" + target : "");
   }
   const close = () => closeDrawerDestination(navigate, destination());
-  const [tab, setTab] = useState(["news", "chats"].includes(params.get("tab") || "") ? params.get("tab")! : "explore");
+  const requested = params.get("tab");
+  const tab = requested === "explore" ? "directory" :
+    requested && ["directory", "board", "news", "chats"].includes(requested) ? requested : "featured";
+  const board = tab === "board" || tab === "news" || tab === "chats";
+  function choose(next: string) {
+    const query = new URLSearchParams(params);
+    query.set("tab", next);
+    query.delete("q");
+    navigate(path + "?" + query, { replace: true });
+    setLimit(10);
+    setSearch("");
+  }
   const [search, setSearch] = useState(params.get("q") || "");
   const [category, setCategory] = useState("");
   const [limit, setLimit] = useState(10);
@@ -76,13 +130,14 @@ export default function DiscoverScenez({ params }: RoomProps) {
     },
   });
   const term = search.trim().toLowerCase();
-  const scenes = visible.filter(scene => {
-    if (tab === "explore" && category && scene.sceneCategory !== category) return false;
+  const featured = tab === "featured" && !term;
+  const scenes = (featured ? featuredScenes(visible) : visible).filter(scene => {
+    if (tab === "directory" && category && scene.sceneCategory !== category) return false;
     if (tab === "chats" && (!scene.chat || scene.chat.mode === "off")) return false;
     if (tab === "news" && !(user && scene.viewerRole && scene.viewerFollowing)) return false;
     return [scene.name, scene.neighborhood, scene.description, scene.sceneCategory].join(" ").toLowerCase().includes(term);
-  }).sort((a, b) => Number(b.viewerFollowing) - Number(a.viewerFollowing));
-  const gated = !user && tab !== "explore";
+  }).sort((a, b) => featured ? 0 : Number(b.viewerFollowing) - Number(a.viewerFollowing));
+  const gated = !user && (tab === "chats" || tab === "news");
   return <>
     {slug ? <div className="bdis-detail" onKeyDown={event => {
       if (event.key === "Escape" && !event.defaultPrevented && !auth && event.target === event.currentTarget.ownerDocument.activeElement &&
@@ -91,32 +146,37 @@ export default function DiscoverScenez({ params }: RoomProps) {
       }
     }}>
       <div className="bdis-tools"><button type="button" ref={back} onClick={close}><ArrowLeft size={17}/> Back to scenes</button></div>
-      {detail ? <DiscoverSceneDetails scene={detail} signIn={() => setAuth(true)} onFollow={scene => follow.mutate(scene)} saving={follow.isPending} />
+      {detail ? <DiscoverSceneDetails scene={detail} selectedPost={Number(params.get("scenePost"))} signIn={() => setAuth(true)} onFollow={scene => follow.mutate(scene)} saving={follow.isPending} />
         : communities.isPending ? <p role="status">Opening scene…</p>
         : communities.isError ? <Retry retry={() => void communities.refetch()}>Couldn’t load this scene.</Retry>
         : <p role="alert">This scene is unavailable.</p>}
       {detail && follow.isError && follow.variables.id === detail.id && <p role="alert">Couldn’t update this follow.</p>}
     </div> : <div className="bdis-scene-browse">
-    <Tabs label="Scenez" items={[["explore","Explore"],["chats","Chats"],["news","News"]]} value={tab}
-      select={next => {setTab(next);setLimit(10);setSearch("");}} />
-    {tab === "explore" ? <div className="bdis-tools">
-      <h2>Find your scene</h2>
+    <Tabs label="Scenez" items={[["featured","Featured"],["directory","Directory"],["board","Board"]]}
+      value={board ? "board" : tab} select={choose} />
+    {board ? <div className="bdis-food-types" role="group" aria-label="Scene board">
+      <button type="button" aria-pressed={tab === "board"} onClick={() => choose("board")}>Posts</button>
+      <button type="button" aria-pressed={tab === "news"} onClick={() => choose("news")}>Following</button>
+      <button type="button" aria-pressed={tab === "chats"} onClick={() => choose("chats")}><MessageCircle size={16} /> Club chats</button>
+    </div> : <div className="bdis-tools">
+      <h2>{featured ? "In the spotlight" : "Find your scene"}</h2>
       <Link href={builderHref("scenez")} aria-label="Create a community">Create <ArrowUpRight size={17} /></Link>
-    </div> : <h2>{tab === "chats" ? "Club rooms" : "Scene updates"}</h2>}
+    </div>}
     {gated ? <>
       <p>{tab === "chats" ? "Sign in to see your group chats in Inbox." : "Sign in to read posts from scenes you follow."}</p>
       <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in</button>
     </> : <>
-      <SearchBox label="Search scenes" value={search} onChange={value => {setSearch(value); setLimit(10);}} />
-      {tab === "explore" && <select aria-label="Scene type" value={category}
+      <SearchBox label={tab === "board" ? "Search scene posts" : "Search scenes"} value={search} onChange={value => {setSearch(value); setLimit(10);}} />
+      {tab === "board" ? <SceneBoard term={term} destination={destination} limit={limit} more={() => setLimit(n => n + 10)} /> : <>
+      {tab === "directory" && <select aria-label="Scene type" value={category}
         onChange={event => { setCategory(event.target.value); setLimit(10); }}>
         <option value="">All scenes</option>
         {sceneTypes.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>}
       {communities.isPending && <p role="status">Loading scenes…</p>}
       {communities.isError && <Retry retry={() => void communities.refetch()}>Couldn’t load scenes.</Retry>}
-      {communities.isSuccess && !scenes.length && <p role="status">{term || (tab === "explore" && category) ? "No scenes match those filters." :
-        tab === "news" ? "Join a scene and follow its feed to see updates here." :
+      {communities.isSuccess && !scenes.length && <p role="status">{term || (tab === "directory" && category) ? "No scenes match those filters." :
+        tab === "news" ? "Join a scene and follow its posts to see updates here." :
         tab === "chats" ? "No rooms available. Explore a scene to check its membership options." : "No scenes listed yet."}</p>}
       {scenes.slice(0,limit).map((scene,index) => {
         const href = destination(scene.slug);
@@ -124,13 +184,13 @@ export default function DiscoverScenez({ params }: RoomProps) {
         const joinedChat = tab === "chats" && scene.chat?.joined;
         const firstInSection = index === 0 || scene.viewerFollowing !== scenes[index - 1].viewerFollowing;
         return <div className="bdis-group" key={scene.id}>
-          {firstInSection && tab === "explore" && <h3>{scene.viewerFollowing ? "Your scenes" : "Directory of scenes"}</h3>}
+          {firstInSection && !board && !featured && <h3>{scene.viewerFollowing ? "Your scenes" : "Directory of scenes"}</h3>}
           <article className="bdis-scene">
           <Link href={href} className="bdis-summary" state={{fromDrawer:true}}>
-            {tab === "explore" && <Art src={model.logo || model.customArt} />}
+            {!board && <Art src={model.logo || model.customArt} />}
             <small>{model.kind}{scene.viewerFollowing ? " · Following" : ""}</small>
             <strong>{scene.name}</strong>
-            {tab === "explore" && <p>{scene.description}</p>}
+            {!board && <p>{scene.description}</p>}
             <span>{scene.neighborhood && scene.neighborhood + " · "}{scene.memberCount} {scene.memberCount === 1 ? "member" : "members"}</span>
           </Link>
           {user && scene.viewerRole ? <CardHeartButton active={scene.viewerFollowing} disabled={follow.isPending}
@@ -145,10 +205,12 @@ export default function DiscoverScenez({ params }: RoomProps) {
         </article></div>;
       })}
       {scenes.length > limit && <button className="bdis-more" type="button" onClick={() => setLimit(n => n + 10)}>More scenes</button>}
-      {tab === "explore" && <>
+      {tab === "directory" && <>
         <details className="bdis-join"><summary>How to join a scene</summary>
           <p>Open a scene to see its rules. Some groups let you join right away. Others review requests or require an invitation.</p>
         </details>
+      </>}
+      {featured && <button className="bdis-more" type="button" onClick={() => choose("directory")}>See all scenes</button>}
       </>}
     </>}
     </div>}

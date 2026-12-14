@@ -1,3 +1,5 @@
+import type { AfterzPlan, GuestProfile } from "@shared/afterzPlans";
+import { DoorLabel, PlanChips, useGuestConsent } from "./AfterzPlan";
 import AfterzTextInvite from "./AfterzTextInvite";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import AfterzPrivateLocation from "./AfterzPrivateLocation";
@@ -19,9 +21,10 @@ export type Role =
   | "accepted"
   | "declined"
   | "revoked";
-export type Gathering = { hostName: string; id: string; title: string; closesAt: number; reminded?: boolean; role: Role };
+export type Gathering = { plan?: AfterzPlan; guestProfile?: GuestProfile; hostName: string; id: string; title: string; closesAt: number; reminded?: boolean; role: Role };
 type Details = Gathering & {
   hostName: string;
+  capacity?: number;
   night?: {
     capacity: number;
     poster: string | null;
@@ -32,8 +35,10 @@ type Details = Gathering & {
   };
   renewed?: boolean;
   requests?: {
-    userId: number;
+    userId: number | string;
     name: string;
+    interests?: string;
+    bio?: string;
     status: "pending" | "accepted" | "waitlisted";
     renewed?: number;
   }[];
@@ -64,7 +69,7 @@ export function privateRead<T>(url: string, signal: AbortSignal): Promise<T> {
     return response.json();
   });
 }
-export function GatheringReport({ id }: { id: string }) {
+export function GatheringReport({ id, zaydark = false, chat = false }: { id: string; zaydark?: boolean; chat?: boolean }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
@@ -80,7 +85,7 @@ export function GatheringReport({ id }: { id: string }) {
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)}>
-        Report this gathering
+        {chat ? "Report this chat" : "Report this gathering"}
       </button>
     );
   return (
@@ -94,8 +99,9 @@ export function GatheringReport({ id }: { id: string }) {
           const result = await apiRequest("POST", "/api/feedback", {
             category: "FEEDBACK",
             severity: "HIGH",
-            message: "Afterz gathering report: " + body.trim(),
-            pageUrl: "/map?mode=afterz&gathering=" + encodeURIComponent(id),
+            message: zaydark ? "ZayDark party report: " + id + " " + body.trim()
+              : (chat ? "Afterz party chat report: " : "Afterz gathering report: ") + body.trim(),
+            pageUrl: zaydark ? "/b?drawer=zaydark" : "/map?mode=afterz&gathering=" + encodeURIComponent(id),
             inAppReplies: true,
           }).then((response) => response.json());
           setReceipt(result.receiptId);
@@ -136,13 +142,13 @@ export function GatheringReport({ id }: { id: string }) {
 
 // Render only within Inbox. Re-key on identity and room changes so a draft
 // can never move to another party. The private endpoint enforces membership.
-export function AfterzChat({id}:{id:string}) {
+export function AfterzChat({id,zaydark=false}:{id:string;zaydark?:boolean}) {
   const {user} = useAuth();
-  return user ? <PartyChat key={id+":"+user.id} id={id} userId={user.id}/> : null;
+  return user ? <PartyChat key={String(zaydark)+":"+id+":"+user.id} id={id} userId={user.id} zaydark={zaydark}/> : null;
 }
 
-function PartyChat({id,userId}:{id:string;userId:number}) {
-  const endpoint = base + "/" + encodeURIComponent(id) + "/chat";
+function PartyChat({id,userId,zaydark}:{id:string;userId:number;zaydark:boolean}) {
+  const endpoint = (zaydark ? "/api/maps/v1/zaydark/parties" : base) + "/" + encodeURIComponent(id) + "/chat";
   const chat = useQuery<ChatMessage[]>({
     queryKey:[endpoint,userId],
     queryFn:({signal}) => privateRead(endpoint,signal),
@@ -159,7 +165,7 @@ function PartyChat({id,userId}:{id:string;userId:number}) {
   }, [chat.data?.at(-1)?.id, chat.isFetchedAfterMount]);
   if(chat.isError)return <p role="alert">Chat unavailable. Only the host and accepted guests can enter an open gathering. <button type="button" onClick={()=>void chat.refetch()}>Retry</button></p>;
   if(chat.isPending || !chat.isFetchedAfterMount)return <p role="status">Opening party chat…</p>;
-  return <section className="az-inbox-party" aria-label="Afterz group chat">
+  return <section className="az-inbox-party" aria-label={zaydark ? "ZayDark party chat" : "Afterz group chat"}>
     {chat.data.length ? <ol ref={log} className="afterz-chat" aria-label="Messages" onScroll={event => {
         const el = event.currentTarget;
         follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
@@ -188,6 +194,7 @@ function PartyChat({id,userId}:{id:string;userId:number}) {
       <button type="submit" className="az-action az-primary" disabled={!message.trim()||sending}>{sending?"Sending…":"Send"}</button>
     </form>
     {failure && <p role="alert">{failure}</p>}
+    <div className="az-chat-report"><GatheringReport id={id} zaydark={zaydark} chat/></div>
   </section>;
 }
 
@@ -211,12 +218,13 @@ export function GatheringRoom({
   const room = useQuery<Details>({
     queryKey: roomKey,
     queryFn: ({ signal }) => privateRead(path, signal),
+    gcTime: 0, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: "always",
     refetchInterval: 6_000,
     retry: false,
   });
   const role = room.data?.role;
   const inside = !!user && !room.isError && (role === "accepted" || role === "host");
-  const [confirmed, setConfirmed] = useState(false);
+  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username);
   const [working, setWorking] = useState(false),
     [failure, setFailure] = useState(""),
     [confirmClose, setConfirmClose] = useState(false),
@@ -230,6 +238,7 @@ export function GatheringRoom({
     setFailure("");
     try {
       await apiRequest("POST", path + suffix, payload);
+      if (suffix === "/request" || suffix === "/leave") consent.reset();
       if (suffix === "/close") {
         client.removeQueries({ queryKey: [base, id] });
         done();
@@ -260,11 +269,13 @@ export function GatheringRoom({
         <img className="afterz-room-poster" src={details.night.poster} alt="" />
       )}
       <h3 className="az-room-title">{details.title}</h3>
-      {details.night && (
+      <PlanChips plan={details.plan}/>
+      {role === "accepted" && <p role="status"><DoorLabel role="accepted"/></p>}
+      {(details.night || details.plan) && (
         <p>
           {[
-            details.night.sexPositive && "Sex positive",
-            details.night.nudityOk && "Nudity OK",
+            (details.plan?.sexPositive ?? details.night?.sexPositive) && "Sex positive",
+            (details.plan?.nudityOk ?? details.night?.nudityOk) && "Nudity OK",
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -298,19 +309,11 @@ export function GatheringRoom({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void action("/request", { confirmed18: confirmed });
+              if (consent.valid) void action("/request", consent.payload);
             }}
           >
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-                required
-              />{" "}
-              I’m 18+. The host will see my request.
-            </label>
-            <button className="az-action az-primary" disabled={!confirmed || working}>Request a spot</button>
+            {consent.fields}
+            <button className="az-action az-primary" disabled={!consent.valid || working}><DoorLabel role="guest"/></button>
           </form>
         ) : (
           <div className="az-guest-entry">
@@ -336,13 +339,14 @@ export function GatheringRoom({
       )}
       {role === "host" && (
         <>
+          <h4><DoorLabel role="host"/></h4>
           <AfterzTextInvite id={id} title={details.title} sharePath={sharePath}/>
           {details.night && (
             <button type="button" className="az-action" onClick={() => setAround(true)}>
               Invite people around you
             </button>
           )}
-          {details.night && (
+          {details.capacity !== undefined && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -354,31 +358,37 @@ export function GatheringRoom({
               }}
             >
               <label>
-                Guest spots
+                Max Spots
                 <input
-                  key={details.night.capacity}
+                  key={details.capacity}
                   name="capacity"
                   type="number"
                   required
                   min={1}
                   max={500}
-                  defaultValue={details.night.capacity}
+                  defaultValue={details.capacity}
                 />
               </label>
               <button disabled={working}>Update room</button>
             </form>
           )}
-          <h4>Guest requests</h4>
-          {details.requests?.length ? (
-            details.requests.map((guest) => (
+          {(["accepted", "pending", "waitlisted"] as const).map(state => {
+            const group = details.requests?.filter(guest => guest.status === state) ?? [];
+            if (state === "waitlisted" && !group.length && !details.capacity) return null;
+            const label = state === "accepted" ? "Accepted" : state === "pending" ? "Guest requests" : "Waitlist";
+            return <section key={state} aria-label={label}>
+              <h4>{label} · {group.length}{state === "accepted" && details.capacity && " / " + details.capacity}</h4>
+              {group.map((guest) => (
               <div className="afterz-guest" key={guest.userId}>
                 <span>
-                  {guest.name} · {readableStatus[guest.status]}
+                  {guest.name}
+                  {guest.interests && <small> · {guest.interests}</small>}
+                  {guest.bio && <small> · {guest.bio}</small>}
                   {guest.renewed ? " · Second please" : ""}
                 </span>
                 {guest.status !== "accepted" && (
                   <button
-                    disabled={working}
+                    disabled={working || guest.status === "waitlisted"}
                     onClick={() =>
                       void action("/guests/" + guest.userId, {
                         status: "accepted",
@@ -400,10 +410,10 @@ export function GatheringRoom({
                   {guest.status === "accepted" ? "Remove guest" : "Decline"}
                 </button>
               </div>
-            ))
-          ) : (
-            <p>No guest requests yet.</p>
-          )}
+              ))}
+              {state === "waitlisted" && <p>When a spot opens, waitlisted guests move back to requests for approval.</p>}
+            </section>;
+          })}
         </>
       )}
       {inside && (

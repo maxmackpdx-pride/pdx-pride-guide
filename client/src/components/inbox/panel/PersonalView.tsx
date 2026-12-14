@@ -2,6 +2,7 @@ import { useMyGroupChats, type GroupChatRow as SharedGroupChatRow } from "@/hook
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import type { Gathering } from "@/components/afterz/AfterzInvitations";
+import { darkPartyPath, type DarkParty } from "@shared/zaydarkParties";
 import {visibleThreads} from "../visibleThreads";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
@@ -32,7 +33,7 @@ function tagFor(cat: string) {
 }
 
 // Private parties are listed only in Inbox. Never project these names onto the public event feed.
-export type GroupChatRow = SharedGroupChatRow | (Omit<SharedGroupChatRow,"kind"> & { kind:"AFTERZ" });
+export type GroupChatRow = SharedGroupChatRow | (Omit<SharedGroupChatRow,"kind"> & { kind:"AFTERZ" | "ZAYDARK_PARTY" });
 
 function groupSub(row: GroupChatRow, now: number): string {
   if (row.kind === 'COMMUNITY') return `${row.muted ? 'Muted · ' : ''}${row.unreadCount || 0} unread`;
@@ -84,8 +85,24 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
       kind: "AFTERZ", id: room.id, title: room.title, state: "OPEN", opensAt: null,
       closesAt: new Date(room.closesAt).toISOString(), href: "/map?mode=afterz&gathering=" + encodeURIComponent(room.id),
     }));
+  const dark = useQuery<Pick<DarkParty,"id"|"startsAt"|"closesAt">[]>({
+    queryKey: [darkPartyPath, "inbox", user?.id],
+    queryFn: async ({ signal }) => {
+      const { privateRead } = await import("@/components/afterz/AfterzInvitations");
+      return privateRead(darkPartyPath + "?inbox=1", signal);
+    },
+    enabled: !!user, retry: false, refetchInterval: 15_000, gcTime: 0, refetchOnMount: "always",
+  });
+  const nights = user && dark.isFetchedAfterMount && !dark.isError ? dark.data || [] : [];
+  const darkRows = nights.filter(night => night.closesAt > Date.now()).map<GroupChatRow>(night=>({
+    kind:"ZAYDARK_PARTY", id:night.id, state:"OPEN", opensAt:null,
+    title: "Private night · " + new Date(night.startsAt).toLocaleString("en-US",{
+      month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZone:"America/Los_Angeles",
+    }) + " PT",
+    closesAt:new Date(night.closesAt).toISOString(), href:"/b?drawer=zaydark",
+  }));
   // Apply search only after server membership and private invitation gates.
-  const permitted = [...privateRows, ...(groupsFailed ? [] : shared)];
+  const permitted = [...darkRows, ...privateRows, ...(groupsFailed ? [] : shared)];
   const groupChats = matches ? permitted.filter(matches) : permitted;
 
   const hasPreOpen = groupChats.some((g) => g.state === "BEFORE" && g.opensAt);
@@ -95,14 +112,15 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
     return () => window.clearInterval(id);
   }, [hasPreOpen]);
 
-  const waitingForRooms = groupsLoading || (!!user && parties.isPending);
-  if (hideEmpty && !waitingForRooms && !groupsFailed && !parties.isError && !groupChats.length) return null;
+  const waitingForRooms = groupsLoading || (!!user && (parties.isPending || dark.isPending));
+  if (hideEmpty && !waitingForRooms && !groupsFailed && !parties.isError && !dark.isError && !groupChats.length) return null;
   return (
     <div className="inbox-exp-list inbox-exp-list--spaced">
       {groupsFailed && <p role="alert">Chats unavailable. <button type="button" onClick={()=>void retryGroups()}>Retry</button></p>}
       {parties.isError && <p role="alert">Afterz unavailable. <button type="button" onClick={()=>void parties.refetch()}>Retry</button></p>}
+      {dark.isError && <p role="alert">Private nights unavailable. <button type="button" onClick={()=>void dark.refetch()}>Retry</button></p>}
       {waitingForRooms && !groupChats.length && <p role="status">Loading chats…</p>}
-      {!waitingForRooms && !groupsFailed && !parties.isError && !groupChats.length && <div className="inbox-exp-empty">No joined chats.</div>}
+      {!waitingForRooms && !groupsFailed && !parties.isError && !dark.isError && !groupChats.length && <div className="inbox-exp-empty">No joined chats.</div>}
       {groupChats.map((row) => {
         if (renderRow) return renderRow(row, groupSub(row, now), () => onOpen(row));
         const waiting = row.state === "BEFORE";
@@ -113,7 +131,7 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
             onClick={() => onOpen(row)}
             {...openRow(() => onOpen(row))}
           >
-            <span className="inbox-exp-group-avatar">{row.kind === "AFTERZ" ? "AZ" : row.kind === "BEACH" ? "RB" : row.kind === "OUTZ" ? "OZ" : row.kind === "COMMUNITY" ? "SZ" : "GC"}</span>
+            <span className="inbox-exp-group-avatar">{row.kind === "ZAYDARK_PARTY" ? "ZD" : row.kind === "AFTERZ" ? "AZ" : row.kind === "BEACH" ? "RB" : row.kind === "OUTZ" ? "OZ" : row.kind === "COMMUNITY" ? "SZ" : "GC"}</span>
             <div className="inbox-exp-row__body">
               <div className="inbox-exp-row__top">
                 <div className="inbox-exp-row__id">
@@ -131,7 +149,7 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
                   className="inbox-exp-tag"
                   style={{ background: row.kind === "AFTERZ" ? "var(--day-wed)" : waiting ? C.cyan : C.limeSoft }}
                 >
-                  {row.kind === "AFTERZ" ? "AFTERZ" : waiting ? "SOON" : "GROUP"}
+                  {row.kind === "ZAYDARK_PARTY" ? "ZAYDARK" : row.kind === "AFTERZ" ? "AFTERZ" : waiting ? "SOON" : "GROUP"}
                 </span>
                 <span className="inbox-exp-row__preview">{groupSub(row, now)}</span>
               </div>

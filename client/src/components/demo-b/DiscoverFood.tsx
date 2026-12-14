@@ -55,11 +55,15 @@ export default function DiscoverFood() {
       {types.map(([id,label]) => <button key={id} type="button" aria-pressed={type === id}
         onClick={() => {setType(id);setPage(1);}}>{label}</button>)}
     </div>
-    {type === "snap" && <div className="bdis-contacts">
-      <a href="https://www.oregon.gov/odhs/food/Pages/snap.aspx" target="_blank" rel="noopener noreferrer">Oregon SNAP</a>
-      <a href="https://www.dshs.wa.gov/esa/community-services-offices/basic-food" target="_blank" rel="noopener noreferrer">Washington Basic Food</a>
-      <a href="https://doubleuporegon.org/how-it-works/" target="_blank" rel="noopener noreferrer">Double Up Food Bucks</a>
-    </div>}
+    {type === "snap" && <>
+      <p>SNAP provides monthly grocery benefits. In Washington, it’s called Basic Food.
+        For online orders, check whether the store accepts EBT at checkout.</p>
+      <div className="bdis-contacts">
+        <a href="https://www.oregon.gov/odhs/food/Pages/snap.aspx" target="_blank" rel="noopener noreferrer">Oregon SNAP</a>
+        <a href="https://www.dshs.wa.gov/esa/community-services-offices/basic-food" target="_blank" rel="noopener noreferrer">Washington Basic Food</a>
+        <a href="https://doubleuporegon.org/how-it-works/" target="_blank" rel="noopener noreferrer">Double Up Food Bucks</a>
+      </div>
+    </>}
     {zip && result.isPending && <p role="status">Finding food near {zip}…</p>}
     {zip && result.isError && <Retry retry={() => void result.refetch()}>Food Finder couldn’t load. Try again or search Oregon Food Bank directly.</Retry>}
     {zip && data && <>
@@ -81,7 +85,7 @@ export default function DiscoverFood() {
           </details>
           <div className="bdis-contacts">
             {place.phone && <a href={"tel:" + place.phone.replace(/[^\d+]/g,"")}>Call {place.phone}</a>}
-            {site && <a href={site} target="_blank" rel="noopener noreferrer">Visit website <ArrowUpRight size={15}/></a>}
+            {site && site !== online && <a href={site} target="_blank" rel="noopener noreferrer">{place.website ? "Visit website" : "Food Finder listing"} <ArrowUpRight size={15}/></a>}
             {online && <a href={online} target="_blank" rel="noopener noreferrer">{place.onlineLabel || "Online services"} <ArrowUpRight size={15}/></a>}
           </div>
         </article>;

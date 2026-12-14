@@ -135,3 +135,41 @@
 .az-inbox-party form {display:flex;align-items:flex-end;gap:8px}
 .az-inbox-party textarea{min-width:0;flex:1;resize:vertical;box-sizing:border-box;font-size:16px;color:var(--text-hi);background:var(--ink-850);border:var(--az-rule);border-radius:12px;padding:10px}
 .az-inbox-party form .az-action {width:auto}
+
+/* The door wordmark keeps its own casing and a readable yellow apostrophe
+   on both dark and yellow buttons. */
+.az-door-label { text-transform: none; letter-spacing: normal; }
+.az-door-label b { text-shadow: 0 0 2px var(--z-black), 0 1px 1px var(--z-black); }
+.bn-invite > span > .az-door-label { display: block; margin-top: 8px; color: var(--yellow); }
+.afterz-invite-sheet .inv-pop-btn-primary { color: var(--z-black); text-decoration: none; }
+.az-plan-line { display: block; margin-top: 6px; font-size: 14px; color: var(--text-hi); }
+.az-bring, .az-bring-editor > div {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px;
+}
+.az-bring { font: 600 13px/1.25 var(--font-body); }
+.az-bring-editor { min-width: 0; padding: 0; border: 0; margin-inline: 0; }
+.az-bring > span, .afterz-drawer .az-bring-editor button[type="button"] {
+  max-width: 100%; padding: 5px 10px; overflow-wrap: anywhere;
+  border-radius: 15px; border: 1px solid var(--ink-border); text-decoration: none;
+  background: var(--ink-750); color: var(--text-hi);
+}
+.az-bring > span { border-color: var(--yellow); }
+.afterz-drawer .az-bring-editor button[aria-pressed="true"] { background: var(--yellow); color: var(--z-black); }
+.az-bring-editor > div:last-child { flex-wrap: nowrap; }
+.az-bring-editor input { flex: 1; min-width: 0; }
+.az-private-card { min-width: 0; }
+.az-private-card textarea { resize: vertical; }
+.az-inbox-party .az-chat-report { margin-top: 12px; }
+.az-inbox-party .az-chat-report form { display: grid; gap: 6px; }
+.az-inbox-party .az-chat-report textarea { display: block; width: 100%; margin-top: 8px; }
+.az-inbox-party .az-chat-report button { min-height: 44px; color: var(--afterz-accent); }
+
+/* Keep the photo underneath while allowing chips and controls to wrap. */
+.az-night-group .afterz-night { height: auto; min-height: 172px; display: grid; align-content: end; }
+.az-night-group .afterz-night__details { position: relative; height: auto; padding: 12px; }
+.az-night-group .afterz-night__label { position: static; display: block; max-width: none; }
+.az-night-group .afterz-night__response {
+  position: relative; right: auto; bottom: auto; padding: 0 12px 12px; pointer-events: auto;
+}
+.az-night-group .afterz-night__response > div { flex-wrap: wrap; }
+.az-night-group .afterz-night__response button { letter-spacing: normal; }

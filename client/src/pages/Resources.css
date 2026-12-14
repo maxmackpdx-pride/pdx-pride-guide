@@ -3170,6 +3170,21 @@ html.calm-mode .rg-options button,
  :is(.resources-page, .placez-card-surface) .rg-directory-card .pdxPlace__name { font-size: 50.25px; }
 }
 
+@media (max-width: 600px) {
+ .resources-page .rg-directory-card .pdxPlace__name {
+   display: -webkit-box;
+   -webkit-box-orient: vertical;
+   -webkit-line-clamp: 2;
+   line-clamp: 2;
+   white-space: normal;
+   overflow-wrap: anywhere;
+   line-height: 1.12;
+   flex: 0 0 auto;
+   height: auto;
+   max-height: 2.24em;
+ }
+}
+
 /* Event-style disclosures keep resource details compact and easy to scan. */
 .rg-detail-disclosure { border: 1px solid color-mix(in srgb, var(--rg-shell-accent, var(--neon-cyan)) 35%, transparent); border-radius: 16px; margin-block: 20px; background: color-mix(in srgb, var(--z-black) 24%, transparent); overflow: hidden; }
 .rg-detail-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; cursor: pointer; list-style: none; font-family: var(--font-display); font-size: 24px; line-height: 1.4; color: var(--text-heading); }

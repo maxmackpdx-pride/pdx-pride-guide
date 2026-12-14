@@ -27,6 +27,8 @@ import { useDrawerPlans, useOutzideFeatured, useRoomBoardPosts } from "./hooks";
 import { useHearts } from "@/hooks/useHearts";
 import { nextOutzideCountdown, upcomingOutzidePlans } from "@shared/outzideDrawer";
 import { formatPacificDateTime } from "@/lib/countdown";
+import BuddyPreferenceSelect from "@/components/outz/BuddyPreferenceSelect";
+import type { BuddyPreference } from "@shared/outzBuddy";
 
 const TILES = ["FAVORITES", "PEOPLE", "RIDES"] as const;
 type Tile = (typeof TILES)[number];
@@ -58,15 +60,17 @@ function FavoritesPage({onOpen}: {onOpen:OpenDestination}) {
 function DestinationActivity({rides,onOpen,onPost}: {rides:boolean;onOpen:OpenDestination;onPost:(p:RoomBoardPost)=>void}) {
   const board=useRoomBoardPosts("outzide");
   const mine=useDrawerPlans();
-  const posts=(board.data??[]).filter(p=>rides?p.ride:p.people||p.kind==="MISSED_CONNECTION");
+  const [filter, setFilter] = useState<BuddyPreference | null>(null);
+  const posts=(board.data??[]).filter(p=>rides?p.ride:filter?p.buddyPreference===filter:p.people||p.kind==="MISSED_CONNECTION");
   const ridesPlanned=(mine.data?.upcoming??[]).filter(p=>p.plans?.carpools.length);
   return <div className="md-stack">
     {rides&&ridesPlanned.map(p=><WideShortCard key={p.event.id+":"+p.event.dateStart} title={p.event.title} meta="Your ride"
       onOpen={()=>openOutzideCountdownItem(p.event)}/>)}
+    {!rides && <BuddyPreferenceSelect filter value={filter} onChange={setFilter} />}
     {board.isPending&&<p role="status">Loading destination posts…</p>}
     {board.isError&&<button onClick={()=>void board.refetch()}>Retry destination posts</button>}
     {board.isSuccess&&!posts.length&&<p className="md-status">{rides?"No destination carpool posts yet.":"No buddy or Mizzed posts yet."}</p>}
-    {posts.map(p=><WideShortCard key={p.id} title={p.body||p.title} meta={p.placeName} onOpen={()=>onPost(p)}/>)}
+    {posts.map(p=><WideShortCard key={p.id} title={p.body||p.title} meta={[p.buddyPreference,p.placeName].filter(Boolean).join(" · ")} onOpen={()=>onPost(p)}/>)}
     {rides&&<p className="md-status">Choose a destination to view rides or make a public carpool post.</p>}
     <h3 className="md-section">{rides?"Find rides by destination":"Meet people by destination"}</h3>
     <Suspense fallback={<p role="status">Loading destinations…</p>}>

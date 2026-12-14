@@ -330,18 +330,23 @@ export function log(message: string, source = "express") {
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
+  const privateDark = path.startsWith("/api/maps/v1/zaydark/");
+  const privateAfterz = path.startsWith("/api/afterz/");
   let capturedJsonResponse: Record<string, any> | undefined = undefined;
 
   const originalResJson = res.json;
   res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
+    if (!privateDark && !privateAfterz) capturedJsonResponse = bodyJson;
     return originalResJson.apply(res, [bodyJson, ...args]);
   };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
+      const loggedPath = privateDark ? path.replace(/(\/parties)\/[^/]+/, "$1/:party")
+        : privateAfterz ? path.replace(/(\/gatherings)\/[^/]+/, "$1/:gathering")
+            .replace(/(\/guests)\/[^/]+/, "$1/:guest") : path;
+      let logLine = `${req.method} ${loggedPath} ${res.statusCode} in ${duration}ms`;
       if (capturedJsonResponse && process.env.NODE_ENV !== "production") {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }

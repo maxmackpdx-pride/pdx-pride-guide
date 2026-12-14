@@ -100,7 +100,7 @@ export function registerNightRides(
   ) =>
     !!db
       .prepare(
-        `SELECT 1 FROM afterz_gatherings g JOIN afterz_nights n ON n.gathering_id=g.id
+        `SELECT 1 FROM afterz_ride_gatherings g JOIN afterz_nights n ON n.gathering_id=g.id
     WHERE n.event_id=? AND n.occurrence=? AND g.id=? AND g.closes_at>? AND (g.host_id=? OR EXISTS(SELECT 1 FROM afterz_guests a WHERE a.gathering_id=g.id AND a.user_id=? AND a.status='accepted')) AND NOT EXISTS
     (SELECT 1 FROM member_blocks b WHERE (b.blocker_user_id=? AND b.blocked_user_id=g.host_id) OR (b.blocked_user_id=? AND b.blocker_user_id=g.host_id))`,
       )

@@ -7,6 +7,7 @@ import {useOpenCardClose} from '@/hooks/useOpenCardClose';
 import '@/components/places/InlinePlacesDetails.css';
 import OutzAlphabet from '@/components/outz/native/OutzAlphabet';
 import {type OutzAlphabetRange} from '@shared/outzAlphabet';
+import type { BuddyPreference, DestinationCounts, OutzCounts } from "@shared/outzBuddy";
 import {Search,ArrowRight,ExternalLink,Route,Users,Compass,MapPin,Share2,X} from 'lucide-react';
 import { destinationBrowseLists, destinationIdentity, OUTZ_BROWSE_COLORS as COLORS } from '@/lib/outzDestinationBrowse';
 import {useOutzArtwork,OutzArtworkCredit,type OutzArtworkRecord} from '@/components/outz/native/OutzArtworkCredit';
@@ -42,7 +43,6 @@ import '@/components/outz/native/OutzidePlacesPage.css';
 import './OutzidePlacesNative.css';
 const GROUPS=[{id:'trails',label:'Trails, Parks & Snow',kind:'trail',kinds:['trail','dayuse','winter']},{id:'water',label:'Water & Beaches',kind:'beach',kinds:['beach','spring','fishing','boating']},{id:'camping',label:'Camping & Stays',kind:'camp',kinds:['camp','coastcamp','watercamp','stay']},{id:'atv',label:'ATV / OHV',kind:'atv',kinds:['atv']}];
 type CatalogRow=OutzBrowseCatalogRow&{photo?:{src?:string;url?:string}};
-type DestinationCounts={placeId:string;carpool:number;mizzed:number;buddy:number;total:number};
 function entryFor(place:Place,photo:CatalogRow|undefined,counts:DestinationCounts|undefined,artwork:OutzArtworkRecord|undefined):OutzEntry{
  const identity = destinationIdentity(place.name, place.kind, photo?.kind);
  const silver = identity.artworkId === 'silver-falls', rooster = identity.artworkId === 'rooster-rock';
@@ -54,7 +54,7 @@ const destinationActions = [
 type DestinationAction = typeof destinationActions[number]['name'];
 type WallIntent = 'ride' | 'missed' | 'buddy' | null;
 
-function Expanded({place,entry,initial,draft,wallPostId,onClose,onMarkRead,followed,onFollow}:{place:Place;entry:OutzEntry;initial:string;draft?:string;wallPostId?:string;onClose:()=>void;onMarkRead?:()=>void;followed:boolean;onFollow:()=>void}){
+function Expanded({place,entry,initial,draft,initialBuddyFilter,wallPostId,onClose,onMarkRead,followed,onFollow}:{place:Place;entry:OutzEntry;initial:string;draft?:string;initialBuddyFilter?:BuddyPreference|null;wallPostId?:string;onClose:()=>void;onMarkRead?:()=>void;followed:boolean;onFollow:()=>void}){
  "use memo";
  const {dialogRef:dialog,requestClose}=useOpenCardClose(onClose);
  const {toast}=useToast();
@@ -105,7 +105,7 @@ function Expanded({place,entry,initial,draft,wallPostId,onClose,onMarkRead,follo
            <OutzHero entry={entry}/><CampWaypoint entry={entry}/>
            <div className="outz-expanded-identity"><h1>{entry.name}</h1>{entry.location.toLowerCase()!==entry.name.toLowerCase()&&<small>{entry.location}</small>}<p>{entry.kind}</p></div>
          </header><div className="outz-expanded-readings" aria-label="Destination snapshot"><div><b>Weather</b><span>{reading?.airTempF!=null?`${Math.round(reading.airTempF)}°F`:'Unavailable'}</span></div><div><b>Wind</b><span>{reading?.wind||'Unavailable'}</span></div><div><b>Access</b><span>{place.sourceStatus||'Check official source'}</span></div></div><div className="outz-expanded-freshness" role="status">{weather.isPending?'Loading conditions…':weather.isError?<><span>Could not refresh conditions. </span><button onClick={()=>weather.refetch()}>Try again</button></>:null}{reading&&stamp?<p>{weather.data?.stale||Date.now()-Date.parse(stamp)>20*60_000?'Last known snapshot':'Snapshot updated'} <time dateTime={stamp}>{new Date(stamp).toLocaleString()}</time>. Check the official source before travel.</p>:weather.isSuccess?<p>No conditions available for this destination. Check the official source before travel.</p>:null}{place.officialUrl&&<a href={place.officialUrl} target="_blank" rel="noopener noreferrer">Official destination information ↗</a>}</div>
-         <OutzPlace initialPostBody={draft} wallPostId={wallPostId} placeSlug={place.slug} embedded boardIntent={boardIntent}
+         <OutzPlace initialBuddyFilter={initialBuddyFilter} initialPostBody={draft} wallPostId={wallPostId} placeSlug={place.slug} embedded boardIntent={boardIntent}
            renderSections={({conditions,trip,directions:locator,wall})=><>
              <OutzDestinationAccess placeId={place.id} officialUrl={place.officialUrl}>
                <div className="outz-native-sections" data-section="Conditions">{conditions}{beachSection('conditions')}</div>
@@ -147,7 +147,9 @@ function Expanded({place,entry,initial,draft,wallPostId,onClose,onMarkRead,follo
              </div>
            </>}/>
        </div>
-       <footer className="outz-expanded-footer"><details className="outz-native-credit"><summary>Artwork sources</summary><p>{entry.approvedArtworkId?<OutzArtworkCredit placeId={entry.approvedArtworkId}/>:entry.layeredFalls?'South Falls photograph and ink overlay from the OutZide art library.':entry.image.includes('rooster-rock')?<><a href="https://commons.wikimedia.org/wiki/File:Rooster_Rock_State_Park,_Oregon,_2019_-_47.jpg">Photo: Another Believer</a> · treated artwork <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</>:entry.image?'Destination photograph from the OutZide catalog.':'Illustrative contours. No destination photo is available.'} Artwork is not a current conditions report.</p></details><button type="button" className="outz-expanded-save" aria-pressed={followed} aria-label={`${followed?'Unsave':'Save'} ${entry.name}`} onClick={onFollow}><span>Save this destination</span><span className="outz-expanded-save__heart" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 20 3.5 11.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 8.5 5.9Z" fill={followed?'currentColor':'none'}/></svg></span></button></footer>
+       <footer className="outz-expanded-footer"><details className="outz-native-credit"><summary>Artwork sources</summary><p>{entry.approvedArtworkId?<OutzArtworkCredit placeId={entry.approvedArtworkId}/>:entry.layeredFalls?'South Falls photograph and ink overlay from the OutZide art library.':entry.image.includes('rooster-rock')?<><a href="https://commons.wikimedia.org/wiki/File:Rooster_Rock_State_Park,_Oregon,_2019_-_47.jpg">Photo: Another Believer</a> · treated artwork <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</>:entry.image?'Destination photograph from the OutZide catalog.':'Illustrative contours. No destination photo is available.'} Artwork is not a current conditions report.</p></details>
+         {entry.savedCount != null && <span className="outz-saved-count" aria-live="polite">{entry.savedCount} saved</span>}
+         <button type="button" className="outz-expanded-save" aria-pressed={followed} aria-label={`${followed?'Unsave':'Save'} ${entry.name}`} onClick={onFollow}><span className="outz-expanded-save__heart" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 20 3.5 11.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 8.5 5.9Z" fill={followed?'currentColor':'none'}/></svg></span></button></footer>
      </div>
    </div>
  );
@@ -156,14 +158,14 @@ export function useDestinationCards(){
  const {user}=useAuth(),{toast}=useToast(),qc=useQueryClient();
  const snapshot=useQuery<{data:OutzSnapshot}>({queryKey:['/api/outz']});
  const catalog=useQuery<{places:CatalogRow[]}>({queryKey:['/outzide-map/places.json'],queryFn:()=>apiRequest('GET','/outzide-map/places.json').then(r=>r.json()),staleTime:300000});
- const totals=useQuery<{items:DestinationCounts[]}>({queryKey:['/api/outz/board/counts',user?.id],queryFn:()=>apiRequest('GET','/api/outz/board/counts').then(r=>r.json()),staleTime:15000});
+ const totals=useQuery<OutzCounts>({queryKey:['/api/outz/board/counts',user?.id],queryFn:()=>apiRequest('GET','/api/outz/board/counts').then(r=>r.json()),staleTime:15000});
  const notices=useQuery<{outzide:{id:string;unreadCount:number;lastVisibleId:number}[]}>({queryKey:['/api/card-notifications',user?.id],queryFn:()=>apiRequest('GET','/api/card-notifications').then(r=>r.json()),enabled:!!user});
  const places=outzPlacesWithCatalog(snapshot.data?.data,catalog.data?.places||[]);
  const hearts=useQuery<{kind:string;ref:string}[]>({queryKey:['/api/hearts',user?.id],queryFn:()=>apiRequest('GET','/api/hearts').then(r=>r.json()),enabled:!!user});
  const following=new Set((hearts.data||[]).filter(h=>h.kind==='outz').map(h=>h.ref));
- const follow=useMutation({mutationFn:({id,on}:{id:string;on:boolean})=>apiRequest(on?'DELETE':'POST','/api/outz/follow',{placeId:id}),onSuccess:()=>{qc.invalidateQueries({queryKey:['/api/outz/upcoming']});qc.invalidateQueries({queryKey:['/api/outz/follow']});qc.invalidateQueries({queryKey:['/api/hearts']});qc.invalidateQueries({queryKey:['/api/card-notifications']});qc.invalidateQueries({queryKey:['/api/hub/feed']});},onError:()=>toast({title:'Could not update follow. Please try again.',variant:'destructive'})});
+ const follow=useMutation({mutationFn:({id,on}:{id:string;on:boolean})=>apiRequest(on?'DELETE':'POST','/api/outz/follow',{placeId:id}),onSuccess:()=>{qc.invalidateQueries({queryKey:['/api/outz/board/counts']});qc.invalidateQueries({queryKey:['/api/outz/upcoming']});qc.invalidateQueries({queryKey:['/api/outz/follow']});qc.invalidateQueries({queryKey:['/api/hearts']});qc.invalidateQueries({queryKey:['/api/card-notifications']});qc.invalidateQueries({queryKey:['/api/hub/feed']});},onError:()=>toast({title:'Could not update follow. Please try again.',variant:'destructive'})});
  const artwork=useOutzArtwork();
- const entry=(p:Place)=>entryFor(p,catalog.data?.places.find(c=>c.id===p.id),totals.data?totals.data.items.find(c=>c.placeId===p.id)||{placeId:p.id,carpool:0,mizzed:0,buddy:0,total:0}:undefined,artwork?.[p.id]);
+ const entry=(p:Place)=>({...entryFor(p,catalog.data?.places.find(c=>c.id===p.id),totals.data?totals.data.items.find(c=>c.placeId===p.id)||{placeId:p.id,carpool:0,mizzed:0,buddy:0,total:0}:undefined,artwork?.[p.id]), savedCount: totals.data?.saved ? totals.data.saved[p.id] ?? 0 : undefined});
  const markRead=(id:string)=>{
    const notice=notices.data?.outzide.find(item=>item.id===id);
    if(!notice)return;
@@ -197,7 +199,7 @@ export function DrawerDestinationRail({onOpen}: {onOpen: (id:string)=>void}) {
 }
 
 /** The same writable card can open over a mapped place without navigating away from the map. */
-export function DestinationCardById({placeId,initial,draft,wallPostId,onClose}:DestinationCardProps){
+export function DestinationCardById({placeId,initial,draft,initialBuddyFilter,wallPostId,onClose}:DestinationCardProps){
  const {user}=useAuth();
  const [auth,setAuth]=useState(false);
  const {snapshot,catalog,places,entry,following,markRead,toggleFollow}=useDestinationCards();
@@ -208,7 +210,7 @@ export function DestinationCardById({placeId,initial,draft,wallPostId,onClose}:D
      <p role="alert">Destination unavailable. <button onClick={()=>{void snapshot.refetch();void catalog.refetch();}}>Retry</button></p>}
  </div></CardStage>;
  return <>
-   <CardStage onClose={onClose} className="outz-family-stage"><Expanded key={placeId} place={place} entry={entry(place)} initial={initial} draft={draft} wallPostId={wallPostId}
+   <CardStage onClose={onClose} className="outz-family-stage"><Expanded key={placeId} place={place} entry={entry(place)} initial={initial} draft={draft} initialBuddyFilter={initialBuddyFilter} wallPostId={wallPostId}
      followed={following.has(place.id)} onFollow={()=>user?toggleFollow(place.id):setAuth(true)}
      onMarkRead={user?()=>markRead(place.id):undefined} onClose={onClose}/></CardStage>
    {auth&&<AuthModal portalTargetSelector=".outz-native-dialog" onClose={()=>setAuth(false)}/>}

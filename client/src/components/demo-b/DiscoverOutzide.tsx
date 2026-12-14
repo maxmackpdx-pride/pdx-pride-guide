@@ -7,6 +7,8 @@ import { outzPlacesWithCatalog, type OutzBrowseCatalogRow, type OutzSnapshot } f
 import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
 import { CardHeartButton } from "@/components/CardHeartButton";
+import BuddyPreferenceSelect from "@/components/outz/BuddyPreferenceSelect";
+import type { BuddyPreference, OutzCounts } from "@shared/outzBuddy";
 import type { DestinationSection } from "@/components/outz/MapDestinationCommunity";
 import { useAuth } from "@/context/AuthContext";
 import { useHearts } from "@/hooks/useHearts";
@@ -14,7 +16,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { Art, Retry, SearchBox, Tabs, type RoomProps } from "./DiscoverCommon";
 
 const DestinationCard = lazy(() => import("@/pages/OutzidePlacesPage").then(module => ({default:module.DestinationCardById})));
-type Counts = { placeId:string; buddy:number; carpool:number; mizzed:number; total:number };
 type Photo = { src: string; variants?: {src: string; width: number}[]; author?: string; license?: string;
   licenseUrl?: string; sourceUrl?: string; modifications?: string };
 type CatalogRow = OutzBrowseCatalogRow & { region?: string; photo?: Photo; art?: string };
@@ -115,10 +116,12 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const [tab, setTab] = useState<string>(initialTab === "mates" || initialTab === "saved" ? initialTab : "browse");
   const [kind, setKind] = useState(initialKind && Object.hasOwn(activities, initialKind) ? initialKind : "");
   const [sort, setSort] = useState("catalog");
+  const [buddyFilter, setBuddyFilter] = useState<BuddyPreference | null>(null);
+  const preference = tab === "mates" ? buddyFilter : null;
   const [search, setSearch] = useState(params.get("q") || "");
   const [limit, setLimit] = useState(12);
   const { catalog, snapshot, rows: places } = useDestinations();
-  const counts = useQuery<{items:Counts[]}>({
+  const counts = useQuery<OutzCounts>({
     queryKey:["/api/outz/board/counts",user?.id],
     queryFn: () => apiRequest("GET","/api/outz/board/counts").then(response => response.json()),
     staleTime:15_000, retry:false,
@@ -130,12 +133,13 @@ export default function DiscoverOutzide({ params }: RoomProps) {
     mutationFn: ({id, remove}: {id:string; remove:boolean}) =>
       apiRequest(remove ? "DELETE" : "POST", "/api/outz/follow", {placeId:id}),
     onSuccess: async () => {
-      await Promise.all(["/api/hearts","/api/outz/follow","/api/outz/upcoming","/api/card-notifications","/api/hub/feed"]
+      await Promise.all(["/api/hearts","/api/outz/follow","/api/outz/upcoming","/api/card-notifications","/api/hub/feed","/api/outz/board/counts"]
         .map(path => cache.invalidateQueries({queryKey:[path]})));
     },
   });
   const term = search.trim().toLowerCase();
   const rows = places.filter(row => (!kind || row.kind === kind) && (tab !== "saved" || saved.has(row.id)) &&
+    (!preference || byPlace.get(row.id)?.preferences?.[preference]) &&
     [row.name,row.area,row.label,row.detail].join(" ").toLowerCase().includes(term));
   if (sort === "az") rows.sort((a,b) => a.name.localeCompare(b.name));
   if (sort === "active") rows.sort((a,b) => (byPlace.get(b.id)?.total || 0) - (byPlace.get(a.id)?.total || 0));
@@ -144,7 +148,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const picks = !kind && !term && tab === "browse" && sort === "catalog" ?
     visible.filter(p => p.photo?.src).slice(0,5) : [];
   const target = tab === "mates" ? "Buddy Finder" : "Conditions";
-  const waiting = catalog.isPending || (tab === "saved" && user && hearts.isPending);
+  const waiting = catalog.isPending || (tab === "saved" && user && hearts.isPending) || (preference && counts.isPending);
   return <>
     <Tabs label="Outzide" value={tab} items={[["browse","Discover"],["mates","Trail Mate"],["saved",user && saved.size ? "Saved · " + saved.size : "Saved"]]}
       select={next => {setTab(next);setLimit(12);}} />
@@ -172,6 +176,11 @@ export default function DiscoverOutzide({ params }: RoomProps) {
           {(counts.isSuccess || sort === "active") && <option value="active">Most board posts</option>}<option value="az">Name A–Z</option>
         </select>
       </div>
+      {tab === "mates" && <BuddyPreferenceSelect filter value={buddyFilter} onChange={value => {
+        setBuddyFilter(value);
+        setLimit(12);
+      }} />}
+      {counts.isError && <Retry retry={() => void counts.refetch()}>Save and Buddy counts unavailable.</Retry>}
       {catalog.isError && <Retry retry={() => void catalog.refetch()}>Destination catalog unavailable.</Retry>}
       {snapshot.isError && <Retry retry={() => void snapshot.refetch()}>Destination updates unavailable.</Retry>}
       {hearts.isError && user && <Retry retry={() => void hearts.refetch()}>Your saved spots couldn’t load.</Retry>}
@@ -180,7 +189,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
         <p role="status">{rows.length ? `${rows.length} ${rows.length === 1 ? "destination" : "destinations"}` :
         tab === "saved" && !saved.size ? "Heart a destination to keep it here." : "No destinations match your filters."}</p>}
       {!waiting && !rows.length && <button className="bdis-more" type="button" onClick={() => {
-        setSearch("");setKind("");setSort("catalog");setTab("browse");setLimit(12);
+        setSearch("");setKind("");setSort("catalog");setBuddyFilter(null);setTab("browse");setLimit(12);
       }}>Reset filters</button>}
       <div className="bdis-grid">{visible.map(spot =>
         <article className="bdis-place" key={spot.id}>
@@ -201,6 +210,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
               Mizzed · {byPlace.get(spot.id)?.mizzed}
             </button>
           </div>}
+          {counts.data?.saved && <span className="outz-saved-count">{counts.data.saved[spot.id] ?? 0} saved</span>}
           <CardHeartButton active={saved.has(spot.id)} aria-label={(saved.has(spot.id) ? "Unsave " : "Save ") + spot.name}
             disabled={follow.isPending || (!!user && !hearts.isSuccess)}
             onClick={() => user ? follow.mutate({id:spot.id, remove:saved.has(spot.id)}) : setAuth(true)} />
@@ -211,7 +221,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
       <Credits rows={visible}/>
     </>}
     {card && <Suspense fallback={<p role="status">Opening destination…</p>}>
-      <DestinationCard placeId={card.id} initial={card.tab} onClose={() => setCard(null)} />
+      <DestinationCard placeId={card.id} initial={card.tab} initialBuddyFilter={card.tab === "Buddy Finder" ? preference : null} onClose={() => setCard(null)} />
     </Suspense>}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;

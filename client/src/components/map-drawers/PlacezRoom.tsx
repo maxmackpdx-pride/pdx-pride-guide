@@ -195,7 +195,7 @@ export default function PlacezRoom() {
               posts={board.data}
               loading={board.isPending}
               error={board.isError}
-              emptyText="Nothing pinned yet. Rides and people posts land here — never events."
+              emptyText="Nothing pinned yet. Rides and people posts land here · never events."
             />
           ),
         },

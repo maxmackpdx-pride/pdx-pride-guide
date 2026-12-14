@@ -138,7 +138,7 @@ function ActionFlowLane({ label, accent, stages, rate, rateLabel }: ActionFlowLa
       <div className="inbox-exp-action-flow__lane-head">
         <span className="inbox-exp-action-flow__lane-label">{label}</span>
         <span className="inbox-exp-action-flow__rate">
-          <strong>{rate == null ? "—" : `${rate}%`}</strong>
+          <strong>{rate == null ? "–" : `${rate}%`}</strong>
           <span>{rateLabel}</span>
         </span>
       </div>
@@ -175,7 +175,7 @@ function ActionFlow({ metrics }: { metrics: NonNullable<Metrics["productExperien
           <h3 className="inbox-exp-action-flow__title" id="owner-action-flow-title">ACTION FLOW</h3>
         </div>
         <div className="inbox-exp-action-flow__speed">
-          <strong>{medianSeconds == null ? "—" : `${medianSeconds.toFixed(1)}s`}</strong>
+          <strong>{medianSeconds == null ? "–" : `${medianSeconds.toFixed(1)}s`}</strong>
           <span>MEDIAN TO CONTENT · N={metrics.timeToContent.samples}</span>
         </div>
       </div>
@@ -301,7 +301,7 @@ export default function StatsView({onOpenQueue}: {onOpenQueue?: (status:string) 
           <div className="inbox-exp-stats-pulse">
             <div className="inbox-exp-stats-pulse__label">LIVE RIGHT NOW</div>
             <div className="inbox-exp-stats-pulse__row">
-              <span className="inbox-exp-stats-pulse__value">{tr?.activeNow ?? "—"}</span>
+              <span className="inbox-exp-stats-pulse__value">{tr?.activeNow ?? "–"}</span>
               <span className="inbox-exp-stats-pulse__sub">visitors in the last 5 min</span>
             </div>
             <div className="inbox-exp-stats-pulse__foot">

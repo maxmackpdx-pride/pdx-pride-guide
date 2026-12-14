@@ -45,7 +45,7 @@ export function ServiceNameMark({ source, iconOnly = false }: { source: ServiceI
   if (iconOnly) return <div className="service-name-mark service-name-mark--icon-only" role="img" aria-label={identity.label}>
     <img className="service-name-mark__icon" src={identity.icon} alt="" aria-hidden="true" />
   </div>;
-  return <div className="service-name-mark" role="img" aria-label={`${source.name} — ${identity.label}`}>
+  return <div className="service-name-mark" role="img" aria-label={`${source.name} · ${identity.label}`}>
     <img className="service-name-mark__icon" src={identity.icon} alt="" aria-hidden="true" />
     <div className="service-name-mark__frame" ref={frame} aria-hidden="true">
       <div className="service-name-mark__lines">

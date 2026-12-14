@@ -42,6 +42,11 @@
 .ez-search input::placeholder { color: var(--ez-mid); }
 .ez-tools { margin-top: 8px; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
 .ez-tools select { display: block; width: 100%; padding-inline: 8px; text-overflow: ellipsis; }
+.ez-tags { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; padding-block: 8px; }
+.ez-home .ez-tags button {
+  flex: none; min-height: 44px; padding-inline: 12px; border: 1px solid var(--ez-line); border-radius: 100px;
+  font: 700 13px var(--font-display); letter-spacing: .04em; white-space: nowrap;
+}
 .ez-month { font: 600 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ez-mid); }
 .ez-month button { font: inherit; letter-spacing: inherit; }
 .ez-days {

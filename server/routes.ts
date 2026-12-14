@@ -1,3 +1,4 @@
+import { chatRooms, registerChatModeration } from "./chatModeration";
 import { signupMeasurement } from "./signupMeasurement";
 import { publicEventAccent } from "../shared/eventAccents";
 import { parsePosterText, serializePosterText } from "../shared/posterText";
@@ -43,6 +44,7 @@ import { getWinterConditions } from './outzWinter';
 import { publicWinterEvents } from '../shared/outzWinterEvents';
 import { createWaypointStore } from './outzWaypoints';
 import { addHeart, removeHeart, listHearts, isHeartKind, safeHeartHref } from "./hearts";
+import { isBuddyPreference, validBuddyPreference } from "@shared/outzBuddy";
 import outzMapCatalog from '@shared/outzMapCatalog';
 import { getOutzDetails } from "./outzDetails";
 import { getOutzCommunityFeed } from "./outzFeed";
@@ -62,7 +64,7 @@ import {
   prideDayFromDate,
   EVENT_WEEK_END_DATE,
 } from "@shared/eventWeek";
-import { storage, hashPassword, verifyPassword, isLegacyPasswordHash, sqlite, getTableCounts, normalizeAttendanceVisibility, isFollowingBoard, setBoardFollowing, type FollowableRoom } from "./storage";
+import { storage, eventChatAccess, hashPassword, verifyPassword, isLegacyPasswordHash, sqlite, getTableCounts, normalizeAttendanceVisibility, isFollowingBoard, setBoardFollowing, type FollowableRoom } from "./storage";
 import { isTransactionalEmailConfigured, sendOwnerDeskNotification, sendPasswordResetEmail } from "./email";
 import {
   inboxWorkflow,
@@ -238,6 +240,7 @@ import {
   isFollowingOutzDestination,
   followOutzDestination,
   unfollowOutzDestination,
+  getOutzChatDatesForUser,
   getOutzChatMessages,
   getOutzChatPushRecipients,
   getOutzWallPostOwner,
@@ -280,6 +283,7 @@ import {
 import type { Event, Business } from "@shared/schema";
 import {
   beachVenueLabel,
+  riverBratsChatAccessFromDates,
   isAllowedBeachCheckinDate,
   isAllowedCarpoolTripDate,
   isValidCarpoolDirection,
@@ -1373,7 +1377,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.vary("Cookie");
     next();
   }, requireAuth);
-  registerZayLive(app, storage);
+  registerZayLive(app, storage, sqlite);
   registerMapSocialRoutes(app,{db:sqlite,getUserById:id=>storage.getUserById(id)});
   registerDevicePushCheck(app,sqlite,requireAuth,storage);
   const afterzInvites=registerAfterzInvites(app,sqlite,requireAuth,Date.now,{
@@ -2427,6 +2431,23 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ok: true });
   });
 
+  const chatBlocked = (a:number,b:number) => storage.isMemberInteractionBlocked(a,b);
+  registerChatModeration(app,sqlite,"/api/outz/chat",[requireAuth],async req=>{
+    const id = await knownOutzPlace(req.query.place);
+    return id ? {room:chatRooms.outz(id), blocked:chatBlocked,
+      member:user=>riverBratsChatAccessFromDates(getOutzChatDatesForUser(id,user)).open} : null;
+  });
+  registerChatModeration(app,sqlite,"/api/river-brats/checkins/chat",[requireAuth],req=>{
+    const id = String(req.query.beach || "");
+    return isValidBeachId(id) ? {room:chatRooms.beach(id), blocked:chatBlocked,
+      member:user=>riverBratsChatAccessFromDates(storage.getBeachChatDatesForUser(id,user)).open} : null;
+  });
+  registerChatModeration(app,sqlite,"/api/events/:id/chat",[requireAuth],req=>{
+    const id = Number(req.params.id);
+    return Number.isSafeInteger(id) && id>0 ? {room:chatRooms.event(id), blocked:chatBlocked,
+      member:user=>eventChatAccess(id,user).open} : null;
+  });
+
   app.get("/api/outz/chat", requireAuth, async (req: any, res) => {
     try {
       const placeId = await knownOutzPlace(req.query.place);
@@ -2491,7 +2512,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
     try {
       const placeId = req.query.place === "__openplans" ? "__openplans" : await knownOutzPlace(req.query.place);
       if (!placeId) return res.status(400).json({ error: "Invalid OUTZ place" });
-      res.json(getOutzWallPosts(placeId, req.session?.userId, outzPostId(req.query.post)));
+      const preference = req.query.buddyPreference;
+      if (preference !== undefined && !isBuddyPreference(preference)) return res.status(400).json({ error: "Invalid Buddy preference" });
+      res.json(getOutzWallPosts(placeId, req.session?.userId, outzPostId(req.query.post), preference));
     } catch (error) {
       console.error("GET /api/outz/wall failed:", error);
       res.status(502).json({ error: "Could not load destination wall" });
@@ -2524,7 +2547,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       if (!body || body.length > 500) return res.status(400).json({ error: "Post must be 1 to 500 characters" });
       if (tripDate && postKind !== MISSED_CONNECTION_KIND && !isAllowedBeachCheckinDate(tripDate)) return res.status(400).json({ error: "Choose a trip day in the next week" });
       if (moderationGate(res, "OUTZ trip board post", { body })) return;
-      res.json(createOutzWallPost({ placeId, userId: req.session.userId!, postKind, body, tripDate: postKind === MISSED_CONNECTION_KIND ? null : tripDate }));
+      res.json(createOutzWallPost({ placeId, userId: req.session.userId!, postKind, body, buddyPreference: req.body.buddyPreference, tripDate: postKind === MISSED_CONNECTION_KIND ? null : tripDate }));
     } catch (error: any) {
       res.status(400).json({ error: error.message || "Could not post to destination wall" });
     }
@@ -2533,12 +2556,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.patch("/api/outz/wall/:id", requireAuth, (req, res) => {
     const body = String(req.body.body || "").trim();
     if (!body || body.length > 500) return res.status(400).json({ error: "Post must be 1 to 500 characters" });
-    if (getOutzWallPostKind(Number(req.params.id)) === MISSED_CONNECTION_KIND) {
+    const postKind = getOutzWallPostKind(Number(req.params.id));
+    if (!validBuddyPreference(postKind, req.body.buddyPreference)) return res.status(400).json({ error: "Invalid Buddy preference" });
+    if (postKind === MISSED_CONNECTION_KIND) {
       const unsafe = missedConnectionBodyError(body);
       if (unsafe) return res.status(400).json({ error: unsafe });
     }
     if (moderationGate(res, "OUTZ trip board edit", { body })) return;
-    if (!updateOutzWallPost(Number(req.params.id), req.session.userId!, body)) return res.status(404).json({ error: "Post not found" });
+    if (!updateOutzWallPost(Number(req.params.id), req.session.userId!, body, req.body.buddyPreference)) return res.status(404).json({ error: "Post not found" });
     res.json({ ok: true });
   });
   app.delete("/api/outz/wall/:id", requireAuth, (req, res) => {

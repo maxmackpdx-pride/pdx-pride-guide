@@ -162,7 +162,7 @@ export function RideOfferForm({
     rooms = useAfterzNights();
   const joined = (rooms.data ?? []).filter(
     (r: AfterzCard & { eventId?: number }) =>
-      r.eventId === eventId && ["host", "accepted"].includes(r.role),
+      r.eventId === eventId && r.plan?.guestProfile !== "zaydark" && ["host", "accepted"].includes(r.role),
   );
   return (
     <form

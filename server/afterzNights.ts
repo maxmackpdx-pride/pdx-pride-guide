@@ -1,3 +1,4 @@
+import type { AfterzPlan } from "@shared/afterzPlans";
 import { afterzOpensAt } from "@shared/afterzWindow";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
@@ -108,8 +109,9 @@ export function afterzNights(
     if (!adult(viewer)) return [];
     const nights = db
       .prepare(
-        `SELECT n.*,g.title,g.host_id AS host,g.closes_at AS closesAt,g.id,
+        `SELECT n.*,p.plan,g.title,g.host_id AS host,g.closes_at AS closesAt,g.id,
       COALESCE(NULLIF(u.display_name,''),u.username) AS hostName,COALESCE(a.status,'guest') AS role FROM afterz_nights n JOIN afterz_gatherings g ON n.gathering_id=g.id
+      LEFT JOIN afterz_plans p ON p.gathering_id=g.id
       JOIN users u ON u.id=g.host_id AND u.status='active'
       LEFT JOIN afterz_guests a ON a.gathering_id=g.id AND a.user_id=?
       WHERE g.closes_at>? AND COALESCE(a.status,'') NOT IN ('declined','revoked') AND NOT EXISTS
@@ -129,6 +131,7 @@ export function afterzNights(
       vibe: string;
       glow: number;
       sex_positive: number;
+      plan: string | null;
     }[];
     return nights.flatMap((n) => {
         const event = catalog?.event(n.event_id);
@@ -155,6 +158,7 @@ export function afterzNights(
             vibe: n.vibe,
             glow: !!n.glow,
             sexPositive: !!n.sex_positive,
+            plan: n.plan ? JSON.parse(n.plan) as AfterzPlan : undefined,
             reminded: reminded(n.id,viewer),
             role: n.host === viewer ? "host" : n.role,
           },
@@ -303,6 +307,8 @@ export function afterzNights(
     adult,
     erase(id: string) {
       for (const table of [
+        "afterz_guest_cards",
+        "afterz_plans",
         "afterz_seconds",
         "afterz_reminder_choices",
         "afterz_reminders",
@@ -313,9 +319,12 @@ export function afterzNights(
     full(id: string) {
       return !!db
         .prepare(
-          `SELECT 1 FROM afterz_nights WHERE gathering_id=? AND capacity <= (SELECT count(*) FROM afterz_guests WHERE gathering_id=? AND status='accepted')`,
+          `SELECT 1 WHERE COALESCE(
+             (SELECT capacity FROM afterz_nights WHERE gathering_id=@id),
+             (SELECT private_capacity FROM afterz_plans WHERE gathering_id=@id)
+           ) <= (SELECT count(*) FROM afterz_guests WHERE gathering_id=@id AND status='accepted')`,
         )
-        .get(id, id);
+        .get({ id });
     },
     save(
       id: string,

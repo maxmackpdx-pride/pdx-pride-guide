@@ -30,7 +30,7 @@ export function PartyChatButton({ room, compact = false }: { room: Gathering; co
   </button>;
 }
 
-export function PartyChats() {
+export function PartyChats({ hideEmpty = false }: { hideEmpty?: boolean }) {
   "use memo";
   const mine = useMyGatherings();
   if (mine.isPending) return <p role="status">Opening party chats…</p>;
@@ -39,5 +39,5 @@ export function PartyChats() {
   return rooms.length ? <section className="bn-list" aria-label="Party chats">
     <h3>Party chats</h3>
     {rooms.map(room => <PartyChatButton room={room} key={room.id} />)}
-  </section> : <p>You can chat here when you host a night or a host approves you.</p>;
+  </section> : hideEmpty ? null : <p>You can chat here when you host a night or a host approves you.</p>;
 }

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PlanChips } from "@/components/afterz/AfterzPlan";
 import { base } from "@/components/afterz/AfterzInvitations";
 import NightOptions, { defaultOptions, useEligibleAfterzEvents, type EligibleAfterzEvent } from "@/components/afterz/NightOptions";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
@@ -35,7 +36,7 @@ export default function NightHostBuilder({ start, back, open }: Props) {
   const create = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", base, {
-        ...(options.eventId ? options : {}), title: title.trim(), requestId, confirmed18: confirmed,
+        ...options, title: title.trim(), requestId, confirmed18: confirmed,
       });
       const result = await response.json() as { id: string };
       if (!result.id) throw Error("Couldn’t confirm your gathering. Retry to check.");
@@ -51,7 +52,7 @@ export default function NightHostBuilder({ start, back, open }: Props) {
     retry: false, gcTime: 0,
   });
   function link(item?: EligibleAfterzEvent) {
-    setOptions(item ? { ...options, eventId: item.id, occurrence: item.date } : defaultOptions);
+    setOptions({ ...options, eventId: item?.id, occurrence: item?.date });
     setStep("details");
   }
   function previous() {
@@ -85,8 +86,8 @@ export default function NightHostBuilder({ start, back, open }: Props) {
         <button className="bn-row" type="button" disabled={uploading} onClick={() => setStep("event")}>
           <span>{options.eventId ? "Change event" : "Link an event"}<small>{event ? event.date : options.eventId ? "Unavailable" : "Private invite link only"}</small></span><ChevronRight aria-hidden />
         </button>
-        {options.eventId ? <NightOptions scopedTitle={event?.title ?? "your selected event"} options={options} onChange={setOptions} onUploading={setUploading} />
-          : <p>Your link closes at 6 AM Pacific. You approve every guest.</p>}
+        {!options.eventId && <p>Your link closes at 6 AM Pacific.</p>}
+        <NightOptions privateOnly={!options.eventId} scopedTitle={event?.title ?? "your selected event"} options={options} onChange={setOptions} onUploading={setUploading} />
         <button className="bn-btn bn-primary" disabled={uploading || unavailable || !title.trim()}>{uploading ? "Uploading…" : "Review invite"}</button>
       </form> : <form onSubmit={e => {
         e.preventDefault();
@@ -98,10 +99,13 @@ export default function NightHostBuilder({ start, back, open }: Props) {
           <h2>{title.trim()}</h2>
           {event ? <p>{event.title} · {event.date}</p> : !options.eventId && <p>Closes at 6 AM Pacific</p>}
         </section>
+        <PlanChips plan={options}/>
+        <p>Max Spots · {options.capacity} · Automatic waitlist
+          {(options.sexPositive || options.theme === "sex party") && " · Sex positive"}{options.nudityOk && " · Nudity OK"}</p>
         {options.eventId && <>
           {options.poster && <img className="afterz-room-poster" src={options.poster} alt="Invite card preview" />}
-          <p>{options.capacity} guest {options.capacity === 1 ? "spot" : "spots"} · {options.vibe === "party" ? "The party continues" : options.vibe === "chill" ? "Chill / relax" : "Hang out"}
-            {options.sexPositive && " · Sex positive"}{options.nudityOk && " · Nudity OK"}{(options.sexPositive || options.glow) && " · Waypoint glow"}</p>
+          <p>{options.vibe === "party" ? "The party continues" : options.vibe === "chill" ? "Chill / relax" : "Hang out"}
+            {(options.sexPositive || options.theme === "sex party" || options.glow) && " · Waypoint glow"}</p>
           <p>Eligible event guests can discover your invite. You approve each request.</p>
         </>}
         <p>After you create the room, you can text the invite and share a private location with approved guests.</p>

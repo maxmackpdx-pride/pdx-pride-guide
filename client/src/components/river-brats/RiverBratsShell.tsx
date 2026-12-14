@@ -88,7 +88,7 @@ export default function RiverBratsShell({ beachId, embedded = false, initialShor
         </h2>
         <p className="river-brats__hero-lede">
           Check in up to 7 days ahead, say how long you&apos;ll stay, and add it to your calendar.
-          Chat opens when you check in with your username — one shared room per beach. Multi-day
+          Chat opens when you check in with your username. Each beach has one shared room. Multi-day
           plans keep you in until 12 hours after your last beach day ends. No addresses, no drama.
         </p>
         <button

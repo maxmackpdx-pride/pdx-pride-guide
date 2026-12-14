@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronDown, MapPin, Plus, Sparkles } from "lucide-react";
-import { intentLabels, type BoardPost } from "@/lib/allBoards";
+import type { BoardPost } from "@/lib/allBoards";
+import { MarketCategoryOptions } from "@/components/board/MarketCategoryOptions";
+import { marketCategoryMatches } from "@/lib/marketCategories";
+import { hauzPostLabels, hauzPostStyle } from "./hauzPosts";
 import { boardIntentForSelection, filterBoardFeatures } from "@/lib/boardFeatures";
 import { Chips, Gallery, Photo, Products, SavePost, SearchBox, ListingLink, matches, type Listing } from "./MarketCards";
 import type { RoomProps, Saves } from "./MarketWorld";
@@ -10,10 +13,10 @@ import { memberProfileHref } from "@/lib/avatarLinks";
 import { builderHref } from "./builders";
 
 const market = {
-  artitz: ["Artitz", "The local art scene", "A little out of the ordinary.", "Discover local art posted in Sellz.", "Post your art"],
-  giftz: ["Giftz", "Good things, next chapter", "Yours for the taking.", "Good things going spare. The price is always free.", "Give something"],
-  sellz: ["Sellz", "Secondhand, first choice", "Good finds. Great people.", "Secondhand finds from nearby people. Some come with a story.", "Sell something"],
-  mine: ["Your listings", "Your corner of Glitz", "Make room for what’s next.", "Your listings, from just posted to out the door.", "New listing"],
+  artitz: ["Artitz", "Portland artists", "Art for sale", "Browse individual pieces or see more from the same artist.", "Post your art"],
+  giftz: ["Giftz", "Always free", "Give or ask", "Offer something you no longer use or ask for what you need.", "Give something"],
+  sellz: ["Sellz", "Local listings", "Buy and sell", "Message a seller to ask about an item or arrange pickup.", "Sell something"],
+  mine: ["Your listings", "Glitz", "Your posts", "Manage your gifts, requests and items for sale.", "New listing"],
 };
 type Section = keyof typeof market;
 
@@ -59,7 +62,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
   const [view, setView] = useState<"browse" | "saved" | "artists">(params.get("saved") === "1" ? "saved" : "browse");
   const savedOnly = view === "saved";
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(() => board === "sellz" || board === "giftz" ? params.get("category") || "" : "");
   const [sort, setSort] = useState("newest");
   const [name, eyebrow, title, intro, action] = market[section];
   const art = section === "artitz";
@@ -79,11 +82,13 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
   const inventory = posts.filter(p => mine || (art
     ? p.category === "sellz" && artwork.test([p.title, p.itemCategory, ...(p.tags ?? [])].join(" "))
     : p.category === section));
+  const byCategory = section === "giftz" || section === "sellz";
   const categories = Array.from(new Set(inventory.flatMap(p => p.itemCategory ? [p.itemCategory] : []))).sort();
   const saved = inventory.filter(p => saves.saved.has(p.key));
   const results = filterBoardFeatures((savedOnly ? saved : inventory).filter(p =>
-    (!gift || intent === "all" || p.intent === intent) && matches(p, query)),
-    { sort, itemCategory: category });
+    (!gift || intent === "all" || p.intent === intent) && matches(p, query)
+      && (byCategory ? marketCategoryMatches(p.itemCategory, category) : !category || p.itemCategory === category)),
+    { sort });
   const compose = gift ? builderHref("giftz", intent === "all" ? "giving" : intent)
     : builderHref(art ? "artitz" : "sellz");
   return <div data-section={section}>
@@ -114,10 +119,11 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
     </div>}
     <div className="mbm-tools">
       <SearchBox label={"Search " + name} hint={art ? "Find local art" : "Search listings"} value={query} onChange={setQuery} />
-      {(categories.length > 0 || category) && <select aria-label="Listing category"
+      {(byCategory || categories.length > 0 || category) && <select aria-label="Listing category"
         value={category} onChange={e => setCategory(e.target.value)}>
         <option value="">All categories</option>
-        {categories.map(c => <option key={c}>{c}</option>)}
+        {byCategory ? <MarketCategoryOptions board={section} inventory={categories} />
+          : categories.map(c => <option key={c}>{c}</option>)}
       </select>}
     </div>
     {gift && <Chips label="Giftz type" active={intent} select={setIntent}
@@ -125,7 +131,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
     {view === "artists" ? <Artists posts={results} saves={saves} /> : <>
     {!mine && !savedOnly && <Gallery key={section} posts={results} saves={saves} art={art} />}
     <div className="mbm-row">
-      <h3>{mine ? "Your listings" : savedOnly ? "Saved" : art ? "Find your next obsession" : "Explore the market"}</h3>
+      <h3>{mine ? "Your listings" : savedOnly ? "Saved" : art ? "Artwork" : gift ? "Gifts and requests" : "For sale"}</h3>
       <select value={sort} aria-label="Sort listings" onChange={e => setSort(e.target.value)}>
         <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
         {!gift && !mine && <>
@@ -197,7 +203,7 @@ function HousingCard({ post, saves }: { post: BoardPost; saves: Saves }) {
   if (!p) return null;
   const looking = post.intent === "looking";
   const people = p.household.filter(person => person.kind !== "PET").slice(0, 4);
-  return <article className="mbm-room" data-kind={post.intent}>
+  return <article className="mbm-room" data-kind={post.intent} style={hauzPostStyle(p.type)}>
     <Photo src={post.photo} />
     <SavePost post={post} saves={saves} />
     {looking ? <ListingLink post={post} className="mbm-seeker">
@@ -206,13 +212,13 @@ function HousingCard({ post, saves }: { post: BoardPost; saves: Saves }) {
           <Photo src={person.photoUrl ?? undefined} /></span>) :
           <span>{p.displayName.slice(0, 1)}<Photo src={p.author?.photoUrl ?? undefined} /></span>}
       </span>
-      <span className="mbm-kicker">Looking</span>
+      <span className="mbm-kicker">{hauzPostLabels[p.type]}</span>
       <strong>{p.displayName || post.title}</strong>
       <span>{[post.area, post.detail].filter(Boolean).join(" · ")}</span>
       {post.value && <b>{post.value}</b>}
     </ListingLink> : <details>
       <summary>
-        <span className="mbm-kicker">{intentLabels[post.intent]}</span>
+        <span className="mbm-kicker">{hauzPostLabels[p.type]}</span>
         <strong>{post.title}</strong>
         <span>{post.detail || post.area}</span>
         {post.value && <b>{post.value}</b>}
@@ -264,12 +270,12 @@ export function Houz({ params, posts, saves, ready }: RoomProps) {
       </select>
     </div>
     {intent !== "looking" && <>
-      <h3>{intent === "forming" ? "Building a Hoüz" : intent === "managed" ? "Managed rentals" : "Available rooms"}</h3>
+      <h3>{intent === "forming" ? hauzPostLabels.FORMING : intent === "managed" ? "Managed rentals" : "Available rooms"}</h3>
       {rooms.map(post => <HousingCard key={post.key} post={post} saves={saves} />)}
       {ready && !rooms.length && <p className="mbm-empty" role="status">No matching listings yet.</p>}
     </>}
     <Link className="mbm-cta" href={builderHref("housing", intent === "all" ? undefined : intent)}>
-      <Plus size={19} /> Post in My Hoüz
+      <Plus size={19} /> Post in HAÜZ
     </Link>
     <div className="mbm-actions">
       <Link state={{fromDrawer:true}} href="/boardz?board=housing&mine=1">My posts <ArrowUpRight size={16} /></Link>

@@ -1,3 +1,4 @@
+import { registerDarkParties } from "./zaydarkParties";
 import { registerZayDarkProfileShares } from "./zaydarkProfileShares";
 import { registerCityChat } from "./zaydarkCityChat";
 import type {Express,Request,Response} from 'express';
@@ -50,6 +51,7 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
   return !!(await options.getUserById(req.session.userId!))?.displayName?.trim();
  };
  registerCityChat(app,options.db,eligible,sameOrigin);
+ registerDarkParties(app,options.db,eligible,sameOrigin,now);
  registerZayDarkProfileShares(app,options.db,eligible,sameOrigin);
  app.get('/api/maps/v1/zaydark/consent',async(req,res)=>{
   noStore(res);

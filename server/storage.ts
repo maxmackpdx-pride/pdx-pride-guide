@@ -1,3 +1,4 @@
+import { chatRooms, chatRestriction, ensureChatModeration, recordChatActivity } from "./chatModeration";
 import { isQaIdentity } from "./signupMeasurement";
 import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
@@ -143,6 +144,7 @@ export const DB_PATH = process.env.DATABASE_PATH || "data.db";
 export const sqlite = new Database(DB_PATH);
 const db = drizzle(sqlite);
 
+ensureChatModeration(sqlite);
 ensureAnalyticsTable(sqlite);
 ensureAdsTables(sqlite);
 ensureSystemDiagnosticsTable(sqlite);
@@ -9982,11 +9984,25 @@ function guestChatEvents(userId: number, eventId?: number): { eventId: number }[
 
 function getActiveAttendanceForUser(eventId: number, userId: number) {
   expireStaleAttendances(eventId);
-  return sqlite.prepare(`
-    SELECT * FROM attendances
-    WHERE event_id = ? AND user_id = ? AND is_active = 1
-    LIMIT 1
-  `).get(eventId, userId) as Attendance | undefined;
+  // Use the mapped fields. A raw SQLite row has no isAnonymous or expiresAt keys.
+  return db.select().from(attendances).where(and(
+    eq(attendances.eventId,eventId), eq(attendances.userId,userId), eq(attendances.isActive,true),
+  )).get();
+}
+
+export function eventChatAccess(eventId:number, viewerUserId:number) {
+    const evt = storage.getEvent(eventId);
+    const win = evt ? getEventChatWindow(evt.dateStart, evt.dateEnd) : null;
+    const isHost = storage.isUserEventHost(eventId, viewerUserId);
+    const mine = getActiveAttendanceForUser(eventId, viewerUserId);
+    const member = (Boolean(mine) || isHost || guestChatEvents(viewerUserId, eventId).length > 0)
+      && chatRestriction(sqlite,chatRooms.event(eventId),viewerUserId)!=="remove";
+    const windowState: "BEFORE" | "OPEN" | "CLOSED" = win
+      ? win.state
+      : mine?.expiresAt && mine.expiresAt > new Date().toISOString()
+        ? "OPEN"
+        : "CLOSED";
+    return {win, isHost, mine, member, windowState, open: member && windowState === "OPEN"};
 }
 
 export type AdminMetricsSnapshot = {
@@ -12783,18 +12799,9 @@ export const storage: IStorage = {
     return db.insert(attendances).values(values as any).returning().get();
   },
   getEventChatMessages(eventId, viewerUserId, beforeId) {
-    const evt = storage.getEvent(eventId);
-    const win = evt ? getEventChatWindow(evt.dateStart, evt.dateEnd) : null;
-    const isHost = storage.isUserEventHost(eventId, viewerUserId);
-    const mine = getActiveAttendanceForUser(eventId, viewerUserId);
-    const member = Boolean(mine) || isHost || guestChatEvents(viewerUserId, eventId).length > 0;
+    const {win,isHost,mine,member,windowState} = eventChatAccess(eventId,viewerUserId);
     const opensAt = win ? new Date(win.opensAt).toISOString() : null;
     const closesAt = win ? new Date(win.closesAt).toISOString() : (mine?.expiresAt ?? null);
-    const windowState = win
-      ? win.state
-      : mine?.expiresAt && mine.expiresAt > new Date().toISOString()
-        ? "OPEN"
-        : "CLOSED";
     // Lazy scoped retention purge: once this room is past close + retention,
     // clear it on read even if the hourly sweep hasn't run.
     if (win && win.state === "CLOSED" && Date.now() > win.closesAt + CHAT_RETENTION_DAYS * 86_400_000) {
@@ -12808,15 +12815,23 @@ export const storage: IStorage = {
       return { messages: [], expiresAt: closesAt, chatOpen: false, opensAt, windowState, isHost, pinned };
     }
     const rows = sqlite.prepare(`
-      SELECT m.id, m.event_id AS eventId, m.user_id AS userId, m.body, m.is_anonymous AS isAnonymous,
+      SELECT m.id, m.event_id AS eventId, m.user_id AS userId, m.body,
+             (m.is_anonymous OR EXISTS (
+               SELECT 1 FROM attendances a WHERE a.event_id=m.event_id AND a.user_id=m.user_id
+                 AND (a.is_anonymous=1 OR a.visibility='anonymous')
+             )) AS isAnonymous,
              m.created_at AS createdAt, u.username, u.display_name AS displayName,
              u.photo_url AS photoUrl, u.avatar_choice AS avatarChoice, u.avatar_ring AS avatarRing
       FROM event_chat_messages m
       LEFT JOIN users u ON u.id = m.user_id
       WHERE m.event_id = ? AND m.id < ?
+        AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room=? AND h.message=m.id)
+        AND NOT EXISTS (SELECT 1 FROM member_blocks b
+          WHERE (b.blocker_user_id=? AND b.blocked_user_id=m.user_id)
+             OR (b.blocker_user_id=m.user_id AND b.blocked_user_id=?))
       ORDER BY m.id DESC
       LIMIT 201
-    `).all(eventId, beforeId ?? Number.MAX_SAFE_INTEGER) as any[];
+    `).all(eventId, beforeId ?? Number.MAX_SAFE_INTEGER, chatRooms.event(eventId).key,viewerUserId,viewerUserId) as any[];
     const page = rows.slice(0, 200).reverse();
     const nextBeforeId = rows.length > 200 ? page[0].id : null;
     const messages = page.map(row => {
@@ -12865,6 +12880,7 @@ export const storage: IStorage = {
     };
   },
   postEventChatMessage(eventId, userId, body) {
+    if (chatRestriction(sqlite,chatRooms.event(eventId),userId)) throw new Error("You cannot post in this chat.");
     const evt = storage.getEvent(eventId);
     const win = evt ? getEventChatWindow(evt.dateStart, evt.dateEnd) : null;
     const isHost = storage.isUserEventHost(eventId, userId);
@@ -12878,7 +12894,7 @@ export const storage: IStorage = {
     }
     // Hosts can post without an attendance row; identity comes from their account.
     const hostUser = !mine ? storage.getUserById(userId) : null;
-    const isAnonymous = Boolean(mine?.isAnonymous);
+    const isAnonymous = !!mine && resolveAttendanceVisibility(mine)==="anonymous";
     const createdAt = new Date().toISOString();
     const row = db.insert(eventChatMessages).values({
       eventId,
@@ -12887,6 +12903,7 @@ export const storage: IStorage = {
       isAnonymous,
       createdAt,
     } as any).returning().get();
+    recordChatActivity(sqlite, chatRooms.event(eventId), userId);
     return {
       id: row.id,
       eventId: row.eventId,
@@ -15821,7 +15838,7 @@ export const storage: IStorage = {
     `).all(userId) as Array<{ eventId: number }>;
     const seen = new Set<number>();
     for (const { eventId } of [...attRows, ...hostRows, ...guestChatEvents(userId)]) {
-      if (seen.has(eventId)) continue;
+      if (seen.has(eventId) || chatRestriction(sqlite,chatRooms.event(eventId),userId)==="remove") continue;
       seen.add(eventId);
       const evt = storage.getEvent(eventId);
       if (!evt || evt.status !== "LIVE") continue;
@@ -15851,6 +15868,7 @@ export const storage: IStorage = {
       byBeach.set(beachId, list);
     }
     for (const [beachId, dates] of byBeach) {
+      if (chatRestriction(sqlite,chatRooms.beach(beachId),userId)==="remove") continue;
       const access = riverBratsChatAccessFromDates(dates, now);
       if (!access.open || !access.closesAt) continue;
       // Prefer today's date in href, else earliest upcoming check-in day.
@@ -15895,7 +15913,7 @@ export const storage: IStorage = {
     const myDates = storage.getBeachChatDatesForUser(beachId, viewerUserId);
     const access = riverBratsChatAccessFromDates(myDates);
     // Anonymous / no check-in: locked (no message history for non-members)
-    if (!myDates.length || !access.open) {
+    if (!myDates.length || !access.open || chatRestriction(sqlite,chatRooms.beach(beachId),viewerUserId)==="remove") {
       return {
         messages: [],
         expiresAt: access.closesAt,
@@ -15916,9 +15934,10 @@ export const storage: IStorage = {
       FROM beach_chat_messages m
       LEFT JOIN users u ON u.id = m.user_id
       WHERE m.beach_id = ? AND m.calendar_date >= ?
+        AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room=? AND h.message=m.id)
       ORDER BY m.created_at ASC
       LIMIT 300
-    `).all(beachId, historyFrom) as any[];
+    `).all(beachId, historyFrom, chatRooms.beach(beachId).key) as any[];
 
     // Roster: all non-anon users with active access at this beach + their days
     const nowIso = new Date().toISOString();
@@ -15931,8 +15950,9 @@ export const storage: IStorage = {
       WHERE c.beach_id = ? AND c.is_active = 1
         AND COALESCE(c.is_anonymous, 0) = 0
         AND (c.expires_at IS NULL OR c.expires_at > ?)
+        AND NOT EXISTS (SELECT 1 FROM chat_mod_restrictions r WHERE r.room=? AND r.member=c.user_id AND r.action='remove')
       ORDER BY c.calendar_date ASC
-    `).all(beachId, nowIso) as any[];
+    `).all(beachId, nowIso, chatRooms.beach(beachId).key) as any[];
     const memberMap = new Map<number, {
       userId: number;
       username: string;
@@ -16021,10 +16041,11 @@ export const storage: IStorage = {
     };
   },
   postBeachChatMessage(beachId: string, calendarDate: string, userId: number, body: string) {
+    if (chatRestriction(sqlite,chatRooms.beach(beachId),userId)) throw new Error("You cannot post in this chat.");
     const myDates = storage.getBeachChatDatesForUser(beachId, userId);
     if (!myDates.length) throw new Error("Active check-in required");
     const access = riverBratsChatAccessFromDates(myDates);
-    if (!access.open) throw new Error("Beach chat closed — check-in again for an upcoming day");
+    if (!access.open) throw new Error("Beach chat closed. Check in again for an upcoming day");
     // Stamp message with selected day if they're going that day, else earliest active day
     const stampDate = myDates.includes(calendarDate) ? calendarDate : myDates[0];
     const createdAt = new Date().toISOString();
@@ -16032,6 +16053,7 @@ export const storage: IStorage = {
       INSERT INTO beach_chat_messages (beach_id, calendar_date, user_id, body, is_anonymous, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(beachId, stampDate, userId, body, 0, createdAt);
+    recordChatActivity(sqlite,chatRooms.beach(beachId),userId);
     const id = Number(row.lastInsertRowid);
     const user = storage.getUserById(userId);
     return {

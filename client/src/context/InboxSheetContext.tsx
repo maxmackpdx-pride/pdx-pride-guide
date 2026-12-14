@@ -76,7 +76,7 @@ export function InboxSheetProvider({ children }: { children: ReactNode }) {
         view: opts?.group ? "chats" : opts?.view === "alerts" ? "alerts" : opts?.view === "posts" ? "posts" : opts?.view === "chats" ? "chats" : "inbox",
         account: "personal",
         threadId: opts?.account && opts.account !== "personal" ? null : opts?.threadId,
-        group: opts?.group && opts.group.kind !== "AFTERZ" ? {
+        group: opts?.group && opts.group.kind !== "AFTERZ" && opts.group.kind !== "ZAYDARK_PARTY" ? {
           kind: opts.group.kind, id: opts.group.id, title: opts.group.title, calendarDate: opts.group.calendarDate,
         } : undefined,
       });

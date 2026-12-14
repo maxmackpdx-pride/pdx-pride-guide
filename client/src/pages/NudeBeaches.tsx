@@ -308,7 +308,7 @@ export default function NudeBeaches({ beachId = "rooster-rock" }: { beachId?: Nu
     {
       image: shareCardUrl("outzide"),
       imageAlt:
-        "Outzide by Zaylist — Northwest mountain, river, rainbow trails and outdoor waypoints",
+        "Outzide by Zaylist · Northwest mountain, river, rainbow trails and outdoor waypoints",
     },
   );
 

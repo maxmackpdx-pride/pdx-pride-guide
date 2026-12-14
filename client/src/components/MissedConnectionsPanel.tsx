@@ -232,7 +232,7 @@ export default function MissedConnectionsPanel({
     <section style={{ background: "#0a0a0a", border: "2px solid #FF1FA0", padding: 20, marginBottom: 28 }}>
       <h2 className="display panel-heading" style={{ color: "#FF1FA0", marginBottom: 8 }}>WRITE A NOTE</h2>
       <p className="board-copy-sm" style={{ marginBottom: 14 }}>
-        Tell them where you crossed paths—at an event, a favorite spot, or somewhere around town. You stay anonymous on the board.
+        Tell them where you crossed paths. Was it at an event, a favorite spot, or somewhere around town? You stay anonymous on the board.
       </p>
       <input style={inputStyle} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Title (optional)" maxLength={BOARD_TEXT_LIMITS.title} />
       <textarea

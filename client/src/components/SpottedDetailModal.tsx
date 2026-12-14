@@ -142,7 +142,7 @@ export default function SpottedDetailModal({
           {body}
         </p>
         {source && <div className="mizzed-source-link"><span>FROM THE {source.label.toUpperCase()} CARD</span><div>{source.image && <img src={source.image} alt="" />}<div><strong>{source.title}</strong><small>{source.note}</small><Link state={{fromDrawer:true}} href={source.href}>Open source card <ArrowUpRight size={14} aria-hidden="true" /></Link></div></div></div>}
-        {isDemo && <p className="board-demo-notice" role="note">Demo connection — example only. Private replies are disabled.</p>}
+        {isDemo && <p className="board-demo-notice" role="note">Example connection. Private replies are disabled.</p>}
         {external && !isDemo && <p className="board-demo-notice" role="note">Posted on the OutZide destination card. Open the source card to reply there.</p>}
         {isDemo || external ? null : isMine ? <div className="board-detail-modal__actions" style={{position:"relative",zIndex:1}}>
           {editing ? <form onSubmit={e=>{e.preventDefault();ownerMutation.mutate({method:"PUT",data:{title:editTitle,body:editBody}});}}><label>Title<input className="board-text-field" maxLength={BOARD_TEXT_LIMITS.title} value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Message<textarea className="board-text-field" maxLength={500} rows={5} required value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><Button type="submit" disabled={ownerMutation.isPending||!editBody.trim()}>Save changes</Button><Button type="button" onClick={()=>setEditing(false)}>Cancel</Button></form> : <Button onClick={()=>setEditing(true)}>Edit connection</Button>}

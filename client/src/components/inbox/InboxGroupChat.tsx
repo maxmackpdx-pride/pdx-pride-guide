@@ -1,3 +1,4 @@
+import { useChatModeration } from "@/components/ChatModeration";
 import { useEventChatHistory } from "@/hooks/useEventChatHistory";
 import CommunityInboxChat from './CommunityInboxChat';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -6,7 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import UserAvatar from "@/components/UserAvatar";
 import { memberProfileHref } from "@/lib/avatarLinks";
-import AdultContentGate from "@/components/AdultContentGate";
+import AdultContentGate, { useAdultChatAck } from "@/components/AdultContentGate";
 import {
   formatClosesIn,
   formatOpensAtWall,
@@ -18,7 +19,7 @@ import type { NudeBeachTab } from "@shared/nudeBeaches";
 const AfterzChat = lazy(() => import("@/components/afterz/AfterzInvitations").then(m => ({ default: m.AfterzChat })));
 
 export type InboxGroupChatTarget = {
-  kind: "EVENT" | "BEACH" | "OUTZ" | "COMMUNITY" | "AFTERZ";
+  kind: "EVENT" | "BEACH" | "OUTZ" | "COMMUNITY" | "AFTERZ" | "ZAYDARK_PARTY";
   id: number | string;
   title: string;
   state?: "BEFORE" | "OPEN" | "CLOSED";
@@ -68,22 +69,23 @@ type Props = {
  * (same chrome as ThreadDetail - no full-page navigation, no off-screen drawer).
  */
 export default function InboxGroupChat(props: Props) {
-  if (props.target.kind === "AFTERZ") {
+  const zaydark = props.target.kind === "ZAYDARK_PARTY";
+  if (props.target.kind === "AFTERZ" || zaydark) {
     return (
-      <section className="inbox-group-chat afterz-drawer" data-testid="inbox-afterz-chat">
+      <section className="inbox-group-chat afterz-drawer" data-testid={zaydark ? "inbox-zaydark-party-chat" : "inbox-afterz-chat"}>
         <header className="inbox-group-chat__head">
           <button type="button" className="inbox-exp-icon-btn" onClick={props.onBack} aria-label="Back to inbox">
             <ChevronLeft size={18} />
           </button>
           <div className="inbox-group-chat__titles">
             <div className="inbox-group-chat__title-row"><span className="inbox-group-chat__title">{props.target.title}</span></div>
-            <div className="inbox-group-chat__meta">Afterz · Private group</div>
+            <div className="inbox-group-chat__meta">{zaydark ? "ZayDark" : "Afterz"} · Private group</div>
           </div>
         </header>
         <div className="inbox-group-chat__messages">
           <AdultContentGate onDecline={props.onBack}>
             <Suspense fallback={<p role="status">Opening party chat…</p>}>
-              <AfterzChat id={String(props.target.id)} />
+              <AfterzChat id={String(props.target.id)} zaydark={zaydark} />
             </Suspense>
           </AdultContentGate>
         </div>
@@ -127,6 +129,12 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
   const opensAt =
     (isEvent ? eventQuery.data?.opensAt : isOutz ? outzQuery.data?.opensAt : beachQuery.data?.opensAt) ?? target.opensAt ?? null;
   const chatOpen = Boolean(data?.chatOpen);
+  const acknowledged = useAdultChatAck();
+  const desk = useChatModeration(
+    isEvent ? `/api/events/${eventId}/chat/moderation`
+      : isOutz ? `/api/outz/chat/moderation?place=${encodeURIComponent(outzId!)}`
+      : `/api/river-brats/checkins/chat/moderation?beach=${beachId}`,
+    chatOpen && acknowledged,messages,isEvent ? eventQuery.retry : isOutz ? outzQuery.refetch : beachQuery.refetch);
   const windowState: "BEFORE" | "OPEN" | "CLOSED" = (() => {
     if (isEvent) {
       return eventQuery.data?.windowState
@@ -220,7 +228,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
 
   const badge = isEvent ? "EVENT GROUP" : isOutz ? "OUTZIDE" : "RIVER BRATS";
   const accentStyle = { "--inbox-exp-accent": isEvent ? "#19e3ff" : isOutz ? "var(--neon-orange)" : "#2BFF00" } as CSSProperties;
-  const canSend = Boolean(body.trim() && chatOpen && !postMutation.isPending);
+  const canSend = Boolean(body.trim() && chatOpen && !desk.muted && !postMutation.isPending);
 
   return (
     <div
@@ -264,6 +272,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
       )}
 
       <AdultContentGate onDecline={onBack}>
+        {desk.panel}
         {pinned && (
           <div className="inbox-group-chat__pin">
             <span className="inbox-group-chat__pin-label">Pinned · host</span>
@@ -320,7 +329,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
             onKeyDown={e => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                if (body.trim() && chatOpen) postMutation.mutate(body.trim());
+                if (canSend) postMutation.mutate(body.trim());
               }
             }}
             placeholder={
@@ -330,7 +339,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
                   ? "Chat hasn't opened yet"
                   : "Chat closed or locked"
             }
-            disabled={!chatOpen || postMutation.isPending}
+            disabled={!chatOpen || desk.muted || postMutation.isPending}
             maxLength={500}
             data-testid="inbox-group-chat-input"
           />

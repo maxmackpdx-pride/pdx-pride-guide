@@ -296,7 +296,7 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   },
   "/sponsors": {
     title: "Sponsors | Zaylist",
-    description: "Local businesses can help keep browsing free. Labeled support and ads — never pay-to-rank.",
+    description: "Local businesses can help keep browsing free. Labeled support and ads. Rankings are never for sale.",
   },
   "/access": {
     title: "Access & Safety | Zaylist",
@@ -369,7 +369,7 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   "/nude-beaches": {
     title: "RIVERBRATS · Beaches | Zaylist",
     description:
-      "Make naked friends on Zaylist. Sun, sand, and a speaker — Rooster Rock and Sauvie Island logistics, live conditions, and the people heading out. Pull up, bring water, pack it out.",
+      "Make naked friends on Zaylist. Sun, sand, and a speaker. Rooster Rock and Sauvie Island logistics, live conditions, and the people heading out. Pull up, bring water, pack it out.",
   },
   "/next": {
     title: "Next | What Zaylist Is Building",
@@ -689,16 +689,16 @@ export function injectSeoIntoHtml(html: string, requestPath = "/", resourceId?: 
     url: pageUrl,
     image: pageImage,
     imageAlt: decodeHtmlEntities(
-      sharedOutz ? sharedOutz.name + " — location illustration with Outzide and Zaylist logos" : liveEvent
+      sharedOutz ? sharedOutz.name + " · location illustration with Outzide and Zaylist logos" : liveEvent
         ? liveEvent.title
         : livePlace
           ? livePlace.name
           : liveProfile
             ? `${liveProfile.displayName || liveProfile.username} on Zaylist`
             : boardShareKey === "outzide"
-              ? "Outzide by Zaylist — Northwest mountain, river, rainbow trails and outdoor waypoints"
+              ? "Outzide by Zaylist · Northwest mountain, river, rainbow trails and outdoor waypoints"
               : boardShareKey && ["housing", "spotted", "prideWork", "gifting", "sellz"].includes(boardShareKey)
-                ? `${routeSeo.title} — board logo`
+                ? `${routeSeo.title} · board logo`
                 : "Zaylist. EVENTZ, PLACEZ, GIGZ, community, all year.",
     ),
     type: ogType,

@@ -124,7 +124,8 @@ html:has(.outz-native-dialog[open]){scrollbar-gutter:auto;overflow:hidden}.outz-
 @media(min-width:600px){.outz-native-page .places-page-switch--compact a{font-size:20px;padding:9px 4px}.outz-native-page .places-page-switch--compact svg{width:22px;height:22px}}
 
 
-/* Expanded follow reads 'Save this destination' (founder setup, Nov 16 2026): footer becomes a row, credit flexes, labeled save button at the right. */
+/* Keep the count separate from the icon-only destination save control. */
+.outz-expanded-footer > .outz-saved-count { margin-top:6px; line-height:44px; color:var(--text-hi); white-space:nowrap; font-size:14px; }
 .outz-expanded-footer{display:flex;align-items:flex-start;gap:8px}
 .outz-expanded-footer .outz-native-credit{flex:1;padding-right:12px}
 .outz-expanded-save{display:flex;align-items:center;gap:9px;flex:none;min-height:44px;margin:6px 18px 0 0;padding:0;background:none;border:0;color:var(--oz-accent);font:700 13px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}

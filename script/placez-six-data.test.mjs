@@ -39,11 +39,11 @@ test('query completion refreshes the shared clock without waiting for its minute
   Date.now=()=>wall;
   const clock=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
   wall+=5000;const checked=new Date(wall).toISOString();
-  assert.equal(clock.safeCount(0,checked,clock.usePlacezClock()),'—');
+  assert.equal(clock.safeCount(0,checked,clock.usePlacezClock()),'–');
   clock.refreshPlacezClock();
   assert.equal(clock.usePlacezClock(),wall);
   assert.equal(clock.safeCount(0,checked,clock.usePlacezClock()),'00');
   assert.equal(clock.usePlacezClock(initial),initial,'Explicit preview remains frozen');
-  assert.equal(clock.safeCount(0,checked,clock.usePlacezClock(initial)),'—');
+  assert.equal(clock.safeCount(0,checked,clock.usePlacezClock(initial)),'–');
  }finally{Date.now=original;}
 });

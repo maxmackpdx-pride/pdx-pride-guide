@@ -247,7 +247,17 @@
 .evz-report :is(button,input,textarea) { color: var(--text-hi); background: var(--z-black); border: 1px solid var(--ac); padding: 8px; border-radius: 8px; }
 .evz-report::backdrop { background: color-mix(in srgb,var(--z-black) 70%,transparent); }
 .evz-x__page .event-location-map { position: relative; min-height: 214px; border-radius: 12px; overflow: hidden; border: 1px solid var(--ac); }
-.evz-map-open { position: relative; z-index: 1; margin-inline: 12px; }
+.evz-x .event-location-map__canvas { position: absolute; inset: 0; }
+.evz-x .event-location-map__pin { display: block; width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--pin-primary); background: var(--pin-complementary); box-shadow: 0 2px 8px var(--z-black); }
+.evz-x .event-location-map__header, .evz-x .event-location-map__copy {
+  position: absolute; left: 8px; max-width: calc(100% - 16px); display: flex; gap: 4px; padding: 5px 8px;
+  background: var(--z-black); border-radius: 8px; font: 600 12px var(--font-body); pointer-events: none;
+}
+.evz-x .event-location-map__header { top: 8px; align-items: center; }
+.evz-x .event-location-map__header svg { width: 16px; height: 16px; }
+.evz-x .event-location-map__copy { bottom: 26px; flex-direction: column; }
+.evz-x .event-location-map__copy > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evz-x .evz-map-open { position: absolute; right: 8px; top: 40px; margin: 0; background: var(--z-black); }
 /* Lay out once in the sheet's natural coordinates, then fit the approved rectangle. */
 .evz-sheet-layout {
   position: absolute; inset: 0 auto auto 0; width: calc(100% / .94); height: calc(100% / .91);
@@ -312,8 +322,7 @@
    On scroll the header loses height with the scroll — the poster band and
    the head padding compress on --pin-progress alongside the ~8% pin scale —
    then stops at the top with padding, and page content disappears under the
-   pin's bottom edge. The Maps page is gone: its map lives in the Directions
-   tile's panel (see .evz-action-drawer .event-location-map below). */
+   pin's bottom edge. Maps and the transport tile share one map panel. */
 .evz-x__heading {
   position: relative; display: block; text-align: center;
   padding: calc(104px - 48px * var(--pin-progress)) 20px 0;

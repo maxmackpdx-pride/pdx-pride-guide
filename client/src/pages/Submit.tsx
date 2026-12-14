@@ -1026,7 +1026,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                       </label>
                       </div>
                       <div className="submit-choice-group">
-                        <div className="submit-choice-group__label">Event tags <span>Choose any that fit</span></div>
+                        <div className="submit-choice-group__label">Categories <span>Choose any that fit</span></div>
                         <div className="submit-choice-row">
                           {EVENT_TYPES.map(t => (
                             <BoardFilterChip key={t} active={eventForm.selectedTypes.includes(t)} onClick={() => toggleType(t)} accent="lime">
@@ -1036,7 +1036,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                         </div>
                       </div>
                       <div className="submit-choice-group">
-                        <div className="submit-choice-group__label">Flags <span>Choose any that apply</span></div>
+                        <div className="submit-choice-group__label">Tags <span>Choose any that apply</span></div>
                         <div className="submit-choice-row">
                           <EventTypeTag label="HOUSE PARTY" interactive active={eventForm.isHouseParty} onClick={() => setEventForm(f => ({ ...f, isHouseParty: !f.isHouseParty }))} testId="toggle-house-party" />
                           <EventTypeTag label="SEX POSITIVE" interactive active={eventForm.isSexPositive} onClick={() => setEventForm(f => ({ ...f, isSexPositive: !f.isSexPositive }))} testId="toggle-sex-positive" />

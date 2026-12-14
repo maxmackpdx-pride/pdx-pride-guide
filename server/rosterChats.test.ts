@@ -10,10 +10,10 @@ import { registerRosterChats } from "./rosterChats";
 test("role changes, invitations, blocks and owner-selected rooms govern every team message", async (t) => {
   const db = new Database(":memory:");
   db.exec(
-    "CREATE TABLE users(id INTEGER PRIMARY KEY,username TEXT,status TEXT);",
+    "CREATE TABLE users(id INTEGER PRIMARY KEY,username TEXT,status TEXT,display_name TEXT,shadow_banned INTEGER DEFAULT 0);",
   );
   for (let i = 1; i <= 6; i++)
-    db.prepare("INSERT INTO users VALUES(?,?,'active')").run(i, "member" + i);
+    db.prepare("INSERT INTO users(id,username,status) VALUES(?,?,'active')").run(i, "member" + i);
   const ids = new Set([1, 2, 3, 4, 5, 6]);
   let isStaff = true,
     blocked = false,
@@ -107,13 +107,27 @@ test("role changes, invitations, blocks and owner-selected rooms govern every te
   const history = await call(event + "/rooms/team", 2);
   assert.equal(history.headers.get("Cache-Control"), "private, no-store");
   assert.equal((await history.json()).items.length, 1);
+  const desk = event + "/rooms/team/moderation";
+  assert.equal((await call(desk,3,"POST",{action:"claim"})).status,403);
+  assert.equal((await call(desk,2,"POST",{action:"claim"})).status,200);
+  assert.equal((await call(event+"/mode",2,"PUT",{mode:"off"})).status,403);
+  assert.equal((await call(desk,2,"POST",{action:"pin",message:1})).status,200);
+  const combined = await (await call(event+"/rooms/combined/moderation",2)).json();
+  assert.equal(combined.moderator,false);
+  assert.equal(combined.pinned,null);
   blocked = true;
+  assert.equal((await (await call(desk,2)).json()).pinned,null);
   assert.equal(
     (await (await call(event + "/rooms/team", 2)).json()).items.length,
     0,
   );
   blocked = false;
+  assert.equal((await call(desk,2,"POST",{action:"mute",message:1})).status,200);
+  assert.equal((await post(event+"/rooms/team",4,"muted-user-team")).status,403);
+  assert.equal((await post(event+"/rooms/combined",4,"muted-user-combined")).status,204);
   isStaff = false;
+  assert.equal((await call(desk,2,"POST",{action:"delete",message:1})).status,404);
+  assert.equal((await (await call(desk,1)).json()).seats.length,0);
   assert.equal((await call(event + "/rooms/team", 2)).status, 404);
   assert.equal((await post(event + "/rooms/team", 2)).status, 404);
   assert.equal(

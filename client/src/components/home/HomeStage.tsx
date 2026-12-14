@@ -31,7 +31,7 @@ const IDENTITY_LINES = [
   "Fuck Meta",
   "Connection over content",
   "You’re not here for content",
-  "Not your daddies Craigslist",
+  "Not your daddy's Craigslist.",
 ] as const;
 
 type Props = {

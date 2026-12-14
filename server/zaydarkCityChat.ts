@@ -1,3 +1,4 @@
+import { chatRooms, chatRestriction, recordChatActivity, registerChatModeration } from "./chatModeration";
 import type { Express, Request } from "express";
 import type Database from "better-sqlite3";
 import { moderateFields, moderationMessage } from "@shared/contentModeration";
@@ -22,11 +23,23 @@ export function registerCityChat(
       });
     next();
   });
+  const room = chatRooms.city();
+  registerChatModeration(app,db,path,[],req=>{
+    if (req.method==="POST" && !sameOrigin(req)) return null;
+    return {
+      room,
+      member: id => !!db.prepare("SELECT 1 FROM users WHERE id=? AND status='active' AND TRIM(display_name)<>''").get(id),
+      blocked: (a,b) => !!db.prepare(`SELECT 1 FROM member_blocks WHERE
+        (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?)`).get(a,b,b,a),
+    };
+  });
   app.get(path, async (req, res) => {
     const viewer = req.session.userId!;
+    if (chatRestriction(db,room,viewer)==="remove") return res.status(403).json({error:"You were removed from this chat."});
     const feed =
       db.prepare(`SELECT m.id,m.body,u.display_name AS name FROM zaydark_city_messages m
-      JOIN users u ON u.id=m.user_id WHERE u.status='active' AND u.display_name IS NOT NULL
+      JOIN users u ON u.id=m.user_id WHERE u.status='active' AND TRIM(u.display_name)<>''
+      AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room='city' AND h.message=m.id)
       AND (u.id=? OR COALESCE(u.shadow_banned,0)=0)
       AND NOT EXISTS (SELECT 1 FROM member_blocks WHERE (blocker_user_id=? AND blocked_user_id=m.user_id)
         OR (blocked_user_id=? AND blocker_user_id=m.user_id)) ORDER BY m.id DESC LIMIT 80`);
@@ -44,7 +57,7 @@ export function registerCityChat(
         await new Promise<void>((resolve, reject) =>
           req.session.reload((err) => (err ? reject(err) : resolve())),
         );
-        if (req.session.userId !== viewer || !(await eligible(req)))
+        if (req.session.userId !== viewer || !(await eligible(req)) || chatRestriction(db,room,viewer)==="remove")
           throw Error("Session ended");
         if (res.destroyed) return;
         const data = JSON.stringify(snapshot());
@@ -64,6 +77,7 @@ export function registerCityChat(
     if (!sameOrigin(req) || !req.is("application/json"))
       return res.sendStatus(403);
     const userId = req.session.userId!;
+    if (chatRestriction(db,room,userId)) return res.status(403).json({error:"You cannot post in this chat."});
     const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
     const key = req.body?.requestId;
     if (
@@ -100,6 +114,7 @@ export function registerCityChat(
         "INSERT INTO zaydark_city_messages(user_id,body,created_at,request_key) VALUES(?,?,?,?)",
       )
       .run(userId, body, Date.now(), key);
+    recordChatActivity(db,room,userId);
     res.status(201).json({ id: Number(row.lastInsertRowid) });
   });
 }

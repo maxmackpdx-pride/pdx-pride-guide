@@ -153,7 +153,7 @@ function rowInk(world:string) {
   return { "--wi-row-ink": `var(${worldInk[world] || "--text-hi"})` } as CSSProperties;
 }
 
-const groupOrigin = {AFTERZ:"Afterz",BEACH:"Outzide",OUTZ:"Outzide",COMMUNITY:"Scenez",EVENT:"Eventz"} as const;
+const groupOrigin = {ZAYDARK_PARTY:"ZayDark",AFTERZ:"Afterz",BEACH:"Outzide",OUTZ:"Outzide",COMMUNITY:"Scenez",EVENT:"Eventz"} as const;
 export function groupMatches(row:GroupChatRow,query:string) {
   const term=query.trim().toLowerCase();
   return !term || [row.title,groupOrigin[row.kind],"group chat"].some(text=>text.toLowerCase().includes(term));

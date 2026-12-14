@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import AuthModal from "@/components/AuthModal";
 import { useDrawerClock } from "@/components/drawers/useDrawerClock";
+import { DoorLabel, PlanChips } from "@/components/afterz/AfterzPlan";
 import NightDrawer, { useAfterzNights, type AfterzCard } from "@/components/afterz/NightDrawer";
 import { privateRead, readableStatus } from "@/components/afterz/AfterzInvitations";
 import type { AfterzListing } from "@/components/afterz/AfterzNightCard";
@@ -100,17 +101,19 @@ function Invitation({ room, open }: { room: AfterzListing | AfterzCard; open: ()
     <button type="button" className="bn-row bn-invite" onClick={open}>
       {room.poster && <img src={room.poster} alt="" loading="lazy" />}
       <span>
-        <small>{readableStatus[room.role]}{room.vibe && " · " + afterzVibeLabel(room.vibe)}</small>
+        <small>{room.role === "accepted" ? <DoorLabel role="accepted" /> : readableStatus[room.role]}{room.vibe && " · " + afterzVibeLabel(room.vibe)}</small>
         <strong>{room.title}</strong>
         <small>Hosted by {room.hostName}{room.eventTitle && " · After " + room.eventTitle}</small>
         {time && <small>Closes {time} PT</small>}
+        <PlanChips plan={room.plan}/>
+        {(room.role === "guest" || room.role === "passed") && <DoorLabel role="guest" />}
       </span>
       <ChevronRight aria-hidden />
     </button>
     {inside && <div className="bn-actions">
       <PartyChatButton room={room} compact />
       <button type="button" className="bn-btn bn-primary" onClick={open}>
-        {room.role === "host" ? "Manage guests" : "Details"}
+        {room.role === "host" ? <DoorLabel role="host" /> : "Details"}
       </button>
     </div>}
     {event && inside && <>

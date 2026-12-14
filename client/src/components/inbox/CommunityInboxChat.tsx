@@ -1,3 +1,4 @@
+import { useChatModeration } from "@/components/ChatModeration";
 import {Bell, BellOff, ChevronLeft, LogOut} from "lucide-react";
 import {useEffect,useState} from 'react';
 import {useQuery,useMutation} from '@tanstack/react-query';
@@ -14,6 +15,7 @@ export default function CommunityInboxChat({slug,title,onBack}:{slug:string;titl
    queryClient.invalidateQueries({queryKey:['/api/chats/mine',user.id]}),
    queryClient.invalidateQueries({queryKey:['/api/card-notifications',user.id]}),
  ])).catch(()=>{});},[last,slug,user?.id,q.isError]);
+ const desk=useChatModeration(url+'/moderation',!!user&&q.isFetchedAfterMount&&!q.isError&&q.data?.mode==='chat',q.data?.messages??[],q.refetch);
  if(!user)return <p>Sign in to view this chat.</p>;
  const chat=q.isFetchedAfterMount&&!q.isError?q.data:null;
  const muteLabel=chat?.muted?"Turn notifications on":"Mute notifications";
@@ -36,6 +38,7 @@ export default function CommunityInboxChat({slug,title,onBack}:{slug:string;titl
        </button>
      </>}
    </header>
+   {desk.panel}
    <div className="inbox-group-chat__messages">
      {q.isError?<p role="alert">This chat is no longer available. Follow the page and join its chat to continue.</p>
        :!chat?<p role="status">Loading…</p>
@@ -47,12 +50,12 @@ export default function CommunityInboxChat({slug,title,onBack}:{slug:string;titl
          </div>
        </article>)}
    </div>
-   {chat?.canPost?<form className="inbox-group-chat__composer inbox-exp-composer"
+   {chat?.canPost&&!desk.muted?<form className="inbox-group-chat__composer inbox-exp-composer"
      onSubmit={e=>{e.preventDefault();if(canSend)mutation.mutate({method:"POST",path:"",data:{body}});}}>
      <input className="inbox-exp-composer__input" aria-label="Message" placeholder="Write a message" maxLength={500}
        value={body} onChange={e=>setBody(e.target.value)}/>
      <button className={`inbox-exp-composer__send${canSend?" is-ready":""}`} disabled={!canSend}>Send</button>
-   </form>:chat&&<p className="inbox-group-chat__host-hint">Updates from the page managers.</p>}
+   </form>:chat?.mode==="news"&&<p className="inbox-group-chat__host-hint">Updates from the page managers.</p>}
    {mutation.isError&&<p role="alert">Could not complete that action. Please try again.</p>}
  </section>;
 }

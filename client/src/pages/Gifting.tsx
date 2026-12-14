@@ -33,14 +33,8 @@ import "./PrideWork.css";
 import BoardMapLocationSetting, { type BoardMapPoint } from "@/components/BoardMapLocationSetting";
 import "./Gifting.css";
 import { roomTitle } from "@/lib/rooms";
-
-const CATEGORIES = [
-  "Clothing", "Party Closet", "Costumes and Theme Wear", "Circuit Party Wear", "Drag",
-  "Kink Gear", "Leather / Rubber / Fetish Wear", "Event Supplies", "Pride Weekend Stuff",
-  "Home Goods", "Furniture", "Kitchen", "Electronics", "Books and Media", "Art and Craft Supplies",
-  "Pet Stuff", "Tickets or Passes", "Tools", "Decorations", "Camping / Beach / River Gear",
-  "Beauty / Grooming", "Other",
-];
+import { MarketCategoryOptions } from "@/components/board/MarketCategoryOptions";
+import { marketCategoryMatches } from "@/lib/marketCategories";
 
 const PICKUP = ["Open Grab", "Porch pickup", "Public meetup", "Event handoff", "Flexible pickup", "Message to coordinate"];
 
@@ -173,7 +167,7 @@ export default function Gifting() {
     if (filter === "GIFT") rows = rows.filter(p => p.postType === "GIFT" && !isOpenGrabPost(p));
     if (filter === "ISO") rows = rows.filter(p => p.postType === "ISO");
     if (filter === "GRAB") rows = rows.filter(p => p.postType === "GIFT" && isOpenGrabPost(p));
-    if (category !== "ALL") rows = rows.filter(p => p.category === category);
+    if (category !== "ALL") rows = rows.filter(p => marketCategoryMatches(p.category, category));
     if (onlyMine && user) rows = rows.filter(p => p.isMine);
     const q = search.trim().toLowerCase();
     if (q) {
@@ -234,7 +228,7 @@ export default function Gifting() {
     { num: realActive.filter(post => post.postType === "ISO").length, label: "In search of", color: "var(--room-mizzed)" },
     { num: realActive.filter(post => Date.parse(post.createdAt) >= weekAgo).length, label: "New this week", color: "var(--panel-cyan)" },
   ];
-  const visibleStats = isLoading || isError ? roomStats.map(stat => ({ ...stat, num: "—" })) : roomStats;
+  const visibleStats = isLoading || isError ? roomStats.map(stat => ({ ...stat, num: "–" })) : roomStats;
   const selected = posts.find(post => post.id === expandedId);
   const select = (id: number) => {
     setExpandedId(id);
@@ -274,7 +268,7 @@ export default function Gifting() {
         <details className="giftz-browse__more">
           <summary>More filters <ChevronDown size={18} aria-hidden="true" /></summary>
           <BrowseToolbar label="Refine Giftz posts" className="board-toolbar">
-            <label>Category<select value={category} onChange={event => setCategory(event.target.value)}><option value="ALL">All categories</option>{CATEGORIES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+            <label>Category<select value={category} onChange={event => setCategory(event.target.value)}><option value="ALL">All categories</option><MarketCategoryOptions board="giftz" /></select></label>
             <label>Neighborhood<input type="search" value={neighborhood} onChange={event => setNeighborhood(event.target.value)} placeholder="Anywhere nearby" /></label>
             {user && <FilterChip className="board-chip pdx-glass-rebind" selected={onlyMine} onToggle={() => setOnlyMine(value => !value)}>My posts</FilterChip>}
             <label>Sort<select value={sort} onChange={event => setSort(event.target.value)}><option value="RECENT">Recently posted</option><option value="LONGEST">Longest up</option></select></label>
@@ -387,9 +381,7 @@ export function GiftComposer({initialType = "GIFT", initialPickupPreference, onC
               <label>
                 Category
                 <select className="board-text-field" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
-                  {CATEGORIES.map(c => (
-                    <option key={c}>{c}</option>
-                  ))}
+                  <MarketCategoryOptions board="giftz" />
                 </select>
               </label>
               <label className="span">

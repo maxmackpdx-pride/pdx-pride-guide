@@ -1,6 +1,6 @@
 import { legacyOrganizer } from "@shared/eventHostAuthority";
 import type { Event } from "@shared/schema";
-import { jsonTagsToSubmitLabels, submitLabelsToJsonTags } from "@shared/eventTypeTags";
+import { jsonTagToSubmitLabel, jsonTagsToSubmitLabels, submitLabelsToJsonTags } from "@shared/eventTypeTags";
 import { prideDayFromDate } from "@shared/eventWeek";
 
 export type EventEditFormState = {
@@ -20,12 +20,14 @@ export type EventEditFormState = {
   isSexPositive: boolean;
   nudityOk: boolean;
   selectedTypes: string[];
+  storedTypes?: string[];
 };
 
 export function eventToEditForm(evt: Event): EventEditFormState {
   let storedTypes: string[] = [];
   try {
-    storedTypes = JSON.parse(evt.eventTypes || "[]") as string[];
+    const parsed = JSON.parse(evt.eventTypes || "[]");
+    if (Array.isArray(parsed)) storedTypes = parsed.filter(tag => typeof tag === "string");
   } catch {
     storedTypes = [];
   }
@@ -47,15 +49,22 @@ export function eventToEditForm(evt: Event): EventEditFormState {
     isSexPositive: !!evt.isSexPositive,
     nudityOk: !!evt.nudityOk,
     selectedTypes: jsonTagsToSubmitLabels(storedTypes),
+    storedTypes,
   };
 }
 
 export function editFormToApiPayload(form: EventEditFormState) {
-  const { selectedTypes, ...rest } = form;
+  const { selectedTypes, storedTypes = [], ...rest } = form;
+  // Preserve unrecognized metadata and existing aliases on unrelated edits.
+  const retained = storedTypes.filter(tag => {
+    const label = jsonTagToSubmitLabel(tag);
+    return label == null || selectedTypes.includes(label);
+  });
+  const existing = jsonTagsToSubmitLabels(retained);
   return {
     ...rest,
     dayOfWeek: prideDayFromDate(form.dateStart),
-    eventTypes: submitLabelsToJsonTags(selectedTypes),
+    eventTypes: [...retained, ...submitLabelsToJsonTags(selectedTypes.filter(label => !existing.includes(label)))],
   };
 }
 

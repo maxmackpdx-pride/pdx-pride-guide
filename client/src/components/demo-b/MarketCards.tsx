@@ -11,6 +11,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, MapPin, Search, Share2 
 import { boardCategories, intentLabels, type BoardCategory, type BoardPayload, type BoardPost } from "@/lib/allBoards";
 import { canSaveBoardPost, boardFeaturePosts } from "@/lib/boardFeatures";
 import type { Saves, RoomProps } from "./MarketWorld";
+import { hauzPostLabels, hauzPostStyle } from "./hauzPosts";
 
 // Public card fields that the general Boardz adapter does not need. Keep
 // author data out of anonymous Mizzed notes, including search and related cards.
@@ -102,6 +103,7 @@ export function Photo({ src }: { src?: string }) {
 }
 
 function kind(p: BoardPost) {
+  if (p.housing) return hauzPostLabels[p.housing.type];
   if (p.isMine && !canSaveBoardPost(p)) return p.status?.replaceAll("_", " ");
   return p.category === "sellz" ? p.itemCategory || "For sale" : intentLabels[p.intent];
 }
@@ -166,7 +168,7 @@ export function Gallery({ posts, saves, art }: { posts: Listing[]; saves: Saves;
   }
   return <section aria-label="Featured listings" className="mbm-feature">
     <div className="mbm-row">
-      <h3>{art ? "In the spotlight" : "A few good finds"}</h3>
+      <h3>{art ? "Featured art" : "Featured listings"}</h3>
       {items.length > 1 && <div className="mbm-ctrl">
         <button type="button" aria-label="Previous listing" onClick={() => step(-1)}><ChevronLeft size={17} /></button>
         <span aria-live="polite">{String(current + 1).padStart(2, "0")}</span>
@@ -389,6 +391,7 @@ export function ListingDetail({ post, posts, saves, section, forMember, close }:
   const facts = [p.schedule, p.area, p.detail, p.category === "sellz" ? p.pickup : null,
     p.housing?.deposit && "Deposit " + p.housing.deposit, p.housing?.rentNote].filter(Boolean);
   return <section className="mbm-detail" data-section={section} data-kind={p.intent}
+    style={p.housing ? hauzPostStyle(p.housing.type) : undefined}
     aria-label={p.title} onKeyDown={event => {
       if (event.key === "Escape" && !event.defaultPrevented) {
         event.stopPropagation();
@@ -398,7 +401,7 @@ export function ListingDetail({ post, posts, saves, section, forMember, close }:
     }}>
     <div className="mbm-back">
       <button ref={back} type="button" onClick={close}><ChevronLeft size={18} /> Back</button>
-      <span className="mbm-kicker">{art ? "Artitz" : label}</span>
+      <span className="mbm-kicker">{art ? "Artitz" : p.housing ? "HAÜZ" : label}</span>
     </div>
     <article className="mbm-expanded-card">
       <ListingPhotos post={p} saves={saves} />

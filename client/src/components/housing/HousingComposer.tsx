@@ -128,11 +128,6 @@ const BOARD_STYLE = {
   "--hz-accent": HOUSING_BOARD_ACCENT,
 } as CSSProperties;
 
-function tileStyle(type: HousingType): CSSProperties {
-  const c = HOUSING_ACCENT_VAR[type];
-  return { "--c": c, "--_c": c, "--hz-accent": c } as CSSProperties;
-}
-
 /**
  * The locked suffix rule, applied as the poster types.
  *
@@ -289,6 +284,8 @@ function ChipInput({
 
 export function HousingComposer({
   initialType,
+  typeLabels = HOUSING_TYPE_LABEL,
+  typeColors = HOUSING_ACCENT_VAR,
   onClose,
   onPosted,
   isPropertyManager,
@@ -296,6 +293,8 @@ export function HousingComposer({
   viewerDisplayName,
 }: {
   initialType?: HousingType | "PM" | null;
+  typeLabels?: Record<HousingType, string>;
+  typeColors?: Record<HousingType, string>;
   onClose: () => void;
   onPosted: (postId: number) => void;
   isPropertyManager: boolean;
@@ -540,7 +539,7 @@ export function HousingComposer({
   // --- posted confirmation --------------------------------------------------
 
   if (postedId !== null) {
-    const accent = type && type !== "PM" ? accentStyle(type) : BOARD_STYLE;
+    const accent = type && type !== "PM" ? accentStyle(type, typeColors) : BOARD_STYLE;
     return (
       <Sheet title="Posted" onClose={onClose} style={accent}>
         <div className="hz-done">
@@ -588,20 +587,20 @@ export function HousingComposer({
               key={t}
               type="button"
               className="pdx-glass-rebind"
-              style={tileStyle(t)}
+              style={accentStyle(t, typeColors)}
               onClick={() => pickType(t)}
             >
-              <b>{HOUSING_TYPE_LABEL[t]}</b>
+              <b>{typeLabels[t]}</b>
               <small>{HOUSING_TYPE_BLURB[t]}</small>
             </button>
           ))}
           <button
             type="button"
             className="pdx-glass-rebind"
-            style={tileStyle("MANAGED")}
+            style={accentStyle("MANAGED", typeColors)}
             onClick={() => pickType("PM")}
           >
-            <b>{HOUSING_TYPE_LABEL.MANAGED}</b>
+            <b>{typeLabels.MANAGED}</b>
             <small>
               {isPropertyManager
                 ? "Your listings, and posting a unit by hand."
@@ -623,7 +622,7 @@ export function HousingComposer({
       <Sheet
         title={isPropertyManager ? "Property manager" : "Become a property manager"}
         onClose={onClose}
-        style={accentStyle("MANAGED")}
+        style={accentStyle("MANAGED", typeColors)}
       >
         {isPropertyManager ? (
           <>
@@ -810,8 +809,8 @@ export function HousingComposer({
   const timingLabel = isManaged || isOffering ? "Available" : isForming ? "Move in" : "Move timeline";
 
   return (
-    <Sheet title={HOUSING_TYPE_LABEL[type]} onClose={onClose} style={accentStyle(type)}>
-      <SectionTitle kicker={HOUSING_TYPE_LABEL[type]}>{heading}</SectionTitle>
+    <Sheet title={typeLabels[type]} onClose={onClose} style={accentStyle(type, typeColors)}>
+      <SectionTitle kicker={typeLabels[type]}>{heading}</SectionTitle>
       <p style={{ color: "var(--text-lo)", fontSize: "var(--meta)", margin: "8px 0 16px" }}>
         {photoRequired
           ? "Headline and a cover photo are required. Everything else can wait until later."

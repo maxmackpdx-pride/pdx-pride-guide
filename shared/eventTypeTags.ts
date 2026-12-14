@@ -58,24 +58,37 @@ export function isEventTypeFilterLabel(label: string): label is EventTypeFilterL
   return (EVENT_TYPE_FILTERS as readonly string[]).includes(label);
 }
 
-/** Submit form labels mapped to canonical JSON tags used in seed data */
+/** Display order shared by discovery, submission and editing. Age and admission are separate filters. */
 export const SUBMIT_EVENT_TYPE_OPTIONS = [
-  { label: "Dance Party", jsonTag: "DANCE" },
+  { label: "Dance Party", jsonTag: "DANCE_PARTY" },
+  { label: "Karaoke", jsonTag: "KARAOKE" },
   { label: "Drag", jsonTag: "DRAG" },
-  { label: "Kink", jsonTag: "KINK" },
+  { label: "Live Stage", jsonTag: "LIVE_STAGE" },
   { label: "Social", jsonTag: "SOCIAL" },
-  { label: "Brunch", jsonTag: "BRUNCH" },
-  { label: "Performance", jsonTag: "PERFORMANCE" },
-  { label: "Fair", jsonTag: "FAIR" },
-  { label: "Education", jsonTag: "EDUCATION" },
-  { label: "Trans", jsonTag: "TRANS" },
-  { label: "March / Rally", jsonTag: "MARCH" },
-  { label: "QTBIPOC", jsonTag: "QTBIPOC" },
-  { label: "Nightlife", jsonTag: "NIGHTLIFE" },
-  { label: "Sex Positive", jsonTag: "SEX_POSITIVE" },
-  { label: "Nudity OK", jsonTag: "NUDITY_OK" },
-  { label: "Other", jsonTag: "OTHER" },
+  { label: "Trivia & Games", jsonTag: "TRIVIA_GAMES" },
+  { label: "Munches", jsonTag: "MUNCHES" },
+  { label: "Support Groups", jsonTag: "SUPPORT_GROUPS" },
+  { label: "Health & Services", jsonTag: "HEALTH_SERVICES" },
+  { label: "Classes & Workshops", jsonTag: "CLASSES_WORKSHOPS" },
+  { label: "Wellness & Fitness", jsonTag: "WELLNESS_FITNESS" },
+  { label: "Kink & Play", jsonTag: "KINK" },
+  { label: "Leather & Gear", jsonTag: "LEATHER_GEAR" },
+  { label: "Arts & Culture", jsonTag: "ARTS_CULTURE" },
+  { label: "Markets & Fundraisers", jsonTag: "MARKETS_FUNDRAISERS" },
+  { label: "Dance Classes", jsonTag: "DANCE_CLASSES" },
+  { label: "Watch Parties", jsonTag: "WATCH_PARTIES" },
+  { label: "Dating & Singles", jsonTag: "DATING_SINGLES" },
+  { label: "Crafts & Making", jsonTag: "CRAFTS_MAKING" },
+  { label: "Food & Meals", jsonTag: "FOOD_MEALS" },
+  { label: "Networking & Practical", jsonTag: "NETWORKING_PRACTICAL" },
+  { label: "Book Clubs", jsonTag: "BOOK_CLUBS" },
+  { label: "Vigils & Memorials", jsonTag: "VIGILS_MEMORIALS" },
+  { label: "Outdoors", jsonTag: "OUTDOORS" },
+  { label: "Bar Social", jsonTag: "BAR_SOCIAL" },
+  { label: "Volunteering & Mutual Aid", jsonTag: "VOLUNTEERING_MUTUAL_AID" },
 ] as const;
+
+export const EVENT_TYPE_PICKER_LABELS = SUBMIT_EVENT_TYPE_OPTIONS.map(opt => opt.label);
 
 export function submitLabelsToJsonTags(labels: string[]): string[] {
   return labels.map(label => {
@@ -84,22 +97,22 @@ export function submitLabelsToJsonTags(labels: string[]): string[] {
   });
 }
 
-const JSON_TAG_TO_LABEL = Object.fromEntries(
-  SUBMIT_EVENT_TYPE_OPTIONS.map(opt => [opt.jsonTag, opt.label]),
-) as Record<string, string>;
+// Read earlier and imported records without rewriting the catalogue.
+const JSON_TAG_TO_LABEL = new Map<string, string>([
+  ...SUBMIT_EVENT_TYPE_OPTIONS.map(opt => [opt.jsonTag, opt.label] as const),
+  ["DANCE", "Dance Party"], ["PARTY", "Dance Party"], ["PERFORMANCE", "Live Stage"],
+  ["BRUNCH", "Food & Meals"], ["EDUCATION", "Classes & Workshops"], ["CLASS", "Classes & Workshops"],
+  ["TRIVIA", "Trivia & Games"], ["FITNESS", "Wellness & Fitness"], ["FAIR", "Markets & Fundraisers"],
+  ["KINK_PLAY", "Kink & Play"],
+]);
 
 function normalizeJsonTag(tag: string): string {
-  return tag.trim().toUpperCase().replace(/[\s-]+/g, "_");
+  return tag.trim().toUpperCase().replace(/[\s&_-]+/g, "_");
 }
 
 /** Map stored event_types JSON value to a submit-form label, if known. */
 export function jsonTagToSubmitLabel(tag: string): string | null {
-  const norm = normalizeJsonTag(tag);
-  if (JSON_TAG_TO_LABEL[norm]) return JSON_TAG_TO_LABEL[norm];
-  const byLabel = SUBMIT_EVENT_TYPE_OPTIONS.find(
-    opt => opt.label.toUpperCase() === tag.trim().toUpperCase(),
-  );
-  return byLabel?.label ?? null;
+  return JSON_TAG_TO_LABEL.get(normalizeJsonTag(tag)) ?? null;
 }
 
 /** Parse event.eventTypes JSON for editing in the tag picker UI. */
@@ -111,8 +124,3 @@ export function jsonTagsToSubmitLabels(tags: string[]): string[] {
   }
   return out;
 }
-
-/** Labels shown in submit + dashboard event-type pickers (excludes flag-only duplicates). */
-export const EVENT_TYPE_PICKER_LABELS = SUBMIT_EVENT_TYPE_OPTIONS
-  .filter(opt => opt.jsonTag !== "SEX_POSITIVE" && opt.jsonTag !== "NUDITY_OK")
-  .map(opt => opt.label);

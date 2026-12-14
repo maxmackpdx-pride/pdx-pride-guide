@@ -124,6 +124,15 @@
   display: block; width: 100%; min-height: 80px; padding: 14px 62px 14px 16px; border: 0;
   color: var(--text-hi); text-align: left; background: none;
 }
+.bdis-service > button:first-child strong, .bdis-food-stop h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .bdis-service img { width: min(190px,100%); height: 64px; object-fit: contain; object-position: left; margin-bottom: 10px; }
 .bdis-zip { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 9px; }
 .bdis-zip label { display: grid; gap: 6px; font-weight: 600; }

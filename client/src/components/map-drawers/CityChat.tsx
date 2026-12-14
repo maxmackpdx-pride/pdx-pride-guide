@@ -1,3 +1,4 @@
+import { useChatModeration } from "@/components/ChatModeration";
 import { useEffect, useRef, useState } from "react";
 import { Radio } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -105,6 +106,7 @@ export default function CityChat({ userId, displayName }: { userId: number; disp
       Try again
     </button>
   );
+  const desk = useChatModeration(base+"/city-chat/moderation",!!permitted && !!messages,messages ?? []);
   if (access.isError) return <div role="alert">City Chat couldn’t load. {retry}</div>;
   if (access.isPending) return <p role="status">Opening City Chat…</p>;
   if (!access.data.signedIn) return (
@@ -139,6 +141,7 @@ export default function CityChat({ userId, displayName }: { userId: number; disp
   return (
     <div className="md-room-chat">
       {header}
+      {desk.panel}
       <div
         className="md-city-history"
         ref={history}
@@ -168,7 +171,7 @@ export default function CityChat({ userId, displayName }: { userId: number; disp
       <form
         onSubmit={e => {
           e.preventDefault();
-          if (messages && body.trim() && !send.isPending) {
+          if (messages && !desk.muted && body.trim() && !send.isPending) {
             requestId.current ||= crypto.randomUUID();
             send.mutate();
           }
@@ -180,7 +183,7 @@ export default function CityChat({ userId, displayName }: { userId: number; disp
           autoComplete="off"
           maxLength={500}
           value={body}
-          disabled={send.isPending}
+          disabled={desk.muted || send.isPending}
           onChange={e => {
             setBody(e.target.value);
             requestId.current = "";
@@ -189,7 +192,7 @@ export default function CityChat({ userId, displayName }: { userId: number; disp
         />
         <button
           type="submit"
-          disabled={!body.trim() || send.isPending || !messages}
+          disabled={desk.muted || !body.trim() || send.isPending || !messages}
         >
           {send.isPending ? "Sending…" : "Send"}
         </button>

@@ -231,7 +231,7 @@ function SafetyNotice({ openCard = false }: { openCard?: boolean }) {
       <div id={detailsId} hidden={!openCard && !expanded}>
       {openCard && <OregonUrgentHelp />}
       <details className="rg-safety-law">
-        <summary>Domestic violence in Oregon — what counts?</summary>
+        <summary>Domestic violence in Oregon. What counts?</summary>
         <div>
           <p><strong>Roommate abuse counts, too.</strong> Call to Safety explicitly includes roommates in its domestic violence guidance. Abuse can include threats, emotional abuse, financial control, isolation, physical harm, or sexual violence. You can reach out for safety planning, emotional support, and referrals.</p>
           <p><strong>Getting help and qualifying for a court order are different.</strong> You do not need a restraining order to contact Call to Safety. Specific services and legal protections have their own eligibility rules.</p>

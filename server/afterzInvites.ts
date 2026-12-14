@@ -4,6 +4,8 @@ import type { Express, RequestHandler } from "express";
 import { afterzClosesAt } from "@shared/afterzWindow";
 import { moderateFields, moderationMessage } from "@shared/contentModeration";
 
+import { defaultCapacity } from "@shared/afterzPlans";
+import { prepareAfterzPlans, readGuestCard, readPlan } from "./afterzPlans";
 import { afterzNights, type NightCatalog } from "./afterzNights";
 
 type State = "passed" | "waitlisted" | "pending" | "accepted" | "declined" | "revoked";
@@ -61,6 +63,14 @@ export function registerAfterzInvites(
     CREATE INDEX IF NOT EXISTS idx_afterz_chat_history ON afterz_chat(gathering_id,id);
   `);
   const nights = afterzNights(app, db, auth, now, catalog);
+  const preferences = prepareAfterzPlans(db);
+  // Opening a spot puts requests back in the host's queue. A renewed
+  // request keeps its flag. Admission is always an explicit host action.
+  function syncWaitlist(id: string) {
+    const full = nights.full(id);
+    db.prepare("UPDATE afterz_guests SET status=? WHERE gathering_id=? AND status=?")
+      .run(full ? "waitlisted" : "pending", id, full ? "pending" : "waitlisted");
+  }
   // No dependency on the connection's foreign_keys setting for room erasure.
   const erase = db.transaction((id: string) => {
     nights.erase(id);
@@ -193,6 +203,7 @@ export function registerAfterzInvites(
           closesAt: g.closesAt,
           role: g.hostId === userId ? "host" : status(g.id, userId) ?? "guest",
           reminded: nights.reminded(g.id,userId),
+          plan: nights.adult(userId) ? preferences(g.id).plan : undefined,
         })),
     );
   });
@@ -223,16 +234,18 @@ export function registerAfterzInvites(
     if (existing) return res.json(existing);
     const eventId = req.body?.eventId;
     const date = req.body?.occurrence;
+    const plan = readPlan(req.body);
+    const capacity = eventId == null && req.body.capacity === undefined ? defaultCapacity : req.body.capacity;
+    if (!plan) return res.status(400).json({ error: "Check your theme, Please Bring items and guest profiles." });
+    if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 500)
+      return res.status(400).json({ error: "Choose 1–500 guest spots." });
     let closesAt = afterzClosesAt(now());
     if (eventId != null) {
       const event = Number.isSafeInteger(eventId) && catalog?.event(eventId);
       const times = event && nights.timing(event, date);
-      const { capacity, poster, vibe } = req.body;
+      const { poster, vibe } = req.body;
       if (
         !times ||
-        !Number.isSafeInteger(capacity) ||
-        capacity < 1 ||
-        capacity > 500 ||
         !["chill", "party", "social"].includes(vibe) ||
         (poster != null &&
           !/^\/uploads\/[\w.-]+\.(png|jpe?g|gif|webp)$/i.test(poster))
@@ -249,7 +262,9 @@ export function registerAfterzInvites(
       db.prepare(
         "INSERT INTO afterz_gatherings(id,host_id,title,closes_at,request_key) VALUES(?,?,?,?,?)",
       ).run(id, userId, title, closesAt, key);
-      if (eventId != null) nights.save(id, eventId, date, req.body);
+      db.prepare("INSERT INTO afterz_plans(gathering_id,private_capacity,plan) VALUES(?,?,?)")
+        .run(id, eventId == null ? capacity : null, JSON.stringify(plan));
+      if (eventId != null) nights.save(id, eventId, date, { ...req.body, sexPositive: plan.sexPositive });
       nights.confirm(userId);
     })();
     res.status(201).json({ id });
@@ -266,6 +281,10 @@ export function registerAfterzInvites(
       return res
         .status(404)
         .json({ error: "This gathering is closed or unavailable." });
+    const { plan, privateCapacity } = preferences(g.id);
+    res.locals.plan = plan;
+    res.locals.privateCapacity = privateCapacity;
+    res.locals.dark = plan?.guestProfile === "zaydark";
     res.locals.room = g;
     res.locals.actor = actor;
     next();
@@ -293,38 +312,42 @@ export function registerAfterzInvites(
         : who
           ? (status(g.id, who) ?? "guest")
           : "guest";
-    const requests =
-      role === "host"
-        ? db
-            .prepare(
-              `SELECT a.user_id AS userId,COALESCE(NULLIF(u.display_name,''),u.username) AS name,a.status,EXISTS(SELECT 1 FROM afterz_seconds s WHERE s.gathering_id=a.gathering_id AND s.user_id=a.user_id) AS renewed
-      FROM afterz_guests a JOIN users u ON u.id=a.user_id WHERE a.gathering_id=? AND a.status IN ('waitlisted','pending','accepted') AND u.status='active' ORDER BY a.rowid`,
-            )
-            .all(g.id)
-            .filter(
-              (row) =>
-                !blocked(g.hostId, Number((row as { userId: number }).userId)),
-            )
-        : undefined;
-    res.json({
+    const requests = role === "host" ? (db.prepare(`
+      SELECT a.user_id AS userId,COALESCE(NULLIF(u.display_name,''),u.username) AS name,a.status,
+        c.guest_key AS guestKey,c.alias,c.bio,c.interests,
+        EXISTS(SELECT 1 FROM afterz_seconds s WHERE s.gathering_id=a.gathering_id AND s.user_id=a.user_id) AS renewed
+      FROM afterz_guests a JOIN users u ON u.id=a.user_id
+      LEFT JOIN afterz_guest_cards c ON c.user_id=a.user_id AND c.gathering_id=a.gathering_id
+      WHERE a.gathering_id=? AND a.status IN ('waitlisted','pending','accepted') AND u.status='active'
+      ORDER BY a.rowid`).all(g.id) as {
+        userId: number; name: string; status: State; guestKey: string | null;
+        alias: string | null; bio: string | null; interests: string | null; renewed: number;
+      }[]).filter(row => !blocked(g.hostId,row.userId) && (!res.locals.dark || row.guestKey))
+        .map(({ userId,name,status,guestKey,alias,bio,interests,renewed }) =>
+          res.locals.dark ? { userId: guestKey, name: alias, bio, interests, status, renewed }
+            : { userId, name, status, renewed }) : undefined;
+    const isAdult = who && nights.adult(who);
+    const identity = res.locals.plan?.guestProfile;
+    const night = isAdult ? nights.get(g.id) : undefined;
+    // Do not put consented private card fields into the development JSON logger.
+    res.type("json").send(JSON.stringify({
       id: g.id,
       title: g.title,
       hostName: g.hostName,
       closesAt: g.closesAt,
       role,
       requests,
+      capacity: role === "host" ? night?.capacity ?? res.locals.privateCapacity : undefined,
+      // The guest must know the identity requested before consenting.
+      // Do not show adult content or private fields in an unsigned preview.
+      plan: isAdult ? res.locals.plan : undefined,
+      guestProfile: who ? identity : undefined,
       reminded: who ? nights.reminded(g.id, who) : undefined,
-      ...(who && nights.adult(who) && nights.get(g.id)
-        ? {
-            night: nights.get(g.id),
-            renewed: !!db
-              .prepare(
-                "SELECT 1 FROM afterz_seconds WHERE gathering_id=? AND user_id=?",
-              )
-              .get(g.id, who),
-          }
-        : {}),
-    });
+      night,
+      renewed: role === "waitlisted" ? !!db.prepare(
+        "SELECT 1 FROM afterz_seconds WHERE gathering_id=? AND user_id=?",
+      ).get(g.id, who) : undefined,
+    }));
   });
   app.put(route + "/:id/reminder", auth, find, (req,res) => {
     const {actor, room:g} = res.locals;
@@ -342,6 +365,7 @@ export function registerAfterzInvites(
       return res
         .status(400)
         .json({ error: "Confirm you are 18 or older to request an invite." });
+    if (!who) return res.status(403).json({ error: "An active account is required." });
     if (g.hostId === who)
       return res.status(409).json({ error: "You host this gathering." });
     const previous = status(g.id, who);
@@ -349,13 +373,29 @@ export function registerAfterzInvites(
       return res
         .status(403)
         .json({ error: "The host has closed this request." });
-    nights.confirm(who);
-    const state = nights.full(g.id) ? "waitlisted" : "pending";
-    db.prepare(
-      `INSERT INTO afterz_guests(gathering_id,user_id,status) VALUES(?,?,?)
-       ON CONFLICT(gathering_id,user_id) DO UPDATE SET status=excluded.status WHERE afterz_guests.status='passed'`,
-    ).run(g.id, who, state);
-    res.json({ status: previous === "passed" ? state : previous ?? state });
+    if (previous && previous !== "passed") return res.json({ status: previous });
+    const identity = res.locals.plan?.guestProfile;
+    if (identity && req.body.profileConsent !== identity)
+      return res.status(400).json({ error: "Check the guest profile for this gathering and confirm sharing." });
+    const card = res.locals.dark ? readGuestCard(req.body.privateCard) : null;
+    if (res.locals.dark && !card)
+      return res.status(400).json({ error: "Check your ZayDark name and private card." });
+    const state = db.transaction(() => {
+      nights.confirm(who);
+      const next = nights.full(g.id) ? "waitlisted" : "pending";
+      db.prepare(
+        `INSERT INTO afterz_guests(gathering_id,user_id,status) VALUES(?,?,?)
+         ON CONFLICT(gathering_id,user_id) DO UPDATE SET status=excluded.status WHERE afterz_guests.status='passed'`,
+      ).run(g.id, who, next);
+      // Never copy a private invitation issued to a different recipient.
+      // Rejoining with another alias must not relabel earlier messages.
+      if (card) db.prepare(`INSERT INTO afterz_guest_cards
+        (gathering_id,user_id,guest_key,alias,interests,bio,after_message)
+        VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(id),0) FROM afterz_chat WHERE gathering_id=?))`)
+        .run(g.id, who, randomUUID(), card.alias, card.interests, card.bio, g.id);
+      return next;
+    }).immediate();
+    res.json({ status: state });
   });
   app.post(route + "/:id/second", auth, find, (_req, res) => {
     const { room: g, actor } = res.locals;
@@ -373,17 +413,22 @@ export function registerAfterzInvites(
     const capacity = req.body.capacity,
       id = res.locals.room.id;
     if (
-      !nights.get(id) ||
+      (!nights.get(id) && !res.locals.privateCapacity) ||
       !Number.isInteger(capacity) ||
       capacity < 1 ||
       capacity > 500
     )
       return res.status(400).json({ error: "Choose 1–500 guest spots." });
-    const changed = db
-      .prepare(
-        "UPDATE afterz_nights SET capacity=? WHERE gathering_id=? AND ? >= (SELECT COUNT(*) FROM afterz_guests WHERE gathering_id=? AND status='accepted')",
-      )
-      .run(capacity, id, capacity, id);
+    const changed = db.transaction(() => {
+      const update = res.locals.privateCapacity
+        ? "UPDATE afterz_plans SET private_capacity=?"
+        : "UPDATE afterz_nights SET capacity=?";
+      const result = db.prepare(update +
+        " WHERE gathering_id=? AND ? >= (SELECT COUNT(*) FROM afterz_guests WHERE gathering_id=? AND status='accepted')",
+      ).run(capacity, id, capacity, id);
+      if (result.changes) syncWaitlist(id);
+      return result;
+    }).immediate();
     if (!changed.changes)
       return res
         .status(409)
@@ -392,11 +437,14 @@ export function registerAfterzInvites(
   });
   app.post(route + "/:id/guests/:userId", auth, find, host, (req, res) => {
     const id = String(req.params.id),
-      who = Number(req.params.userId),
+      who = res.locals.dark
+        ? (db.prepare("SELECT user_id FROM afterz_guest_cards WHERE gathering_id=? AND guest_key=?")
+          .get(id,req.params.userId) as {user_id:number} | undefined)?.user_id
+        : Number(req.params.userId),
       next = req.body?.status;
     if (
       !["accepted", "declined", "revoked"].includes(next) ||
-      !liveUser(who) ||
+      !who || !liveUser(who) ||
       blocked(who, res.locals.actor)
     )
       return res.status(400).json({ error: "Guest unavailable." });
@@ -410,21 +458,22 @@ export function registerAfterzInvites(
       return res
         .status(409)
         .json({ error: "Guest status changed. Refresh the gathering." });
-    if (next === "accepted" && nights.full(id)) {
-      db.prepare(
-        "UPDATE afterz_guests SET status='waitlisted' WHERE gathering_id=? AND user_id=? AND status='pending'",
-      ).run(id, who);
-      return res
-        .status(409)
-        .json({ error: "Room full. This guest is on the waitlist." });
-    }
-    db.prepare(
-      "UPDATE afterz_guests SET status=? WHERE gathering_id=? AND user_id=? AND status=?",
-    ).run(next, id, who, prev);
-    if (next === "accepted" && nights.full(id))
-      db.prepare(
-        "UPDATE afterz_guests SET status='waitlisted' WHERE gathering_id=? AND status='pending'",
-      ).run(id);
+    const result = db.transaction(() => {
+      if (next === "accepted" && nights.full(id)) {
+        syncWaitlist(id);
+        return "full";
+      }
+      const changed = db.prepare(
+        "UPDATE afterz_guests SET status=? WHERE gathering_id=? AND user_id=? AND status=?",
+      ).run(next, id, who, prev);
+      if (!changed.changes) return "changed";
+      syncWaitlist(id);
+      return "saved";
+    }).immediate();
+    if (result === "full")
+      return res.status(409).json({ error: "Room full. This guest is on the waitlist." });
+    if (result === "changed")
+      return res.status(409).json({ error: "Guest status changed. Refresh the gathering." });
     res.json({ status: next });
   });
   app.post(route + "/:id/leave", auth, find, (req, res) => {
@@ -436,13 +485,14 @@ export function registerAfterzInvites(
         db.prepare(`INSERT INTO afterz_guests(gathering_id,user_id,status) VALUES(?,?,'passed')
           ON CONFLICT(gathering_id,user_id) DO UPDATE SET status='passed'
           WHERE afterz_guests.status NOT IN ('declined','revoked')`).run(g.id, actor);
-        db.prepare("DELETE FROM afterz_seconds WHERE gathering_id=? AND user_id=?").run(g.id, actor);
+        syncWaitlist(g.id);
       })();
       return res.json({ status: status(g.id, actor) });
     }
     db.prepare(
       "DELETE FROM afterz_guests WHERE gathering_id=? AND user_id=? AND status IN ('waitlisted','pending','accepted')",
     ).run(res.locals.room.id, res.locals.actor);
+    syncWaitlist(g.id);
     res.json({ left: true });
   });
   app.post(route + "/:id/close", auth, find, host, (_req, res) => {
@@ -459,10 +509,10 @@ export function registerAfterzInvites(
       | { address: string; lat: number | null; lng: number | null }
       | undefined;
   app.get(privatePin, auth, find, participant, (_req, res) => {
-    res.json({
+    res.type("json").send(JSON.stringify({
       location: readLocation(res.locals.room.id) ?? null,
       expiresAt: res.locals.room.closesAt,
-    });
+    }));
   });
   app.get(privatePin + "/directions", auth, find, participant, (_req, res) => {
     const location = readLocation(res.locals.room.id);
@@ -510,13 +560,17 @@ export function registerAfterzInvites(
   app.get(route + "/:id/chat", auth, find, participant, (_req, res) => {
     const rows = db
       .prepare(
-        `SELECT m.id,m.body,m.created_at AS createdAt,COALESCE(NULLIF(u.display_name,''),u.username) AS name
-      FROM afterz_chat m JOIN users u ON u.id=m.sender_id WHERE m.gathering_id=? AND NOT EXISTS
+        `SELECT m.id,m.body,m.created_at AS createdAt,
+        CASE WHEN ? AND m.sender_id<>? THEN COALESCE(c.alias,'Former guest')
+        ELSE COALESCE(NULLIF(u.display_name,''),u.username) END AS name
+      FROM afterz_chat m JOIN users u ON u.id=m.sender_id
+      LEFT JOIN afterz_guest_cards c ON c.user_id=m.sender_id AND c.gathering_id=m.gathering_id AND m.id>c.after_message
+      WHERE m.gathering_id=? AND NOT EXISTS
       (SELECT 1 FROM member_blocks b WHERE (b.blocker_user_id=? AND b.blocked_user_id=m.sender_id)
       OR (b.blocked_user_id=? AND b.blocker_user_id=m.sender_id)) ORDER BY m.id DESC LIMIT 100`,
       )
-      .all(res.locals.room.id, res.locals.actor, res.locals.actor);
-    res.json(rows.reverse());
+      .all(Number(res.locals.dark),res.locals.room.hostId,res.locals.room.id, res.locals.actor, res.locals.actor);
+    res.type("json").send(JSON.stringify(rows.reverse()));
   });
   app.post(route + "/:id/chat", auth, find, participant, (req, res) => {
     const text = typeof req.body?.body === "string" ? req.body.body.trim() : "",

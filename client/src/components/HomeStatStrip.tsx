@@ -37,7 +37,7 @@ function StatValue({
       aria-label={pending ? `Loading ${label}` : error ? `${label} unavailable` : label}
       aria-busy={pending || undefined}
     >
-      {pending ? <span className="home-stat-strip__pending" aria-hidden="true" /> : error ? <span aria-hidden="true">—</span> : children}
+      {pending ? <span className="home-stat-strip__pending" aria-hidden="true" /> : error ? <span aria-hidden="true">–</span> : children}
     </div>
   );
 }

@@ -56,7 +56,7 @@ function PaperPost({ post, wide, now, onOpen }: { onOpen?: (post:RoomBoardPost)=
       <PushPin seed={seed} />
       <span className="md-post__kind">{post.people ? "PEOPLE" : post.ride ? "RIDE" : post.kind.replaceAll("_", " ")}</span>
       <strong className="md-post__title">{onOpen?<button type="button" className="md-post-open" onClick={()=>onOpen(post)}>{post.title}</button>:post.title}</strong>
-      {post.body && <p className="md-post__body">{post.body}</p>}
+      {post.body && <p className="md-post__body">{post.buddyPreference && <strong>{post.buddyPreference} · </strong>}{post.body}</p>}
       <small className="md-post__meta">
         {[post.authorName, post.placeName, post.tripDate].filter(Boolean).join(" · ")}
       </small>

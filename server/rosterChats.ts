@@ -1,3 +1,4 @@
+import { chatRooms, chatRestriction, recordChatActivity, registerChatModeration } from "./chatModeration";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
 import type { IStorage } from "./storage";
@@ -202,8 +203,17 @@ export function registerRosterChats(
   const member: RequestHandler = (req, res, next) => {
     if (!res.locals.state.rooms.includes(req.params.room))
       return res.sendStatus(403);
+    const {kind,id,viewer} = res.locals;
+    res.locals.chatRoom = chatRooms.staff(kind,id,String(req.params.room));
+    const restriction = chatRestriction(db,res.locals.chatRoom,viewer);
+    if (restriction==="remove") return res.status(403).json({error:"You were removed from this room."});
     next();
   };
+  registerChatModeration(app,db,path+"/rooms/:room",[auth,active,access,member],(req,res)=>{
+    const {kind,id,chatRoom} = res.locals;
+    return {room:chatRoom, blocked:(a,b)=>storage.isMemberInteractionBlocked(a,b),
+      member:user=>!!snapshot(kind,id,user)?.rooms.includes(String(req.params.room))};
+  });
   app.get(path + "/rooms/:room", auth, active, access, member, (req, res) => {
     const { viewer, kind, id } = res.locals;
     const before = Number(req.query.before || Number.MAX_SAFE_INTEGER);
@@ -213,9 +223,10 @@ export function registerRosterChats(
       .prepare(
         `SELECT m.id,m.user_id AS userId,u.username,m.body,m.created_at AS createdAt
       FROM roster_chat_messages m JOIN users u ON u.id=m.user_id WHERE m.kind=? AND m.ref=? AND m.room=? AND m.id<? AND u.status='active'
+      AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room=? AND h.message=m.id)
       ORDER BY m.id DESC LIMIT 100`,
       )
-      .all(kind, id, req.params.room, before) as {
+      .all(kind, id, req.params.room, before, res.locals.chatRoom.key) as {
       id: number;
       userId: number;
       username: string;
@@ -235,6 +246,7 @@ export function registerRosterChats(
   });
   app.post(path + "/rooms/:room", auth, active, access, member, (req, res) => {
     const { kind, id, viewer } = res.locals;
+    if (chatRestriction(db,res.locals.chatRoom,viewer)) return res.status(403).json({error:"You cannot post in this chat."});
     const body = typeof req.body.body === "string" ? req.body.body.trim() : "",
       key = req.body.requestKey;
     if (
@@ -244,9 +256,10 @@ export function registerRosterChats(
       !/^[a-zA-Z0-9-]{8,80}$/.test(key)
     )
       return res.sendStatus(400);
-    db.prepare(
+    const sent = db.prepare(
       "INSERT INTO roster_chat_messages(kind,ref,room,user_id,body,request_key) VALUES(?,?,?,?,?,?) ON CONFLICT(kind,ref,room,user_id,request_key) DO NOTHING",
     ).run(kind, id, req.params.room, viewer, body, key);
+    if (sent.changes) recordChatActivity(db,res.locals.chatRoom,viewer);
     res.sendStatus(204);
   });
 }

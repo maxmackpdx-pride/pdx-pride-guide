@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import session from "express-session";
+import Database from "better-sqlite3";
 import { registerZayLive } from "./zayLive";
 
 async function room() {
@@ -17,7 +18,9 @@ async function room() {
     if(req.body.adult) req.session.zaydarkMapConsent = {userId:id,version:"zaydark18/v1",confirmedAt:new Date(now).toISOString()};
     res.json({});
   });
-  registerZayLive(app,{getUserById:id=>users[id-1],isMemberInteractionBlocked:()=>blocked},()=>now);
+  const db = new Database(":memory:");
+  db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, status TEXT DEFAULT 'active', shadow_banned INTEGER DEFAULT 0); INSERT INTO users(id) VALUES(1),(2),(3)");
+  registerZayLive(app,{getUserById:id=>users[id-1],isMemberInteractionBlocked:()=>blocked},db,()=>now);
   app.post("/api/auth/logout", (req,res)=>req.session.destroy(()=>res.json({})));
   const server=app.listen(0,"127.0.0.1");
   await new Promise<void>(r=>server.once("listening",r));
@@ -36,8 +39,8 @@ async function room() {
       return {status:res.status,...await res.json()};
     };
   }
-  return {login,users,block:(v:boolean)=>blocked=v,tick:(n:number)=>now+=n,
-    close:()=>{server.closeAllConnections();server.close()}};
+  return {login,users,db,now:()=>now,block:(v:boolean)=>blocked=v,tick:(n:number)=>now+=n,
+    close:()=>{server.closeAllConnections();server.close();db.close()}};
 }
 
 test("Live requires same-origin, active account, session consent, current name and deliberate disclosure",async t=>{
@@ -93,4 +96,60 @@ test("Live expires on stop, logout, suspended peer, missed heartbeat and 6am Pac
   assert.equal((await b("pulse")).status,410);
   await b("start");r.tick(12000);
   assert.equal((await b("pulse")).status,410);
+});
+
+test("Swipez counts both choices exactly once per valid card, across logins until Pacific midnight",async t=>{
+  const r=await room(); t.after(r.close);
+  r.tick(Date.parse("2026-12-04T23:59:59-08:00") - r.now());
+  let a=await r.login(1);
+  assert.deepEqual((await a("start")).swipes,{limit:10,left:10});
+  const b=await r.login(2);
+  await b("start");
+  const blocked=(await a("pulse")).next;
+  r.block(true);
+  assert.equal((await a("like",blocked)).swipes.left,10);
+  r.block(false);
+  assert.equal((await a("pass",{card:"invalid"})).swipes.left,10);
+  for(let n=1;n<=10;n++){
+    const card=(await a("pulse")).next;
+    const result=await a(n%2?"pass":"like",card);
+    assert.equal(result.applied,true);
+    assert.equal(result.swipes.left,10-n);
+    assert.equal((await a("like",card)).swipes.left,10-n);
+    await (await r.login(2))("start");
+  }
+  await a("logout");
+  a=await r.login(1);
+  const capped=await a("start");
+  assert.deepEqual(capped.swipes,{limit:10,left:0});
+  assert.equal(capped.next,null);
+  assert.equal((await a("like",blocked)).applied,false);
+  r.tick(1000);
+  const reset=await a("pulse");
+  assert.deepEqual(reset.swipes,{limit:10,left:10});
+  assert.equal((await a("pass",reset.next)).swipes.left,9);
+  assert.deepEqual(r.db.prepare("SELECT * FROM zaydark_daily_swipes").all(),[{user_id:1, day:"2026-12-05", total:1}]);
+});
+
+test("only a current City Chat moderator gets a total of 25, never an extra batch of swipes",async t=>{
+  const r=await room();t.after(r.close);
+  const a=await r.login(1);
+  await a("start");
+  const seat=r.db.prepare("INSERT INTO chat_mod_seats(room,member,expires) VALUES (?,1,?)");
+  seat.run("event:2",r.now()+12345);
+  assert.equal((await a("pulse")).swipes.limit,10);
+  seat.run("city",r.now()+1000);
+  for(let n=1;n<=25;n++){
+    await (await r.login(2))("start");
+    const card=(await a("pulse")).next;
+    const res=await a(n%2?"pass":"like",card);
+    assert.equal(res.applied,true);
+    assert.deepEqual(res.swipes,{limit:25,left:25-n});
+  }
+  await (await r.login(2))("start");
+  assert.equal((await a("pulse")).next,null);
+  r.tick(1000);
+  assert.deepEqual((await a("pulse")).swipes,{limit:10,left:0});
+  r.db.prepare("UPDATE chat_mod_seats SET expires=? WHERE room='city'").run(r.now()+10000);
+  assert.deepEqual((await a("pulse")).swipes,{limit:25,left:0});
 });

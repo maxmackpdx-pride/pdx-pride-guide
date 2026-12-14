@@ -73,7 +73,7 @@ export default function AzIndexList({ groups, label }: { groups: AzGroup[]; labe
         )}
       </nav>
       {groups.map((group) => (
-        <section key={group.letter} className="az-section" aria-label={`${label} — ${group.letter}`}>
+        <section key={group.letter} className="az-section" aria-label={`${label} · ${group.letter}`}>
           <h2 className="az-letter" id={anchorId(group.letter)}>
             {group.letter}
           </h2>

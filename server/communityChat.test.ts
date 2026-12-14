@@ -151,3 +151,85 @@ test('OutZ aggregate counts and unread survive more than 120 unrelated newer pos
  sqlite.prepare('INSERT INTO member_blocks(blocker_user_id,blocked_user_id,created_at) VALUES(?,?,?)').run(member,owner,new Date().toISOString());
  try{assert.equal(canSaveOutzBoardPost(member,id),false);assert.equal(canSaveOutzBoardPost(owner,id),true);}finally{sqlite.prepare('DELETE FROM member_blocks WHERE blocker_user_id=? AND blocked_user_id=?').run(member,owner);}
  });
+
+test('Scenez Board only returns visible published top-level posts and respects blocks', async () => {
+  const privateId = community('private-board-posts');
+  const publicId = community('public-board-posts','public','open');
+  const discoverableId = community('listed-board-posts','discoverable','open');
+  const read = async (id?: number) => {
+    const response = await call('GET','/api/scenez/board/posts',id);
+    assert.equal(response.status,200);
+    return response.body.filter((row:{slug:string}) => row.slug.endsWith('-board-posts'))
+      .map((row:{slug:string}) => row.slug).sort();
+  };
+  const published = ['public-board-posts'];
+  assert.deepEqual(await read(),published);
+  assert.deepEqual(await read(applicant),published);
+  assert.deepEqual(await read(member),['listed-board-posts','private-board-posts',...published]);
+  sqlite.prepare("UPDATE community_memberships SET status='left' WHERE user_id=? AND community_id IN (?,?)")
+    .run(member,privateId,discoverableId);
+  assert.deepEqual(await read(member),published);
+  sqlite.prepare('INSERT INTO member_blocks(blocker_user_id,blocked_user_id,created_at) VALUES(?,?,?)').run(member,owner,new Date().toISOString());
+  try { assert.deepEqual(await read(member),[]); }
+  finally { sqlite.prepare('DELETE FROM member_blocks WHERE blocker_user_id=? AND blocked_user_id=?').run(member,owner); }
+  sqlite.prepare("UPDATE community_posts SET status='removed' WHERE community_id=?").run(publicId);
+  assert.deepEqual(await read(),[]);
+});
+
+test('Scenez chat seats cannot edit the club, promote members, or bypass owner mode and membership',async()=>{
+ const id=community('mod-seat');
+ const path='/api/communities/mod-seat/chat',desk=path+'/moderation';
+ assert.equal((await call('PUT',path+'/settings',owner,{mode:'chat'})).status,200);
+ assert.equal((await call('POST',desk,member,{action:'claim'})).status,403);
+ for (const user of [owner,member]) assert.equal((await call('POST',path+'/join',user,{})).status,200);
+ assert.equal((await call('POST',desk,member,{action:'claim'})).status,200);
+ assert.equal((await call('PUT',path+'/settings',member,{mode:'off'})).status,403);
+ assert.equal(sqlite.prepare('SELECT role FROM community_memberships WHERE user_id=? AND community_id=?').pluck().get(member,id),'member');
+ const msg=await call('POST',path,owner,{body:'Hello room'});
+ assert.equal(msg.status,201);
+ assert.equal((await call('GET',path,member)).body.unreadCount,1);
+ assert.equal((await call('POST',desk,member,{action:'delete',message:msg.body.id})).status,200);
+ const history=await call('GET',path,member);
+ assert.equal(history.body.unreadCount,0);
+ assert.deepEqual(history.body.messages,[]);
+ assert.equal((await call('PUT',path+'/settings',owner,{mode:'news'})).status,200);
+ assert.equal((await call('GET',desk,member)).status,403);
+ assert.equal((await call('POST',path,member,{body:'No news access'})).status,403);
+ assert.equal((await call('PUT',path+'/settings',owner,{mode:'chat'})).status,200);
+ await call('DELETE',path+'/membership',member);
+ assert.equal((await call('GET',desk,member)).status,403);
+ assert.deepEqual((await call('GET',desk,owner)).body.seats,[]);
+});
+
+test('Scenez mode switches preserve mute and removal for the shared chat and news history',async()=>{
+ community('mod-switch');
+ const path='/api/communities/mod-switch/chat',desk=path+'/moderation';
+ const switchTo=async(mode:string)=>{
+   const result=await call('PUT',path+'/settings',owner,{mode});
+   assert.equal(result.status,200);
+   return result.body;
+ };
+ await switchTo('chat');
+ for(const who of [owner,member]) assert.equal((await call('POST',path+'/join',who,{})).status,200);
+ assert.equal((await call('POST',desk,member,{action:'claim'})).status,200);
+ const {body:{id:message}}=await call('POST',path,owner,{body:'Original message'});
+ assert.equal((await call('POST',desk,member,{action:'mute',message})).status,200);
+ const muted=await switchTo('news');
+ assert.equal(muted.joined,true);
+ assert.equal(muted.canPost,false);
+ assert.equal((await call('POST',path,owner,{body:'Cannot bypass the mute'})).status,403);
+ await switchTo('chat');
+ assert.equal((await call('POST',desk,member,{action:'remove',message})).status,200);
+ assert.equal((await call('POST',path,member,{body:'Members only'})).status,201);
+ for(const mode of ['news','off','chat']) {
+   const removed=await switchTo(mode);
+   assert.equal(removed.joined,false);
+   assert.equal(removed.canJoin,false);
+   assert.equal(removed.canPost,false);
+   assert.equal(removed.unreadCount,0);
+   assert.equal((await call('GET',path,owner)).status,403);
+   assert.equal((await call('POST',path+'/join',owner,{})).status,403);
+   const rooms=(await call('GET','/api/community-chats/mine',owner)).body;
+   assert.equal(rooms.some((room:any)=>room.id==='mod-switch'),false);
+ }
+});

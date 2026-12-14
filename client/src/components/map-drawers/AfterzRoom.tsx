@@ -3,6 +3,7 @@ import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { CardArtworkGlass } from "@/components/CardArtworkGlass";
 import { Button } from "@/components/ds/Button";
+import { DoorLabel, PlanChips, doorLabels } from "@/components/afterz/AfterzPlan";
 import NightDrawer from "@/components/afterz/NightDrawer";
 import { readableStatus } from "@/components/afterz/AfterzInvitations";
 import type { AfterzListing } from "@/components/afterz/AfterzNightCard";
@@ -21,7 +22,8 @@ function InviteCard({
   open: () => void;
 }) {
   const deciding = night.role === "guest" || night.role === "passed";
-  const action = night.role === "host" ? "Invite & manage" : night.role === "accepted" ? "Open room" : "View invitation";
+  const door = night.role === "host" ? "host" : deciding ? "guest" : null;
+  const action = door ? doorLabels[door] : night.role === "accepted" ? "Open room" : "View invitation";
   return (
     <article
       className="md-invite md-night-card pdx-glass-rebind"
@@ -54,6 +56,7 @@ function InviteCard({
           Hosted by {night.hostName}
           {night.eventTitle && " · After " + night.eventTitle}
         </span>
+        <PlanChips plan={night.plan}/>
         <div className="md-night-actions">
           <Button
             type="button"
@@ -63,11 +66,11 @@ function InviteCard({
             accent="yellow"
             style={{ "--c": "var(--md-accent)" }}
           >
-            {action}
+            {door ? <DoorLabel role={door}/> : action}
           </Button>
           {!deciding && night.role !== "host" && (
             <span className="md-invite__host">
-              {readableStatus[night.role]}
+              {night.role === "accepted" ? <DoorLabel role="accepted"/> : readableStatus[night.role]}
             </span>
           )}
           {deciding && (

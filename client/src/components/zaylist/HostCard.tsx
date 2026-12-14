@@ -110,7 +110,7 @@ export default function HostCard({
   const save = async () => {
     setError(null);
     if (previewRole) {
-      setError(`Previewing as ${hubRoleLabel(previewRole)} — changes are off in preview.`);
+      setError(`Previewing as ${hubRoleLabel(previewRole)}. Changes are off in preview.`);
       return;
     }
     try {
@@ -320,7 +320,7 @@ export default function HostCard({
                 <div className="zl-sheet-head-main">
                   <h2 className="zl-h1" style={{ fontSize: "1.45rem" }}>Event Mode</h2>
                   <p className="zl-sub">
-                    Previewing as {hubRoleLabel(previewRole)} — {hubRoleLabel(previewRole)} can open
+                    Previewing as {hubRoleLabel(previewRole)} · {hubRoleLabel(previewRole)} can open
                     the door scanner from here. The scanner itself is live equipment, so it stays
                     off in preview.
                   </p>

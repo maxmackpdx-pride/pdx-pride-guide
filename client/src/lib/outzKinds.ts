@@ -48,7 +48,7 @@ export function outzBandArt(id: string) {
 
 /** "72°F", or an em dash placeholder when the source returned nothing. */
 export function outzTempLabel(value: number | null | undefined) {
-  return value == null ? "—" : `${Math.round(value)}°F`;
+  return value == null ? "–" : `${Math.round(value)}°F`;
 }
 
 export function outzAccentForName(name: string, kind?: OutzPlaceKind): string | null {

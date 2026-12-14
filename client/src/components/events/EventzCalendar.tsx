@@ -2,7 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "
 import { Bookmark, Plus, Search, Ticket } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { matchesEventTypeFilters, readEventTypeFilters } from "@/lib/eventBrowseFilters";
+import EventTypeTag from "@/components/EventTypeTag";
 import { DRAWER_TAG_FILTERS, eventMatchesTags } from "@shared/drawerFilters";
+import { isEventTypeFilterLabel } from "@shared/eventTypeTags";
 import { DAY_SORT_ORDER } from "@shared/eventWeek";
 import { parsePacificDateTime } from "@shared/missedConnections";
 import { roomPath } from "@shared/discoveryRooms";
@@ -34,6 +36,9 @@ const periods = [
   ["This week", "var(--neon-cyan)"], ["Coming up", "var(--green-acid)"],
 ] as const;
 type Period = typeof periods[number][0];
+// The feed is already public. Keep the age filter visible at phone widths.
+const filterTags = DRAWER_TAG_FILTERS.filter(tag => tag.id !== "public" && isEventTypeFilterLabel(tag.label))
+  .sort((a,b) => Number(b.id === "21plus") - Number(a.id === "21plus"));
 const sorts = [
   ["start_time","Soonest"], ["reverse","Latest"], ["title_az","A–Z"], ["title_za","Z–A"],
   ["venue_az","Venue A–Z"], ["end_time","End time"], ["day_start","Weekday"],
@@ -86,11 +91,11 @@ function Calendar(props: Props & {params: URLSearchParams}) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(range) ? range : "";
   const [archive, setArchive] = useState(() => !props.schedule && (params.get("past") === "1" || (!!day && day < today)));
   const [query, setQuery] = useState(() => params.get("q") || "");
-  const types = useMemo(() => readEventTypeFilters(params.get("type") || ""), [params]);
-  const tags = useMemo(() => {
+  const [types, setTypes] = useState(() => readEventTypeFilters(params.get("type") || ""));
+  const [tags, setTags] = useState(() => {
     const requested = (params.get("tags") || "").toLowerCase().split(",");
     return DRAWER_TAG_FILTERS.filter(tag => tag.id !== "public" && requested.includes(tag.id)).map(tag => tag.id);
-  }, [params]);
+  });
   const [kind, setKind] = useState("");
   const [sort, setSort] = useState(() => sorts.find(([id]) => id === params.get("sort"))?.[0] ?? (archive ? "reverse" : "start_time"));
   const [limit, setLimit] = useState(10);
@@ -119,7 +124,6 @@ function Calendar(props: Props & {params: URLSearchParams}) {
   }, [day, rail]);
   const sunday = calendar.findIndex(d => d.name === "Sun");
   const friday = Math.max(0, sunday - 2);
-  const categories = useMemo(() => props.categories.filter(k => k === kind || items.some(row => row.tags.includes(k))), [items, props.categories, kind]);
   const filtered = useMemo(() => {
     const matches = props.makeSearch(query.trim());
     return items.filter(row => (!mine || row.saved || row.going || row.interested) &&
@@ -161,6 +165,7 @@ function Calendar(props: Props & {params: URLSearchParams}) {
   function reset(saved = false) {
     if (saved && !signedIn) { onSignIn(); return; }
     if (props.demoB) setCardView(saved ? "Wide" : "Mini");
+    setTypes([]); setTags([]);
     setMine(saved); setArchive(false); setQuery(""); setKind(""); setSort("start_time"); setPastLimit(10); setMonthIndex(0); choose("Coming up");
     const clean = new URLSearchParams(params);
     for (const field of ["date","day","q","window","type","sort","period","tags","past"]) clean.delete(field);
@@ -190,12 +195,25 @@ function Calendar(props: Props & {params: URLSearchParams}) {
     </label>
     <div className="ez-tools">
       <select value={kind} aria-label="Category" onChange={e => {setKind(e.currentTarget.value); setLimit(10);}}>
-        <option value="">All categories</option>
-        {categories.map(k => <option key={k}>{k}</option>)}
+        <option value="">All</option>
+        {props.categories.map(k => <option key={k}>{k}</option>)}
       </select>
       <select value={sort} aria-label="Sort events" onChange={e => {setSort(e.currentTarget.value as typeof sort); setLimit(10);}}>
         {sorts.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
       </select>
+    </div>
+    <div className="ez-tags" role="group" aria-label="Filter by tag">
+      {filterTags.map(({id,label}) => {
+        const active = types.includes(label) || tags.includes(id);
+        return <EventTypeTag key={id} label={label} interactive active={active} onClick={() => {
+          // Either legacy URL format can preselect a chip. One tap clears both.
+          if (active) {
+            setTypes(types.filter(value => value !== label));
+            setTags(tags.filter(value => value !== id));
+          } else setTypes([...types, label]);
+          setLimit(10); setPastLimit(10);
+        }}/>;
+      })}
     </div>
     {(query || kind || types.length > 0 || tags.length > 0 || sort !== "start_time" || range !== "Coming up" || archive) &&
       <div className="ez-month">

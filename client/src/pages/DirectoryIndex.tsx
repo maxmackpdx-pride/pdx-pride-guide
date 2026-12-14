@@ -53,7 +53,7 @@ const NEEDZ_TAG = "resources";
 
 export default function DirectoryIndex() {
   usePageSeo(
-    "Every place, A–Z — Zaylist Directory",
+    "Every place, A–Z · Zaylist Directory",
     "Every venue, place, club, group and service on Zaylist, in one A–Z list.",
   );
   const directory = useQuery<Business[]>({
@@ -124,7 +124,7 @@ export default function DirectoryIndex() {
     <main className="az-page">
       <h1>Every place, A–Z</h1>
       <p className="az-lede">
-        Every venue, place, club, group, service and Needz resource on Zaylist — one list, smallest print we have.
+        Every venue, place, club, group, service and Needz resource on Zaylist in one alphabetical list.
         {directory.data ? ` ${entries.length} listings.` : ""} Names with no page yet are plain text.
         Looking for the outdoors? <Link href="/outzide/a-z">OutZide locations A–Z</Link>.
       </p>

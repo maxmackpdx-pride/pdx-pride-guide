@@ -58,7 +58,7 @@ export function createRideNeeds(db: Database.Database, storage: IStorage) {
   /** Both are host or accepted guest of the same still-open Afterz gathering. */
   const sameAfterz = (a: number, b: number) => {
     try {
-      return !!db.prepare(`SELECT 1 FROM afterz_gatherings g WHERE g.closes_at>@now
+      return !!db.prepare(`SELECT 1 FROM afterz_ride_gatherings g WHERE g.closes_at>@now
         AND (g.host_id=@a OR EXISTS(SELECT 1 FROM afterz_guests x WHERE x.gathering_id=g.id AND x.user_id=@a AND x.status='accepted'))
         AND (g.host_id=@b OR EXISTS(SELECT 1 FROM afterz_guests y WHERE y.gathering_id=g.id AND y.user_id=@b AND y.status='accepted')) LIMIT 1`)
         .get({ now: Date.now(), a, b });

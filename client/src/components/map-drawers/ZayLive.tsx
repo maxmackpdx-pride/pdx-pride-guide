@@ -9,6 +9,7 @@ type Deck = {
   next: {name:string; card:string} | null;
   matches: {name:string; username:string}[];
   remaining: number;
+  swipes: {limit:number; left:number};
 };
 
 export default function ZayLive({account, name}: {account:number; name:string}) {
@@ -103,11 +104,13 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
     </div>
     {!deck ? <>
       <p>Other adults live in the Portland room will see <b>{name}</b>. No GPS. Mutual likes reveal profile links and let you message through Inbox.</p>
-      <p className="zd-byline">Live ends when you leave the drawer or hide this tab. Matches last while you’re both live.</p>
+      <p className="zd-byline">10 swipes a day, 25 for City Chat moderators. Likes and passes both count.</p>
+      <p className="zd-byline">Opening City Chat, leaving the drawer or hiding this tab ends Live. Matches last while you’re both live.</p>
       {busy&&<p role="status">Connecting…</p>}
       {error&&<p role="alert">Disconnected. Visibility expires within 20 seconds. Try again.</p>}
     </> : <>
       <p className="zd-byline">Live as <b>{name}</b> · Portland room</p>
+      <p className="zd-byline">{deck.swipes.left} of {deck.swipes.limit} swipes left today · Likes and passes both count</p>
       {candidate ? <>
         <div className="zl-card" key={candidate.card} style={{transform:"translateX("+dx+"px) rotate("+dx/16+"deg)"}}
           onPointerDown={e=>{
@@ -134,7 +137,7 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
           <button type="button" className="zd-button" disabled={busy} onClick={()=>void update("pass",candidate.card)}><X size={17} aria-hidden/>Pass</button>
           <button type="button" className="zd-button zd-primary" disabled={busy} onClick={()=>void update("like",candidate.card)}><Heart size={17} aria-hidden/>Like</button>
         </div>
-      </> : <p role="status">No new faces right now. We’ll check again while you’re live.</p>}
+      </> : <p role="status">{deck.swipes.left ? "No new faces right now. We’ll check again while you’re live." : "Out of swipes. They reset at midnight Pacific."}</p>}
       {deck.matches.length>0&&<div aria-live="polite" className="zl-matches">
         <b>Mutual likes</b>
         {deck.matches.map(match=><a key={match.username} className="zd-button" onClick={stop} href={"/u/"+encodeURIComponent(match.username)}>

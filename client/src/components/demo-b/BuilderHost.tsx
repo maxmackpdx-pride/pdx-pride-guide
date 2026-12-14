@@ -18,7 +18,7 @@ const forms = {
   sellz: ["List an item", "--room-sellz"],
   gigz: ["Post in Gigz", "--room-gigz-ink"],
   mizzed: ["Post a Mizzed", "--room-mizzed"],
-  housing: ["Post in My Hoüz", "--room-hauz"],
+  housing: ["Post in HAÜZ", "--room-hauz"],
   scenez: ["Community", "--neon-cyan"],
   outzide: ["Plan an outing", "--room-outz"],
   needz: ["Suggest a resource", "--green-acid"],

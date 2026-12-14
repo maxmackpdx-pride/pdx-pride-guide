@@ -1,3 +1,5 @@
+import { chatRooms, chatRestriction, recordChatActivity } from "./chatModeration";
+import { BUDDY_KINDS, isBuddyPreference, validBuddyPreference, type BuddyPreference, type DestinationCounts, type OutzCounts } from "@shared/outzBuddy";
 import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { LEGACY_DRAWER_SEAT_REQUEST_PREFIX } from "@shared/ridezPrivacy";
 import { sqlite, storage } from "./storage";
@@ -89,6 +91,7 @@ function ensureOutzSocialSchema() {
       })();
     }
     const wallColumns = sqlite.prepare("PRAGMA table_info(outz_wall_posts)").all() as Array<{ name: string }>;
+    if (!wallColumns.some(column => column.name === "buddy_preference")) sqlite.exec("ALTER TABLE outz_wall_posts ADD COLUMN buddy_preference TEXT");
     if (!wallColumns.some(column => column.name === "updated_at")) sqlite.exec("ALTER TABLE outz_wall_posts ADD COLUMN updated_at TEXT");
   } catch (error) {
     console.error("[outz-social] schema migration failed:", error);
@@ -97,6 +100,16 @@ function ensureOutzSocialSchema() {
 ensureOutzSocialSchema();
 try { seedOutzBoardDemo(sqlite); } catch (error) { console.warn("[boot] seed_outz_board_demo_v1 skipped:", error instanceof Error ? error.message : error); }
 try { seedOutzBoardMissedDemo(sqlite); } catch (error) { console.warn("[boot] seed_outz_board_demo_missed_v1 skipped:", error instanceof Error ? error.message : error); }
+
+/** Both save paths upsert the same unique (user_id, place_id) follow. Expose only totals. */
+function destinationSaveCounts(): Record<string, number> {
+  const rows = sqlite.prepare(`
+    SELECT f.place_id AS placeId, COUNT(*) AS saves
+    FROM outz_destination_follows f JOIN users u ON u.id = f.user_id
+    GROUP BY f.place_id
+  `).all() as {placeId: string; saves: number}[];
+  return Object.fromEntries(rows.map(row => [row.placeId, row.saves]));
+}
 
 export function isFollowingOutzDestination(userId: number, placeId: string): boolean {
   return !!sqlite.prepare("SELECT 1 FROM outz_destination_follows WHERE user_id = ? AND place_id = ?")
@@ -173,6 +186,7 @@ export function getOutzChatRoomsForUser(userId: number, names: (placeId: string)
   `).all(userId, nowIso) as Array<{ placeId: string }>;
   const out: any[] = [];
   for (const { placeId } of rows) {
+    if (chatRestriction(sqlite,chatRooms.outz(placeId),userId)==="remove") continue;
     const title = names(placeId);
     if (!title) continue;
     const dates = getOutzChatDatesForUser(placeId, userId);
@@ -222,7 +236,7 @@ export function deleteOutzCheckin(id: number, userId: number) {
 export function getOutzChatMessages(placeId: string, viewerUserId: number) {
   const myDates = getOutzChatDatesForUser(placeId, viewerUserId);
   const access = riverBratsChatAccessFromDates(myDates);
-  if (!myDates.length || !access.open) {
+  if (!myDates.length || !access.open || chatRestriction(sqlite,chatRooms.outz(placeId),viewerUserId)==="remove") {
     return { messages: [], members: [], expiresAt: access.closesAt, chatOpen: false };
   }
   const historyFrom = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
@@ -232,9 +246,10 @@ export function getOutzChatMessages(placeId: string, viewerUserId: number) {
     FROM outz_chat_messages m
     JOIN users u ON u.id = m.user_id
     WHERE m.place_id = ? AND m.calendar_date >= ?
+      AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room=? AND h.message=m.id)
     ORDER BY m.created_at ASC
     LIMIT 300
-  `).all(placeId, historyFrom) as any[];
+  `).all(placeId, historyFrom, chatRooms.outz(placeId).key) as any[];
   const memberRows = sqlite.prepare(`
     SELECT DISTINCT c.user_id AS userId, u.username, u.display_name AS displayName, u.photo_url AS photoUrl, u.avatar_choice AS avatarChoice
     FROM outz_checkins c JOIN users u ON u.id = c.user_id
@@ -244,7 +259,7 @@ export function getOutzChatMessages(placeId: string, viewerUserId: number) {
   const allowed = (row: any) => row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId);
   return {
     messages: rows.filter(allowed).map(row => ({ ...row, isMine: row.userId === viewerUserId })),
-    members: memberRows.filter(allowed),
+    members: memberRows.filter(row=>allowed(row) && chatRestriction(sqlite,chatRooms.outz(placeId),row.userId)!=="remove"),
     expiresAt: access.closesAt,
     chatOpen: true,
   };
@@ -254,12 +269,14 @@ export function postOutzChatMessage(placeId: string, calendarDate: string, userI
   const dates = getOutzChatDatesForUser(placeId, userId);
   const access = riverBratsChatAccessFromDates(dates);
   if (!access.open) throw new Error("Active check-in required");
+  if (chatRestriction(sqlite,chatRooms.outz(placeId),userId)) throw new Error("You cannot post in this chat.");
   const stampDate = dates.includes(calendarDate) ? calendarDate : dates[0] || pacificTodayDate();
   const createdAt = new Date().toISOString();
   const result = sqlite.prepare(`
     INSERT INTO outz_chat_messages (place_id, calendar_date, user_id, body, created_at)
     VALUES (?, ?, ?, ?, ?)
   `).run(placeId, stampDate, userId, body, createdAt);
+  recordChatActivity(sqlite,chatRooms.outz(placeId),userId);
   return { id: Number(result.lastInsertRowid), body, createdAt, isMine: true };
 }
 
@@ -269,7 +286,8 @@ export function getOutzChatPushRecipients(placeId: string, senderId: number): nu
     SELECT DISTINCT user_id AS userId FROM outz_checkins
     WHERE place_id = ? AND user_id != ? AND is_active = 1 AND is_anonymous = 0 AND expires_at > ?
   `).all(placeId, senderId, new Date().toISOString()) as Array<{ userId: number }>;
-  return rows.map(row => row.userId);
+  const room = chatRooms.outz(placeId);
+  return rows.map(row => row.userId).filter(id=>chatRestriction(sqlite,room,id)!=="remove" && !storage.isMemberInteractionBlocked(senderId,id));
 }
 
 export function purgeExpiredOutzChatMessages() {
@@ -305,15 +323,17 @@ export function getOutzWallPostKind(id: number): string | undefined {
   return (sqlite.prepare("SELECT post_kind AS postKind FROM outz_wall_posts WHERE id = ?").get(id) as { postKind: string } | undefined)?.postKind;
 }
 
-export function getOutzWallPosts(placeId: string, viewerUserId?: number, focusId?: number) {
+export function getOutzWallPosts(placeId: string, viewerUserId?: number, focusId?: number, preference?: BuddyPreference) {
   const posts = sqlite.prepare(`
-    SELECT p.id, p.place_id AS placeId, p.user_id AS userId, p.post_kind AS postKind, p.body,
+    SELECT p.id, p.place_id AS placeId, p.user_id AS userId, p.post_kind AS postKind, p.buddy_preference AS buddyPreference, p.body,
            p.trip_date AS tripDate, p.created_at AS createdAt, p.updated_at AS updatedAt, u.username, u.display_name AS displayName,
            u.photo_url AS photoUrl, u.avatar_choice AS avatarChoice
     FROM outz_wall_posts p JOIN users u ON u.id = p.user_id
     WHERE p.place_id = ? AND ${PUBLIC_OUTZ_WALL_POST} AND u.username NOT IN (${[...DEMO_USERNAMES].map(() => "?").join(",")})
+      AND (? IS NULL OR (p.buddy_preference = ? AND datetime(p.created_at) >= datetime('now','-30 days')
+        AND (p.trip_date IS NULL OR p.trip_date >= ?)))
     ORDER BY (p.id = ?) DESC, p.created_at DESC LIMIT 80
-  `).all(placeId, ...DEMO_USERNAMES, focusId ?? null) as any[];
+  `).all(placeId, ...DEMO_USERNAMES, preference ?? null, preference ?? null, pacificTodayDate(), focusId ?? null) as any[];
   const allowed = (row: any) => viewerUserId == null || row.userId === viewerUserId || !storage.isMemberInteractionBlocked(viewerUserId, row.userId);
   const visiblePosts = posts.filter(allowed);
   const postIds = visiblePosts.map(post => Number(post.id));
@@ -333,30 +353,36 @@ export function getOutzWallPosts(placeId: string, viewerUserId?: number, focusId
 }
 
 /** The Outzide board: only Trip Buddy and Carpool wall posts, across every place. */
-export const OUTZ_BOARD_KINDS = ["HIKE_BUDDY", "CAMP_BUDDY", "LOOKING_FOR_COMPANY", "CARPOOL", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION"];
+export const OUTZ_BOARD_KINDS = [...BUDDY_KINDS, "CARPOOL", "CARPOOL_OFFER", "CARPOOL_REQUEST", "MISSED_CONNECTION"];
 /** All active real post metadata; counters/read state must not depend on a paginated feed. */
 export function getActiveOutzBoardMetadata(viewerUserId?:number){
- const rows=sqlite.prepare(`SELECT p.id,p.place_id placeId,p.user_id userId,p.post_kind postKind,p.created_at createdAt,u.username,u.display_name displayName FROM outz_wall_posts p JOIN users u ON u.id=p.user_id WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${OUTZ_BOARD_KINDS.map(()=>'?').join(',')}) AND datetime(p.created_at)>=datetime('now','-30 days') AND (p.trip_date IS NULL OR p.trip_date>=?)`).all(...OUTZ_BOARD_KINDS,pacificTodayDate()) as Array<{id:number;placeId:string;userId:number;postKind:string;createdAt:string;username:string;displayName:string|null}>;
+ const rows=sqlite.prepare(`SELECT p.id,p.place_id placeId,p.user_id userId,p.post_kind postKind,p.buddy_preference buddyPreference,p.created_at createdAt,u.username,u.display_name displayName FROM outz_wall_posts p JOIN users u ON u.id=p.user_id WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind IN (${OUTZ_BOARD_KINDS.map(()=>'?').join(',')}) AND datetime(p.created_at)>=datetime('now','-30 days') AND (p.trip_date IS NULL OR p.trip_date>=?)`).all(...OUTZ_BOARD_KINDS,pacificTodayDate()) as Array<{id:number;placeId:string;userId:number;postKind:string;buddyPreference:BuddyPreference|null;createdAt:string;username:string;displayName:string|null}>;
  return rows.filter(r=>!isDemoAuthor(r)&&(viewerUserId==null||r.userId===viewerUserId||!storage.isMemberInteractionBlocked(viewerUserId,r.userId)));
 }
 /** Save authorization uses the full active visibility set, never the paginated feed. */
 export function canSaveOutzBoardPost(viewerUserId:number,postId:number){
  return getActiveOutzBoardMetadata(viewerUserId).some(post=>post.id===postId);
 }
-export function getOutzBoardCounts(viewerUserId?:number){
- const counts=new Map<string,{placeId:string;carpool:number;mizzed:number;buddy:number;total:number}>();
+export function getOutzBoardCounts(viewerUserId?:number): OutzCounts {
+ const counts=new Map<string,DestinationCounts>();
  for(const p of getActiveOutzBoardMetadata(viewerUserId)){
-  const row=counts.get(p.placeId)||{placeId:p.placeId,carpool:0,mizzed:0,buddy:0,total:0};
-  if(p.postKind==='MISSED_CONNECTION')row.mizzed++;else if(p.postKind.startsWith('CARPOOL'))row.carpool++;else row.buddy++;
+  const row: DestinationCounts=counts.get(p.placeId)||{placeId:p.placeId,carpool:0,mizzed:0,buddy:0,total:0};
+  if(p.postKind==='MISSED_CONNECTION')row.mizzed++;else if(p.postKind.startsWith('CARPOOL'))row.carpool++;else {
+   row.buddy++;
+   if (isBuddyPreference(p.buddyPreference)) {
+    row.preferences ??= {};
+    row.preferences[p.buddyPreference] = (row.preferences[p.buddyPreference] ?? 0) + 1;
+   }
+  }
   row.total++;counts.set(p.placeId,row);
  }
- return {items:[...counts.values()]};
+ return {items:[...counts.values()], saved:destinationSaveCounts()};
 }
 export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false, postId?: number) {
   const today = pacificTodayDate();
   const kinds = OUTZ_BOARD_KINDS.map(() => "?").join(",");
   const demoNames = [...DEMO_USERNAMES];
-  const select = `SELECT p.id, p.place_id AS placeId, p.user_id AS userId, p.post_kind AS postKind, p.body,
+  const select = `SELECT p.id, p.place_id AS placeId, p.user_id AS userId, p.post_kind AS postKind, p.buddy_preference AS buddyPreference, p.body,
            p.trip_date AS tripDate, p.created_at AS createdAt, u.username, u.display_name AS displayName
     FROM outz_wall_posts p JOIN users u ON u.id = p.user_id`;
   const rows = sqlite.prepare(`${select}
@@ -378,13 +404,14 @@ export function getOutzBoardPosts(viewerUserId?: number, mineOnly = false, postI
     .map(row => ({ ...anonymizeMissedConnection(row, viewerUserId), isMine: row.userId === viewerUserId, isDemo: isDemoAuthor({ username: row.username, displayName: row.displayName }) }));
 }
 
-export function createOutzWallPost(input: { placeId: string; userId: number; postKind: string; body: string; tripDate: string | null }) {
+export function createOutzWallPost(input: { placeId: string; userId: number; postKind: string; body: string; tripDate: string | null; buddyPreference?: BuddyPreference | null }) {
+  if (!validBuddyPreference(input.postKind, input.buddyPreference)) throw new Error("Invalid Buddy preference");
   if (input.postKind === "CARPOOL_REQUEST" && input.body.trim().startsWith(LEGACY_DRAWER_SEAT_REQUEST_PREFIX)) {
     throw new Error("Seat requests are paused in the map drawer. Nothing was posted.");
   }
   const result = sqlite.prepare(`
-    INSERT INTO outz_wall_posts (place_id, user_id, post_kind, body, trip_date, created_at) VALUES (?, ?, ?, ?, ?, ?)
-  `).run(input.placeId, input.userId, input.postKind, input.body, input.tripDate, new Date().toISOString());
+    INSERT INTO outz_wall_posts (place_id, user_id, post_kind, body, trip_date, buddy_preference, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(input.placeId, input.userId, input.postKind, input.body, input.tripDate, input.buddyPreference ?? null, new Date().toISOString());
   return { id: Number(result.lastInsertRowid) };
 }
 
@@ -403,9 +430,12 @@ export function getOutzWallPostOwner(postId: number): { userId: number; placeId:
 }
 
 /** Match the author in the mutation itself, including when a caller supplies another user's ID. */
-export function updateOutzWallPost(id: number, userId: number, body: string) {
-  return sqlite.prepare(`UPDATE outz_wall_posts AS p SET body=?, updated_at=? WHERE id=? AND user_id=? AND ${PUBLIC_OUTZ_WALL_POST}`)
-    .run(body, new Date().toISOString(), id, userId).changes > 0;
+export function updateOutzWallPost(id: number, userId: number, body: string, preference?: BuddyPreference | null) {
+  if (preference !== undefined && !validBuddyPreference(getOutzWallPostKind(id), preference)) return false;
+  return sqlite.prepare(`UPDATE outz_wall_posts AS p SET body=?, updated_at=?,
+      buddy_preference=CASE WHEN ? THEN ? ELSE buddy_preference END
+    WHERE id=? AND user_id=? AND ${PUBLIC_OUTZ_WALL_POST}`)
+    .run(body, new Date().toISOString(), Number(preference !== undefined), preference ?? null, id, userId).changes > 0;
 }
 
 export function deleteOutzWallPost(id: number, userId: number) {
