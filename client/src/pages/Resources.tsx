@@ -744,7 +744,8 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
         open={detailOpen}
         onOpenChange={open => { if (open) setDetailOpen(true); else closeDetail(); }}
       >
-        {detailOpen && <CardDetails key={detail?.org.name ?? embeddedDetail?.name ?? "resource"} onClose={() => closeOpenCard(closeDetail)}>
+        {/* Keep one dialog mounted while the community slug resolves to a display name. */}
+        {detailOpen && <CardDetails key={embeddedDetail?.communitySlug ?? detail?.org.name ?? embeddedDetail?.name ?? "resource"} onClose={() => closeOpenCard(closeDetail)}>
           <OpenCardMeta title={detail?.org.name || embeddedDetail?.name || "NEEDZ"} description={detail?.org.desc || ""} />
           <Dialog.Content
             ref={detailPanel}

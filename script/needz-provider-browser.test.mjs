@@ -77,8 +77,20 @@ test("Needz provider cards and guided results return to the same search, scroll 
   const community = communities.find(row => row.visibility === "public");
   assert.ok(community);
   await search.fill(community.name);
+  // A warm visit resolves the community after the dialog has already
+  // focused. Replacing that dialog can trigger an immediate Back on WebKit.
+  await page.evaluate(() => {
+    document.addEventListener("focusin", function remember(event) {
+      const dialog = event.target.closest('[role="dialog"]');
+      if (!dialog) return;
+      dialog.dataset.initialProviderFocus = "true";
+      document.removeEventListener("focusin", remember, true);
+    }, true);
+  });
   await drawer.locator(".bdis-service").getByText(community.name, { exact: true }).tap();
   await dialog.getByRole("heading", { name: community.name, exact: true }).waitFor();
+  assert.equal(await dialog.getAttribute("data-initial-provider-focus"), "true");
+  assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)));
   assert.equal(new URL(page.url()).searchParams.get("community"), community.slug);
   await page.goBack();
   await dialog.waitFor({ state: "hidden" });

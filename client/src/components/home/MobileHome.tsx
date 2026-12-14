@@ -109,7 +109,9 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
       setWorld(drawerIndex);
       setDrawerStop(keepFull.current || detail ? "full" : mapRoom ? "half" : entry(drawer));
       keepFull.current = false;
-      body.current?.focus({ preventScroll: true });
+      // A detail dialog may already have focused itself in a child layout
+      // effect. Moving focus back to its drawer would dismiss it on WebKit.
+      if (!body.current?.contains(document.activeElement)) body.current?.focus({ preventScroll: true });
     } else if (requested === "hub") {
       setWorld(0);
       setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
