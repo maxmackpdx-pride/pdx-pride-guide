@@ -2,6 +2,7 @@ import { AVATAR_EMOJI_OPTIONS } from "@shared/avatarRings";
 import outzMapCatalog from '@shared/outzMapCatalog';
 import { sqlite, storage } from "./storage";
 import { getOutzWallPosts } from "./outzSocial";
+import { activeOutzWindow, readableOutzMizzed } from "./outzMizzed";
 import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
 import { beachCheckinDateOptions, formatRiverBratsHour } from "@shared/riverBrats";
 import { outzPlaceHref, type OutzSnapshot } from "@shared/outz";
@@ -20,7 +21,8 @@ export function getOutzCommunityFeed(snapshot: OutzSnapshot, viewerUserId?: numb
   const items: OutzFeedItem[] = [];
   const posts = sqlite.prepare(`SELECT p.*, u.display_name AS displayName, u.username
     FROM outz_wall_posts p JOIN users u ON u.id=p.user_id
-    WHERE p.created_at >= ? AND ${PUBLIC_OUTZ_WALL_POST} ORDER BY p.created_at DESC`).all(new Date(now - 30 * 86400_000).toISOString()) as Array<{
+    WHERE ((p.post_kind!='MISSED_CONNECTION' AND p.created_at >= ?) OR
+      (p.post_kind='MISSED_CONNECTION' AND ${activeOutzWindow} AND ${readableOutzMizzed})) AND ${PUBLIC_OUTZ_WALL_POST} ORDER BY p.created_at DESC`).all(new Date(now - 30 * 86400_000).toISOString()) as Array<{
       id: number; place_id: string; user_id: number; post_kind: string; body: string; trip_date: string | null;
       created_at: string; displayName: string | null; username: string;
     }>;
@@ -30,10 +32,11 @@ export function getOutzCommunityFeed(snapshot: OutzSnapshot, viewerUserId?: numb
     if (!name(p.place_id) || !allowed(p.user_id) || (p.post_kind !== "TRIP_NOTE" && p.trip_date && p.trip_date < today)) continue;
     if (!walls.has(p.place_id)) walls.set(p.place_id, getOutzWallPosts(p.place_id, viewerUserId));
     const wallPost = walls.get(p.place_id)?.find(row => row.id === p.id);
+    const missed = p.post_kind==="MISSED_CONNECTION";
     const comments = wallPost?.comments || [];
-    items.push({ comments, authorAvatarUrl:avatarUrl(wallPost||{}), id: `post:${p.id}`, kind: p.post_kind === "CARPOOL" ? "carpool" : "post",
+    items.push({ comments, ...(missed ? {} : {authorAvatarUrl:avatarUrl(wallPost||{})}), id: `post:${p.id}`, kind: p.post_kind === "CARPOOL" ? "carpool" : "post",
       title: ({CARPOOL:"Carpool",CARPOOL_OFFER:"Offering a ride",CARPOOL_REQUEST:"Looking for a ride",HIKE_BUDDY:"Looking for a hike buddy",CAMP_BUDDY:"Looking for a camp buddy",LOOKING_FOR_COMPANY:"Looking for company",MISSED_CONNECTION:"Missed connection"} as Record<string,string>)[p.post_kind] || "Trip note",
-      placeId: p.place_id, postKind: p.post_kind, isMine: p.user_id === viewerUserId, body: p.body, author: p.displayName || p.username, placeName: name(p.place_id)!, href: `${href(p.place_id)}#outz-wall-heading`,
+      placeId: p.place_id, postKind: p.post_kind, isMine: p.user_id === viewerUserId, body: p.body, author: missed ? "Anonymous" : p.displayName || p.username, placeName: name(p.place_id)!, href: `${href(p.place_id)}#outz-wall-heading`,
       createdAt: p.created_at, ...(p.trip_date ? { tripDate: p.trip_date } : {}) });
   }
   const checkins = sqlite.prepare(`SELECT user_id, place_id, calendar_date, created_at FROM outz_checkins

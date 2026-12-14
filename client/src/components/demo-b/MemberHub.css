@@ -227,3 +227,5 @@
 .b-member .hub-reader__footer:empty {display:none}
 .b-member .hub-reader__composer {padding-inline:0}
 .b-member .hub-reader :is(input,textarea,select) {font-size:16px}
+
+.b-member .hb-pass { grid-column: 1 / -1; justify-items: center; }

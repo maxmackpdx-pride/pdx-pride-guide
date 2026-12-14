@@ -1,5 +1,5 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, Info, MapPin } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -18,7 +18,6 @@ import { useMyGatherings, PartyChatButton } from "./NightRooms";
 import { afterzWindowState, afterzVibeLabel } from "@shared/afterzWindow";
 import { apiRequest } from "@/lib/queryClient";
 
-const EventPlanning = lazy(() => import("@/components/events/EventPlanning"));
 const closingTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" });
 const discoveryPath = "/api/afterz/discovery";
 type Tab = "Host" | "Going" | "Invites" | "Info";
@@ -93,7 +92,6 @@ function EventRail({ choose, exclude }: PickEvent & { exclude: number | null }) 
 
 function Invitation({ room, open }: { room: AfterzListing | AfterzCard; open: () => void }) {
   "use memo";
-  const [rides, setRides] = useState(false);
   const event = "eventId" in room && room.eventId && room.occurrence ? room : null;
   const inside = room.role === "host" || room.role === "accepted";
   const time = Number.isFinite(room.closesAt) ? closingTime.format(room.closesAt) : "";
@@ -118,15 +116,9 @@ function Invitation({ room, open }: { room: AfterzListing | AfterzCard; open: ()
     </div>}
     {event && inside && <>
       <div className="bn-trip-tools">
-        <button className="bn-btn" type="button" aria-expanded={rides} onClick={() => setRides(!rides)}>
-          {rides ? "Close rides" : "Event rides"}
-        </button>
         {Number.isFinite(event.lat) && Number.isFinite(event.lng) &&
           <Link className="bn-btn" href={fullMapHref("eventz", "/placez/map?mode=mapz&event=" + event.eventId)}><MapPin aria-hidden />Event map</Link>}
       </div>
-      {rides && <Suspense fallback={<p role="status">Opening rides…</p>}>
-        <EventPlanning eventId={event.eventId} occurrenceDate={event.occurrence} initialDirection="departing" initialIntent="need" section="rides" />
-      </Suspense>}
     </>}
   </article>;
 }
@@ -174,6 +166,7 @@ export default function NightAfterz() {
     if (invitation) {
       const next = new URLSearchParams(search);
       next.delete("gathering");
+      next.delete("share");
       if (path === "/map" && !next.has("mode")) next.set("mode", "afterz");
       navigate(path + (next.size ? "?" + next : "") + window.location.hash, {
         replace:true, state:window.history.state,

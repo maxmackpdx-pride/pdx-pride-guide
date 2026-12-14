@@ -281,7 +281,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
         Show {Math.min(pageSize, count - limit)} more</button>}
       <nav className="pzr-links" aria-label="More Placez"><Link href="/directory/a-z" state={{fromDrawer:true}}>A–Z directory</Link>
         <Link href={fullMapHref("placez")} state={{fromDrawer:true}}>Mapz</Link>
-        <Link href="/b?drawer=boardz" state={{fromDrawer:true}}>Boardz</Link>
+        <Link href="/b?drawer=glitz" state={{fromDrawer:true}}>Glitz</Link>
         <Link href="/b?drawer=needz" state={{fromDrawer:true}}>Needz</Link></nav>
     </div>
     {current && active && (expanded ? <PlaceModal place={active.place} onClose={close} onRequireAuth={() => setAuth(true)}/>

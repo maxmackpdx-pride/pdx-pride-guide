@@ -9,7 +9,23 @@ import { DonateMenuItem, ProfileMenuPanel, SiteSearch, useSiteSearchHotkey } fro
 import AuthModal from "../AuthModal";
 import StankTicketGate from "../StankTicketGate";
 import UserAvatar from "../UserAvatar";
+import { worlds } from "./WorldSlider2";
 import "./mobile-lip.css";
+
+const searchRooms = [
+  { label: "Home", href: "/" },
+  ...worlds.map(([room, name]) => room === "boardz"
+    ? {label: "Glitz", href: "/?drawer=glitz"}
+    : {label: name, href: "/?drawer=" + room}),
+  { label: "Giftz", href: "/?drawer=glitz&board=giftz" },
+  { label: "Sellz", href: "/?drawer=glitz&board=sellz" },
+  { label: "Artitz", href: "/?drawer=glitz&board=artitz" },
+  { label: "Flyer Wall", href: "/flyer-wall" },
+  { label: "Placez map", href: "/placez/map?mode=mapz" },
+  { label: "Outzide map", href: "/map?mode=outzide" },
+  { label: "Afterz map", href: "/map?mode=afterz" },
+  { label: "ZayDark map", href: "/map?mode=zaydark" },
+];
 
 type LipProps = {
   children: ReactNode;
@@ -99,7 +115,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
           </Dialog.Portal>
         </Dialog.Root>
       </div>
-      {overlay === "search" && createPortal(<Suspense fallback={null}><SiteSearch open onClose={close} /></Suspense>, document.body)}
+      {overlay === "search" && createPortal(<Suspense fallback={null}><SiteSearch open roomLinks={searchRooms} onClose={close} /></Suspense>, document.body)}
       {overlay === "gate" && createPortal(<StankTicketGate onContinue={() => setOverlay("register")} onClose={close} />, document.body)}
       {(overlay === "login" || overlay === "register") && <AuthModal defaultTab={overlay} onClose={close} />}
     </div>

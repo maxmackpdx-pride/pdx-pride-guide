@@ -204,9 +204,10 @@ export function categoryHidesMissedConnections(
   );
 }
 
-/** Posts not tied to a calendar event expire 7 days after creation. */
+/** A published listing has its own lifetime, independent of the event posting window. */
+export const MIZZED_LISTING_MS = 30 * 24 * 60 * 60 * 1000;
 export function generalSpottedClosesAt(now = Date.now()): string {
-  return new Date(now + POST_WINDOW_MS).toISOString();
+  return new Date(now + MIZZED_LISTING_MS).toISOString();
 }
 
 export function pacificDayOfWeek(now = Date.now()): string {

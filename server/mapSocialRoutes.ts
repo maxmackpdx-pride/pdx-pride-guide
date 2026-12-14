@@ -28,10 +28,16 @@ function saveSession(req:Request):Promise<void>{
 }
 /** JSON fetch POSTs must originate from this exact origin. No Referer fallback,
  * permissive CORS, caller-supplied domain or browser-header-only adult grant. */
-function sameOrigin(req:Request):boolean{
+export function sameOrigin(req:Request):boolean{
  if(req.get('Sec-Fetch-Site')==='cross-site')return false;
  const origin=req.get('Origin');if(!origin)return false;
  try{return new URL(origin).origin===`${req.protocol}://${req.get('Host')}`;}catch{return false;}
+}
+export function hasDarkConsent(req: Request, now = Date.now()) {
+ const consent=req.session?.zaydarkMapConsent;
+ const timestamp=Date.parse(consent?.confirmedAt??'');
+ return !!consent && consent.userId===req.session.userId && consent.version===CONSENT_VERSION &&
+   Number.isFinite(timestamp) && timestamp<=now+60000;
 }
 export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOptions){
  const now=options.now??Date.now;
@@ -41,8 +47,7 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
   const user=Number.isSafeInteger(id)&&Number(id)>0?await options.getUserById(id!):null;
   const signedIn=!!user&&user.id===id&&user.status==='active';
   const consent=req.session?.zaydarkMapConsent;
-  const timestamp=Date.parse(consent?.confirmedAt??'');
-  const adultOptIn=signedIn&&consent?.userId===id&&consent.version===CONSENT_VERSION&&Number.isFinite(timestamp)&&timestamp<=now()+60000;
+  const adultOptIn=signedIn&&hasDarkConsent(req,now());
   if(consent&&!adultOptIn){delete req.session.zaydarkMapConsent;await saveSession(req);}
   return {signedIn,adultOptIn};
  };

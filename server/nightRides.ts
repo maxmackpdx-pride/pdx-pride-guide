@@ -1,3 +1,4 @@
+import { rideMatch, sharedRideFriends } from "./rideAudience";
 import { createHash, randomUUID } from "node:crypto";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
@@ -112,7 +113,11 @@ export function registerNightRides(
       )
       .get(offer, user);
   function visible(o: Offer, m: Meta | undefined, user: number) {
-    if (!m || m.kind === "carpool" || o.driver_id === user) return true;
+    if (o.driver_id === user) return true;
+    // Preserve existing confirmed rides, but never use a private room as a public matching signal.
+    if (m?.kind === "afterz" && !member(o.id,user)) return false;
+    if (!member(o.id,user) && !rideMatch(db,user,o.driver_id)) return false;
+    if (!m || m.kind === "carpool") return true;
     if (
       m.kind === "afterz" &&
       (!m.gathering ||
@@ -136,7 +141,7 @@ export function registerNightRides(
     if (!notify) return;
     const offers = db
       .prepare(
-        "SELECT offer_id FROM night_ride_plans WHERE kind IN ('afterz','home') AND departed IS NULL AND leave_by>?",
+        "SELECT offer_id FROM night_ride_plans WHERE kind='home' AND departed IS NULL AND leave_by>?",
       )
       .all(Date.now()) as { offer_id: number }[];
     for (const id of offers) {
@@ -482,6 +487,13 @@ export function registerNightRides(
           ]
         : [];
     const recipients = names.map((name) => storage.getUserByUsername(name));
+    if (body.sharedOnly === true) {
+      const driver = key > 0 ? offer(key)?.driver_id : undefined;
+      if (!driver || driver === user || !member(key,user) ||
+          recipients.some(person => !person || !sharedRideFriends(db,user,driver,person.id))) {
+        return {error:"Choose a shared friend for this ride or turn off the shared friend option."};
+      }
+    }
     if (
       names.length < 1 ||
       names.length > 3 ||
@@ -623,18 +635,13 @@ export function registerNightRides(
         (!attendance(e.id, user) || !present(e.id, date, user))
       )
         return "Verify your location at the venue before offering a ride.";
-      if (
-        kind === "afterz" &&
-        (typeof gathering !== "string" ||
-          !afterzMember(gathering, e.id, date, user))
-      )
-        return "Choose an Afterz gathering you host or have joined.";
+      if (kind === "afterz") return "Private gatherings are excluded from public ride matching.";
       return {
         kind,
         meeting: meeting.trim(),
         leaveBy: departure,
         oneWay: oneWay === true,
-        gathering: kind === "afterz" ? String(gathering) : null,
+        gathering: null,
       };
     },
     save(id: number, m: RidePlan) {

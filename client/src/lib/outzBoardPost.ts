@@ -1,13 +1,16 @@
 import type { BoardPost } from "@/lib/allBoards";
-import { BUDDY_KINDS, type BuddyPreference } from "@shared/outzBuddy";
+import { BUDDY_KINDS, buddyPlanLabel, type BuddyPreference, type BuddyPlan } from "@shared/outzBuddy";
 
 /** A row from /api/outz/board: a Trip Buddy, Carpool or Missed Connection wall post. */
 export type OutzBoardPost = {
+  mizzedId?: number;
+  status?: string;
   id: number;
   placeId: string;
   placeName?: string;
   postKind: string;
   buddyPreference?: BuddyPreference | null;
+  buddyPlan?: BuddyPlan|null;
   body: string;
   tripDate?: string | null;
   createdAt: string;
@@ -69,7 +72,7 @@ export function outzBoardRowToPost(base: Pick<BoardPost, "category" | "motifChoi
     isMine: Boolean(p.isMine),
     intent,
     title: (intent === "buddy" ? BUDDY_TITLES[kind] : intent === "missed" ? "Missed connection" : RIDE_TITLES[kind]) || place,
-    description: [intent === "buddy" && p.buddyPreference, p.body, p.tripDate].filter(Boolean).join(" · "),
+    description: [intent === "buddy" && p.buddyPreference, intent === "buddy" && buddyPlanLabel(p.buddyPlan), p.body, p.tripDate].filter(Boolean).join(" · "),
     area: place,
     detail: place,
     value: "",
@@ -78,12 +81,12 @@ export function outzBoardRowToPost(base: Pick<BoardPost, "category" | "motifChoi
 }
 
 /** Wall post to board post, for specimens and previews. Null for kinds that are not Trip Buddy or Carpool. */
-export function outzWallToBoardPost(post: { id: number | string; postKind?: string; buddyPreference?: BuddyPreference | null; title?: string; body?: string; placeName?: string; placeId?: string; tripDate?: string | null; createdAt?: string }): BoardPost | null {
+export function outzWallToBoardPost(post: { id: number | string; postKind?: string; buddyPreference?: BuddyPreference | null; buddyPlan?: BuddyPlan|null; title?: string; body?: string; placeName?: string; placeId?: string; tripDate?: string | null; createdAt?: string }): BoardPost | null {
   if (!outzBoardIntent(post.postKind)) return null;
   const id = Number(post.id) || 0;
   const row = outzBoardRowToPost(
     { category: "outz", id, key: `outz:${id}`, createdAt: post.createdAt || new Date().toISOString() } as never,
-    { id, placeId: post.placeId || "", placeName: post.placeName, postKind: post.postKind!, buddyPreference: post.buddyPreference, body: post.body || "", tripDate: post.tripDate, createdAt: post.createdAt || "" },
+    { id, placeId: post.placeId || "", placeName: post.placeName, postKind: post.postKind!, buddyPreference: post.buddyPreference, buddyPlan: post.buddyPlan, body: post.body || "", tripDate: post.tripDate, createdAt: post.createdAt || "" },
   );
   return post.title ? { ...row, title: post.title } : row;
 }

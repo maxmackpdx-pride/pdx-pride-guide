@@ -198,7 +198,7 @@ export default function UnifiedMap(){
   {(!error || (mode==='afterz' && params.has('gathering'))) && <Suspense fallback={null}>
     {mapRoom ? <div hidden={detailOpen} inert={detailOpen}>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
-      <DiscoveryDrawer counts={null} mapRoom={mapRoom} mapDrawerOpen={drawerOpen} onMapDrawerOpenChange={setDrawerOpen}/>
+      <DiscoveryDrawer mapRoom={mapRoom} mapDrawerOpen={drawerOpen} onMapDrawerOpenChange={setDrawerOpen}/>
     </div> : !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && ((outdoor || MAP_DRAWERS_V2_ENABLED)
       ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination}/></div>
       : <>

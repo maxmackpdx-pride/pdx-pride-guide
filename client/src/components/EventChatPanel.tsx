@@ -220,7 +220,7 @@ export default function EventChatPanel({ eventId, onClose }: Props) {
                     {msg.isAnonymous ? "Anonymous" : `@${msg.username || msg.displayName}`}
                   </span>
                 )}
-                <p>{msg.body}</p>
+                <p>{msg.body}</p>{desk.messageAction(msg.id)}
               </div>
             </div>
           ))}

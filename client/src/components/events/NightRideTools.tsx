@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import { askAfterzConsent } from "../afterz/NightConsent";
-import { useAfterzNights, type AfterzCard } from "../afterz/NightDrawer";
+
 import "./night-rides.css";
 
 export type RideDescriptor = {
@@ -156,14 +156,9 @@ export function RideOfferForm({
   initialArea: string;
   send: (body: RideFields & { area: string; seats: number }) => void;
 }) {
-  const [kind, setKind] = useState<RideFields["kind"]>(direction === "departing" ? "home" : "carpool"),
+  const [kind] = useState<RideFields["kind"]>(direction === "departing" ? "home" : "carpool"),
     [oneWay, setOneWay] = useState(false),
-    [seats, setSeats] = useState(2),
-    rooms = useAfterzNights();
-  const joined = (rooms.data ?? []).filter(
-    (r: AfterzCard & { eventId?: number }) =>
-      r.eventId === eventId && r.plan?.guestProfile !== "zaydark" && ["host", "accepted"].includes(r.role),
-  );
+    [seats, setSeats] = useState(2);
   return (
     <form
       className="night-ride-offer"
@@ -174,8 +169,7 @@ export function RideOfferForm({
         send({
           kind,
           oneWay: kind === "carpool" && oneWay,
-          gathering:
-            kind === "afterz" ? String(data.get("gathering")) : undefined,
+          gathering: undefined,
           area: String(data.get("area")),
           meeting: String(data.get("meeting") ?? ""),
           leaveBy: time ? new Date(time).getTime() : null,
@@ -183,23 +177,6 @@ export function RideOfferForm({
         });
       }}
     >
-      {direction === "departing" && checked && joined.length > 0 && <label>Ride type
-        <select value={kind} onChange={e => setKind(e.target.value as RideFields["kind"])}>
-          <option value="home">Ride home</option><option value="afterz">Ride to Afterz</option>
-        </select>
-      </label>}
-      {kind === "afterz" && (
-        <label>
-          Afterz
-          <select name="gathering" required>
-            {joined.map((r) => (
-              <option value={r.id} key={r.id}>
-                {r.title}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <label>
         {kind === "carpool"
           ? "Departure neighborhood"
@@ -351,12 +328,12 @@ function unlock() {
 async function startRideWatch(base: string, ride: number, fields: FormData): Promise<{ dueAt: number }> {
   const pos = fields.has("position") ? await position() : undefined;
   const response = await apiRequest("POST", `${base}/rides/${ride}/watch`, {
-    contact: fields.get("contact"), minutes: Number(fields.get("minutes")),
+    contact: fields.get("contact"), sharedOnly: fields.has("sharedOnly"), minutes: Number(fields.get("minutes")),
     lat: pos?.coords.latitude, lng: pos?.coords.longitude, consent: true,
   });
   return response.json();
 }
-export function RideSafety({ base, ride }: { base: string; ride: number }) {
+export function RideSafety({ base, ride, passenger }: { base: string; ride: number; passenger: boolean }) {
   const [cards] = useState(shuffled),
     [card, setCard] = useState(0),
     [error, setError] = useState(""),
@@ -409,6 +386,7 @@ export function RideSafety({ base, ride }: { base: string; ride: number }) {
               placeholder="@friend, @anotherfriend"
             />
           </label>
+          {passenger && ride > 0 && <label><input type="checkbox" name="sharedOnly" /> Only use contacts who are also friends with the driver</label>}
           <label>
             Check in after (minutes)
             <input

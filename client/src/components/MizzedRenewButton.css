@@ -1,0 +1,13 @@
+.outz-wall-post button.mizzed-renew-button,
+.mbm button.mizzed-renew-button,
+.board-detail-modal--spotted .mizzed-renew-button {
+  background: var(--room-mizzed, var(--neon-pink,hotpink));
+  color: var(--bg,black);
+  border-radius: 12px;
+  border: 1px solid currentColor;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mbm .mbm-paper .mizzed-renew-button { margin: 0 16px 16px 23px; }

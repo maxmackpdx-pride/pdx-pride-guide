@@ -1,0 +1,11 @@
+.trip-share{margin:12px 0;min-width:0;max-width:100%;border:1px solid rgb(255 255 255 / 19%);border-radius:15px;color:var(--text,white);background:var(--surface,rgb(16 16 20));font:500 14px/1.35 var(--font-body,sans-serif);text-align:left;overflow-wrap:anywhere}
+.trip-share button,.rz-match button{display:inline-flex;gap:8px;align-items:center;min-height:44px;max-width:100%;padding:8px 12px;color:inherit;border-radius:12px;border:1px solid rgb(255 255 255 / 22%);background:rgb(255 255 255 / 5%);white-space:normal;font:inherit}
+.trip-share .trip-toggle{width:100%;background:none;border:0;justify-content:flex-start}
+.trip-toggle span{margin-left:auto}
+.trip-body{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 12px}
+.trip-share .trip-body p,.rz-match p{margin:0;color:var(--text-muted,silver);font-size:14px;line-height:1.4}
+.trip-map{height:225px;border-radius:12px;overflow:hidden}
+.trip-dot{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid white;background:var(--neon-cyan);color:var(--bg,black);font-weight:900}
+.rz-match{display:grid;gap:8px;padding:12px 0;color:var(--text,white);overflow-wrap:anywhere}
+.rz-match label{display:flex;gap:9px;align-items:center;min-height:44px}
+.rz-match input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:currentColor}

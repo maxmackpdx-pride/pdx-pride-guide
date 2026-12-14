@@ -23,7 +23,11 @@ export interface ThreadMessage {
   reactions?: ThreadMessageReaction[];
 }
 
+export type MizzedAction = { action: "share-name"; name: string } | { action: "reveal" };
+
 export interface ThreadReveal {
+  myName?: string | null;
+  peerName?: string | null;
   iRevealed: boolean;
   theyRevealed: boolean;
 }
@@ -59,8 +63,9 @@ export interface Thread {
 
 export type ApiMessageRow = {
   id: number;
-  fromUserId: number;
-  toUserId: number;
+  fromUserId?: number;
+  toUserId?: number;
+  self?: boolean;
   subject: string;
   body: string;
   isRead?: boolean;

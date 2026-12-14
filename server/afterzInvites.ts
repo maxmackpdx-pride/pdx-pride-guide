@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
-import { afterzClosesAt } from "@shared/afterzWindow";
 import { moderateFields, moderationMessage } from "@shared/contentModeration";
 
 import { defaultCapacity } from "@shared/afterzPlans";
+import { placeMax } from "@shared/partyDoor";
+import { agreed, doorFor, parseDoor, prepareDoors } from "./afterzDoors";
 import { prepareAfterzPlans, readGuestCard, readPlan } from "./afterzPlans";
 import { afterzNights, type NightCatalog } from "./afterzNights";
 
@@ -64,6 +65,7 @@ export function registerAfterzInvites(
   `);
   const nights = afterzNights(app, db, auth, now, catalog);
   const preferences = prepareAfterzPlans(db);
+  prepareDoors(db);
   // Opening a spot puts requests back in the host's queue. A renewed
   // request keeps its flag. Admission is always an explicit host action.
   function syncWaitlist(id: string) {
@@ -237,9 +239,7 @@ export function registerAfterzInvites(
     const plan = readPlan(req.body);
     const capacity = eventId == null && req.body.capacity === undefined ? defaultCapacity : req.body.capacity;
     if (!plan) return res.status(400).json({ error: "Check your theme, Please Bring items and guest profiles." });
-    if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 500)
-      return res.status(400).json({ error: "Choose 1–500 guest spots." });
-    let closesAt = afterzClosesAt(now());
+    let linked: { start: number; end: number } | undefined;
     if (eventId != null) {
       const event = Number.isSafeInteger(eventId) && catalog?.event(eventId);
       const times = event && nights.timing(event, date);
@@ -252,11 +252,19 @@ export function registerAfterzInvites(
       ) {
         return res.status(400).json({
           error:
-            "Choose an event within three days, a vibe, and 1–500 guest spots.",
+            "Choose an event within three days and a vibe.",
         });
       }
-      closesAt = times.closesAt;
+      linked = times;
     }
+    const result = parseDoor(req.body, now(), linked);
+    if (!result.door) return res.status(400).json({ error: result.error });
+    const {door, rules, instructions} = result;
+    const closesAt = door.endsAt;
+    const max = placeMax(door.placeType);
+    if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > max)
+      return res.status(400).json({ error: `Choose 1 to ${max} guest spots.` });
+    plan.door = door;
     const id = randomUUID();
     db.transaction(() => {
       db.prepare(
@@ -264,6 +272,8 @@ export function registerAfterzInvites(
       ).run(id, userId, title, closesAt, key);
       db.prepare("INSERT INTO afterz_plans(gathering_id,private_capacity,plan) VALUES(?,?,?)")
         .run(id, eventId == null ? capacity : null, JSON.stringify(plan));
+      db.prepare(`INSERT INTO afterz_doors(gathering_id, starts_at, event_starts_at, cutoff_at, rules, instructions)
+        VALUES(?,?,?,?,?,?)`).run(id, door.startsAt, linked?.start ?? null, door.entryCutoff, rules, instructions);
       if (eventId != null) nights.save(id, eventId, date, { ...req.body, sexPositive: plan.sexPositive });
       nights.confirm(userId);
     })();
@@ -285,6 +295,10 @@ export function registerAfterzInvites(
     res.locals.plan = plan;
     res.locals.privateCapacity = privateCapacity;
     res.locals.dark = plan?.guestProfile === "zaydark";
+    const door = doorFor(db, g.id);
+    res.locals.door = door;
+    res.locals.entryClosed = door?.cutoff_at != null && now() >= door.cutoff_at;
+    res.locals.greeter = !!actor && door?.cohost_id === actor && status(g.id,actor) === "accepted";
     res.locals.room = g;
     res.locals.actor = actor;
     next();
@@ -297,7 +311,8 @@ export function registerAfterzInvites(
           .json({ error: "Only the host can manage this gathering." });
   const participant: RequestHandler = (_req, res, next) => {
     const { actor, room: g } = res.locals;
-    if (g.hostId !== actor && status(g.id, actor) !== "accepted")
+    if (!actor || (g.hostId !== actor && (status(g.id, actor) !== "accepted"
+      || (res.locals.door?.rules && !agreed(db,g.id,actor)))))
       return res.status(403).json({
         error: "Accepted guests and the host can enter this conversation.",
       });
@@ -312,20 +327,36 @@ export function registerAfterzInvites(
         : who
           ? (status(g.id, who) ?? "guest")
           : "guest";
-    const requests = role === "host" ? (db.prepare(`
+    const { door, greeter, entryClosed } = res.locals;
+    const inside = role === "host" || (role === "accepted" && (!door?.rules || agreed(db,g.id,who)));
+    const roster = inside && (role === "host" || greeter) ? (db.prepare(`
       SELECT a.user_id AS userId,COALESCE(NULLIF(u.display_name,''),u.username) AS name,a.status,
         c.guest_key AS guestKey,c.alias,c.bio,c.interests,
+        f.confirmed_at AS confirmedAt, i.admitted_at AS admittedAt,
         EXISTS(SELECT 1 FROM afterz_seconds s WHERE s.gathering_id=a.gathering_id AND s.user_id=a.user_id) AS renewed
       FROM afterz_guests a JOIN users u ON u.id=a.user_id
       LEFT JOIN afterz_guest_cards c ON c.user_id=a.user_id AND c.gathering_id=a.gathering_id
+      LEFT JOIN afterz_confirmations f ON f.user_id=a.user_id AND f.gathering_id=a.gathering_id
+      LEFT JOIN afterz_admitted i ON i.user_id=a.user_id AND i.gathering_id=a.gathering_id
       WHERE a.gathering_id=? AND a.status IN ('waitlisted','pending','accepted') AND u.status='active'
       ORDER BY a.rowid`).all(g.id) as {
         userId: number; name: string; status: State; guestKey: string | null;
         alias: string | null; bio: string | null; interests: string | null; renewed: number;
-      }[]).filter(row => !blocked(g.hostId,row.userId) && (!res.locals.dark || row.guestKey))
-        .map(({ userId,name,status,guestKey,alias,bio,interests,renewed }) =>
-          res.locals.dark ? { userId: guestKey, name: alias, bio, interests, status, renewed }
-            : { userId, name, status, renewed }) : undefined;
+        confirmedAt: number|null; admittedAt: number|null;
+      }[]).filter(row => !blocked(g.hostId,row.userId) && (!res.locals.dark || row.guestKey)
+        && (!greeter || (row.status==="accepted" && !blocked(who,row.userId))))
+        .map(({ userId,name,status,guestKey,alias,bio,interests,renewed,confirmedAt,admittedAt }) => ({
+          userId: res.locals.dark ? guestKey : userId,
+          name: res.locals.dark ? alias : name,
+          ...(res.locals.dark && !greeter ? {bio,interests} : {}),
+          status, renewed, confirmedAt, admittedAt,
+          cohost: door?.cohost_id===userId, nominated: door?.invited_id===userId,
+        })) : undefined;
+    const admitted = role === "accepted" && !!db.prepare(
+      "SELECT 1 FROM afterz_admitted WHERE gathering_id=? AND user_id=?").get(g.id,who);
+    const canConfirm = role === "accepted" && door && !entryClosed && !admitted && now()>=door.starts_at-1_800_000;
+    // The second prompt asks for a fresh response after the party has begun.
+    const confirmationSince = door && now()>=door.starts_at+1_800_000 ? door.starts_at+1_800_000 : 0;
     const isAdult = who && nights.adult(who);
     const identity = res.locals.plan?.guestProfile;
     const night = isAdult ? nights.get(g.id) : undefined;
@@ -336,7 +367,16 @@ export function registerAfterzInvites(
       hostName: g.hostName,
       closesAt: g.closesAt,
       role,
-      requests,
+      requests: role === "host" ? roster : undefined,
+      doorList: greeter ? roster : undefined,
+      greeter, nominated: role==="accepted" && door?.invited_id===who,
+      neighborhood: res.locals.plan?.door?.neighborhood,
+      houseRules: who && !["declined","revoked"].includes(role) ? door?.rules : undefined,
+      instructions: inside && (!entryClosed || role==="host" || greeter) ? door?.instructions : undefined,
+      entryClosed, admitted, canConfirm: !!canConfirm,
+      stillComing: role==="accepted" && !!db.prepare(
+        "SELECT 1 FROM afterz_confirmations WHERE gathering_id=? AND user_id=? AND confirmed_at>=?"
+      ).get(g.id,who,confirmationSince),
       capacity: role === "host" ? night?.capacity ?? res.locals.privateCapacity : undefined,
       // The guest must know the identity requested before consenting.
       // Do not show adult content or private fields in an unsigned preview.
@@ -368,12 +408,15 @@ export function registerAfterzInvites(
     if (!who) return res.status(403).json({ error: "An active account is required." });
     if (g.hostId === who)
       return res.status(409).json({ error: "You host this gathering." });
+    if (res.locals.entryClosed) return res.status(409).json({error:"Entry is closed for this gathering."});
     const previous = status(g.id, who);
     if (previous === "declined" || previous === "revoked")
       return res
         .status(403)
         .json({ error: "The host has closed this request." });
     if (previous && previous !== "passed") return res.json({ status: previous });
+    if (res.locals.door?.rules && req.body.agreeRules !== true)
+      return res.status(400).json({error:"Agree to the house rules before requesting a spot."});
     const identity = res.locals.plan?.guestProfile;
     if (identity && req.body.profileConsent !== identity)
       return res.status(400).json({ error: "Check the guest profile for this gathering and confirm sharing." });
@@ -387,6 +430,7 @@ export function registerAfterzInvites(
         `INSERT INTO afterz_guests(gathering_id,user_id,status) VALUES(?,?,?)
          ON CONFLICT(gathering_id,user_id) DO UPDATE SET status=excluded.status WHERE afterz_guests.status='passed'`,
       ).run(g.id, who, next);
+      if (res.locals.door?.rules) db.prepare("INSERT OR REPLACE INTO afterz_rules_agreed VALUES(?,?,?)").run(g.id,who,now());
       // Never copy a private invitation issued to a different recipient.
       // Rejoining with another alias must not relabel earlier messages.
       if (card) db.prepare(`INSERT INTO afterz_guest_cards
@@ -399,6 +443,7 @@ export function registerAfterzInvites(
   });
   app.post(route + "/:id/second", auth, find, (_req, res) => {
     const { room: g, actor } = res.locals;
+    if (res.locals.entryClosed) return res.status(409).json({error:"Entry is closed for this gathering."});
     if (status(g.id, actor) !== "waitlisted")
       return res
         .status(409)
@@ -412,13 +457,14 @@ export function registerAfterzInvites(
   app.post(route + "/:id/capacity", auth, find, host, (req, res) => {
     const capacity = req.body.capacity,
       id = res.locals.room.id;
+    const max = placeMax(res.locals.plan?.door?.placeType ?? "house");
     if (
       (!nights.get(id) && !res.locals.privateCapacity) ||
       !Number.isInteger(capacity) ||
       capacity < 1 ||
-      capacity > 500
+      capacity > max
     )
-      return res.status(400).json({ error: "Choose 1–500 guest spots." });
+      return res.status(400).json({ error: `Choose 1 to ${max} guest spots.` });
     const changed = db.transaction(() => {
       const update = res.locals.privateCapacity
         ? "UPDATE afterz_plans SET private_capacity=?"
@@ -435,12 +481,55 @@ export function registerAfterzInvites(
         .json({ error: "Capacity must include confirmed guests." });
     res.json({ capacity });
   });
+  const guestId = (id: string, value: unknown, dark: boolean) => {
+    if (dark && typeof value === "string") return (db.prepare(
+      "SELECT user_id FROM afterz_guest_cards WHERE gathering_id=? AND guest_key=?")
+      .get(id,value) as {user_id:number} | undefined)?.user_id;
+    if (!dark && /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value))) return Number(value);
+  };
+  app.post(route + "/:id/confirm", auth, find, participant, (_req,res) => {
+    const {actor,door,room:g,entryClosed} = res.locals;
+    if (!door || g.hostId===actor || entryClosed || now()<door.starts_at-1_800_000
+        || db.prepare("SELECT 1 FROM afterz_admitted WHERE gathering_id=? AND user_id=?").get(g.id,actor))
+      return res.status(409).json({error:"Confirmation is not available right now."});
+    db.prepare("INSERT OR REPLACE INTO afterz_confirmations VALUES(?,?,?)").run(g.id,actor,now());
+    res.json({confirmed:true});
+  });
+  // A host may invite a single approved guest to help at the door. Membership
+  // and the guest's explicit acceptance are both required, even on a deep link.
+  app.post(route + "/:id/cohost", auth, find, participant, (req,res) => {
+    const {actor,door,room:g,entryClosed,dark} = res.locals;
+    if (!door) return res.status(409).json({error:"Room unavailable."});
+    const {action} = req.body;
+    if (action==="invite" && actor===g.hostId && !entryClosed) {
+      const who = guestId(g.id,req.body.guest,dark);
+      if (!who || !liveUser(who) || blocked(g.hostId,who) || status(g.id,who)!=="accepted")
+        return res.status(409).json({error:"Choose an approved guest."});
+      if (!db.prepare(`UPDATE afterz_doors SET invited_id=?
+        WHERE gathering_id=? AND cohost_id IS NULL AND invited_id IS NULL`).run(who,g.id).changes)
+        return res.status(409).json({error:"Remove the current greeter first."});
+    } else if (action==="accept" && actor===door.invited_id && !entryClosed) {
+      db.prepare("UPDATE afterz_doors SET cohost_id=?, invited_id=NULL WHERE gathering_id=?").run(actor,g.id);
+    } else if (action==="remove" && [g.hostId,door.invited_id,door.cohost_id].includes(actor)) {
+      db.prepare("UPDATE afterz_doors SET cohost_id=NULL, invited_id=NULL WHERE gathering_id=?").run(g.id);
+    } else return res.status(403).json({error:"This greeter action is unavailable."});
+    res.json({saved:true});
+  });
+  app.post(route + "/:id/admit", auth, find, participant, (req,res) => {
+    const {actor,door,room:g,greeter,entryClosed,dark} = res.locals;
+    if (actor!==g.hostId && !greeter) return res.status(403).json({error:"Only the host or greeter can check guests in."});
+    if (!door || entryClosed || now()<door.starts_at)
+      return res.status(409).json({error:"Entry is closed."});
+    const who = guestId(g.id,req.body.guest,dark);
+    if (!who || who===actor || !liveUser(who) || blocked(actor,who) || blocked(g.hostId,who)
+        || status(g.id,who)!=="accepted" || (door.rules && !agreed(db,g.id,who)))
+      return res.status(409).json({error:"Choose an approved guest."});
+    db.prepare("INSERT OR IGNORE INTO afterz_admitted VALUES(?,?,?)").run(g.id,who,now());
+    res.json({admitted:true});
+  });
   app.post(route + "/:id/guests/:userId", auth, find, host, (req, res) => {
     const id = String(req.params.id),
-      who = res.locals.dark
-        ? (db.prepare("SELECT user_id FROM afterz_guest_cards WHERE gathering_id=? AND guest_key=?")
-          .get(id,req.params.userId) as {user_id:number} | undefined)?.user_id
-        : Number(req.params.userId),
+      who = guestId(id,req.params.userId,res.locals.dark),
       next = req.body?.status;
     if (
       !["accepted", "declined", "revoked"].includes(next) ||
@@ -448,6 +537,8 @@ export function registerAfterzInvites(
       blocked(who, res.locals.actor)
     )
       return res.status(400).json({ error: "Guest unavailable." });
+    if (next==="accepted" && (res.locals.entryClosed || (res.locals.door?.rules && !agreed(db,id,who))))
+      return res.status(409).json({error:"Entry closed or house rules not accepted."});
     const prev = status(id, who);
     if (prev === next) return res.json({ status: next });
     if (
@@ -508,13 +599,18 @@ export function registerAfterzInvites(
       .get(id) as
       | { address: string; lat: number | null; lng: number | null }
       | undefined;
-  app.get(privatePin, auth, find, participant, (_req, res) => {
+  const directions: RequestHandler = (_req,res,next) => {
+    if (res.locals.entryClosed && !res.locals.greeter && res.locals.actor!==res.locals.room.hostId)
+      return res.status(403).json({error:"Entry is closed."});
+    next();
+  };
+  app.get(privatePin, auth, find, participant, directions, (_req, res) => {
     res.type("json").send(JSON.stringify({
       location: readLocation(res.locals.room.id) ?? null,
       expiresAt: res.locals.room.closesAt,
     }));
   });
-  app.get(privatePin + "/directions", auth, find, participant, (_req, res) => {
+  app.get(privatePin + "/directions", auth, find, participant, directions, (_req, res) => {
     const location = readLocation(res.locals.room.id);
     if (!location) return res.sendStatus(404);
     const url = new URL("https://maps.apple.com/");

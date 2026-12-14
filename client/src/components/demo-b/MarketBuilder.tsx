@@ -1,3 +1,4 @@
+import { listingHref } from "@/lib/boardRoom";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,7 +103,7 @@ function ConnectionDraft({ onPosted }: DraftProps) {
     <div className="mbuild-lead">
       <span>Mizzed Connections</span>
       <h3>One more chance to say hello.</h3>
-      <p>Your note is anonymous. Replies are private. You both decide when to reveal who you are.</p>
+      <p>Replies start in a private, anonymous chat. You can share a name first. Profiles open only if you both agree. After 30 days, your note stays readable and you can renew it.</p>
     </div>
     <Mizzed linkableEvents={events.data} onPosted={onPosted} />
   </div>;
@@ -143,7 +144,7 @@ function MemberBuilder({ builder, onClose, intent, displayName }: Omit<DraftProp
   if (published !== null) return <div className="mbuild-message">
     <Check size={32} aria-hidden />
     <h3 role="status">Posted</h3>
-    <Link state={{fromDrawer:true}} href={`/boardz?board=${category}&post=${category}%3A${published}`}>View your post <ArrowUpRight size={17} /></Link>
+    <Link state={{fromDrawer:true}} href={listingHref(category, category + ":" + published)}>View your post <ArrowUpRight size={17} /></Link>
     <button type="button" onClick={onClose}>Done</button>
   </div>;
   return <RoomComposerFrame.Provider value={InlineForm}>

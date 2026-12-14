@@ -40,6 +40,7 @@ type Room = {
 // Only the following adapters can supply SQL. Clients never supply a table or room key.
 export const chatRooms = {
   city: (): Room => ({ key: CITY, table: "zaydark_city_messages", where: "1", args: [] }),
+  group: (id: string): Room => ({ key: "group:" + id, table: "member_group_messages", where: "group_id=?", args: [id] }),
   event: (id: number): Room => ({ key: "event:" + id, table: "event_chat_messages", where: "event_id=?", args: [id] }),
   community: (id: string): Room => ({ key: "community:" + id, table: "community_chat_messages", where: "community_id=?", args: [id] }),
   staff: (kind: string, id: number, room: string): Room => ({
@@ -86,6 +87,26 @@ type Access = {
   blocked: (first: number, second: number) => boolean;
 };
 type Seat = { id:number; member:number; expires:number };
+
+function vacateSeat(db: DB, key: string, seat: Seat, lapseOrImpeachment?: number) {
+  db.prepare("DELETE FROM chat_mod_votes WHERE tenure=?").run(seat.id);
+  db.prepare("DELETE FROM chat_mod_seats WHERE room=? AND id=?").run(key,seat.id);
+  if (lapseOrImpeachment !== undefined) {
+    db.prepare("INSERT OR REPLACE INTO chat_mod_cooldowns VALUES(?,?,?)")
+      .run(key,seat.member,lapseOrImpeachment+COOLDOWN);
+  }
+}
+
+// Called in the same transaction as a voluntary leave. Rejoining must not
+// turn a pending inactivity lapse into a free claim.
+export function leaveChatModeration(db: DB, room: Room, viewer: number, now = Date.now()) {
+  const seat = db.prepare("SELECT id,member,expires FROM chat_mod_seats WHERE room=? AND member=?")
+    .get(room.key,viewer) as Seat | undefined;
+  if (seat) vacateSeat(db,room.key,seat,seat.expires<=now ? seat.expires : undefined);
+  db.prepare("DELETE FROM chat_mod_votes WHERE voter=? AND tenure IN (SELECT id FROM chat_mod_seats WHERE room=?)")
+    .run(viewer,room.key);
+}
+
 type Command = { action?:unknown; seat?:unknown; message?:unknown; restriction?:unknown };
 class Refused extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -117,7 +138,7 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
     // Never reveal the owner of an anonymous message via the mute/restore list.
     if (room.table === "event_chat_messages" && db.prepare(
       `SELECT 1 FROM attendances WHERE event_id=? AND user_id=? AND (is_anonymous=1 OR visibility='anonymous')
-       UNION ALL SELECT 1 FROM event_chat_messages WHERE event_id=? AND user_id=? AND is_anonymous=1 LIMIT 1`)
+       UNION ALL SELECT 1 FROM event_chat_messages WHERE event_id=? AND user_id=? AND (identity_recorded=0 OR is_anonymous=1) LIMIT 1`)
       .get(room.args[0],id,room.args[0],id)) return "Anonymous";
     return user.display_name || user.username || "Member";
   };
@@ -128,7 +149,8 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
       .get(id,...room.args,key) as {id:number; author:number; body:string} | undefined;
     if (!row || (row.author !== viewer && blocked(viewer,row.author))) return;
     const user = profile(row.author);
-    if (user?.status !== "active" || (key === CITY && (!user.display_name?.trim() || (user.shadow_banned && row.author !== viewer)))) return;
+    if (user?.status !== "active" || ((key === CITY || room.table === "member_group_messages")
+        && (!user.display_name?.trim() || (user.shadow_banned && row.author !== viewer)))) return;
     return row;
   };
   const seats = () => db.prepare("SELECT id,member,expires FROM chat_mod_seats WHERE room=? ORDER BY id").all(key) as Seat[];
@@ -136,17 +158,12 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
     const rows = db.prepare("SELECT voter FROM chat_mod_votes WHERE tenure=?").all(tenure) as {voter:number}[];
     return rows.filter(v=>allowed(v.voter));
   }
-  function vacate(seat:Seat, at?:number) {
-    db.prepare("DELETE FROM chat_mod_votes WHERE tenure=?").run(seat.id);
-    db.prepare("DELETE FROM chat_mod_seats WHERE room=? AND id=?").run(key,seat.id);
-    if (at !== undefined) db.prepare("INSERT OR REPLACE INTO chat_mod_cooldowns VALUES(?,?,?)").run(key,seat.member,at+COOLDOWN);
-  }
   const transaction = db.transaction(() => {
     if (!allowed(viewer)) throw new Refused(403, "This chat is unavailable.");
     const muted = chatRestriction(db,room,viewer) === "mute";
     for (const seat of seats()) {
-      if (seat.expires <= now) vacate(seat, seat.expires);
-      else if (!allowed(seat.member)) vacate(seat);
+      if (seat.expires <= now) vacateSeat(db,key,seat, seat.expires);
+      else if (!allowed(seat.member)) vacateSeat(db,key,seat);
       else db.prepare("DELETE FROM chat_mod_votes WHERE tenure=? AND voted<?").run(seat.id,now-VOTE_WINDOW);
     }
     const cooldown = (db.prepare("SELECT until_ms FROM chat_mod_cooldowns WHERE room=? AND member=? AND until_ms>?")
@@ -164,7 +181,7 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
         const target = current.find(s=>s.id===id);
         if (!target || target.member === viewer) throw new Refused(409,"Select another current moderator.");
         db.prepare("INSERT OR IGNORE INTO chat_mod_votes(tenure,voter,voted) VALUES(?,?,?)").run(id,viewer,now);
-        if (eligibleVotes(id).length >= 4) vacate(target,now);
+        if (eligibleVotes(id).length >= 4) vacateSeat(db,key,target,now);
       } else {
         if (!own) throw new Refused(403,"Only moderators of this chat can do that.");
         if (action === "restore") {

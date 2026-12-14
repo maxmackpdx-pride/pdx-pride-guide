@@ -1,3 +1,5 @@
+import { GatheringLocation } from "../GatheringLocation";
+import { DriverPickup, PickupLocation, type DriverResponse } from "../RideMatchControls";
 import { useAdultChatAck } from "@/components/AdultContentGate";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useMyGroupChats } from "@/hooks/useMyGroupChats";
@@ -38,7 +40,7 @@ type Ride = {
 };
 type RideDirection = "arriving" | "departing";
 type RideNeed = { username: string; direction: RideDirection; area: string; mine: number };
-type RideNeedCardT = { id: number; user: string; photoUrl: string | null; area: string; direction: "arriving" | "departing" | "now"; mine: boolean; sameEvent: boolean; sameAfterz: boolean; circle: string; distanceMi: number | null };
+type RideNeedCardT = { id: number; myResponse: DriverResponse; user: string; photoUrl: string | null; area: string; direction: "arriving" | "departing" | "now"; mine: boolean; sameEvent: boolean; sameAfterz: boolean; circle: string; distanceMi: number | null };
 type WhosComingDriver = { user: string; photoUrl: string | null; ridesGiven: number; distanceMi: number | null; locatedAt: number | null; since: number; arrived: boolean };
 type WhosComingNeed = { needId: number; area: string; eventId: number | null; direction: string; drivers: WhosComingDriver[] };
 type Planning = {
@@ -92,19 +94,6 @@ export default function EventPlanning({
   );
 }
 
-/** I'M COMING: tell the rider, then share a location for their ETA only if already permitted (never prompts). */
-async function sayComing(needId: number) {
-  const r = await fetch(`/api/ridez/needs/${needId}/coming`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: "{}" });
-  if (!r.ok) throw new Error("Could not send");
-  try {
-    const perm = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
-    if (perm?.state !== "granted") return;
-    navigator.geolocation.getCurrentPosition(p => {
-      void fetch(`/api/ridez/needs/${needId}/coming/location`, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat: p.coords.latitude, lng: p.coords.longitude }) });
-    }, () => {}, { maximumAge: 60_000, timeout: 8000 });
-  } catch { /* location is optional */ }
-}
-
 function MemberLink({ username }: { username: string }) {
   const href = memberProfileHref(username);
   return href ? <Link href={href}>{username}</Link> : <span>{username}</span>;
@@ -152,9 +141,8 @@ function PlanningPanel({
   const query = useQuery<Planning>({
     queryKey: key,
     queryFn: () => apiRequest("GET", base).then((r) => r.json()),
-    refetchInterval: userId ? 30_000 : false,
+    staleTime:0, gcTime:0, refetchInterval: userId ? 30_000 : false,
   });
-  const [coming, setComing] = useState<ReadonlySet<number>>(() => new Set());
   const [whoOpen, setWhoOpen] = useState(false);
   const [checkFor, setCheckFor] = useState<number | null>(null);
   const [checkSent, setCheckSent] = useState<Record<number, string>>({});
@@ -207,6 +195,7 @@ function PlanningPanel({
     queryKey: ["/api/ridez/needs/mine/coming", userId ?? null],
     queryFn: () => apiRequest("GET", "/api/ridez/needs/mine/coming").then((r) => r.json()),
     enabled: !!userId && whoOpen && myLaneNeeds.length > 0,
+    staleTime:0, gcTime:0, refetchInterval:15_000,
   });
   if (query.isLoading) return <p role="status">Loading event plans…</p>;
   if (!query.data || query.isError)
@@ -269,13 +258,13 @@ function PlanningPanel({
                   {n.mine ? (
                     <button type="button" onClick={() => setWhoOpen(v => !v)} aria-expanded={whoOpen}>WHO'S COMING</button>
                   ) : (
-                    <button type="button" disabled={coming.has(n.id)} aria-pressed={coming.has(n.id)} onClick={() => { setComing(s => new Set(s).add(n.id)); void sayComing(n.id).catch(() => setComing(s => { const next = new Set(s); next.delete(n.id); return next; })); }}>{coming.has(n.id) ? "COMING ✓" : "I'M COMING"}</button>
+                    <DriverPickup id={n.id} response={n.myResponse}/>
                   )}
                 </div>
               ))}
               {whoOpen && myLaneNeeds.length > 0 && (
                 <div className="ridez-whos" aria-label="Who's coming for your ride needs">
-                  {whoQuery.isLoading ? <p role="status">Checking who's coming…</p> : (whoQuery.data?.needs || []).map(w => (
+                  {whoQuery.isLoading ? <p role="status">Checking who's coming…</p> : (whoQuery.isError ? [] : whoQuery.data?.needs || []).filter(w=>myLaneNeeds.some(n=>n.id===w.needId)).map(w => (
                     <div key={w.needId} className="ridez-whos__need">
                       <p><b>{w.area}</b> · {w.drivers.length ? `${w.drivers.length} coming` : "No one yet"}</p>
                       {w.drivers.length > 0 && (
@@ -298,10 +287,11 @@ function PlanningPanel({
                         </div>
                       )}
                       {w.drivers.map(d => (
-                        <p key={d.user} className="ridez-whos__driver">
+                        <div key={d.user}><p className="ridez-whos__driver">
                           <span className="ridez-need-card__av" aria-hidden="true">{d.photoUrl ? <img src={d.photoUrl} alt="" loading="lazy" /> : d.user.slice(0, 1).toUpperCase()}</span>
                           @{d.user} · {d.ridesGiven} {d.ridesGiven === 1 ? "ride" : "rides"} given{d.distanceMi != null ? ` · ${d.distanceMi} mi away` : ""}{d.arrived ? " · ARRIVED" : ""}
                         </p>
+                        {!d.arrived&&<PickupLocation id={w.needId} driver={d.user}/>}</div>
                       ))}
                     </div>
                   ))}
@@ -350,8 +340,10 @@ function PlanningPanel({
                       We’re together · start group ride
                     </button>
                   )}
+                {(ride.myRequest===1 || (ride.mine && ride.requests.some(r=>!!r.accepted))) &&
+                  ride.plan?.kind!=="afterz"&&<GatheringLocation kind="ride" roomId={String(ride.id)} viewer="guest"/>}
                 {(ride.myRequest === 1 || ride.mine) && ride.plan && (
-                  <RideSafety base={base} ride={ride.id} />
+                  <RideSafety base={base} ride={ride.id} passenger={ride.myRequest===1} />
                 )}
                 {ride.mine ? (
                   <>

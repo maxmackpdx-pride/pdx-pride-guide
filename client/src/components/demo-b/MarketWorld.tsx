@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { selectedBoardPost, boardListHref } from "@/lib/boardRoom";
 import { closeDrawerDestination } from "@/lib/drawerRoutes";
@@ -12,6 +12,7 @@ import { ListingNavigation, ListingDetail, listingPosts, detailLink, type Listin
 import { Glitz, Gigz, Houz, Mizzed } from "./MarketRooms";
 import "./Market.css";
 
+const BoardDrawerPost = lazy(() => import("./BoardDrawerPost"));
 const rooms = {
   boardz: { name: "Glitz Market", asset: "glitz", board: "giftz", Body: Glitz },
   gigz: { name: "Gigz", asset: "gigz", board: "gigz", Body: Gigz },
@@ -41,12 +42,13 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
   const [auth, setAuth] = useState(false);
   const [owner, setOwner] = useState<number | null>(params.get("mine") === "1" && user ? user.id : null);
   const [, navigate] = useLocation();
-  const mine = !!user && owner === user.id;
+  const mine = !!user && (world === "mizzed" ? params.get("mine") === "1" : owner === user.id);
+  const expired = world === "mizzed" && !mine && params.get("status") === "expired";
   const selection = selectedBoardPost(params);
   function open(post: Listing, button: HTMLElement) {
     const art = button.closest("[data-section=artitz]");
     const href = detailLink(post) + "&listing=1" + (art ? "&art=1" : "")
-      + (mine ? "&mine=1" : params.get("saved") === "1" ? "&saved=1" : "");
+      + (mine ? "&mine=1" : expired ? "&status=expired" : params.get("saved") === "1" ? "&saved=1" : "");
     navigate(href, {state: {fromDrawer:true}});
   }
   function close() {
@@ -59,9 +61,9 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     queries: categories.map(c => {
       const path = mine ? c.endpoint + "/mine" : c.endpoint;
       return {
-        queryKey: [path, "all-boards", user?.id],
+        queryKey: [path, "all-boards", user?.id, ...(expired ? ["expired"] : [])],
         queryFn: async () => {
-          const payload = await (await apiRequest("GET", path)).json();
+          const payload = await (await apiRequest("GET", expired ? path + "?status=expired" : path)).json();
           if (!Array.isArray(c.id === "housing" ? payload?.posts : payload)) throw Error("Invalid board response");
           return payload as BoardPayload;
         },
@@ -69,7 +71,7 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     }),
   });
   const posts = feeds.flatMap((feed, i) => feed.data
-    ? listingPosts(categories[i].id, feed.data, user?.id, mine)
+    ? listingPosts(categories[i].id, feed.data, user?.id, mine, expired)
     : []).filter(p => !p.isDemo);
   const bookmarks = useQuery<string[]>({
     queryKey: ["/api/boards/saved", user?.id],
@@ -129,6 +131,7 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
       ? <ListingDetail key={current.key} post={current} posts={posts} section={params.get("art") === "1" ? "artitz" : undefined}
           saves={saves} forMember={forMember} close={close} />
       : loading ? <p className="mbm-empty" role="status">Loading post…</p>
+      : selection.category === "mizzed" ? <BoardDrawerPost params={params} {...selection} />
       : <div className="mbm-empty" role="status">This post is no longer available.
           <button type="button" onClick={close}>Back to listings</button></div>)}
     {auth && <AuthModal onClose={() => setAuth(false)} />}

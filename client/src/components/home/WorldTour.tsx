@@ -185,7 +185,7 @@ type Props = { discovery?: boolean; index: number; select: (index: number) => vo
 
 function tourHref(href: string, discovery?: boolean) {
   // The default Gigz room opens Talent. The board URL includes hiring posts too.
-  return href === "/boardz?board=gigz" ? href : worldHref(href, discovery);
+  return href === "/boardz?board=gigz" && discovery ? "/b?drawer=gigz&board=gigz" : worldHref(href, discovery);
 }
 
 export default function WorldTour({ discovery, index, select, join }: Props) {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DoorSummary } from "./AfterzDoor";
 import type { AfterzPlan, GuestProfile, PrivateGuestCard } from "@shared/afterzPlans";
 
 export const doorLabels = {
@@ -15,6 +16,7 @@ export function DoorLabel({ role }: { role: keyof typeof doorLabels }) {
 export function PlanChips({ plan }: { plan?: AfterzPlan }) {
   if (!plan) return null;
   return <>
+    {plan.door && <DoorSummary door={plan.door}/>}
     {(plan.theme || plan.guestProfile) && <span className="az-plan-line">
       {plan.theme}{plan.theme && plan.guestProfile && " · "}
       {plan.guestProfile && (plan.guestProfile === "zaydark" ? "ZayDark profiles" : "Zaylist profiles")}
@@ -27,7 +29,8 @@ export function PlanChips({ plan }: { plan?: AfterzPlan }) {
 
 // Shared by cold-open links and invitation cards. Never prefill a ZayDark
 // card from an account profile or a private share made to another recipient.
-export function useGuestConsent(mode: GuestProfile | undefined, publicName: string | undefined) {
+export function useGuestConsent(mode: GuestProfile | undefined, publicName: string | undefined, houseRules?: string) {
+  const [agreed,setAgreed]=useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [card, setCard] = useState<PrivateGuestCard>({ alias: "", interests: "", bio: "" });
   const dark = mode === "zaydark";
@@ -37,11 +40,12 @@ export function useGuestConsent(mode: GuestProfile | undefined, publicName: stri
   }
   return {
     reset() {
+      setAgreed("");
       setConfirmed(false);
       setCard({ alias: "", interests: "", bio: "" });
     },
-    valid: confirmed && (!dark || !!card.alias.trim()),
-    payload: { confirmed18: confirmed, profileConsent: mode, privateCard: dark ? card : undefined },
+    valid: confirmed && (!houseRules || agreed===houseRules) && (!dark || !!card.alias.trim()),
+    payload: { agreeRules: !!houseRules && agreed===houseRules, confirmed18: confirmed, profileConsent: mode, privateCard: dark ? card : undefined },
     fields: <>
       {dark && <div className="az-private-card">
         <p>Use a ZayDark profile for this Afterz only. The host sees your card. The party chat shows your ZayDark name.</p>
@@ -53,6 +57,14 @@ export function useGuestConsent(mode: GuestProfile | undefined, publicName: stri
         </label>
         <label>Bio (optional)
           <textarea maxLength={320} autoComplete="off" value={card.bio} onChange={e => field("bio", e.target.value)} />
+        </label>
+      </div>}
+      {houseRules && <div className="az-house-rules">
+        <strong>House rules</strong>
+        <p>{houseRules}</p>
+        <label className="inv-pop-confirm">
+          <input type="checkbox" required checked={agreed===houseRules} onChange={e=>setAgreed(e.target.checked ? houseRules : "")}/>
+          <span>I agree to the house rules.</span>
         </label>
       </div>}
       <label className="inv-pop-confirm">

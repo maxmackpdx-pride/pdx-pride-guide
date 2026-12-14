@@ -87,15 +87,14 @@ test("Scenez tabs preserve room, board post, active membership and old chat link
   await page.locator('[aria-label="Scene board"] button[aria-pressed=true]').filter({hasText:"Following"}).waitFor();
 });
 
-test("Home uses the 90-day metric and both avatar menus honor the configured Stripe link", options, async t => {
+test("Mobile Home uses handwritten copy without counters and both avatar menus honor the configured Stripe link", options, async t => {
   const page = await phone(t);
   const config = await (await page.request.get("/api/site/tip-links")).json();
-  const before = await (await page.request.get("/api/home/stats")).json();
   for (const member of [false,true]) {
     if (member) await localUser(page);
     await open(page,"/");
-    await page.getByText("Not your daddy's Craigslist.", {exact:true}).first().waitFor();
-    await page.locator('[aria-label="' + before.newUsers90Days + ' new users within 90 days"]').first().waitFor();
+    await page.getByRole("img", {name:"Not your daddy's Craigslist.",exact:true}).waitFor();
+    assert.equal(await page.locator('.mobile-home__stage [aria-label$="new users within 90 days"]').count(),0);
     await page.locator(member ? '[aria-label^="Open profile menu"]' : '[aria-label^="Join, sign in"]').first().tap();
     await page.locator(".mobile-lip-account").waitFor();
     const donate = page.locator(".mobile-lip-account a").filter({hasText:"Donate"});

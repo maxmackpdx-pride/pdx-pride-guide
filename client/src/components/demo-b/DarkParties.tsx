@@ -1,33 +1,56 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, House, Mail, MessageCircle } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useSearch } from "wouter";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { GatheringReport, privateRead } from "@/components/afterz/AfterzInvitations";
+import { ArrivalAlerts, GatheringLocation } from "@/components/GatheringLocation";
+import { useDrawerClock } from "@/components/drawers/useDrawerClock";
 import {
-  darkPartyPath as base, partyBounds, partyMember, type DarkParty, type PartyDetail, type PartyRole,
+  darkPartyPath as base, partyMember, type DarkParty, type PartyDetail, type PartyMember, type PartyRole,
 } from "@shared/zaydarkParties";
+import DarkPartyBuilder from "./DarkPartyBuilder";
+import DarkPartyVault from "./DarkPartyVault";
+import "./DarkParties.css";
 
 const status: Record<PartyRole, string> = {
-  host: "Hosting", cohost: "Cohost", guest: "Going", invited: "Invited", "cohost-invite": "Cohost invite",
+  host:"Hosting", cohost:"Cohost", guest:"Going", invited:"Invited", "cohost-invite":"Cohost invite",
+  requested:"Waiting for host approval", waitlisted:"On the waitlist",
 };
 const time = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  timeZone:"America/Los_Angeles", weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit",
 });
-const fresh = { gcTime: 0, retry: false, refetchOnMount: "always", refetchInterval: 15_000 } as const;
-
+const hour = new Intl.DateTimeFormat("en-US", {
+  timeZone:"America/Los_Angeles", hour:"numeric", minute:"2-digit",
+});
+const fresh = { gcTime:0, staleTime:0, retry:false, refetchOnMount:"always", refetchInterval:15_000 } as const;
+const filling = (room:DarkParty) => room.going >= .75*room.maxGuests && room.going<room.maxGuests;
 type Identity = {account:number; name:string};
+type Action = {
+  action:string; memberKey?:string; username?:string; cohost?:boolean; address?:string;
+  doorNotes?:string; shareName?:string; agreeRules?:boolean;
+};
 
 export default function DarkParties({ account, name }: Identity) {
-  const [view, setView] = useState<string | null>(null);
+  const [path,navigate]=useLocation();
+  const params=new URLSearchParams(useSearch());
+  const view=params.get("night");
+  const setView=(id:string|null)=>{
+    const next=new URLSearchParams(params);
+    next.delete("share");
+    if (id) next.set("night",id);
+    else { next.delete("night"); next.set("tab","nights"); }
+    navigate(path+(next.size?"?"+next:""),{replace:!!view,state:window.history.state});
+  };
   const list = useQuery<DarkParty[]>({
-    queryKey: [base, account], queryFn: ({signal}) => privateRead(base,signal), ...fresh,
+    queryKey:[base,account],queryFn:({signal})=>privateRead(base,signal),enabled:!view,...fresh,
   });
-  if (view) return <section className="bn-host" aria-label="Private night">
-    <button type="button" className="bn-row" onClick={() => setView(null)}>
-      <ChevronLeft aria-hidden /> Back to Nights
+  if (view) return <section className="bn-host dn-night" aria-label="Private night">
+    <button type="button" className="bn-row" onClick={()=>setView(null)}>
+      <ChevronLeft aria-hidden/> Back to Nights
     </button>
-    {view === "new" ? <Build account={account} name={name} onCreated={setView}/> :
+    {view==="new" ? <DarkPartyBuilder account={account} name={name} onCreated={setView}/> :
       <Party key={view} account={account} name={name} id={view} back={()=>setView(null)}/>}
   </section>;
   return <>
@@ -36,122 +59,174 @@ export default function DarkParties({ account, name }: Identity) {
     </button>
     {list.isError ? <button className="bn-btn" type="button" onClick={()=>void list.refetch()}>Retry invitations</button> :
       list.isFetchedAfterMount && list.data?.map(room=>
-        <button type="button" className="bn-row" key={room.id} onClick={()=>setView(room.id)}>
-          <Mail aria-hidden/><span>{room.title}<small>{status[room.role]} · {time.format(room.startsAt)} PT</small></span>
-          <ChevronRight aria-hidden/>
+        <button type="button" className="bn-row" data-filling={filling(room)} key={room.id} onClick={()=>setView(room.id)}>
+          <Mail aria-hidden/><span>{room.title}
+            <small>{status[room.role]} · {time.format(room.startsAt)} PT</small>
+            <small>{room.neighborhood && room.neighborhood+" · "}{room.going} going{room.going>=room.maxGuests?" · Full":filling(room)?" · Filling up":""}</small>
+          </span><ChevronRight aria-hidden/>
         </button>)}
   </>;
-}
-
-function Build({ account, name, onCreated }: Identity & { onCreated: (id:string)=>void }) {
-  const client=useQueryClient();
-  const [requestId]=useState(()=>crypto.randomUUID());
-  const create=useMutation({
-    mutationFn: (data:FormData) => apiRequest("POST",base,{...Object.fromEntries(data),requestId,viewerId:account})
-      .then(r=>r.json() as Promise<{id:string}>),
-    onSuccess: ({id})=>{
-      void client.invalidateQueries({queryKey:[base]});
-      onCreated(id);
-    },
-  });
-  const bounds=partyBounds(Date.now());
-  return <form onSubmit={e=>{ e.preventDefault(); if(!create.isPending) create.mutate(new FormData(e.currentTarget)); }}>
-    <h2>Host a private night</h2>
-    <label>Party name<input name="title" maxLength={80} required /></label>
-    <label>Starts · Pacific time<input name="start" type="datetime-local" {...bounds} required /></label>
-    <small>Up to 10 days ahead. The room and chat close at the first 6 AM Pacific after the party starts.</small>
-    <label>Private address · optional<input name="address" autoComplete="off" maxLength={240} /></label>
-    <small>Only people you invite who accept can see the address and enter chat. Keep the address out of the party name.</small>
-    <label>Cohost · optional<input name="cohost" placeholder="@username" autoCapitalize="none" autoComplete="off" maxLength={80} /></label>
-    <small>Your cohost can invite and remove guests after accepting. Invitations appear in ZayDark under Nights.</small>
-    <label><input type="checkbox" required name="shareName" value={name}/>
-      <span>Show my Zaylist display name <b>{name}</b> to everyone invited, including by my cohost, and on my party messages.</span>
-    </label>
-    {create.isError && <p role="alert">{parseApiError(create.error,"Couldn’t create this party.")}</p>}
-    <button type="submit" className="bn-btn bn-primary" disabled={create.isPending}>{create.isPending?"Creating…":"Create private night"}</button>
-  </form>;
 }
 
 function Party({ account, name, id, back }: Identity & { id:string; back:()=>void }) {
   const {openSheet}=useInboxSheet();
   const [closing,setClosing]=useState(false);
   const [changingAddress,setChangingAddress]=useState(false);
-  const [username,setUsername]=useState("");
-  const [cohost,setCohost]=useState(false);
   const [agree,setAgree]=useState(false);
+  const [rules,setRules]=useState(false);
+  const now=useDrawerClock();
   const client=useQueryClient();
   const url=base+"/"+encodeURIComponent(id);
   const details=useQuery<PartyDetail>({
-    queryKey:[base,account,id],queryFn:({signal})=>privateRead(url,signal), ...fresh,
+    queryKey:[base,account,id],queryFn:({signal})=>privateRead(url,signal),...fresh,
   });
   const act=useMutation({
-    mutationFn: (body:{action:string;memberKey?:string;username?:string;cohost?:boolean;address?:string;shareName?:string}) =>
-      apiRequest("POST",url,{...body,viewerId:account}),
-    onSuccess: async (_,body)=>{
+    mutationFn:(body:Action)=>apiRequest("POST",url,{...body,viewerId:account}),
+    onSuccess:async (_,body)=>{
       if (body.action==="leave" || body.action==="close") back();
-      if (body.action==="invite") { setUsername(""); setCohost(false); }
       await client.invalidateQueries({queryKey:[base]});
       if (body.action==="address") setChangingAddress(false);
     },
-    onError: ()=>void details.refetch(),
+    onError:()=>void details.refetch(),
   });
   if (details.isError) return <p role="alert">Party unavailable. <button type="button" onClick={()=>void details.refetch()}>Retry</button></p>;
   if (!details.data || !details.isFetchedAfterMount) return <p role="status">Opening night…</p>;
   const room=details.data, owner=room.role==="host", inside=partyMember(room.role);
-  const canInviteCohost=owner && !room.members?.some(m=>m.role==="cohost" || m.role==="cohost-invite");
+  const entryClosed=now>=(room.entryCutoff ?? room.endsAt);
+  const cohostInvite=room.role==="cohost-invite", guest=room.role==="guest";
+  const early=now<room.startsAt-30*60_000;
+  const busy=act.isPending;
   return <>
-    <h2>{room.title}</h2>
-    <p>{time.format(room.startsAt)} PT · Hosted by {room.hostName}</p>
-    <small>{status[room.role]} · Closes {time.format(room.closesAt)} PT</small>
+    <div className="dn-cover" data-filling={filling(room)}>
+      <small>{status[room.role]} · {room.going} going{filling(room)?" · Filling up":""}</small>
+      <h2>{room.title}</h2>
+      <p>{room.neighborhood || "Neighborhood pending"} · <span className="dn-place">{room.placeType}</span></p>
+      <p>{time.format(room.startsAt)} to {hour.format(room.endsAt)} PT</p>
+      {room.types.length>0 && <p>{room.types.join(" · ")}</p>}
+      <small>Hosted by {room.hostName}</small>
+    </div>
+    {guest && !early && !entryClosed && !room.arrivedAt &&
+      <div className="dn-response">
+        {room.confirmedAt ? <strong>You're confirmed</strong> : <>
+          <b>Still coming?</b>
+          <button className="bn-btn bn-primary" disabled={busy} onClick={()=>act.mutate({action:"confirm"})}>Yes, I'm coming</button>
+        </>}
+        <button type="button" className="bn-btn" disabled={busy} onClick={()=>act.mutate({action:"arrive"})}>I'm here</button>
+      </div>}
+    {guest && !!room.arrivedAt && <p role="status">Checked in at {hour.format(room.arrivedAt)} PT</p>}
+    {!entryClosed && (room.role==="requested" || room.role==="waitlisted") && <ArrivalAlerts/>}
+    {inside && !entryClosed && !room.arrivedAt && <GatheringLocation kind="zd" roomId={id} viewer={guest?"guest":"host"}/>}
+    <p>Arrive between {hour.format(room.arriveFrom)} and {hour.format(room.arriveBy)} PT.
+      {room.entryCutoff && <><br/><strong>No more entry after {hour.format(room.entryCutoff)} PT.</strong></>}</p>
+    {entryClosed && <p>Entry has ended.</p>}
+    <div><b>House rules</b><p className="dn-rules">{room.rules}</p></div>
     {inside ? <>
       {owner && changingAddress ? <form onSubmit={e=>{
         e.preventDefault();
-        if(!act.isPending) act.mutate({action:"address",address:String(new FormData(e.currentTarget).get("address") ?? "")});
+        const data=new FormData(e.currentTarget);
+        if(!busy) act.mutate({action:"address",address:String(data.get("address")??""),doorNotes:String(data.get("doorNotes")??"")});
       }}>
         <label>Private address<input name="address" defaultValue={room.address} autoComplete="off" maxLength={240}/></label>
-        <small>Accepted members can see this. Leave it blank to remove it.</small>
+        <label>Door instructions<textarea name="doorNotes" defaultValue={room.doorNotes} autoComplete="off" maxLength={500}/></label>
+        <small>Only approved guests and your cohost can see these, starting 24 hours before the party.</small>
         <div className="bn-actions">
-          <button type="button" className="bn-btn" disabled={act.isPending} onClick={()=>setChangingAddress(false)}>Cancel</button>
-          <button type="submit" className="bn-btn" disabled={act.isPending}>Save address</button>
+          <button type="button" className="bn-btn" disabled={busy} onClick={()=>setChangingAddress(false)}>Cancel</button>
+          <button type="submit" className="bn-btn" disabled={busy}>Save address</button>
         </div>
       </form> : <>
-        <p><b>Private address</b><br/>{room.address || "To be shared by the host"}</p>
+        {room.address!==undefined ? <>
+          <p><b>Private address</b><br/>{room.address || "To be shared by the host"}</p>
+          {room.doorNotes && <p className="dn-rules"><b>At the door</b><br/>{room.doorNotes}</p>}
+        </> : now<room.unlocksAt && <p>Address and door instructions unlock {time.format(room.unlocksAt)} PT.</p>}
         {owner && <button type="button" className="bn-btn" onClick={()=>setChangingAddress(true)}>{room.address?"Edit address":"Add address"}</button>}
       </>}
       <button type="button" className="bn-btn bn-primary" onClick={e=>openSheet({
         account:"personal",view:"chats",group:{kind:"ZAYDARK_PARTY",id,title:"Private night"},
       },e.currentTarget)}><MessageCircle aria-hidden/>Party chat in Inbox</button>
-    </> : <>
-      <p>{room.role==="cohost-invite"?"As cohost you can invite and remove guests. ":""}Accept to see the private address and join group chat.</p>
-      <label><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)}/>
-        <span>Show my Zaylist display name <b>{name}</b> to the hosts and on my party messages.</span>
-      </label>
-      <button type="button" className="bn-btn bn-primary" disabled={act.isPending || !agree}
-        onClick={()=>act.mutate({action:"accept",shareName:name})}>{room.role==="cohost-invite"?"Accept cohost role":"Accept invitation"}</button>
-    </>}
-    {room.members && <>
-      <form onSubmit={e=>{e.preventDefault(); if(!act.isPending) act.mutate({action:"invite",username,cohost:canInviteCohost && cohost});}}>
-        <label>Invite by username<input placeholder="@username" autoCapitalize="none" autoComplete="off"
-          maxLength={80} required value={username} onChange={e=>setUsername(e.target.value)}/></label>
-        {canInviteCohost && <label><input type="checkbox" checked={cohost} onChange={e=>setCohost(e.target.checked)}/>Invite as cohost</label>}
-        <button type="submit" className="bn-btn" disabled={act.isPending || !username.trim()}>Send invitation</button>
-        <small>Invitations appear in ZayDark under Nights.</small>
-      </form>
-      {room.members.map(m=><div className="bn-status" key={m.key}>
-        <span>{m.name || "Pending"}<small>{status[m.role]}</small></span>
-        {(owner || m.role==="invited" || m.role==="guest") && <button type="button" className="bn-btn"
-          disabled={act.isPending} onClick={()=>act.mutate({action:"remove",memberKey:m.key})}>Remove</button>}
-      </div>)}
-    </>}
-    {act.isError && <p role="alert">{parseApiError(act.error,"Couldn’t update the guest list.")}</p>}
-    {!inside ? <button type="button" className="bn-btn" disabled={act.isPending} onClick={()=>act.mutate({action:"leave"})}>Decline</button>
+      <small>Chat closes {time.format(room.closesAt)} PT. Reported messages are kept for review.</small>
+      {now<room.endsAt && <DarkPartyVault roomUrl={url} account={account}/>}
+    </> : room.role==="requested" ? <p>Your request is with the host. Check back here for approval.</p> :
+      room.role==="waitlisted" ? <p>The host approved your request. You’ll move onto the guest list when a spot opens.</p> :
+      !entryClosed && <>
+        <p>{cohostInvite?"As cohost you can invite, greet and remove guests.":"Request a spot. The host approves each guest."}
+          {" "}The address unlocks for approved guests and the cohost 24 hours before the party.</p>
+        <label><input type="checkbox" checked={rules} onChange={e=>setRules(e.target.checked)}/>I agree to the house rules.</label>
+        <label><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)}/>
+          <span>Show my Zaylist display name <b>{name}</b> to the hosts and on my party messages.</span>
+        </label>
+        <button type="button" className="bn-btn bn-primary" disabled={busy || !agree || !rules}
+          onClick={()=>act.mutate({action:cohostInvite?"accept":"request",shareName:name,agreeRules:rules})}>
+          {cohostInvite?"Accept cohost role":room.going>=room.maxGuests?"Request waitlist spot":"Request to join"}
+        </button>
+      </>}
+    {room.members && <GuestList room={room} busy={busy} submit={(body,onDone)=>act.mutate(body,{onSuccess:onDone})} canGreet={!early && !entryClosed} entryClosed={entryClosed}/>}
+    {act.isError && <p role="alert">{parseApiError(act.error,"Couldn’t update this party.")}</p>}
+    {!inside ? <button type="button" className="bn-btn" disabled={busy} onClick={()=>act.mutate({action:"leave"})}>
+      {room.role==="requested"?"Withdraw request":room.role==="waitlisted"?"Leave waitlist":"Decline"}</button>
       : closing ? <>
-        <p>{owner?"Close this party and erase its address, invites and chat for everyone?":"Leave this party and lose access to the address and chat?"}</p>
+        <p>{owner?"Close this party and erase its address, invitations, photos and chat? Reported messages stay with the owner for review.":"Leave and lose access to the address, photos and chat?"}</p>
         <div className="bn-actions">
-          <button type="button" className="bn-btn" disabled={act.isPending} onClick={()=>setClosing(false)}>Cancel</button>
-          <button type="button" className="bn-btn" disabled={act.isPending} onClick={()=>act.mutate({action:owner?"close":"leave"})}>Confirm</button>
+          <button type="button" className="bn-btn" disabled={busy} onClick={()=>setClosing(false)}>Cancel</button>
+          <button type="button" className="bn-btn" disabled={busy} onClick={()=>act.mutate({action:owner?"close":"leave"})}>Confirm</button>
         </div>
       </> : <button type="button" className="bn-btn" onClick={()=>setClosing(true)}>{owner?"Close party":"Leave party"}</button>}
     <GatheringReport id={id} zaydark/>
+  </>;
+}
+
+function GuestList({room,busy,submit,canGreet,entryClosed}:{
+  room:PartyDetail; busy:boolean; submit:(action:Action,onDone?:()=>void)=>void; canGreet:boolean; entryClosed:boolean;
+}) {
+  const [username,setUsername]=useState("");
+  const [cohost,setCohost]=useState(false);
+  const [removing,setRemoving]=useState<string>();
+  const owner=room.role==="host";
+  const members=room.members ?? [], pending=room.invitations ?? [];
+  const canInviteCohost=owner && ![...members,...pending].some(m=>m.role==="cohost" || m.role==="cohost-invite");
+  const confirmed=members.filter(m=>m.role==="guest" && m.confirmedAt).length;
+  const forecast=confirmed+Math.round((room.going-confirmed)/2);
+  function list(label:string,rows:PartyMember[] = []) {
+    if (!rows.length) return null;
+    return <section className="dn-list">
+      <h3>{label} · {rows.length}</h3>
+      {rows.map((m,i)=><div className="dn-person" key={m.key}>
+        <span>{m.name || "Invite "+(i+1)}
+          <small>{m.arrivedAt?"Here":m.confirmedAt?"Confirmed":status[m.role]}</small>
+        </span>
+        {m.role==="requested" && owner && !entryClosed &&
+          <button type="button" className="bn-btn bn-primary" disabled={busy} onClick={()=>submit({action:"approve",memberKey:m.key})}>
+            {room.going>=room.maxGuests?"Waitlist":"Approve"}
+          </button>}
+        {m.role==="guest" && canGreet && !m.arrivedAt && <button type="button" className="bn-btn" disabled={busy}
+          onClick={()=>submit({action:"arrive",memberKey:m.key})}>Check in</button>}
+        {(owner || (m.role!=="cohost" && m.role!=="cohost-invite")) && (removing===m.key ? <>
+          <button type="button" className="bn-btn" onClick={()=>setRemoving(undefined)}>Cancel</button>
+          <button type="button" className="bn-btn" disabled={busy}
+            onClick={()=>submit({action:"remove",memberKey:m.key})}>Confirm removal</button>
+        </> : <button type="button" className="bn-btn" disabled={busy} onClick={()=>setRemoving(m.key)}>Remove</button>)}
+      </div>)}
+    </section>;
+  }
+  return <>
+    <div className="dn-headcount">
+      <h3>{room.going} of {room.maxGuests} spots</h3>
+      <p>{confirmed} confirmed · About {forecast} likely if half the others come.</p>
+      {!entryClosed && <small>Invite a few extra. Once full, approved guests move up from the waitlist as spots open.</small>}
+    </div>
+    {!entryClosed && <form onSubmit={e=>{
+      e.preventDefault();
+      if (!busy) submit({action:"invite",username,cohost:canInviteCohost && cohost},()=>{setUsername("");setCohost(false);});
+    }}>
+      <label>Invite by username<input placeholder="@username" autoCapitalize="none" autoComplete="off"
+        maxLength={80} required value={username} onChange={e=>setUsername(e.target.value)}/></label>
+      {canInviteCohost && <label><input type="checkbox" checked={cohost} onChange={e=>setCohost(e.target.checked)}/>Invite as cohost</label>}
+      <button type="submit" className="bn-btn" disabled={busy || !username.trim()}>Send invitation</button>
+      <small>Only selected members can see the invitation in ZayDark under Nights.</small>
+    </form>}
+    {list("Requests",room.requests)}
+    {list("Guest list",members.filter(m=>m.role==="guest"))}
+    {list("Cohost",members.filter(m=>m.role==="cohost"))}
+    {list("Waitlist",room.waitlist)}
+    {list("Pending invites",pending)}
   </>;
 }

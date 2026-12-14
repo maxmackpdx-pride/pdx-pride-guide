@@ -85,6 +85,7 @@ export default function MemberCard({profile:p,viewerId,owner,pending,onLogin,onM
       <UserAvatar className="mc-face" size={128} photoUrl={p.photoUrl} displayName={p.displayName}
         username={p.username} avatarChoice={p.avatarChoice} shimmer={false}/>
       <h1 id="mc-handle">@{p.username}</h1>
+      {!blocked && !!p.identityAnswers?.length && <div className="mc-town">{p.identityAnswers.join(" · ")}</div>}
       {p.location && <div className="mc-town"><MapPin aria-hidden size={15}/>{p.location}</div>}
       {socials.length>0 && <nav className="mc-social" aria-label="Social links">{socials.map(({platform,href})=>
         <a key={platform.key} href={href} target="_blank" rel="noopener noreferrer">{platform.label}</a>)}</nav>}

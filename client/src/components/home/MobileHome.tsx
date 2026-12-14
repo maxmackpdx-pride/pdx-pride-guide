@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { prefersStillMotion } from "@/lib/motion";
 import { PortlandMetroGlobe } from "@/components/ui/portland-metro-globe";
+import { HandwritingText } from "@/components/ui/handwriting-text";
 import MobileLip from "./MobileLip";
 import MobileWorldDock from "./MobileWorldDock";
 import WorldTour from "./WorldTour";
@@ -40,7 +41,7 @@ function entry(room: DiscoveryRoom | null): Stop {
 }
 type Tab = "hub" | "deck" | "updates";
 
-function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: ReactNode; discovery: boolean }) {
+function HomeGlobe({ paused, discovery }: { paused: boolean; discovery: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
   const { calmMode } = useTheme();
   const [still, setStill] = useState(prefersStillMotion);
@@ -55,16 +56,14 @@ function HomeGlobe({ paused, counts, discovery }: { paused: boolean; counts: Rea
       <div className="mobile-home__globe">
         <PortlandMetroGlobe active={!paused} still={calmMode || still} backdrop />
         <h1>{discovery ? <Link href="/" aria-label="Return to Zaylist home">{mark}</Link> : mark}</h1>
-        <p>Not your daddy's Craigslist.</p>
+        <p><HandwritingText text="Not your daddy's Craigslist." animate={false} height="1.35em" /></p>
         <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a></small>
       </div>
-      {counts}
     </div>
   );
 }
 
 type Props = {
-  counts: ReactNode;
   mapRoom?: Exclude<DiscoveryRoom, "hub">;
   mapDrawerOpen?: boolean;
   onMapDrawerOpenChange?: (open: boolean) => void;
@@ -72,7 +71,7 @@ type Props = {
   children?: ReactNode;
 };
 
-export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawerOpenChange, pageRoom, children }: Props) {
+export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChange, pageRoom, children }: Props) {
   const inboxHost = useInboxHostRef();
   const { user, loading } = useAuth();
   const [path, navigate] = useLocation();
@@ -264,9 +263,9 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
       data-room={discovery ? worlds[selected][0] : undefined} data-scrubbing={scrub !== null || undefined}
       style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
-      {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} counts={counts} />}
+      {!mapRoom && <HomeGlobe discovery={discovery} paused={stop === "full" || !!preview} />}
       {!mapRoom && discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
-      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? worlds[drawerIndex][1] : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
+      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
           // Expanding on focus moves the button between touch-down and click.
           if (drawer === "placez" && e.target instanceof Element && e.target.closest("#pzrFilter")) setDrawerStop("full");
@@ -291,7 +290,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
         </div>}
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
           <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
-            aria-label={stop === "peek" && mapRoom ? "Open " + worlds[drawerIndex][1] + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
+            aria-label={stop === "peek" && mapRoom ? "Open " + (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
             onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? "full" : "peek"); }}
             onKeyDown={e => {
@@ -302,7 +301,7 @@ export default function MobileHome({ counts, mapRoom, mapDrawerOpen, onMapDrawer
           </button>
         </MobileLip>
         <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>
-          {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {worlds[drawerIndex][1]}…</p>}>
+          {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {(discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1])}…</p>}>
             {drawer === "eventz" ? <EventzDrawer demoB={discovery} />
               : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
               : <WorldBody key={drawer + content.toString()} room={drawer} collapsed={stop === "header"} />}

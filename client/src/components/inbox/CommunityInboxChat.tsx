@@ -46,7 +46,7 @@ export default function CommunityInboxChat({slug,title,onBack}:{slug:string;titl
        :chat.messages.map((m:any)=><article key={m.id} className={`inbox-group-chat__msg${m.isMine?" inbox-group-chat__msg--mine":""}`}>
          <div className={`inbox-group-chat__bubble inbox-exp-bubble inbox-exp-bubble--${m.isMine?"self":"other"}`}>
            {!m.isMine&&<strong className="inbox-group-chat__author">{m.displayName||m.username}</strong>}
-           <p>{m.body}</p>
+           <p>{m.body}</p>{desk.messageAction(m.id)}
          </div>
        </article>)}
    </div>

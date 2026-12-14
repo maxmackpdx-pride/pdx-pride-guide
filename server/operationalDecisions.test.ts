@@ -48,7 +48,10 @@ test("retries preserve the approved listing, promoter decision and both hosts of
   assert.deepEqual(storage.getEventTalentApproverUserIds(published.eventId!),[]);
   assert.deepEqual(storage.getEventHosts(published.eventId!),[]);
   assert.match(notices(tipper.id).at(-1)!.body,/unclaimed/);
+  const formerPromoterStatus = storage.getUserById(cohost.id)?.promoterStatus;
   storage.approveSubmission(claim.id,"reviewer");
+  assert.equal(storage.getUserById(cohost.id)?.promoterStatus, formerPromoterStatus);
+  assert.equal(storage.isUserEventHost(published.eventId!,cohost.id),true);
   assert.equal(storage.getEvent(published.eventId!)?.claimedBy,cohost.username);
   assert.equal(storage.isUserEventHost(published.eventId!,tipper.id),false);
   assert.throws(() => storage.approveSubmission(competingClaim.id,"reviewer"), /no longer available/);

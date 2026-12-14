@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { createContext, useContext, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
 import { Link } from "wouter";
 import { roomPath } from "@shared/discoveryRooms";
@@ -8,8 +8,10 @@ import { publicHttpUrl } from "@shared/safeHttpUrl";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { eventDateLabel, eventTimeLabel } from "@/lib/eventDisplay";
 import { shareEventLink, shareToastTitle } from "@/lib/shareEvent";
+import type { useEventRsvp } from "@/hooks/useEventRsvp";
 import { useToast } from "@/hooks/use-toast";
 import EventFlyerArt from "./EventFlyerArt";
+import { EntryGuideSummary } from "./EntryGuide";
 import EventWeather from "./EventWeather";
 import { EventFrontHeart, EventGoingButton, EventPrivateSaveButton } from "./EventParticipation";
 import type { CalendarItem as Item } from "./EventzCalendar";
@@ -80,6 +82,27 @@ function Countdown({start, end, now}: {start: number; end: number | null; now: n
   </span>;
 }
 
+// One attendance request state for the spotlight, results and repeat dates.
+// The existing RSVP action records public attendance. Make this explicit
+// before a tap and never overwrite a private or friends-only RSVP.
+export const EventCardRsvp = createContext<ReturnType<typeof useEventRsvp> | null>(null);
+function QuickRsvp({row, onOpen}: {row: Item; onOpen: Open}) {
+  const rsvp = useContext(EventCardRsvp);
+  const {id,title} = row.event;
+  if (!rsvp || row.past || id <= 0) return null;
+  const pending = rsvp.isRsvpPending(id);
+  const going = rsvp.myEventIds.has(id);
+  return <button className="ezb-rsvp" type="button" disabled={pending || rsvp.loading}
+    aria-label={(rsvp.error ? "Retry attendance for " : going ? "Manage RSVP for " : "RSVP publicly to ") + title}
+    onClick={e => {
+      if (rsvp.error) void rsvp.retry();
+      else if (going) onOpen(row.event, e.currentTarget);
+      else rsvp.toggleRsvp(id);
+    }}>
+    {rsvp.error ? "Retry" : pending ? "Saving…" : going ? "Going ✓" : "RSVP publicly"}
+  </button>;
+}
+
 function WideCards({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
   "use memo";
   const now = useSyncExternalStore(subscribeClock, second);
@@ -94,6 +117,7 @@ function WideCards({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
         </span>
       </button>
       <EventFrontHeart listing={row.event} className="ezb-heart" />
+      <QuickRsvp row={row} onOpen={onOpen} />
     </article>)}
   </div>;
 }
@@ -127,6 +151,7 @@ function MiniGrid({rows, posters, onOpen}: {rows: Item[]; posters: boolean; onOp
           </span>
         </button>
         {(posters || up) && !row.past && <EventFrontHeart listing={row.event} className="ezb-heart" />}
+        <QuickRsvp row={row} onOpen={onOpen} />
       </article>;
     })}
   </div>;
@@ -187,6 +212,7 @@ export function EventSpotlight({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
           </span>
         </button>
         <EventFrontHeart listing={row.event} className="ezb-heart" />
+        <QuickRsvp row={row} onOpen={onOpen} />
       </div>
       {count > 1 && <div className="ezb-thumbs">
         {rows.map((other, i) => other.key !== row.key && <button key={other.key} type="button"
@@ -262,6 +288,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
     <div className="ezb-venue"><strong>{event.venueName}</strong>{event.address || event.neighborhood}</div>
     {!row.past && <EventWeather event={event} mode="face" />}
     <div className="ezb-info">{row.facts}{event.neighborhood && event.address ? " · " + event.neighborhood : ""}</div>
+    <EntryGuideSummary guide={event.entryGuide} eventTypes={event.eventTypes} />
     {row.minutesLeft && <span className="ezb-until">{postingTime(row.minutesLeft)} to post in Mizzed</span>}
     {!archive && <div className="ezb-actions">
       {mizzed && <button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "mizzed")}>

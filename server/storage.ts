@@ -5,7 +5,8 @@ import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { legacyOrganizer } from "@shared/eventHostAuthority";
 import { initPickupNotices } from "./pickupReservation";
 import { pacificDayStart } from "./inboxReportingTime";
-import { withoutArchivedPosts } from "./boardArchive";
+import { isBoardArchived, withoutArchivedPosts } from "./boardArchive";
+import { connectionConsent, ensureMizzedPrivacy, newMizzedId, projectMizzedMessage, type ConnectionConsent } from "./mizzedPrivacy";
 import { seedResearchedProviderCards20261013 } from "./seedResearchedProviderCards20261013";
 import { seedOwnerRequestedPlaces20261013, seedOwnerRequestedPlaces, SUB_ROSA_PDX } from "./seedOwnerRequestedPlaces20261013";
 import outzMapCatalog from "@shared/outzMapCatalog";
@@ -29,7 +30,7 @@ import {
   getEventTiming,
   isMissedConnectionPostable,
   isMissedConnectionLinkable,
-  missedConnectionClosesAt,
+  generalSpottedClosesAt,
   parsePacificDateTime,
 } from "@shared/missedConnections";
 
@@ -696,6 +697,11 @@ try { sqlite.exec(`ALTER TABLE events ADD COLUMN last_change_label TEXT`); } cat
 try { sqlite.exec(`ALTER TABLE events ADD COLUMN last_change_at TEXT`); } catch {}
 try { sqlite.exec(`ALTER TABLE events ADD COLUMN accent_color TEXT`); } catch {}
 try { sqlite.exec(`ALTER TABLE events ADD COLUMN poster_text TEXT`); } catch {}
+for (const table of ["events", "submissions"]) {
+  if (!sqlite.prepare(`SELECT 1 FROM pragma_table_info(?) WHERE name='entry_guide'`).get(table)) {
+    sqlite.exec(`ALTER TABLE ${table} ADD COLUMN entry_guide TEXT`);
+  }
+}
 
 // Add is_new, hours, phone, owner_id, grand_opening_date, status, closed_at columns to businesses if not present
 try { sqlite.exec(`ALTER TABLE businesses ADD COLUMN is_new INTEGER NOT NULL DEFAULT 0`); } catch {}
@@ -859,6 +865,11 @@ try { sqlite.exec(`
     created_at TEXT NOT NULL DEFAULT ''
   )
 `); } catch(e) {}
+// Old rows can carry an incorrect false anonymity flag. No later RSVP
+// change can prove how an older message was meant to be attributed.
+if (!sqlite.prepare("SELECT 1 FROM pragma_table_info('event_chat_messages') WHERE name='identity_recorded'").get()) {
+  sqlite.exec("ALTER TABLE event_chat_messages ADD COLUMN identity_recorded INTEGER NOT NULL DEFAULT 0");
+}
 try { sqlite.exec(`ALTER TABLE messages ADD COLUMN context_type TEXT NOT NULL DEFAULT 'THREAD'`); } catch(e) {}
 try { sqlite.exec(`ALTER TABLE messages ADD COLUMN context_id INTEGER`); } catch(e) {}
 try { sqlite.exec(`ALTER TABLE messages ADD COLUMN context_label TEXT`); } catch(e) {}
@@ -1508,14 +1519,16 @@ function ensureMissedConnectionsSchema() {
     sqlite.exec(`CREATE INDEX IF NOT EXISTS missed_conn_place_idx ON missed_connections(place_id)`);
     sqlite.exec(`
       UPDATE missed_connections
-      SET closes_at = datetime(created_at, '+7 days')
-      WHERE closes_at IS NULL AND created_at != ''
+      SET closes_at = strftime('%Y-%m-%dT%H:%M:%fZ',created_at, '+30 days')
+      WHERE created_at != '' AND (closes_at IS NULL OR (status='ACTIVE'
+        AND julianday(closes_at)>julianday('now') AND julianday(closes_at)<julianday(created_at,'+30 days')))
     `);
   } catch (e) {
     console.error("[missed_connections] schema migration failed:", e);
   }
 }
 ensureMissedConnectionsSchema();
+ensureMizzedPrivacy(sqlite);
 
 function ensureRiverBratsSchema() {
   try {
@@ -3721,7 +3734,14 @@ function hardDeleteEventIds(ids: number[], strict = false, deletion: EventDeleti
     sqlite.prepare(`UPDATE hub_feed_posts SET event_id = NULL WHERE event_id IN (${idPh})`).run(...ids);
   } catch (error) { if (strict) throw error; }
   try {
-    sqlite.prepare(`UPDATE missed_connections SET event_id = NULL WHERE event_id IN (${idPh})`).run(...ids);
+    // Detach public notes at event retention. Losing the event must never
+    // turn a private or withdrawn note into a publicly readable expired card.
+    sqlite.prepare(`UPDATE missed_connections SET
+      status=CASE WHEN status IN ('ACTIVE','EXPIRED') AND NOT EXISTS (
+        SELECT 1 FROM events e WHERE e.id=missed_connections.event_id
+          AND e.status='LIVE' AND e.is_public=1 AND e.is_private=0
+      ) THEN 'ARCHIVED' ELSE status END,
+      event_id=NULL WHERE event_id IN (${idPh})`).run(...ids);
   } catch (error) { if (strict) throw error; }
   try {
     sqlite.prepare(`UPDATE submissions SET event_id = NULL WHERE event_id IN (${idPh})`).run(...ids);
@@ -8654,11 +8674,19 @@ function archiveExpiredMissedConnections() {
   const now = new Date().toISOString();
   sqlite.prepare(`
     UPDATE missed_connections
-    SET status = 'ARCHIVED'
+    SET status = 'EXPIRED'
     WHERE status = 'ACTIVE'
       AND closes_at IS NOT NULL
-      AND datetime(closes_at) <= datetime(?)
+      AND julianday(closes_at) <= julianday(?)
   `).run(now);
+}
+
+function visibleConnections(rows: any[], viewerUserId?: number) {
+  const blocked = viewerUserId ? new Set((sqlite.prepare(`SELECT blocked_user_id AS id FROM member_blocks WHERE blocker_user_id=?
+    UNION SELECT blocker_user_id FROM member_blocks WHERE blocked_user_id=?`).all(viewerUserId, viewerUserId) as {id:number}[]).map(r=>r.id)) : null;
+  return withoutArchivedPosts(sqlite,"mizzed",rows)
+    .filter(row => !blocked?.has(row.user_id))
+    .map(row => mapMissedConnectionRow(row, viewerUserId));
 }
 
 function mapMissedConnectionRow(row: any, viewerUserId?: number) {
@@ -10406,10 +10434,10 @@ export interface IStorage {
   clearInboxFolder(userId: number, folder: "inbox" | "sent" | "all"): number;
   // Missed connections
   getMissedConnection(id: number): MissedConnection | undefined;
-  getMissedConnections(status?: string, viewerUserId?: number): any[];
+  getMissedConnections(status?: string, viewerUserId?: number, postId?: number): any[];
   getMissedConnectionsByEvent(eventId: number, viewerUserId?: number): any[];
   getMissedConnectionsByBeach(beachId: string, viewerUserId?: number): any[];
-  getMissedConnectionsByUser(userId: number): MissedConnection[];
+  getMissedConnectionsByUser(userId: number, postId?: number): MissedConnection[];
   expireRiverBratsCheckins(): void;
   getBeachCheckins(beachId: string, calendarDate: string, viewerUserId?: number): any[];
   /** Active planned beach days for My Schedule (advance check-ins). */
@@ -10474,8 +10502,10 @@ export interface IStorage {
   deleteMissedConnection(id: number, userId: number): void;
   archiveExpiredMissedConnections(): void;
   createMissedConnectionThread(threadId: string, missedConnectionId: number, posterUserId: number, replierUserId: number): void;
-  getMissedConnectionThread(threadId: string): any | undefined;
-  revealMissedConnectionIdentity(threadId: string, userId: number): any | undefined;
+  getMissedConnectionThread(threadId: string): ConnectionConsent | undefined;
+  renewMissedConnection(postId: number, userId: number): boolean;
+  shareMissedConnectionName(threadId: string, userId: number, name: string): ConnectionConsent | undefined;
+  revealMissedConnectionIdentity(threadId: string, userId: number): ConnectionConsent | undefined;
   getThreadForViewer(threadId: string, viewerUserId: number): any[];
   maskMessageParty(msg: any, viewerUserId: number, tab: "inbox" | "sent"): any;
   // Gifting
@@ -11500,10 +11530,11 @@ export const storage: IStorage = {
         db.update(users).set({ promoterStatus: "approved" }).where(eq(users.id, submitter.id)).run();
         storage.resolvePromoterApplicationSubmissions(submitter.id, "approved", adminName);
       } else if (sub.type === "CLAIM" && sub.eventId) {
+        if (!submitter || submitter.status !== "active") throw new Error("This claimant needs an active account.");
         const claimBefore = db.select().from(events).where(eq(events.id, sub.eventId)).get() as Record<string, unknown> | undefined;
         db.update(events).set({
           isClaimable: false,
-          claimedBy: submitter?.username || sub.submitterEmail,
+          claimedBy: submitter.username,
           adminNotes: null,
           updatedAt: new Date().toISOString(),
         }).where(eq(events.id, sub.eventId)).run();
@@ -11516,11 +11547,7 @@ export const storage: IStorage = {
             reason: "Claim submission approved",
           });
         }
-        if (submitter) {
-          db.update(users).set({ promoterStatus: "approved" }).where(eq(users.id, submitter.id)).run();
-          storage.resolvePromoterApplicationSubmissions(submitter.id, "approved", adminName);
-          storage.setPrimaryEventHost(sub.eventId, submitter.id, null);
-        }
+        storage.setPrimaryEventHost(sub.eventId, submitter.id, null);
       } else if (sub.type === "SUGGEST") {
         const directoryRows = db.select().from(businesses).all().filter(b => b.active);
         const coords = mergeMapCoordinates({
@@ -11578,6 +11605,7 @@ export const storage: IStorage = {
           isPublic: sub.isPublic, isPrivate: sub.isPrivate,
           isHouseParty: sub.isHouseParty, isSexPositive: sub.isSexPositive,
           nudityOk: sub.nudityOk, posterImageUrl: sub.posterImageUrl,
+          entryGuide: sub.entryGuide,
           status: "LIVE", source: "user_submitted",
           isClaimable: false, claimedBy: submitter?.username || null,
           submittedBy: sub.submitterEmail, adminNotes: null,
@@ -12816,7 +12844,7 @@ export const storage: IStorage = {
     }
     const rows = sqlite.prepare(`
       SELECT m.id, m.event_id AS eventId, m.user_id AS userId, m.body,
-             (m.is_anonymous OR EXISTS (
+             (m.identity_recorded=0 OR m.is_anonymous OR EXISTS (
                SELECT 1 FROM attendances a WHERE a.event_id=m.event_id AND a.user_id=m.user_id
                  AND (a.is_anonymous=1 OR a.visibility='anonymous')
              )) AS isAnonymous,
@@ -12837,7 +12865,7 @@ export const storage: IStorage = {
     const messages = page.map(row => {
       const isSelf = row.userId === viewerUserId;
       const anonymous = Boolean(row.isAnonymous);
-      if (anonymous && !isSelf) {
+      if (anonymous) {
         return {
           id: row.id,
           eventId: row.eventId,
@@ -12850,7 +12878,7 @@ export const storage: IStorage = {
           photoUrl: null,
           avatarChoice: null,
           avatarRing: null,
-          isMine: false,
+          isMine: isSelf,
         };
       }
       return {
@@ -12897,6 +12925,7 @@ export const storage: IStorage = {
     const isAnonymous = !!mine && resolveAttendanceVisibility(mine)==="anonymous";
     const createdAt = new Date().toISOString();
     const row = db.insert(eventChatMessages).values({
+      identityRecorded: true,
       eventId,
       userId,
       body,
@@ -12907,7 +12936,7 @@ export const storage: IStorage = {
     return {
       id: row.id,
       eventId: row.eventId,
-      userId: row.userId,
+      userId: isAnonymous ? null : row.userId,
       body: row.body,
       isAnonymous: Boolean(row.isAnonymous),
       createdAt: row.createdAt,
@@ -13920,7 +13949,8 @@ export const storage: IStorage = {
     if (storage.isMemberInteractionBlocked(fromUserId, toUserId)) {
       throw Object.assign(new Error("Member interaction blocked"), { status: 403, code: "MEMBER_BLOCKED" });
     }
-    const threadId = opts?.threadId || `thread_${Date.now()}_${fromUserId}_${toUserId}`;
+    const threadId = opts?.threadId || (opts?.contextType === "MISSED_CONNECTION"
+      ? newMizzedId() : `thread_${Date.now()}_${fromUserId}_${toUserId}`);
     const created = db.insert(messages).values({
       fromUserId, toUserId, subject, body,
       isRead: false,
@@ -13944,12 +13974,12 @@ export const storage: IStorage = {
   getGuideAdminInbox() {
     const guide = resolveGuideAdminUser();
     if (!guide) return [];
-    return storage.getInbox(guide.id);
+    return storage.getInbox(guide.id).map(msg => storage.maskMessageParty(msg, guide.id, "inbox"));
   },
   getGuideAdminSent() {
     const guide = resolveGuideAdminUser();
     if (!guide) return [];
-    return storage.getSentMessages(guide.id);
+    return storage.getSentMessages(guide.id).map(msg => storage.maskMessageParty(msg, guide.id, "sent"));
   },
   getGuideAdminUnreadCount() {
     const guide = resolveGuideAdminUser();
@@ -14098,7 +14128,7 @@ export const storage: IStorage = {
   },
   markReadForUser(messageId, userId) {
     const row = db.select().from(messages).where(eq(messages.id, messageId)).get();
-    if (!row || row.toUserId !== userId) return false;
+    if (!row || row.toUserId !== userId || storage.isMemberInteractionBlocked(userId,row.fromUserId)) return false;
     db.update(messages).set({ isRead: true }).where(eq(messages.id, messageId)).run();
     return true;
   },
@@ -14148,6 +14178,7 @@ export const storage: IStorage = {
     archiveExpiredMissedConnections();
   },
   getMissedConnection(id) {
+    archiveExpiredMissedConnections();
     return db.select().from(missedConnections).where(eq(missedConnections.id, id)).get();
   },
   getPostableEventsForMissedConnections(requireToday = false) {
@@ -14176,11 +14207,11 @@ export const storage: IStorage = {
         return String(a.dateStart).localeCompare(String(b.dateStart));
       });
   },
-  getMissedConnections(status = "ACTIVE", viewerUserId?: number) {
+  getMissedConnections(status = "ACTIVE", viewerUserId?: number, postId?: number) {
     archiveExpiredMissedConnections();
     const rows = sqlite.prepare(`
       SELECT
-        m.id,
+        m.id, l.wall_id AS outzWallId, l.place_id AS outzPlaceId,
         m.title,
         m.body,
         m.day_of_week AS dayOfWeek,
@@ -14203,18 +14234,19 @@ export const storage: IStorage = {
         e.day_of_week AS eventDay,
         e.date_start AS eventDateStart
       FROM missed_connections m
+      LEFT JOIN mizzed_outz_links l ON l.mizzed_id=m.id
       LEFT JOIN events e ON e.id = m.event_id
-      WHERE m.status = ?
+      WHERE m.status = ? AND (? IS NULL OR m.id=?)
         AND (m.event_id IS NULL OR (e.status = 'LIVE' AND e.is_public = 1 AND e.is_private = 0))
       ORDER BY m.created_at DESC
-    `).all(status) as any[];
-    return withoutArchivedPosts(sqlite,"mizzed",rows).map(row => mapMissedConnectionRow(row, viewerUserId));
+    `).all(status, postId ?? null, postId ?? null) as any[];
+    return visibleConnections(rows, viewerUserId);
   },
   getMissedConnectionsByBeach(beachId: string, viewerUserId?: number) {
     archiveExpiredMissedConnections();
     const rows = sqlite.prepare(`
       SELECT
-        m.id,
+        m.id, l.wall_id AS outzWallId, l.place_id AS outzPlaceId,
         m.title,
         m.body,
         m.day_of_week AS dayOfWeek,
@@ -14237,17 +14269,18 @@ export const storage: IStorage = {
         e.day_of_week AS eventDay,
         e.date_start AS eventDateStart
       FROM missed_connections m
+      LEFT JOIN mizzed_outz_links l ON l.mizzed_id=m.id
       LEFT JOIN events e ON e.id = m.event_id
       WHERE m.status = 'ACTIVE' AND m.beach_id = ?
       ORDER BY m.created_at DESC
     `).all(beachId) as any[];
-    return withoutArchivedPosts(sqlite,"mizzed",rows).map(row => mapMissedConnectionRow(row, viewerUserId));
+    return visibleConnections(rows, viewerUserId);
   },
   getMissedConnectionsByEvent(eventId, viewerUserId?: number) {
     archiveExpiredMissedConnections();
     const rows = sqlite.prepare(`
       SELECT
-        m.id,
+        m.id, l.wall_id AS outzWallId, l.place_id AS outzPlaceId,
         m.title,
         m.body,
         m.day_of_week AS dayOfWeek,
@@ -14270,17 +14303,18 @@ export const storage: IStorage = {
         e.day_of_week AS eventDay,
         e.date_start AS eventDateStart
       FROM missed_connections m
+      LEFT JOIN mizzed_outz_links l ON l.mizzed_id=m.id
       LEFT JOIN events e ON e.id = m.event_id
       WHERE m.status = 'ACTIVE' AND m.event_id = ?
       ORDER BY m.created_at DESC
     `).all(eventId) as any[];
-    return withoutArchivedPosts(sqlite,"mizzed",rows).map(row => mapMissedConnectionRow(row, viewerUserId));
+    return visibleConnections(rows, viewerUserId);
   },
-  getMissedConnectionsByUser(userId) {
+  getMissedConnectionsByUser(userId,postId) {
     archiveExpiredMissedConnections();
     const rows = sqlite.prepare(`
       SELECT
-        m.id,
+        m.id, l.wall_id AS outzWallId, l.place_id AS outzPlaceId,
         m.title,
         m.body,
         m.day_of_week AS dayOfWeek,
@@ -14300,10 +14334,11 @@ export const storage: IStorage = {
         e.poster_image_url AS eventPosterUrl,
         e.venue_name AS eventVenue
       FROM missed_connections m
+      LEFT JOIN mizzed_outz_links l ON l.mizzed_id=m.id
       LEFT JOIN events e ON e.id = m.event_id
-      WHERE m.user_id = ? AND m.status != 'DELETED'
+      WHERE m.user_id = ? AND (? IS NULL OR m.id=?) AND m.status != 'DELETED'
       ORDER BY m.created_at DESC
-    `).all(userId) as any[];
+    `).all(userId, postId ?? null, postId ?? null) as any[];
     return withoutArchivedPosts(sqlite,"mizzed",rows).map(row => mapMissedConnectionRow(row, userId));
   },
   createMissedConnection(data) {
@@ -14312,6 +14347,7 @@ export const storage: IStorage = {
     const row = db.insert(missedConnections).values({
       ...data,
       status: "ACTIVE",
+      closesAt: generalSpottedClosesAt(Date.parse(createdAt)),
       createdAt,
     } as any).returning().get();
     if (row?.id) {
@@ -14323,6 +14359,15 @@ export const storage: IStorage = {
     }
     return row;
   },
+  renewMissedConnection(postId, userId) {
+    // Manual close, host removal, moderation and explicit archive are never a timed expiry.
+    if (isBoardArchived(sqlite, "mizzed", postId)) return false;
+    archiveExpiredMissedConnections();
+    return sqlite.prepare(`UPDATE missed_connections SET status='ACTIVE', closes_at=?
+      WHERE id=? AND user_id=? AND status='EXPIRED'
+      AND (event_id IS NULL OR EXISTS (SELECT 1 FROM events e WHERE e.id=missed_connections.event_id
+         AND e.status='LIVE' AND e.is_public=1 AND e.is_private=0))`).run(generalSpottedClosesAt(), postId, userId).changes === 1;
+  },
   createMissedConnectionThread(threadId, missedConnectionId, posterUserId, replierUserId) {
     sqlite.prepare(`
       INSERT OR IGNORE INTO missed_connection_threads
@@ -14333,34 +14378,26 @@ export const storage: IStorage = {
   getMissedConnectionThread(threadId) {
     return sqlite.prepare(`SELECT * FROM missed_connection_threads WHERE thread_id = ?`).get(threadId) as any;
   },
-  revealMissedConnectionIdentity(threadId, userId) {
+  shareMissedConnectionName(threadId, userId, name) {
     const row = storage.getMissedConnectionThread(threadId);
-    if (!row) return undefined;
-    if (row.poster_user_id === userId) {
-      sqlite.prepare(`UPDATE missed_connection_threads SET poster_revealed = 1 WHERE thread_id = ?`).run(threadId);
-    } else if (row.replier_user_id === userId) {
-      sqlite.prepare(`UPDATE missed_connection_threads SET replier_revealed = 1 WHERE thread_id = ?`).run(threadId);
-    } else {
-      return undefined;
-    }
+    if (!row || !connectionConsent(row, userId) || !name.trim() || name.length > 48 ||
+      storage.isMemberInteractionBlocked(row.poster_user_id, row.replier_user_id)) return;
+    // Snapshot a voluntary name, never derive one from a private profile or handle.
+    const key = row.poster_user_id === userId ? "poster_shared_name" : "replier_shared_name";
+    sqlite.prepare(`UPDATE missed_connection_threads SET ${key} = ? WHERE thread_id = ? AND ${key} IS NULL`).run(name.trim(), threadId);
     return storage.getMissedConnectionThread(threadId);
   },
-  maskMessageParty(msg, viewerUserId, tab) {
-    if (msg.contextType !== "MISSED_CONNECTION") return msg;
-    const mcThread = storage.getMissedConnectionThread(msg.threadId);
-    if (!mcThread) return msg;
-    const bothRevealed = Boolean(mcThread.poster_revealed && mcThread.replier_revealed);
-    if (bothRevealed) return msg;
-    const copy = { ...msg };
-    if (tab === "inbox" && msg.fromUserId !== viewerUserId) {
-      copy.from_username = "Anonymous";
-      copy.from_display_name = "Anonymous";
-    }
-    if (tab === "sent" && msg.toUserId !== viewerUserId) {
-      copy.to_username = "Anonymous";
-      copy.to_display_name = "Anonymous";
-    }
-    return copy;
+  revealMissedConnectionIdentity(threadId, userId) {
+    const row = storage.getMissedConnectionThread(threadId);
+    if (!row || !connectionConsent(row, userId) || !row.poster_shared_name || !row.replier_shared_name ||
+      storage.isMemberInteractionBlocked(row.poster_user_id, row.replier_user_id)) return;
+    const key = row.poster_user_id === userId ? "poster_revealed" : "replier_revealed";
+    sqlite.prepare(`UPDATE missed_connection_threads SET ${key} = 1 WHERE thread_id = ?`).run(threadId);
+    return storage.getMissedConnectionThread(threadId);
+  },
+  maskMessageParty(msg, viewerUserId) {
+    if (msg.contextType !== "MISSED_CONNECTION" && !msg.threadId?.startsWith("mc_")) return msg;
+    return projectMizzedMessage(msg, viewerUserId, storage.getMissedConnectionThread(msg.threadId));
   },
   getThreadForViewer(threadId, viewerUserId) {
     const thread = sqlite.prepare(`
@@ -14370,25 +14407,16 @@ export const storage: IStorage = {
       LEFT JOIN users u ON u.id = m.from_user_id
       WHERE m.thread_id = ? ORDER BY m.created_at ASC
     `).all(threadId) as any[];
-    const counterpartyIds = new Set<number>();
-    for (const row of thread) {
-      if (row.from_user_id !== viewerUserId) counterpartyIds.add(Number(row.from_user_id));
-      if (row.to_user_id !== viewerUserId) counterpartyIds.add(Number(row.to_user_id));
-    }
-    if ([...counterpartyIds].some(id => storage.isMemberInteractionBlocked(viewerUserId, id))) return [];
+    if (!thread.length || thread.some(row => row.from_user_id !== viewerUserId && row.to_user_id !== viewerUserId)) return [];
+    if (thread.every(row => row.from_user_id === viewerUserId ? row.deleted_by_from : row.deleted_by_to)) return [];
+    const peers = new Set<number>(thread.map(row => row.from_user_id === viewerUserId ? row.to_user_id : row.from_user_id));
+    if ([...peers].some(id => storage.isMemberInteractionBlocked(viewerUserId, id))) return [];
     const mcThread = storage.getMissedConnectionThread(threadId);
-    const bothRevealed = !mcThread || Boolean(mcThread.poster_revealed && mcThread.replier_revealed);
     const mapped = thread.map(raw => {
-      const m = mapMessageRow(raw as Record<string, unknown>);
-      if (m.contextType !== "MISSED_CONNECTION" || bothRevealed) return m;
-      const isSelf = m.fromUserId === viewerUserId;
-      return {
-        ...m,
-        from_username: isSelf ? "You" : "Anonymous",
-        from_display_name: isSelf ? "You" : "Anonymous",
-        from_photo_url: isSelf ? raw.from_photo_url : null,
-        masked: !isSelf,
-      };
+      const m = mapMessageRow(raw);
+      return mcThread || m.contextType === "MISSED_CONNECTION"
+        ? projectMizzedMessage(m, viewerUserId, mcThread)
+        : m;
     });
     const reactionMap = bulkMessageReactionSummaries(
       mapped.map((m: any) => Number(m.id)).filter((id: number) => Number.isFinite(id) && id > 0),
@@ -14427,7 +14455,7 @@ export const storage: IStorage = {
       | undefined;
     if (!row) return { reactions: [], error: "Not found" };
     const isParticipant = row.fromUserId === userId || row.toUserId === userId;
-    if (!isParticipant) return { reactions: [], error: "Not found" };
+    if (!isParticipant || storage.isMemberInteractionBlocked(row.fromUserId, row.toUserId)) return { reactions: [], error: "Not found" };
     // Soft-deleted for this viewer: treat as missing.
     if (row.fromUserId === userId && row.deletedByFrom) {
       return { reactions: [], error: "Not found" };
@@ -16593,7 +16621,7 @@ export const storage: IStorage = {
         FROM outz_wall_posts p
         LEFT JOIN outz_destination_follows f ON f.place_id = p.place_id AND f.user_id = ?
         JOIN users u ON u.id = p.user_id
-        WHERE ${PUBLIC_OUTZ_WALL_POST} AND datetime(p.created_at) >= datetime('now', '-30 days') AND (f.user_id IS NOT NULL OR ?)
+        WHERE ${PUBLIC_OUTZ_WALL_POST} AND p.post_kind!='MISSED_CONNECTION' AND datetime(p.created_at) >= datetime('now', '-30 days') AND (f.user_id IS NOT NULL OR ?)
         ORDER BY p.created_at DESC
       `).all(viewerUserId, followsOutz ? 1 : 0) as any[];
       const destinationNames = new Map(outzMapCatalog.map(place => [place.id, place.name]));
@@ -16608,7 +16636,7 @@ export const storage: IStorage = {
           action: `Posted at ${row.placeName}`,
           text: row.body,
           createdAt: row.createdAt,
-          author: hubFeedAuthorFromUser(row.postKind === "MISSED_CONNECTION" && row.userId !== viewerUserId ? { ...row, username: "anonymous", displayName: "Anonymous", photoUrl: null, avatarChoice: null } : row),
+          author: hubFeedAuthorFromUser(row),
           link: `/outzide?place=${encodeURIComponent(row.placeId)}&wall=1`,
           viewerFollowsBoard: followsOutz,
           viewerFollowsSource: true,

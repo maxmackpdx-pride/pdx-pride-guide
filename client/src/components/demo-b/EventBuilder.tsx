@@ -9,6 +9,8 @@ import Submit, {type EventDraft, type EventFormProps} from "@/pages/Submit";
 import { apiRequest } from "@/lib/queryClient";
 import { eventAge, eventPrice } from "@/lib/eventFacts";
 import { eventDateLabel, eventTimeLabel } from "@/lib/eventDisplay";
+import { EntryGuideSummary } from "@/components/events/EntryGuide";
+import { entryGuideError, blankGuide, eventEntryGuideSchema } from "@shared/eventEntryGuide";
 import { eventDatesError } from "@shared/eventIntakeDates";
 import { eventPath } from "@shared/eventSlug";
 import { pacificCalendarDate } from "@shared/missedConnections";
@@ -27,6 +29,7 @@ const draftKey = (account: number) => "eventz:builder:v1:" + account;
 const text = z.string();
 const draftSchema = z.object({
   event: z.object({
+    entryGuide: eventEntryGuideSchema.default(() => blankGuide()),
     title: text, description: text, venueName: text, address: text, neighborhood: text,
     dateStart: text, dateEnd: text, ageRequirement: text, admission: text, ticketUrl: text,
     posterImageUrl: text, isPublic: z.literal(true), isHouseParty: z.boolean(),
@@ -74,9 +77,11 @@ function Review({draft, applying}: {draft: EventDraft; applying: boolean}) {
       <dt>Entry</dt><dd>{eventPrice(event.admission)} · {eventAge(event.ageRequirement)}</dd>
       {event.ticketUrl && <><dt>Tickets</dt><dd>{event.ticketUrl}</dd></>}
       {flags.length > 0 && <><dt>Tags</dt><dd>{flags.join(" · ")}</dd></>}
+      {event.entryGuide.showOnZayDark && <><dt>Also shown on</dt><dd>ZayDark</dd></>}
       {draft.submitterOrg && <><dt>Organizer</dt><dd>{draft.submitterOrg}</dd></>}
     </dl>
     <p className="eb-copy">{event.description}</p>
+    <EntryGuideSummary guide={event.entryGuide}/>
     {applying && <details><summary>Promoter application</summary>
       <p className="eb-copy">{draft.appReason}</p>{draft.proofUrl && <p>{draft.proofUrl}</p>}
     </details>}
@@ -133,7 +138,7 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
     if (stage === "Flyer") { move("Details"); return; }
     if (stage === "Review") { void submit(); return; }
     const {event} = draft;
-    const dateError = eventDatesError(event);
+    const dateError = eventDatesError(event) || entryGuideError(event);
     if (dateError) { setIssue(dateError); return; }
     if (event.ticketUrl && !/^https?:\/\//i.test(event.ticketUrl.trim())) {
       setIssue("Enter an http or https address for the ticket link."); return;

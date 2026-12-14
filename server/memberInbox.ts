@@ -138,6 +138,7 @@ export function registerMemberInbox(
   admin: RequestHandler,
   owner: RequestHandler,
   guideAccount: () => number | undefined,
+  canonicalThread: (id:string) => string = id => id,
 ) {
   const store = createMemberInbox(db);
   const visibleThread =
@@ -164,9 +165,10 @@ export function registerMemberInbox(
       res.json({ archived: req.method === "PUT" });
     };
     app.get(base, ...guards, (req, res) => {
-      res
-        .set("Cache-Control", "private, no-store")
-        .json(store.archiveIds(req.session.userId!, mailbox));
+      const viewer = mailbox === "personal" ? req.session.userId! : guideAccount();
+      const ids = store.archiveIds(req.session.userId!, mailbox);
+      res.set("Cache-Control", "private, no-store").json(
+        ids.filter(thread=>!thread.startsWith("mc_") || (viewer && visibleThread.get({viewer,thread}))));
     });
     app.post(base + "/import", ...guards, (req, res) => {
       const userId = req.session.userId!,
@@ -182,6 +184,7 @@ export function registerMemberInbox(
       }
       const imported = db.transaction(() =>
         ids
+          .map(canonicalThread)
           .filter((thread) => visibleThread.get({ viewer, thread }))
           .map((thread) => {
             store.setArchived(userId, mailbox, thread, true);

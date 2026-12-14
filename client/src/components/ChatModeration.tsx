@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pin, Shield } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -29,19 +29,28 @@ export function useChatModeration(endpoint:string, enabled:boolean, messages:Mes
     refetchInterval:15_000,
     queryFn:()=>apiRequest("GET",endpoint).then(r=>r.json()),
   });
+  const desk = useRef<HTMLDetailsElement>(null);
+  const [selectedId, setSelectedId] = useState(0);
   const state = enabled && query.isFetchedAfterMount && !query.isError ? query.data : undefined;
   const panel = !enabled || !user ? null : state ?
-    <ModeratorDesk key={endpoint+":"+user.id} endpoint={endpoint} state={state} messages={messages} refresh={refresh} />
+    <ModeratorDesk key={endpoint+":"+user.id} endpoint={endpoint} state={state} messages={messages} refresh={refresh} desk={desk} chosen={selectedId} choose={setSelectedId} />
     : query.isError ? <div className="chat-desk"><button type="button" onClick={()=>void query.refetch()}>Retry moderator desk</button></div> : null;
-  return {panel, muted:!!state?.muted};
+  const messageAction = (id: number) => state?.moderator ? <button className="chat-desk__message-action" type="button" aria-label={"Moderate message " + id} onClick={()=>{
+    setSelectedId(id);
+    if (desk.current) {
+      desk.current.open = true;
+      desk.current.querySelector("select")?.focus();
+    }
+  }}>Moderate</button> : null;
+  return {panel, muted:!!state?.muted, messageAction};
 }
 
-function ModeratorDesk({endpoint,state,messages,refresh}:{
+function ModeratorDesk({endpoint,state,messages,refresh,desk,chosen,choose}:{
   endpoint:string;state:Snapshot;messages:Message[];refresh?:()=>unknown;
+  desk: React.RefObject<HTMLDetailsElement | null>; chosen: number; choose: (id:number)=>void;
 }) {
   const {user} = useAuth();
   const client = useQueryClient();
-  const [chosen, choose] = useState(0);
   const [notice,setNotice] = useState("");
   const action = useMutation({
     mutationFn: async (body:Action) => (await apiRequest("POST",endpoint,body)).json() as Promise<Snapshot>,
@@ -66,7 +75,7 @@ function ModeratorDesk({endpoint,state,messages,refresh}:{
       <p>{pinned.body}</p>
     </details>}
     {state.muted && <p role="status">You can read this chat while muted.</p>}
-    <details>
+    <details ref={desk}>
       <summary><Shield size={15} aria-hidden/> Moderator desk · {free} of {state.limit} open</summary>
       <fieldset disabled={action.isPending}>
         <legend className="sr-only">Chat moderators</legend>

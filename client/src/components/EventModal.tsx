@@ -48,6 +48,7 @@ import {
 } from "@/lib/eventEditForm";
 import { admissionEventLinkLabel } from "@shared/admission";
 import { resolveVenueWebsite } from "@shared/venueLinks";
+import { EntryGuideSummary } from "./events/EntryGuide";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { publicHttpUrl } from "@shared/safeHttpUrl";
 import { getEventScheduleTiming } from "@shared/missedConnections";
@@ -886,6 +887,7 @@ function EventModalInner({
               )}
             </div>
           </section>
+          <EntryGuideSummary guide={event.entryGuide} eventTypes={event.eventTypes} />
           {event.description && (
             <section className="event-modal__hero-block" aria-labelledby="event-modal-about-label">
               <div className="event-modal__kicker" id="event-modal-about-label">About</div>

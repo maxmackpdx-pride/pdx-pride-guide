@@ -1,6 +1,8 @@
 import { useChatModeration } from "@/components/ChatModeration";
 import { useEventChatHistory } from "@/hooks/useEventChatHistory";
 import CommunityInboxChat from './CommunityInboxChat';
+import type { MemberGroupKind } from "@shared/memberGroups";
+import MemberGroupChat from "./MemberGroupChat";
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
@@ -16,10 +18,11 @@ import {
 import { isValidBeachId, pacificTodayDate } from "@shared/riverBrats";
 import type { NudeBeachTab } from "@shared/nudeBeaches";
 
+const DarkPartyChat = lazy(() => import("./DarkPartyChat"));
 const AfterzChat = lazy(() => import("@/components/afterz/AfterzInvitations").then(m => ({ default: m.AfterzChat })));
 
 export type InboxGroupChatTarget = {
-  kind: "EVENT" | "BEACH" | "OUTZ" | "COMMUNITY" | "AFTERZ" | "ZAYDARK_PARTY";
+  kind: "EVENT" | "BEACH" | "OUTZ" | "COMMUNITY" | "AFTERZ" | "ZAYDARK_PARTY" | MemberGroupKind;
   id: number | string;
   title: string;
   state?: "BEFORE" | "OPEN" | "CLOSED";
@@ -69,6 +72,10 @@ type Props = {
  * (same chrome as ThreadDetail - no full-page navigation, no off-screen drawer).
  */
 export default function InboxGroupChat(props: Props) {
+  if (props.target.kind === "SCENE_GROUP" || props.target.kind === "ZAYDARK_GROUP") {
+    return <MemberGroupChat key={props.target.id} id={String(props.target.id)}
+      world={props.target.kind === "SCENE_GROUP" ? "scenez" : "zaydark"} onBack={props.onBack}/>;
+  }
   const zaydark = props.target.kind === "ZAYDARK_PARTY";
   if (props.target.kind === "AFTERZ" || zaydark) {
     return (
@@ -85,7 +92,7 @@ export default function InboxGroupChat(props: Props) {
         <div className="inbox-group-chat__messages">
           <AdultContentGate onDecline={props.onBack}>
             <Suspense fallback={<p role="status">Opening party chat…</p>}>
-              <AfterzChat id={String(props.target.id)} zaydark={zaydark} />
+              {zaydark ? <DarkPartyChat id={String(props.target.id)}/> : <AfterzChat id={String(props.target.id)}/>}
             </Suspense>
           </AdultContentGate>
         </div>
@@ -315,7 +322,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
                     {msg.isAnonymous ? "Anonymous" : `@${msg.username || msg.displayName}`}
                   </span>
                 )}
-                <p>{msg.body}</p>
+                <p>{msg.body}</p>{desk.messageAction(msg.id)}
               </div>
             </div>
           ))}

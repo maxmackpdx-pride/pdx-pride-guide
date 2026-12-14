@@ -152,7 +152,7 @@ test("Event summaries carry the exact themes and chips. Malformed plans and mism
   }
 });
 
-test("Only ordinary Afterz match public Ridez cards and accept linked rides", async t => {
+test("Neither Afterz guest profile can be used in public Ridez matching", async t => {
   const { api, make, db } = await fixture(t);
   const storage = {
     getMemberBlockStatus: () => ({ interactionBlocked: false }),
@@ -177,10 +177,10 @@ test("Only ordinary Afterz match public Ridez cards and accept linked rides", as
     await api(1,room + "/guests/" + guest.userId,{status:"accepted"});
     const [card] = needs.list(1,{eventId:10,occurrence});
     assert.equal(card.sameEvent,true);
-    assert.equal(card.sameAfterz,guestProfile === "zaylist");
+    assert.equal(card.sameAfterz,false);
     const base = {meeting:"Main door",seats:2,leaveBy:now+600000};
     const linked = rides.parse({...base,kind:"afterz",gathering:id},event,occurrence,2);
-    assert.equal(typeof linked,guestProfile === "zaydark" ? "string" : "object");
+    assert.equal(typeof linked,"string");
     assert.equal(typeof rides.parse({...base,kind:"home"},event,occurrence,2),"object");
   }
 });

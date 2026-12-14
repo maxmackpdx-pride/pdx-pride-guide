@@ -153,3 +153,31 @@ test("only a current City Chat moderator gets a total of 25, never an extra batc
   r.db.prepare("UPDATE chat_mod_seats SET expires=? WHERE room='city'").run(r.now()+10000);
   assert.deepEqual((await a("pulse")).swipes,{limit:25,left:0});
 });
+
+test("Swipez rechecks both audiences before showing, matching or spending a decision", async t=>{
+  const r=await room();t.after(r.close);
+  const {emptyIdentity}=await import("../shared/discoveryIdentity");
+  const a=await r.login(1), b=await r.login(2);
+  await a("start");
+  const oldA=(await b("start")).next,oldB=(await a("pulse")).next;
+  const write=r.db.prepare("INSERT OR REPLACE INTO discovery_identity VALUES(?,?,1)");
+  const owner=emptyIdentity(),peer=emptyIdentity();
+  owner.audience.genders=["Nonbinary"];
+  owner.answers.sexualities=[{value:"Questioning",show:false},{value:"Not into labels",show:true}];
+  owner.shareOnLive=true;
+  write.run(1,JSON.stringify(owner));
+  assert.equal((await a("pulse")).next,null);
+  assert.equal((await b("pulse")).next,null);
+  assert.equal((await a("pass",oldB)).applied,false);
+  assert.equal((await b("like",oldA)).swipes.left,10);
+  peer.answers.genders=[{value:"Nonbinary",show:true}];
+  write.run(2,JSON.stringify(peer));
+  const visible=(await b("pulse")).next;
+  assert.deepEqual(visible.answers,["Not into labels"]);
+  await b("like",visible);
+  assert.equal((await a("like",oldB)).matches.length,1);
+  peer.audience.ages=["30–34"];
+  write.run(2,JSON.stringify(peer));
+  assert.equal((await b("pulse")).matches.length,0);
+  assert.equal((await a("pulse")).matches.length,0);
+});

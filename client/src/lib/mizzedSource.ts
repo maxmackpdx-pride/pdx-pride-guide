@@ -1,3 +1,4 @@
+import { outzMissedSource } from "./outzBoardPost";
 import type { MissedConnectionPost } from "@/components/MissedConnectionsPanel";
 
 /** Portland stock photos (Unsplash license), served from /stock/portland so nothing hot-links. */
@@ -18,6 +19,7 @@ export function placezStockImage(type?: string | null): string {
 }
 
 export function mizzedSource(post: MissedConnectionPost) {
+  if (post.outzPlaceId && post.outzWallId) return outzMissedSource(post.outzPlaceId,post.venueHint,post.outzWallId);
   if (post.eventId) return {
     label: "Eventz",
     title: post.eventTitle || "Eventz card",

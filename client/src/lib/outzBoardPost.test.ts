@@ -64,3 +64,10 @@ test("missed connection posts map to the missed intent, kind label and place car
   assert.equal(intentLabels.connection, "Missed connections");
   assert.equal(post.detail, "Silver Falls");
 });
+
+test("Trail Mate cards show optional trip goals without attaching them to a carpool",()=>{
+  const plan={whoFor:"Beginners",goals:["Easy pace","Quiet"]};
+  const row={id:17,postKind:"HIKE_BUDDY",buddyPlan:plan,body:"Friday"};
+  assert.equal(outzWallToBoardPost(row)?.description,"Beginners · Easy pace · Quiet · Friday");
+  assert.equal(outzWallToBoardPost({...row,postKind:"CARPOOL"})?.description,"Friday");
+});

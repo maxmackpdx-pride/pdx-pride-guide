@@ -1,3 +1,4 @@
+import { DriverPickup, PickupLocation, RideMatchControls, type DriverResponse } from "../RideMatchControls";
 import AuthModal from "@/components/AuthModal";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { ChevronLeft, ArrowUpRight, Car, Clock, MapPin, Zap } from "lucide-react";
@@ -129,7 +130,7 @@ function DestinationPost({ id, intent, timing }: { id: string; intent: Intent; t
 }
 
 type Area = { lat:number; lng:number };
-type Need = { id:number; mine:boolean; user:string; area:string; direction:string; distanceMi:number|null };
+type Need = { id:number; myResponse:DriverResponse; mine:boolean; user:string; area:string; direction:string; distanceMi:number|null };
 type Pickup = { needId:number; eventId:number|null; area:string; drivers:{user:string;arrived:boolean}[] };
 const nearbyUrl = "/api/ridez/needs";
 const pickupKey = nearbyUrl + "/mine/coming";
@@ -148,15 +149,16 @@ function readArea(): Promise<Area> {
 function Nearby({ intent, destination }: {intent: Intent; destination: string}) {
   const client = useQueryClient();
   const [pickup, setPickup] = useState("");
-  const [coming, setComing] = useState(new Set<number>());
-  const [arrived, setArrived] = useState(new Set<number>());
+  const {user}=useAuth();
   const region = useMutation({mutationFn:readArea, gcTime:0});
-  const near = useMutation({
-    mutationFn: async () => {
-      const {lat,lng} = await readArea();
+  const near = useQuery<{needs:Need[]}>({
+    enabled:!!user&&intent==="offer"&&!!region.data,
+    queryKey:[nearbyUrl,user?.id,region.data,region.submittedAt],
+    queryFn: async () => {
+      const {lat,lng} = region.data!;
       const response = await apiRequest("GET", nearbyUrl + "?" + new URLSearchParams({lat:String(lat),lng:String(lng)}));
-      return response.json() as Promise<{needs:Need[]}>;
-    }, gcTime:0,
+      return response.json();
+    }, gcTime:0, staleTime:0, refetchInterval:30_000,
   });
   const publish = useMutation({
     mutationFn: async () => {
@@ -165,14 +167,6 @@ function Nearby({ intent, destination }: {intent: Intent; destination: string}) 
       return apiRequest("POST",nearbyUrl,{...region.data,area:pickup.trim()+" → "+destination.trim()});
     },
     onSuccess: () => {region.reset();setPickup("");void client.invalidateQueries({queryKey:[pickupKey]})},
-  });
-  const respond = useMutation({
-    mutationFn: ({id,action}:{id:number;action:"coming"|"withdraw"|"arrived"}) =>
-      apiRequest(action==="withdraw"?"DELETE":"POST",nearbyUrl+"/"+id+"/coming"+(action==="arrived"?"/arrived":""),{}),
-    onSuccess: (_, {id,action}) => {
-      if(action==="arrived")setArrived(prev=>new Set(prev).add(id));
-      setComing(prev=>{const next=new Set(prev);if(action==="withdraw")next.delete(id);else next.add(id);return next});
-    }
   });
   if (intent === "need") return publish.isSuccess ? <p role="status">Posted for three hours. Track responses under Your pickup.</p> : (
     <form className="rz-fields" onSubmit={e=>{e.preventDefault();if(!publish.isPending)publish.mutate()}}>
@@ -184,24 +178,41 @@ function Nearby({ intent, destination }: {intent: Intent; destination: string}) 
       {publish.isError && <p role="alert">{parseApiError(publish.error,"Couldn’t post. Try again.")}</p>}
     </form>
   );
-  const rows=(near.data?.needs??[]).filter(n=>!n.mine && n.direction==="now");
+  const rows=(near.isSuccess ? near.data.needs : []).filter(n=>!n.mine && !n.myResponse && n.direction==="now");
+  const checking=region.isPending || near.isFetching;
   return <div className="rz-fields">
     <p>Check requests within two miles. Only the rider gets your reply.</p>
-    <button className="rz-cta" type="button" disabled={near.isPending} onClick={()=>near.mutate()}>
-      {near.isPending?"Checking…":near.data?"Refresh nearby requests":"Search with approximate location"}
+    <button className="rz-cta" type="button" disabled={checking} onClick={()=>region.mutate()}>
+      {checking?"Checking…":near.data?"Refresh nearby requests":"Search with approximate location"}
     </button>
+    {region.isError&&<p role="alert">{region.error.message}</p>}
     {near.isError && <p role="alert">{parseApiError(near.error,"Couldn’t find requests. Try again.")}</p>}
     {near.isSuccess&&!rows.length&&<p>No nearby requests right now.</p>}
     {rows.map(n=><div key={n.id} className="rz-fields">
       <strong>@{n.user} · {n.area}</strong>
       {n.distanceMi!=null&&<p>About {n.distanceMi} mi away</p>}
-      {arrived.has(n.id)?<p>Arrival sent</p>:coming.has(n.id)?<div className="rz-pair">
-        <button disabled={respond.isPending} onClick={()=>respond.mutate({id:n.id,action:"arrived"})}>I’m here</button>
-        <button disabled={respond.isPending} onClick={()=>respond.mutate({id:n.id,action:"withdraw"})}>Withdraw</button>
-      </div>:<button disabled={respond.isPending} onClick={()=>respond.mutate({id:n.id,action:"coming"})}>Tell @{n.user} I’m coming</button>}
+      <DriverPickup id={n.id} response={n.myResponse} rider={n.user}/>
     </div>)}
-    {respond.isError&&<p role="alert">{parseApiError(respond.error,"Couldn’t update. Try again.")}</p>}
   </div>;
+}
+
+// A driver who returns after reloading can finish a pickup even after moving
+// away from the search area, without having to share their position again.
+function MyResponses({account}:{account:number}) {
+  const url=nearbyUrl+"/mine/responses";
+  const replies=useQuery<{needs:Need[]}>({
+    queryKey:[url,account],queryFn:()=>apiRequest("GET",url).then(r=>r.json()),
+    staleTime:0,gcTime:0,refetchInterval:q=>q.state.data?.needs.length ? 15_000 : false,
+  });
+  if(replies.isError)return <button type="button" onClick={()=>void replies.refetch()}>Retry my pickup replies</button>;
+  if(!replies.data?.needs.length)return null;
+  return <section aria-label="My pickup replies">
+    <h3>My pickup replies</h3>
+    {replies.data.needs.map(n=><div className="rz-fields" key={n.id}>
+      <strong>@{n.user} · {n.area}</strong>
+      <DriverPickup id={n.id} response={n.myResponse}/>
+    </div>)}
+  </section>;
 }
 
 function useMyPickup(userId?:number) {
@@ -222,7 +233,8 @@ function MyPickup({mine}:{mine:ReturnType<typeof useMyPickup>}) {
   return <section className="rz-fields">
     <h3>Your pickup</h3>
     <strong>{current.area}</strong>
-    {current.drivers.map(d=><p key={d.user}>@{d.user} · {d.arrived?"Arrived":"On the way"}</p>)}
+    {current.drivers.map(d=><div key={d.user}><p>@{d.user} · {d.arrived?"Arrived":"On the way"}</p>
+      {!d.arrived&&<PickupLocation id={current.needId} driver={d.user}/>}</div>)}
     <div className="rz-pair">
       <button type="button" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>Inbox</button>
       <button type="button" disabled={cancel.isPending} onClick={()=>cancel.mutate()}>Withdraw request</button>
@@ -443,7 +455,9 @@ function RideBoard({ launcher: Launcher }: RidePageProps) {
             <button type="button" aria-pressed={timing==="later"} onClick={()=>setTiming("later")}><Clock size={18} aria-hidden/>Later</button>
           </div>}
           </>}
+          {intent&&timing&&choice?.scope!=="outzide"&&<RideMatchControls intent={intent} key={intent}/>}
           {intent&&timing&&<StartRide key={intent+timing+(choice?.home?"home":"")+(choice?.scope??"")} home={choice?.home} scope={choice?.scope} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
+          {user&&!detailOpen&&<MyResponses account={user.id}/>}
           {user&&<MyPickup mine={mine}/>}
         </div>
         <div className="md-ridez__panels">

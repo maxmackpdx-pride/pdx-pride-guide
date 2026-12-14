@@ -120,3 +120,14 @@ export async function waitForServiceWorker(): Promise<ServiceWorkerRegistration 
     return registerServiceWorker();
   }
 }
+// Shared by automatic suggestions. Explicit install buttons stay available.
+let installNudged=false;
+export function claimInstallNudge(): boolean {
+  if(installNudged || typeof window==="undefined" || isStandalonePwa()) return false;
+  try{
+    if(sessionStorage.getItem("zl:install-nudge"))return false;
+    sessionStorage.setItem("zl:install-nudge","1");
+  }catch{/* private browsing can deny storage */}
+  installNudged=true;
+  return true;
+}

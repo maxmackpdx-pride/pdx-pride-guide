@@ -72,7 +72,8 @@ export default function BoardDetail({
         <SpottedDetailModal
           key={postKey}
           presentation="eventz"
-          postId={row.id}
+          postId={row.mizzedId ?? row.id}
+          status={row.status}
           title="Missed connection"
           body={row.body}
           place={row.placeName || ""}
@@ -80,7 +81,7 @@ export default function BoardDetail({
           kindColor={cat.color}
           isMine={row.isMine}
           isDemo={row.isDemo}
-          external
+          external={!row.mizzedId}
           source={outzMissedSource(row.placeId, row.placeName, row.id)}
           onClose={onClose}
         />

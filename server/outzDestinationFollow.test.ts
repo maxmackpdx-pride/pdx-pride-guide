@@ -80,3 +80,24 @@ test("destination follows place public wall posts in the member Hub, then stops 
   assert.equal(isFollowingOutzDestination(viewer, "rooster-rock"), false);
   assert.equal(storage.getHubFeed({ viewerUserId: viewer, tab: "posts" }).items.some(item => item.id === post?.id), false);
 });
+
+test("Trail Mate goals belong only to the Buddy post and cannot be changed by other people", () => {
+  const placeId="trail-goals-test";
+  const base={placeId, userId:author, postKind:"HIKE_BUDDY", tripDate:null, body:"Friday by the lake"};
+  const buddyPlan={whoFor:"First timers",goals:["Easy pace","3–6 mi","Social"]};
+  const post=createOutzWallPost({...base,buddyPlan});
+  const read=()=>getOutzWallPosts(placeId,viewer)[0].buddyPlan;
+  assert.deepEqual(read(),buddyPlan);
+  assert.deepEqual(getOutzBoardPosts(viewer,false,post.id)[0].buddyPlan,buddyPlan);
+  assert.equal(updateOutzWallPost(post.id,viewer,"Fake",null,null),false);
+  assert.equal(updateOutzWallPost(post.id,author,"Friday noon"),true);
+  assert.deepEqual(read(),buddyPlan);
+  assert.throws(()=>createOutzWallPost({...base,postKind:"CARPOOL",buddyPlan}));
+  assert.throws(()=>createOutzWallPost({...base,buddyPlan:{...buddyPlan,goals:["Social","Quiet"]}}));
+  assert.throws(()=>createOutzWallPost({...base,buddyPlan:{...buddyPlan,goals:["unrecognized"]}}));
+  assert.throws(()=>createOutzWallPost({...base,buddyPlan:{...buddyPlan,whoFor:"a".repeat(101)}}));
+  assert.equal(updateOutzWallPost(post.id,author,"Saturday",null,{whoFor:"Friends",goals:["Quiet"]}),true);
+  assert.deepEqual(read(),{whoFor:"Friends",goals:["Quiet"]});
+  assert.equal(updateOutzWallPost(post.id,author,"Saturday",undefined,null),true);
+  assert.equal(read(),null);
+});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { boardBrowseHref } from "./boardBrowseHref";
-import { boardListHref, boardRoom, needsBoardPage, selectedBoardPost } from "./boardRoom";
+import { listingHref, boardListHref, boardRoom, needsBoardPage, selectedBoardPost } from "./boardRoom";
 import { outzMissedSource } from "./outzBoardPost";
 
 test("Boardz handoffs retain their typed ID and drawer across numeric and shared links", () => {
@@ -56,4 +56,14 @@ test("an Outzide connection points to the exact destination wall post", () => {
   const url = new URL(href, "https://test.invalid");
   assert.equal(url.pathname, "/outzide");
   assert.deepEqual(Object.fromEntries(url.searchParams), {item:"silver-falls", tab:"Mizzed", wallPost:"991"});
+});
+
+test("public 2.0 listing links stay in the owning world and preserve the qualified ID", () => {
+  for (const [category,room] of [["housing","houz"],["mizzed","mizzed"],["gigz","gigz"],["giftz","glitz"],["sellz","glitz"],["outz","outzide"]] as const) {
+    const url = new URL(listingHref(category, category + ":18"), "https://test.invalid");
+    assert.equal(url.pathname,"/b");
+    assert.equal(url.searchParams.get("drawer"),room);
+    assert.deepEqual(selectedBoardPost(url.searchParams),selectedBoardPost(new URLSearchParams("board=" + category + "&post=18")));
+    assert.ok(boardListHref(url.searchParams,category).startsWith("/b?drawer="+room));
+  }
 });

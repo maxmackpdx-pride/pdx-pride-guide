@@ -52,3 +52,15 @@ test("only detail suggestions have a seven-date horizon, including a daylight sa
   assert.deepEqual(relatedEvents(rows, rows[0], "2026-03-08").map(row => row.key), ["1","2"]);
   assert.deepEqual(relatedEvents(rows, rows[0], "2026-03-08", ["1"]).map(row => row.key), ["2"]);
 });
+
+test("Sunday nights have a single weekend label and keep the Portland night through 2 AM", async () => {
+  const {weekendWindow} = await import("./eventzSchedule");
+  const start = Date.parse("2026-12-13T18:00:00-08:00");
+  assert.equal(weekendWindow("2026-12-13",start-1).night,false);
+  assert.deepEqual(weekendWindow("2026-12-13",start),{
+    first:"2026-12-11",sunday:"2026-12-13",end:Date.parse("2026-12-14T02:00-08:00"),night:true,
+  });
+  assert.equal(weekendWindow("2026-12-14",start+7*3600000).first,"2026-12-11");
+  assert.equal(weekendWindow("2026-12-14",start+8*3600000).first,"2026-12-18");
+  assert.equal(weekendWindow("2026-03-08",Date.parse("2026-03-08T20:00-07:00")).end,Date.parse("2026-03-09T02:00-07:00"));
+});

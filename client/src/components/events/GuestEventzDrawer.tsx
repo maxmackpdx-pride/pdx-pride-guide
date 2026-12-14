@@ -21,7 +21,7 @@ import { getMissedConnectionWindow, pacificCalendarDate, pacificTodayDate } from
 import { canSharePublicEvent, hasPublicEventFlags } from "@shared/publicEventVisibility";
 import { eventPath, eventShareImagePath } from "@shared/eventSlug";
 import EventzCalendar, { type CalendarItem } from "./EventzCalendar";
-import { DemoBEventDetail } from "./DemoBEventCards";
+import { DemoBEventDetail, EventCardRsvp } from "./DemoBEventCards";
 import { calendarTiming, relatedEvents } from "./eventzSchedule";
 
 const Expanded = lazy(() => import("./EventzExpanded"));
@@ -212,7 +212,8 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
 
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
-    <Calendar key={posters ? "posters-" + visit : schedule ? "schedule" : "discover"} posters={posters} schedule={schedule}
+    <EventCardRsvp.Provider value={going}>
+    <Calendar now={now} key={posters ? "posters-" + visit : schedule ? "schedule" : "discover"} posters={posters} schedule={schedule}
       items={items} categories={EVENT_TYPE_PICKER_LABELS} today={pacificTodayDate(now)} makeSearch={createEventSearch}
       onChat={event => {setChat(true); setSelected(event);}}
       signedIn={!!user} onSignIn={() => setAuth(true)} onOpen={setSelected}
@@ -221,7 +222,8 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
       retrySchedule={() => { void saved.retry(); void going.retry(); }}
       saving={saved.pending || saved.loading}
       onSave={id => user ? saved.toggleSave(id) : setAuth(true)} />
-    {auth && <AuthModal onClose={() => setAuth(false)} />}
+    </EventCardRsvp.Provider>
+    {(auth || going.showAuth) && <AuthModal onClose={() => { setAuth(false); going.setShowAuth(false); }} />}
     {selected && <Suspense fallback={<p role="status">Opening event…</p>}>
       <Expanded key={selected.id} event={selected} openChat={chat} onClose={() => {setChat(false); setSelected(null);}}
         onOpenEvent={event => {setChat(false); setSelected(event);}} onEventUpdated={setSelected} documentMeta={false} />

@@ -44,6 +44,7 @@ type QueueRow = {
   note: string;
   body?: string;
   proofUrl?: string;
+  eventClaim?: boolean;
   /** Owner-desk contact/sponsor messages: reply target + file links. */
   replyEmail?: string;
   attachments?: string[];
@@ -117,6 +118,20 @@ function formatRejectNote(reasonCode: string, note: string) {
   return extra ? `${base}: ${extra}` : base;
 }
 
+function ClaimVenueEvidence({id}: {id:number}) {
+  const path = `/api/admin/submissions/${id}/venue-confirmation`;
+  const query = useQuery<{venue:string; owner:string; confirmedAt:string}|null>({
+    queryKey:[path], queryFn:async ()=>(await apiRequest("GET",path)).json(),
+  });
+  return <div aria-label="Event claim evidence">
+    <p>Review the evidence for this listing. Approval grants this event only.</p>
+    {query.isError ? <button type="button" onClick={()=>void query.refetch()}>Retry venue confirmation</button>
+      : query.isPending ? <p>Checking venue confirmation…</p>
+      : query.data ? <p>Confirmed privately by @{query.data.owner}, verified owner of {query.data.venue} · {ts(query.data.confirmedAt)}</p>
+      : <p>No verified venue owner confirmation on file.</p>}
+  </div>;
+}
+
 function mapSubmission(s: any, completed = false): QueueRow | null {
   const status = String(s.status).toUpperCase();
   if (completed ? status === "PENDING" : status !== "PENDING") return null;
@@ -124,6 +139,9 @@ function mapSubmission(s: any, completed = false): QueueRow | null {
   const fields: Array<[string, string]> = [];
   if (s.venueName) fields.push(["Where", s.venueName + (s.address ? ` · ${s.address}` : "")]);
   if (s.dateStart) fields.push(["When", ts(s.dateStart)]);
+  if (s.entryGuide?.showOnZayDark) fields.push(["Also shown on", "ZayDark"]);
+  if (s.entryGuide?.tags?.length) fields.push(["Entry tags", s.entryGuide.tags.join(" · ")]);
+  if (s.entryGuide?.notes) fields.push(["Things people should know", s.entryGuide.notes]);
   if (s.submitterEmail) fields.push(["From", String(s.submitterEmail)]);
   return {
     id: `sub-${s.id}`,
@@ -136,6 +154,7 @@ function mapSubmission(s: any, completed = false): QueueRow | null {
     fields,
     note: s.description || "",
     body: s.claimReason || undefined,
+    eventClaim: s.type === "CLAIM",
     proofUrl: s.type === "PROMOTER_APPLICATION" ? publicHttpUrl(s.ticketUrl) || undefined : undefined,
     outcome: completed ? status : undefined,
     completedAt: completed ? String(s.resolvedAt || s.reviewedAt || "") : undefined,
@@ -1261,6 +1280,7 @@ export default function QueueView({
                 {q.body || q.note}
               </div>
             )}
+            {q.eventClaim && <ClaimVenueEvidence id={q.entityId}/>}
             {q.attachments && q.attachments.length > 0 && (
               <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {q.attachments.map((url, ai) => (
@@ -1289,7 +1309,7 @@ export default function QueueView({
               <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
                 {q.kind === "submission" && (
                   <>
-                    {btn("APPROVE", C.green, () => approveSub.mutate(q.entityId))}
+                    {btn(q.eventClaim ? "APPROVE THIS EVENT" : "APPROVE", C.green, () => approveSub.mutate(q.entityId))}
                     {btn("DECLINE", C.red, () => declineSub.mutate(q.entityId), true)}
                   </>
                 )}
@@ -1449,6 +1469,14 @@ export default function QueueView({
           </select>
         </label>}
       </div>
+      {!completed && mode === "admin" && <div className="inbox-workspace__jumps" role="group" aria-label="Assignment filters">
+        <button type="button" aria-pressed={bucketFilter === "mine"} onClick={() => {
+          setFocusedId(null); setBucketFilter(bucketFilter === "mine" ? "all" : "mine"); setWorkFilter("all");
+        }}>Assigned to me ({bucketCounts.mine || 0})</button>
+        <button type="button" aria-pressed={workFilter === "unassigned"} onClick={() => {
+          setFocusedId(null); setBucketFilter("all"); setWorkFilter(workFilter === "unassigned" ? "all" : "unassigned");
+        }}>Unassigned</button>
+      </div>}
       {failedSources.length > 0 && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">Could not load {failedSources.join(", ")}. This is not an empty queue. <button type="button" onClick={()=>{void qc.refetchQueries({type:"active"});}}>Retry</button></div>}
       {mutationError && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">{mutationError instanceof Error ? mutationError.message : "The action could not be saved. Please retry."}</div>}
       {loading ? <div className="inbox-exp-empty" role="status">Loading your workspace…</div> : requestedCaseMissing && !failedSources.length ? (
@@ -1463,13 +1491,17 @@ export default function QueueView({
           </div>
           {rowsFiltered.map(row=>{
             const assigned = claimFor(row.kind,row.entityId)?.assigneeUsername;
+            const workflow = workflowFor(row);
+            const escalation = mode === "owner" && workflow?.status === "escalated" && workflow.reason ? workflow : null;
+            const hoursWaiting = escalation ? Math.max(0, Math.floor((Date.now() - new Date(escalation.updatedAt).getTime()) / 3600000)) : 0;
             return <button key={row.id} type="button" aria-pressed={focused?.id===row.id}
               className={focused?.id===row.id ? "is-selected" : ""}
               onClick={e=>{selectedButton.current=e.currentTarget; setFocusedId(row.id); setWorkAction(null); setWorkReason("");}}>
               <span className="inbox-workspace__case-kind">{row.tag}
                 <small>{row.outcome || workflowFor(row)?.status || "Review"}</small>
               </span>
-              <strong>{row.title}</strong>
+              <strong>{escalation ? escalation.reason : row.title}</strong>
+              {escalation && <span>{row.title} · {hoursWaiting < 1 ? "Less than an hour waiting" : hoursWaiting + "h waiting"}</span>}
               <span>{row.meta} · {assigned ? "@"+assigned : mode==="owner" ? "Private" : "Unassigned"}</span>
             </button>;
           })}

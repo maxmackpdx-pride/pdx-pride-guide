@@ -1,4 +1,5 @@
 import { DoorLabel, PlanChips, useGuestConsent } from "@/components/afterz/AfterzPlan";
+import { ArrivalAlerts } from "@/components/GatheringLocation";
 import ReminderButton from "@/components/afterz/ReminderButton";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export default function AfterzInviteFace({
     refetchInterval: 6_000,
     retry: false,
   });
-  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username);
+  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username, room.data?.houseRules);
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -96,10 +97,12 @@ export default function AfterzInviteFace({
     <>
       Hosted by <strong>{details.hostName}</strong> · Closes {closes}
       <PlanChips plan={details.plan}/>
+      {!details.plan?.door && details.neighborhood && <span>{details.neighborhood}</span>}
     </>
   );
   const notes = (
     <>
+      {details.entryClosed && <p role="status">Entry is closed.</p>}
       {failure ? (
         <p className="inv-pop-error" role="alert">
           {failure.replace(/^\d+:\s*/, "")}
@@ -136,6 +139,7 @@ export default function AfterzInviteFace({
     return (
       <InvitePopup variant="afterz" title={details.title} imageUrl={details.night?.poster} fromLine={fromLine} hook="Your request is waiting for the host.">
         {notes}
+        {!details.entryClosed && <ArrivalAlerts/>}
         <div className="inv-pop-actions">
           {remindButton}
           <button type="button" className="inv-pop-btn inv-pop-btn-ghost" disabled={working} onClick={() => void act("/leave", {})}>
@@ -153,7 +157,7 @@ export default function AfterzInviteFace({
           <button
             type="button"
             className="inv-pop-btn inv-pop-btn-primary"
-            disabled={working || details.renewed}
+            disabled={working || details.renewed || details.entryClosed}
             onClick={() => void act("/second", {})}
           >
             {details.renewed ? "Second please sent" : "Second please"}
@@ -194,7 +198,7 @@ export default function AfterzInviteFace({
         <button
           type="button"
           className="inv-pop-btn inv-pop-btn-primary"
-          disabled={!consent.valid || working}
+          disabled={!consent.valid || working || details.entryClosed}
           onClick={() => void act("/request", consent.payload)}
         >
           <DoorLabel role="guest"/>

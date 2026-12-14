@@ -18,7 +18,7 @@ import HostCard from "@/components/zaylist/HostCard";
 import ZaylistPanel from "@/components/zaylist/ZaylistPanel";
 import EventMode from "@/components/zaylist/EventMode";
 import RosterChat, { RosterInvitations } from "@/components/zaylist/RosterChat";
-import { Connections, EventTeam } from "@/components/zaylist/HostOperations";
+import { EventTeam } from "@/components/zaylist/HostOperations";
 import HubRolePreviewBar from "@/components/zaylist/HubRolePreviewBar";
 import { hubLayersFor, hubRoleLabel, panelPermissionsFor, previewEventsForRole, type HubRole } from "@/lib/hubRolePreview";
 import "@/components/zaylist/zaylist.css";
@@ -137,13 +137,8 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
       <ZaylistPanel key={event.id} eventId={event.id} preview={preview ? {
         roleLabel: hubRoleLabel(preview), permissions: panelPermissionsFor(preview),
       } : null}/> };
-    if (tool === "venues" && !preview && data?.venues.length) detail = { title: "Your venues", body: <>
-      <Suspense fallback={<p>Loading venues…</p>}><VenueSection open={venuesOpen} onToggle={() => setVenuesOpen(!venuesOpen)}/></Suspense>
-      {data.venues.map(v => <details className="zl-tool" key={v.id}><summary>{v.name}</summary>
-        <a href={`/directory?place=${v.id}`} className="zl-btn">View venue</a>
-        <Connections kind="places" id={v.id}/><RosterChat kind="places" id={v.id}/>
-      </details>)}
-    </> };
+    if (tool === "venues" && !preview && data?.venues.length) detail = { title: "Manage venues", body:
+      <Suspense fallback={<p>Loading venues…</p>}><VenueSection embedded open={venuesOpen} onToggle={() => setVenuesOpen(!venuesOpen)}/></Suspense> };
     if (tool === "event" && event && !preview) detail = { title: "Event details", body:
       <div className="zl-rail"><HostCard key={event.id} event={event} otherEvents={viewed}/></div> };
     if (event && !preview && (tool === "door" || (tool === "team" && assignmentTool(event) === "team"))) {

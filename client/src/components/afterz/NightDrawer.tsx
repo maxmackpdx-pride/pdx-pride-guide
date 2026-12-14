@@ -72,6 +72,7 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
   const [authTab, setAuthTab] = useState<"register" | "login" | null>(null);
   const [hostForm, setHostForm] = useState(false);
   useEffect(() => { if (user) setAuthTab(null); }, [user]);
+  const shareScreen = new URLSearchParams(useSearch()).get("share")==="1";
   const [roomOpen, setRoomOpen] = useState(false);
   const [localId, setLocalId] = useState<string | null>(null);
   const id = onRoomChange ? roomId : localId;
@@ -117,7 +118,7 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
     {id ? <div className="afterz-invite-sheet">
       {!inSubpage && <button type="button" onClick={() => pick(null)}>Back to Afterz</button>}
       <h3 ref={roomTitle} tabIndex={-1}>Afterz invitation</h3>
-      {user && !roomOpen && list.get(id) && list.get(id)!.role !== "host" ? <>
+      {user && !roomOpen && !(shareScreen && list.get(id)?.role==="accepted") && list.get(id) && list.get(id)!.role !== "host" ? <>
         <AfterzInviteFace key={id + ":face:" + user.id} id={id} onOpenRoom={() => setRoomOpen(true)} onChanged={() => void refresh()}/>
         <GatheringReport id={id}/>
       </> : <GatheringRoom key={id + ":" + user?.id} id={id} sharePath={sharePath} signIn={setAuthTab} done={() => pick(null)}/>}

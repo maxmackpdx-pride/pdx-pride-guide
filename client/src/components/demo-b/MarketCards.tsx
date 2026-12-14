@@ -1,7 +1,9 @@
+import { listingHref } from "@/lib/boardRoom";
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { useAuth } from "@/context/AuthContext";
+import { MizzedRenewButton } from "../MizzedRenewButton";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { memberProfileHref } from "@/lib/avatarLinks";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
@@ -26,8 +28,8 @@ export type Listing = BoardPost & {
   pickup?: string; interestCount?: number; interested?: boolean; chosen?: boolean; noticePending?: boolean;
 };
 
-export function listingPosts(category: BoardCategory, data: BoardPayload, userId?: number, mine = false): Listing[] {
-  const posts = boardFeaturePosts(category, data, userId, mine);
+export function listingPosts(category: BoardCategory, data: BoardPayload, userId?: number, mine = false, expired = false): Listing[] {
+  const posts = boardFeaturePosts(category, data, userId, mine, expired);
   if (!Array.isArray(data) || category === "mizzed") return posts;
   const rows = new Map((data as PublicFields[]).map(row => [row.id, row]));
   return posts.map(post => {
@@ -59,7 +61,7 @@ export function ListingLink({ post, className, children }: {
 }
 
 export function detailLink(post: BoardPost) {
-  return `/boardz?board=${post.category}&post=${encodeURIComponent(post.key)}`;
+  return listingHref(post.category, post.key);
 }
 
 export function SavePost({ post, saves }: { post: BoardPost; saves: Saves }) {
@@ -280,7 +282,7 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
     onSuccess: () => {
       setText("");
       setOffer("");
-      for (const path of [endpoint, endpoint + "/mine", "/api/messages/unread-count"]) {
+      for (const path of [endpoint, endpoint + "/mine", "/api/messages/unread-count", "/api/messages/sent"]) {
         void client.invalidateQueries({ queryKey: [path] });
       }
     },
@@ -288,7 +290,7 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
   if (post.chosen) return <p role="status">{post.noticePending ? "Pickup message pending." : "You were selected. Check your inbox for pickup."}</p>;
   if (send.isSuccess || post.interested) return <p role="status">{gift
     ? (post.intent === "iso" ? "Offer sent." : "Your request is in.")
-    : missed ? "Private reply sent. You can choose when to reveal your profile in your inbox." : "Message sent."}</p>;
+    : missed ? "Private reply sent. Share a name in Inbox. Profiles only open if both of you agree." : "Message sent."}</p>;
   if (gift && post.intent === "giving" && (post.interestCount ?? 0) >= 3) return <p>Request list full.</p>;
   if (!user) return <button type="button" className="mbm-cta" onClick={() => forMember(() => {})}>Sign in to reply</button>;
   return <form className="mbm-reply" onSubmit={e => {
@@ -351,6 +353,8 @@ function ListingActions({ post, endpoint, art, forMember }: MessageProps) {
   const { user } = useAuth();
   const active = canSaveBoardPost(post);
   return <>
+    {post.category === "mizzed" && post.status === "EXPIRED" &&
+      <>{post.isMine ? <MizzedRenewButton postId={post.id} /> : <p role="status">Expired. New replies are closed.</p>}</>}
     {post.isMine && post.intent === "available" && active && user &&
       <TalentFlyerTools gigId={post.id} accountId={user.id} />}
     {!post.isMine && active && (post.category === "housing"
@@ -379,7 +383,7 @@ export function ListingDetail({ post, posts, saves, section, forMember, close }:
   const data = detail.data;
   const payload = post.category === "housing" ? { posts: [data] } : [data];
   const item = data && data.id === post.id
-    ? listingPosts(post.category, payload as BoardPayload, user?.id, !!post.isMine)[0]
+    ? listingPosts(post.category, payload as BoardPayload, user?.id, !!post.isMine, post.status === "EXPIRED")[0]
     : undefined;
   const art = section === "artitz";
   const available = item && !item.isDemo && !detail.isError;

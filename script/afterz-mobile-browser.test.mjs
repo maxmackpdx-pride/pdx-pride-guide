@@ -59,7 +59,19 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await open(host, "/afterz");
   await host.getByRole("button",{name:/Host now/i}).tap();
   await host.getByPlaceholder("Name your Afterz").fill("Late night");
-  await host.getByLabel("Max Spots").fill("1");
+  const place=host.getByLabel("Place type");
+  assert.deepEqual(await place.locator("option").allTextContents(),["Apartment","House","Hotel"]);
+  await place.selectOption("house");
+  assert.equal(await host.getByLabel("Max Spots").getAttribute("max"),"100");
+  await place.selectOption("hotel");
+  const cap=host.getByLabel("Max Spots");
+  assert.equal(await cap.getAttribute("max"),"40");
+  await cap.fill("21");
+  await host.getByText(/but you do you boo$/).waitFor();
+  await cap.fill("1");
+  await host.getByLabel("Neighborhood",{exact:true}).fill("Hawthorne");
+  await host.getByLabel("House rules",{exact:true}).fill("Respect the neighbors");
+  await host.getByLabel("Door instructions",{exact:true}).fill("Ring the tiny bell");
   await host.getByLabel("Theme").selectOption("sex party");
   await host.getByLabel("Guest profiles").selectOption("zaydark");
   await host.getByRole("button",{name:/towels/i}).tap();
@@ -81,6 +93,9 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await door(guest,"Get on the Zay'list");
   await guest.getByLabel("ZayDark name").fill("Midnight");
   await guest.getByRole("checkbox",{name:/18 or older/i}).check();
+  assert.equal(await guest.getByText("Ring the tiny bell").count(),0);
+  assert.ok(await guest.locator("button:has(.az-door-label)").first().isDisabled());
+  await guest.getByRole("checkbox",{name:/I agree to the house rules/i}).check();
   await guest.locator("button:has(.az-door-label)").first().tap();
   await guest.getByText(/waiting for the host/i).first().waitFor();
   await host.reload({waitUntil:"domcontentloaded"});
@@ -90,11 +105,44 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   assert.doesNotMatch(await host.locator(".afterz-guest").textContent(),/afterz[a-z0-9]{12}/i);
   await host.getByRole("button",{name:/^Accept$/i}).tap();
   await host.getByText("Accepted · 1 / 1").waitFor();
+  await host.getByRole("button",{name:"Invite as greeter"}).tap();
+  await host.getByRole("button",{name:"Cancel greeter invite"}).waitFor();
   await guest.reload({waitUntil:"domcontentloaded"});
   await door(guest,"You're on Zay'list");
   await open(guest,"/afterz?gathering="+id);
   await door(guest,"You're on Zay'list");
   assert.equal(await guest.locator("header.site-header,nav.z-mobile-dock").count(),0);
+  await open(guest,"/?drawer=afterz&gathering="+id+"&share=1");
+  await guest.getByText("Ring the tiny bell").waitFor();
+  assert.equal(await guest.getByRole("button",{name:/I'm here|I’m here/i}).count(),0);
+  await guest.getByRole("button",{name:"Yes, I’m coming"}).tap();
+  await guest.getByRole("button",{name:"Confirmed",exact:true}).waitFor();
+  const trip="/api/live-position/afterz/"+id;
+  await guest.context().grantPermissions(["geolocation"],{origin:new URL(preview).origin});
+  await guest.context().setGeolocation({latitude:45.54,longitude:-122.65});
+  const share=guest.getByRole("button",{name:/Share for up to 1 hour/});
+  await share.waitFor();
+  const hostPoints=async ()=>(await (await host.request.get(trip)).json()).points;
+  assert.deepEqual(await hostPoints(),[]);
+  const update=guest.waitForResponse(r=>new URL(r.url()).pathname===trip&&r.request().method()==="PUT");
+  await share.tap();
+  assert.equal((await update).status(),200);
+  const dots=await hostPoints();
+  assert.equal(dots.length,1);
+  assert.equal(dots[0].name,"Midnight");
+  assert.equal(dots[0].lat,45.54);
+  assert.equal(dots[0].expires-dots[0].seen<=120000,true);
+  const removed=guest.waitForResponse(r=>new URL(r.url()).pathname===trip&&r.request().method()==="DELETE");
+  await guest.getByRole("button",{name:/Stop sharing · ends/}).tap();
+  assert.equal((await removed).status(),204);
+  assert.deepEqual(await hostPoints(),[]);
+  await guest.getByRole("button",{name:"Accept greeter invite"}).tap();
+  await guest.getByRole("heading",{name:"Door list"}).waitFor();
+  assert.ok(await guest.locator(".afterz-room").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  const sent=await guest.request.post("/api/afterz/gatherings/"+id+"/chat",{
+    data:{body:"Test message for review",requestId:randomBytes(16).toString("hex")},
+  });
+  assert.equal(sent.status(),200);
   await host.getByRole("button",{name:/Party chat in Inbox/i}).tap();
   await host.locator(".adult-gate__enter").tap();
   await host.getByRole("button",{name:/Report this chat/i}).tap();
@@ -103,5 +151,42 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await host.getByText(/Report #\d+ received/).waitFor();
   assert.equal(report.inAppReplies,true);
   assert.match(report.pageUrl,new RegExp(id));
+  const selected=host.locator(".afterz-chat li").filter({hasText:"Test message for review"});
+  await selected.getByRole("button",{name:"Report message"}).tap();
+  await selected.locator("textarea").fill("Please review this particular message");
+  await selected.getByRole("button",{name:"Send private report"}).tap();
+  await selected.getByText(/Report #\d+ received/).waitFor();
+  assert.equal(report.partyMessage.kind,"afterz");
+  assert.equal(report.partyMessage.partyId,id);
+  assert.equal(typeof report.partyMessage.messageId,"number");
+  const closed=await host.request.post("/api/afterz/gatherings/"+id+"/close",{data:{}});
+  assert.equal(closed.status(),200);
+  if(process.env.ZAYLIST_QA_DB) {
+    const {default:Database}=await import("better-sqlite3");
+    const db=new Database(process.env.ZAYLIST_QA_DB,{readonly:true});
+    try {
+      assert.equal(db.prepare("SELECT 1 FROM afterz_chat WHERE gathering_id=?").get(id),undefined);
+      const record=db.prepare("SELECT body FROM owner_desk_items WHERE json_extract(meta_json,'$.partyId')=?").get(id);
+      assert.match(record.body,/Test message for review/);
+    } finally {db.close();}
+  }
+  const eligible=await (await host.request.get("/api/afterz/eligible-events")).json();
+  const event=eligible.find(item=>item.endsAt>Date.now()+60000);
+  if(event){
+    await open(host,"/afterz?event="+event.id);
+    await host.locator(".bn-linked").getByRole("button",{name:/Host after/}).first().tap();
+    await host.getByPlaceholder("Name your Afterz").fill("Event night");
+    await host.getByRole("button",{name:/Review invite/i}).tap();
+    await host.getByRole("checkbox",{name:/18 or older/i}).check();
+    await host.getByRole("button",{name:/Create Afterz/i}).tap();
+    await door(host,"Manage Zay'list");
+    await open(host,"/afterz");
+    const linked=host.getByRole("article",{name:"Event night"});
+    await linked.getByText("Event night",{exact:true}).waitFor();
+    assert.ok((await linked.textContent()).includes(event.title));
+    assert.equal(await linked.getByRole("button",{name:/Event rides/i}).count(),0);
+    assert.equal(await linked.locator("a[href*='ridez']").count(),0);
+    t.diagnostic("Event-linked Afterz host card checked. No public ride actions.");
+  }else t.diagnostic("No eligible upcoming event in local preview. Linked card not tested.");
   assert.deepEqual(errors,[]);
 });

@@ -7,7 +7,7 @@ import { counterpartyAvatar, senderAvatar, type InboxPartyAvatar } from "@/lib/i
 import { contextLabelOf, contextTypeOf } from "@/lib/inboxContext";
 import { EVENT_TALENT_ROLE_LABELS, type EventTalentRole } from "@shared/eventTalent";
 import { categoryFromContext, formatThreadTime } from "./mapContext";
-import type { ApiMessageRow, Folder, LineupDecision, Thread, ThreadMessage, ThreadReveal } from "./types";
+import type { ApiMessageRow, Folder, LineupDecision, MizzedAction, Thread, ThreadMessage, ThreadReveal } from "./types";
 import { GUIDE_PUBLIC_HANDLE, isGuideSystemUsername } from "@shared/peopleHub";
 import { trackProductEvent } from "@/lib/analytics";
 import { confirmSheet } from "@/components/ConfirmSheet";
@@ -50,9 +50,9 @@ function previewMessage(row: ApiMessageRow, folder: Folder): ThreadMessage {
 
 function buildListThread(row: ApiMessageRow, folder: Folder, archived: boolean): Thread {
   const contextType = contextTypeOf(row);
-  const anonymous = contextType === "MISSED_CONNECTION";
+  const anonymous = contextType === "MISSED_CONNECTION" && row.masked !== false;
   const party = partyForRow(row, folder);
-  const name = displayNameFromParty(party, anonymous && (party.displayName === "Anonymous" || party.username === "Anonymous"));
+  const name = anonymous ? party.displayName || "Anonymous" : displayNameFromParty(party, false);
   const preview = previewMessage(row, folder);
 
   return {
@@ -62,7 +62,7 @@ function buildListThread(row: ApiMessageRow, folder: Folder, archived: boolean):
     unread: folder === "inbox" && !isRead(row),
     cat: categoryFromContext(contextType),
     name,
-    handle: handleFromParty(party, anonymous && name === "Anonymous"),
+    handle: handleFromParty(party, anonymous),
     subject: row.subject || "(no subject)",
     contextLabel: contextLabelOf(row) || "",
     contextType: contextType || null,
@@ -78,6 +78,8 @@ function buildListThread(row: ApiMessageRow, folder: Folder, archived: boolean):
 }
 
 function threadRevealFromApi(reveal: {
+  myName?: string | null;
+  peerName?: string | null;
   posterRevealed: boolean;
   replierRevealed: boolean;
   bothRevealed: boolean;
@@ -87,6 +89,8 @@ function threadRevealFromApi(reveal: {
   if (!reveal) return undefined;
   const theyRevealed = reveal.iAmPoster ? reveal.replierRevealed : reveal.posterRevealed;
   return {
+    myName: reveal.myName,
+    peerName: reveal.peerName,
     iRevealed: reveal.iRevealed,
     theyRevealed: Boolean(theyRevealed),
   };
@@ -168,7 +172,11 @@ export function useInboxThreads(activeThreadId: string | null) {
       if (!r.ok) throw new Error(`${r.status}: Could not load thread`);
       return r.json() as Promise<{
         messages: ApiMessageRow[];
+        threadId?: string;
+        peer?: InboxPartyAvatar;
         reveal: {
+          myName?: string | null;
+          peerName?: string | null;
           posterRevealed: boolean;
           replierRevealed: boolean;
           bothRevealed: boolean;
@@ -219,7 +227,7 @@ export function useInboxThreads(activeThreadId: string | null) {
     const anonymous = contextType === "MISSED_CONNECTION";
     const counterpart = baseThreads.find(t => t.id === activeThreadId);
     const messages: ThreadMessage[] = activePayload.messages.map(m => {
-      const self = m.fromUserId === userId;
+      const self = m.self ?? (m.fromUserId === userId);
       const party = self
         ? {
             photoUrl: user.photoUrl,
@@ -238,7 +246,7 @@ export function useInboxThreads(activeThreadId: string | null) {
         reactions: Array.isArray(m.reactions) ? m.reactions : [],
       };
     });
-    const party = counterpart?.party ?? partyForRow(activePayload.messages[0], folder);
+    const party = activePayload.peer ?? counterpart?.party ?? partyForRow(activePayload.messages[0], folder);
     const bothRevealed = activePayload.reveal?.bothRevealed;
     const masked = anonymous && !bothRevealed;
     const reveal = threadRevealFromApi(activePayload.reveal);
@@ -256,7 +264,8 @@ export function useInboxThreads(activeThreadId: string | null) {
           ...t,
           messages,
           party,
-          name: displayNameFromParty(party, masked),
+          anonymous: masked,
+          name: masked ? reveal?.peerName || "Anonymous" : displayNameFromParty(party, false),
           handle: handleFromParty(party, masked),
           reveal,
           lineup,
@@ -348,18 +357,24 @@ export function useInboxThreads(activeThreadId: string | null) {
     await queryClient.invalidateQueries({ queryKey: ["/api/messages/thread", threadId] });
   }, [queryClient, toast]);
 
-  const revealSelf = useCallback(async (threadId: string) => {
-    const r = await fetch(`/api/messages/thread/${encodeURIComponent(threadId)}/reveal`, {
-      method: "POST",
-      credentials: "include",
-    });
-    if (!r.ok) {
-      toast({ title: "Could not reveal", variant: "destructive" });
-      throw new Error("Reveal failed");
+  const shareIdentity = useCallback(async (threadId: string, action: MizzedAction) => {
+    try {
+      const r = await fetch(`/api/messages/thread/${encodeURIComponent(threadId)}/${action.action}`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action.action === "share-name" ? {name: action.name} : {}),
+      });
+      const result = await r.json();
+      if (!r.ok) throw new Error(result.error || "Couldn’t share yet.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/messages/thread", threadId] }),
+        refreshInboxQueries(queryClient),
+      ]);
+      toast({ title: action.action === "share-name" ? "Name shared in this chat"
+        : result.reveal.bothRevealed ? "You both shared your profiles" : "Your profile stays private until they agree" });
+    } catch (error) {
+      toast({ title: error instanceof Error ? error.message : "Couldn’t update this conversation.", variant: "destructive" });
     }
-    await queryClient.invalidateQueries({ queryKey: ["/api/messages/thread", threadId] });
-    await refreshInboxQueries(queryClient);
-    toast({ title: "Identity shared" });
   }, [queryClient, toast]);
 
   const resolveLineup = useCallback(async (threadId: string, decision: LineupDecision) => {
@@ -403,7 +418,8 @@ export function useInboxThreads(activeThreadId: string | null) {
     archive,
     unarchive,
     remove,
-    revealSelf,
+    shareIdentity,
+    resolvedThreadId: activeError ? undefined : activePayload?.threadId,
     resolveLineup,
     blockMember,
   };

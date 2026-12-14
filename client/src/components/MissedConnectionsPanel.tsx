@@ -17,6 +17,8 @@ import type { Event } from "@shared/schema";
 import { trackProductEvent } from "@/lib/analytics";
 
 export type MissedConnectionPost = {
+  outzPlaceId?: string | null;
+  outzWallId?: number | null;
   id: number;
   title: string;
   body: string;

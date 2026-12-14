@@ -24,6 +24,9 @@ const NUDGE_BROWSE_PATHS = new Set(["/", "/events", "/schedule", "/directory", "
 /** Only offer appearance setup during idle browsing, outside another task. */
 function canOfferAppearanceNudge(): boolean {
   if (document.hidden || !NUDGE_BROWSE_PATHS.has(window.location.pathname)) return false;
+  // Home can also be an active pickup, a private gathering or a support room.
+  // Keep the nudge pending until the drawer closes instead of blocking its actions.
+  if (document.querySelector('.mobile-home__sheet:not([data-stop="peek"]), .trip-share, .ride-safety')) return false;
   const active = document.activeElement;
   if (active instanceof HTMLElement && (active.matches("input, textarea, select") || active.isContentEditable)) return false;
   return !Array.from(document.querySelectorAll<HTMLElement>('form, [role="dialog"], [aria-modal="true"], .hz-sheetwrap'))

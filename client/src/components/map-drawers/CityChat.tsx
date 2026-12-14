@@ -163,7 +163,7 @@ export default function CityChat({ userId, displayName }: { userId: number; disp
         ) : (
           messages.map(m => (
             <p className="md-room-chat__msg" key={m.id}>
-              <strong>{m.name}</strong> {m.body}
+              <strong>{m.name}</strong> {m.body}{desk.messageAction(m.id)}
             </p>
           ))
         )}

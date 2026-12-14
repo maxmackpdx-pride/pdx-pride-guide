@@ -6,7 +6,9 @@ import {
   type AfterzPlan, type AfterzTheme, type GuestProfile,
 } from "@shared/afterzPlans";
 
-export type Options = AfterzPlan & {
+import {DoorFieldsEditor,type DoorFields} from "./AfterzDoor";
+
+export type Options = AfterzPlan & DoorFields & {
   eventId?: number;
   occurrence?: string;
   capacity: number;
@@ -15,6 +17,7 @@ export type Options = AfterzPlan & {
   glow: boolean;
 };
 export const defaultOptions: Options = {
+  placeType:"apartment",
   capacity: defaultCapacity,
   bring: [],
   vibe: "social",
@@ -27,7 +30,7 @@ async function uploadPoster(data: FormData): Promise<string> {
   if (!response.ok) throw Error("Upload failed. Choose a JPG, PNG, GIF or WebP under 8 MB.");
   return (await response.json()).url;
 }
-export type EligibleAfterzEvent = { id: number; title: string; date: string };
+export type EligibleAfterzEvent = { id: number; title: string; date: string; startsAt?:number; endsAt?:number };
 export function useEligibleAfterzEvents() {
   return useQuery<EligibleAfterzEvent[]>({
     queryKey: ["/api/afterz/eligible-events"],
@@ -99,12 +102,9 @@ export default function NightOptions({
           Retry upcoming events
         </button>
       )}
-      <label>Max Spots
-        <input type="number" inputMode="numeric" min={1} max={500} required
-          value={options.capacity || ""}
-          onChange={e => onChange({ ...options, capacity: Number(e.target.value) })} />
-      </label>
-      <small>Waitlist starts automatically when all spots are filled. Only you can see the list. You approve each guest.</small>
+      <DoorFieldsEditor options={options}
+        event={events.data?.find(item=>item.id===options.eventId && item.date===options.occurrence)}
+        patch={changes=>onChange(current=>({...current,...changes}))}/>
       <label>Theme
         <select value={options.theme ?? ""} onChange={e => setTheme(AFTERZ_THEMES.find(t => t === e.target.value))}>
           <option value="">No theme</option>
@@ -148,7 +148,7 @@ export default function NightOptions({
       {options.eventId && (
         <>
           <p>
-            Visible through 30 minutes after the event. Add the private address once you create the room.
+            Discovery ends 30 minutes after the event. Your private room stays open until its closing time. Add the private address once you create the room.
           </p>
           <label>
             Vibe

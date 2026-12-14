@@ -1,4 +1,5 @@
 import { chatRooms, registerChatModeration } from "./chatModeration";
+import { entryGuideError, eventEntryGuideSchema } from "@shared/eventEntryGuide";
 import { signupMeasurement } from "./signupMeasurement";
 import { publicEventAccent } from "../shared/eventAccents";
 import { parsePosterText, serializePosterText } from "../shared/posterText";
@@ -6,12 +7,17 @@ import {registerOutdoorHosting} from "./outdoorHosting";
 import { housingConversationLocked, HOUSING_CONVERSATION_LOCKED } from "./housing/store";
 import {registerDevicePushCheck} from "./devicePushCheck";
 import { registerPlacezEventsDrawer } from "./placezEventsDrawer";
+import { registerEventClaimConfirmation } from "./eventClaimConfirmation";
+import { registerLivePosition } from "./livePosition";
 import {registerAfterzInvites} from "./afterzInvites";
+import {partyMessageReport} from "./partyMessageReport";
 import { pickupPending, reservePickup } from "./pickupReservation";
 import {registerMemberInbox} from "./memberInbox";
+import { connectionConsent, resolveMizzedId } from "./mizzedPrivacy";
 import {registerCardNotificationRoutes} from './cardNotifications';
 import mapRelease from "../shared/mapReleaseLock.json";
 import { registerZayLive } from "./zayLive";
+import { mayDiscover, profileAnswers, registerDiscoveryIdentity, softConnectionFilter } from "./discoveryIdentity";
 import {registerMapSocialRoutes} from "./mapSocialRoutes";
 import {registerFoodResources} from "./foodResources";
 import { registerPosterVariants } from "./posterVariants";
@@ -37,6 +43,7 @@ import { createEventSaves } from "./eventSaves";
 import { createBoardSaves, isSavedBoard } from "./boardSaves";
 import { publicBoardMapLocations } from './boardMapLocations';
 import { isDemoAuthor } from "@shared/demo";
+import { wallConnection } from "./outzMizzed";
 import { MISSED_CONNECTION_KIND, OUTZ_BLENDED_PLACE_IDS, missedConnectionBodyError } from "@shared/outzBlendedIds";
 import {getOutzClosures} from './outzClosures';
 import { schedulePushForActivity } from './push/dispatch';
@@ -44,7 +51,7 @@ import { getWinterConditions } from './outzWinter';
 import { publicWinterEvents } from '../shared/outzWinterEvents';
 import { createWaypointStore } from './outzWaypoints';
 import { addHeart, removeHeart, listHearts, isHeartKind, safeHeartHref } from "./hearts";
-import { isBuddyPreference, validBuddyPreference } from "@shared/outzBuddy";
+import { isBuddyPreference, validBuddyPreference, validBuddyPlan } from "@shared/outzBuddy";
 import outzMapCatalog from '@shared/outzMapCatalog';
 import { getOutzDetails } from "./outzDetails";
 import { getOutzCommunityFeed } from "./outzFeed";
@@ -117,6 +124,7 @@ import { registerGigFlyers } from "./gigFlyers";
 import { registerAdRoutes } from "./adsRoutes";
 import { registerHousingRoutes } from "./housing/routes";
 import { getCommunityChatRoomsForUser } from './communityChat';
+import { memberGroupInbox, registerMemberGroups } from "./memberGroups";
 import { registerCommunityRoutes, searchCommunities, linkQSearchCandidateEvent, getEventHostCommunity } from "./communities";
 import { registerPlatformV1 } from "./platformV1";
 import { getSystemDiagnosticsDigest, recordSystemDiagnostic } from "./systemDiagnostics";
@@ -260,7 +268,6 @@ import {
   formatCustomSpottedVenue,
   generalSpottedClosesAt,
   isMissedConnectionPostable,
-  missedConnectionClosesAt,
   pacificCalendarDate,
   pacificDayOfWeek,
 } from "@shared/missedConnections";
@@ -486,6 +493,14 @@ function enrichModerationForAdmin(req: any) {
     ...attachDirectoryListing(req),
     requesterProfile: user ? adminUserSummary(user) : null,
   };
+}
+
+function validateEntryGuidePatch(evt: {isPublic: boolean; isPrivate: boolean; isHouseParty: boolean; ageRequirement: string; entryGuide?: unknown},
+  patch: Record<string,unknown>) {
+  const guide = eventEntryGuideSchema.nullish().safeParse(patch.entryGuide === undefined ? evt.entryGuide : patch.entryGuide);
+  if (!guide.success) return "Check your event tags and door information.";
+  if (patch.entryGuide !== undefined) patch.entryGuide = guide.data;
+  return entryGuideError({...evt, ...patch, entryGuide: guide.data});
 }
 
 /**
@@ -1377,8 +1392,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.vary("Cookie");
     next();
   }, requireAuth);
+  registerDiscoveryIdentity(app, sqlite, requireAuth, moderationGate);
   registerZayLive(app, storage, sqlite);
   registerMapSocialRoutes(app,{db:sqlite,getUserById:id=>storage.getUserById(id)});
+  registerMemberGroups(app, sqlite, requireAuth, request => storage.createModerationRequest(request));
   registerDevicePushCheck(app,sqlite,requireAuth,storage);
   const afterzInvites=registerAfterzInvites(app,sqlite,requireAuth,Date.now,{
     events:()=>storage.getEvents({status:"LIVE"}).filter(isPublicEventVisibleUnderPrideCap),
@@ -1387,7 +1404,21 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
   registerPlacezEventsDrawer(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, publicEvent, afterzInvites.listVisibleNights);
   httpServer.once("close",afterzInvites.dispose);
-  const memberInbox=registerMemberInbox(app,sqlite,requireAuth,requireAdmin,requirePrimaryInboxOwner,()=>storage.resolveGuideAdminUser()?.id);
+  const positions=registerLivePosition(app,sqlite,requireAuth,schedulePushForActivity);
+  httpServer.once("close",positions.dispose);
+  const canonicalThread = (id:string) => resolveMizzedId(sqlite, id);
+  app.param("threadId", (req, _res, next, value) => {
+    // Legacy URLs resolve only within the inbox. Every handler still checks its viewer.
+    if (req.path.startsWith("/api/messages/") || req.path.startsWith("/api/admin/messages/")) {
+      req.params.threadId = canonicalThread(value);
+    }
+    next();
+  });
+  app.use(["/api/messages", "/api/admin/messages", "/api/missed-connections", "/api/outz/wall", "/api/outz/board", "/api/outz/feed"], (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  });
+  const memberInbox=registerMemberInbox(app,sqlite,requireAuth,requireAdmin,requirePrimaryInboxOwner,()=>storage.resolveGuideAdminUser()?.id,canonicalThread);
   function guideInboxUnread(reviewerId: number) {
     const guide = storage.resolveGuideAdminUser();
     return guide ? memberInbox.unreadThreads(guide.id, reviewerId, "guide") : 0;
@@ -2546,8 +2577,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
       }
       if (!body || body.length > 500) return res.status(400).json({ error: "Post must be 1 to 500 characters" });
       if (tripDate && postKind !== MISSED_CONNECTION_KIND && !isAllowedBeachCheckinDate(tripDate)) return res.status(400).json({ error: "Choose a trip day in the next week" });
-      if (moderationGate(res, "OUTZ trip board post", { body })) return;
-      res.json(createOutzWallPost({ placeId, userId: req.session.userId!, postKind, body, buddyPreference: req.body.buddyPreference, tripDate: postKind === MISSED_CONNECTION_KIND ? null : tripDate }));
+      if (!validBuddyPlan(postKind,req.body.buddyPlan)) return res.status(400).json({error:"Invalid Trail Mate goals"});
+      if (moderationGate(res, "OUTZ trip board post", { body, whoFor:req.body.buddyPlan?.whoFor })) return;
+      res.json(createOutzWallPost({ placeId, userId: req.session.userId!, postKind, body, buddyPreference: req.body.buddyPreference, buddyPlan:req.body.buddyPlan, tripDate: postKind === MISSED_CONNECTION_KIND ? null : tripDate }));
     } catch (error: any) {
       res.status(400).json({ error: error.message || "Could not post to destination wall" });
     }
@@ -2562,8 +2594,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const unsafe = missedConnectionBodyError(body);
       if (unsafe) return res.status(400).json({ error: unsafe });
     }
-    if (moderationGate(res, "OUTZ trip board edit", { body })) return;
-    if (!updateOutzWallPost(Number(req.params.id), req.session.userId!, body, req.body.buddyPreference)) return res.status(404).json({ error: "Post not found" });
+    if (!validBuddyPlan(postKind,req.body.buddyPlan)) return res.status(400).json({error:"Invalid Trail Mate goals"});
+    if (moderationGate(res, "OUTZ trip board edit", { body, whoFor:req.body.buddyPlan?.whoFor })) return;
+    if (!updateOutzWallPost(Number(req.params.id), req.session.userId!, body, req.body.buddyPreference,req.body.buddyPlan)) return res.status(404).json({ error: "Post not found" });
     res.json({ ok: true });
   });
   app.delete("/api/outz/wall/:id", requireAuth, (req, res) => {
@@ -2577,6 +2610,11 @@ export function registerRoutes(httpServer: Server, app: Express) {
       if (!body || body.length > 300) return res.status(400).json({ error: "Comment must be 1 to 300 characters" });
       if (moderationGate(res, "OUTZ destination comment", { body })) return;
       const postId = Number(req.params.id);
+      if (getOutzWallPostKind(postId) === MISSED_CONNECTION_KIND) {
+        const linked = wallConnection(sqlite,postId);
+        if (!linked) return res.status(404).json({error:"Not found"});
+        return replyToMizzed(req,res,linked.mizzedId);
+      }
       const comment = createOutzWallComment({ postId, userId: req.session.userId!, body });
       const post = getOutzWallPostOwner(postId);
       res.json(comment);
@@ -2732,6 +2770,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     });
   });
 
+  registerEventClaimConfirmation(app, requireAuth, requireAdmin);
+
   // ─── SUBMISSIONS ─────────────────────────────────────────────────────────
   app.post("/api/submit", requireAuth, async (req, res) => {
     try {
@@ -2740,6 +2780,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       if (moderationGate(res, "Event submission", {
         title: req.body.title,
         description: req.body.description,
+        entryGuide: typeof req.body.entryGuide?.notes === "string" ? req.body.entryGuide.notes : undefined,
         venueName: req.body.venueName,
         claimReason: req.body.claimReason,
       })) return;
@@ -2791,7 +2832,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
         const claimEventId = eventId ?? 0;
         const claimEvent = type === "CLAIM" && Number.isFinite(claimEventId) ? storage.getEvent(claimEventId) : null;
         if (type === "CLAIM") {
-          if (!claimEvent || claimEvent.status !== "LIVE" || !claimEvent.isClaimable || claimEvent.claimedBy) {
+          if (typeof req.body.claimReason !== "string" || req.body.claimReason.trim().length < 10) {
+            throw Object.assign(new Error("Explain your role and provide evidence for this event."), { status: 400 });
+          }
+          if (!claimEvent || !canSharePublicEvent(claimEvent) || !claimEvent.isClaimable || claimEvent.claimedBy) {
             throw Object.assign(new Error("This event is not available to claim."), { status: 400 });
           }
           if (storage.getPendingClaimEventIds().includes(claimEventId)) {
@@ -2817,6 +2861,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         }
         const data = insertSubmissionSchema.parse({
           ...source,
+          entryGuide: type === "NEW_EVENT" ? source.entryGuide : undefined,
           type,
           eventId: type === "CLAIM" ? claimEventId : null,
           submitterName: user.displayName || user.username,
@@ -2829,6 +2874,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
                 ? req.body.eventTypes
                 : JSON.stringify(req.body.eventTypes || [])),
         });
+        const guideError = entryGuideError(data);
+        if (guideError) throw Object.assign(new Error(guideError), { status: 400 });
         const sub = storage.createSubmission(data);
         if(outdoorPlace)outdoorHosting.link(sub.id,outdoorPlace.id);
         const potentialMatches = type === "NEW_EVENT" || type === "SUGGEST"
@@ -2857,23 +2904,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
             heldReason: `Possible duplicate of "${strongDuplicate.title}"`,
           };
         }
-        if (type === "CLAIM" && (promoterStatus === "approved" || isAdminUser)) {
-          const approved = storage.approveSubmission(sub.id, user.username)!;
-          return { ...approved, autoApproved: true };
-        }
-
         // NEW_EVENT from unapproved user → goes to queue + flags them for promoter review
         if (type === "NEW_EVENT" && promoterStatus !== "approved" && !isAdminUser) {
           if (promoterStatus === "none") storage.setPromoterStatus(user.id, "pending");
           return { ...sub, pendingPromoterReview: true, potentialMatches };
         }
 
-        // CLAIM from unapproved user → flag for promoter review
-        if (type === "CLAIM" && promoterStatus !== "approved" && !isAdminUser) {
-          if (promoterStatus === "none") storage.setPromoterStatus(user.id, "pending");
-        }
-
-        // SUGGEST goes straight to queue, no promoter status change
         return { ...sub, potentialMatches };
       });
       res.json(result);
@@ -2923,17 +2959,20 @@ export function registerRoutes(httpServer: Server, app: Express) {
     if (moderationGate(res, "Event edit", {
       title: req.body.title,
       description: req.body.description,
+      entryGuide: typeof req.body.entryGuide?.notes === "string" ? req.body.entryGuide.notes : undefined,
       venueName: req.body.venueName,
     })) return;
     const allowed = [
       "title", "description", "venueName", "address", "neighborhood",
       "dateStart", "dateEnd", "dayOfWeek", "ageRequirement", "admission",
       "ticketUrl", "posterImageUrl", "eventTypes",
-      "isPublic", "isHouseParty", "isSexPositive", "nudityOk",
+      "isPublic", "isHouseParty", "isSexPositive", "nudityOk", "entryGuide",
     ];
     // Admins may also set status (e.g. HIDDEN) via the full admin PUT; hosts cannot.
     const patch: any = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) patch[k] = req.body[k]; });
+    const guideError = validateEntryGuidePatch(evt, patch);
+    if (guideError) return res.status(400).json({error:guideError});
     if (patch.eventTypes && Array.isArray(patch.eventTypes)) {
       patch.eventTypes = JSON.stringify(patch.eventTypes);
     }
@@ -2964,7 +3003,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         if (!user) return res.status(401).json({ error: "Not authenticated" });
         const claimEventId = Number(data.eventId);
         const claimEvent = Number.isFinite(claimEventId) ? storage.getEvent(claimEventId) : null;
-        if (!claimEvent || claimEvent.status !== "LIVE" || !claimEvent.isClaimable || claimEvent.claimedBy) {
+        if (!claimEvent || !canSharePublicEvent(claimEvent) || !claimEvent.isClaimable || claimEvent.claimedBy) {
           return res.status(400).json({ error: "This event is not available to claim." });
         }
         if (storage.getPendingClaimEventIds().includes(claimEventId)) {
@@ -2980,10 +3019,6 @@ export function registerRoutes(httpServer: Server, app: Express) {
           claimReason: data.proof,
           eventTypes: claimEvent.eventTypes,
         }));
-        const promoterStatus = user.promoterStatus || "none";
-        if (promoterStatus !== "approved" && !isMainAdminUser(user)) {
-          storage.setPromoterStatus(user.id, "pending");
-        }
         return res.json({ redirected: "submission", submission: sub });
       }
       const req2 = storage.createModerationRequest(data);
@@ -3027,10 +3062,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
         return res.status(401).json({error: "Sign in to receive replies in your inbox."});
       }
       const result = sqlite.transaction(() => {
-        const feedback = storage.createFeedbackReport(insertFeedbackReportSchema.parse(payload));
+        const feedback = req.body.partyMessage !== undefined
+          ? memberId && partyMessageReport(sqlite,storage,req,memberId,payload.message)
+          : storage.createFeedbackReport(insertFeedbackReportSchema.parse(payload));
+        if (!feedback) return;
         const receiptId = memberId ? memberInbox.addReceipt("desk", feedback.id, memberId, payload.message.slice(0,120)) : undefined;
         return { ok:true, id:feedback.id, receiptId };
       })();
+      if (!result) return res.status(404).json({error:"Message unavailable."});
       res.json(result);
     } catch (e: any) {
       res.status(400).json({ error: e.message });
@@ -4609,17 +4648,19 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // Username autocomplete - requires auth, returns up to 8 matches
   app.get("/api/users/search", requireAuth, (req, res) => {
+    res.set("Cache-Control","private, no-store").vary("Cookie");
+    const viewer = req.session.userId!;
     const q = String(req.query.q || "").trim().replace(/^@/, "").toLowerCase();
     if (!q || q.length < 2) return res.json([]);
     const rows = sqlite.prepare(`
       SELECT id, username, display_name AS displayName, photo_url AS photoUrl,
              avatar_choice AS avatarChoice, avatar_ring AS avatarRing
       FROM users
-      WHERE LOWER(username) LIKE ? OR LOWER(display_name) LIKE ?
+      WHERE status='active' AND COALESCE(shadow_banned,0)=0 AND (LOWER(username) LIKE ? OR LOWER(display_name) LIKE ?)
       ORDER BY username COLLATE NOCASE
-      LIMIT 8
+      LIMIT 64
     `).all(`${q}%`, `${q}%`) as { id: number; username: string; displayName: string | null; photoUrl: string | null; avatarChoice: string | null; avatarRing: string | null }[];
-    res.json(rows);
+    res.json(rows.filter(row => !storage.isMemberInteractionBlocked(viewer,row.id) && mayDiscover(sqlite,row.id,viewer)).slice(0,8));
   });
 
   // Update own profile
@@ -4936,6 +4977,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const username = String(req.params.username || "").trim().replace(/^@/, "");
     const profile = storage.getPublicProfile(username, req.session?.userId ?? null, sessionIsAdmin(req));
     if (!profile) return res.status(404).json({ error: "Not found" });
+    if (!profile.blockStatus.interactionBlocked) {
+      const answers = profileAnswers(sqlite,profile.id);
+      if (answers.length) profile.identityAnswers = answers;
+    }
     if (profile.isOwner) profile.outzAdventures = getOutzProfileAdventures(req.session.userId, req.session.userId);
     res.set('Cache-Control','private, no-store');res.vary('Cookie');
     const layout=profileLayouts.read(profile.id);
@@ -5064,16 +5109,19 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.get("/api/users/me/people/:tab", requireAuth, (req, res) => {
     const tab = String(req.params.tab || "").trim();
     const userId = req.session.userId!;
+    res.set("Cache-Control","private, no-store").vary("Cookie");
     // Following includes both people (follows) and places (business_follows).
     // Venue "Follow me" used to write only business_follows, so Hub People looked empty.
-    if (tab === "following") {
-      return res.json({
-        people: storage.getFollowingList(userId, userId),
-        places: storage.getFollowedBusinessesList(userId),
-      });
+    if (tab === "following" || tab === "followers") {
+      const rows = tab === "following" ? storage.getFollowingList(userId,userId) : storage.getFollowersList(userId,userId);
+      const visible = storage.isFollowAllDefault() ? softConnectionFilter(sqlite,userId,tab) : () => true;
+      const people = rows.filter(row => visible(row) && !storage.isMemberInteractionBlocked(userId,row.id));
+      return res.json(tab === "following" ? {people, places:storage.getFollowedBusinessesList(userId)} : people);
     }
-    if (tab === "followers") return res.json(storage.getFollowersList(userId, userId));
-    if (tab === "discover") return res.json(storage.discoverPeople(userId));
+    if (tab === "discover") {
+      return res.json(storage.discoverPeople(userId, 96)
+        .filter(row => !storage.isMemberInteractionBlocked(userId,row.id) && mayDiscover(sqlite,row.id,userId)).slice(0,24));
+    }
     return res.status(400).json({ error: "Invalid tab" });
   });
 
@@ -5127,7 +5175,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     if (beach && isValidBeachId(beach)) {
       return res.json(storage.getMissedConnectionsByBeach(beach, req.session?.userId));
     }
-    res.json(storage.getMissedConnections("ACTIVE", req.session?.userId));
+    const status = req.query.status === "expired" ? "EXPIRED" : "ACTIVE";
+    res.json(storage.getMissedConnections(status, req.session?.userId));
   });
 
   app.get("/api/events/:id/missed-connections", (req: any, res) => {
@@ -5143,8 +5192,11 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   app.get("/api/missed-connections/:id", (req,res)=>{
     const id=Number(req.params.id),viewer=req.session?.userId;
-    const active=storage.getMissedConnections("ACTIVE",viewer).find(post=>post.id===id);
-    const post=active || (viewer?storage.getMissedConnectionsByUser(viewer).find(post=>post.id===id):undefined);
+    if(!Number.isSafeInteger(id) || id<1)return res.status(404).json({error:"Not found"});
+    const raw=storage.getMissedConnection(id);
+    const active=raw && ["ACTIVE","EXPIRED"].includes(raw.status)
+      ? storage.getMissedConnections(raw.status,viewer,id)[0] : undefined;
+    const post=active || (viewer?storage.getMissedConnectionsByUser(viewer,id)[0]:undefined);
     if(!post)return res.status(404).json({error:"Not found"});
     res.json(post);
   });
@@ -5215,7 +5267,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
           beachId: null,
           dayOfWeek: evt.dayOfWeek,
           venueHint: evt.venueName,
-          closesAt: window.closesAt || missedConnectionClosesAt(evt.dateStart, evt.dateEnd),
+          closesAt: generalSpottedClosesAt(),
         };
         eventMeta = { title: evt.title, venueName: evt.venueName, dayOfWeek: evt.dayOfWeek || "" };
       } else if (placeId != null) {
@@ -5279,6 +5331,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
       if (req.body[k] !== undefined) patch[k] = req.body[k];
     });
     if (patch.body && patch.body.length > 500) return res.status(400).json({ error: "body max is 500 characters" });
+    if (patch.body && sqlite.prepare("SELECT 1 FROM mizzed_outz_links WHERE mizzed_id=?").get(Number(req.params.id))) {
+      const unsafe = missedConnectionBodyError(patch.body);
+      if (unsafe) return res.status(400).json({error:unsafe});
+    }
     if (moderationGate(res, "MIZZED CONNECTION edit", { title: patch.title, body: patch.body })) return;
     const updated = storage.updateMissedConnection(Number(req.params.id), req.session.userId!, patch);
     if (!updated) return res.status(404).json({ error: "Not found" });
@@ -5290,21 +5346,40 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json({ ok: true });
   });
 
-  app.post("/api/missed-connections/:id/reply", requireAuth, (req, res) => {
-    const post = storage.getMissedConnection(Number(req.params.id));
+  app.post("/api/missed-connections/:id/renew", requireAuth, (req, res) => {
+    const id = Number(req.params.id);
+    const viewer = req.session.userId!;
+    if (!storage.renewMissedConnection(id, viewer)) {
+      return res.status(404).json({ error: "This connection isn’t available to renew." });
+    }
+    res.json(storage.getMissedConnectionsByUser(viewer,id)[0]);
+  });
+
+  function replyToMizzed(req: express.Request, res: express.Response, id: number) {
+    const post = storage.getMissedConnection(id);
     if (!post || post.status !== "ACTIVE") return res.status(404).json({ error: "Not found" });
     if (post.userId === req.session.userId) return res.status(400).json({ error: "Cannot message yourself" });
+    if (storage.isMemberInteractionBlocked(req.session.userId!, post.userId)) return res.status(404).json({error: "Not found"});
+    if (post.eventId != null) {
+      const evt = storage.getEvent(post.eventId);
+      if (!evt || !canSharePublicEvent(evt)) return res.status(404).json({error: "Not found"});
+    }
     const body = String(req.body.body || "").trim();
     if (!body) return res.status(400).json({ error: "body required" });
+    if (body.length > 500) return res.status(400).json({error:"Reply max is 500 characters"});
     if (moderationGate(res, "MIZZED CONNECTION reply", { body })) return;
-    const msg = storage.sendMessage(req.session.userId!, post.userId, `MIZZED CONNECTION: ${post.title}`, body, {
-      contextType: "MISSED_CONNECTION",
-      contextId: post.id,
-      contextLabel: post.title,
-    });
-    storage.createMissedConnectionThread(msg.threadId, post.id, post.userId, req.session.userId!);
-    res.json(msg);
-  });
+    const viewer = req.session.userId!;
+    const msg = sqlite.transaction(() => {
+      const message = storage.sendMessage(viewer, post.userId, `MIZZED CONNECTION: ${post.title}`, body, {
+        contextType: "MISSED_CONNECTION", contextId: post.id, contextLabel: post.title,
+      });
+      storage.createMissedConnectionThread(message.threadId, post.id, post.userId, viewer);
+      return message;
+    })();
+    res.json(storage.maskMessageParty(msg, viewer, "sent"));
+  }
+  app.post("/api/missed-connections/:id/reply", requireAuth, (req, res) =>
+    replyToMizzed(req,res,Number(req.params.id)));
 
   app.post("/api/missed-connections/:id/report", requireAuth, (req, res) => {
     const post = storage.getMissedConnection(Number(req.params.id));
@@ -5768,10 +5843,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
   // Group chats the viewer belongs to (event rooms via check-in/hosting, plus
   // today's beach room) - powers the Inbox sheet GROUP rows.
   app.get("/api/chats/mine", requireAuth, (req, res) => {
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
     const userId = req.session.userId!;
     const rooms = [
       ...storage.getMyGroupChats(userId),
       ...getCommunityChatRoomsForUser(userId),
+      ...memberGroupInbox(sqlite,req),
       ...getOutzChatRoomsForUser(userId, id => outzMapCatalog.find(place => place.id === id)?.name ?? null),
     ];
     rooms.sort((a, b) => String(a.closesAt).localeCompare(String(b.closesAt)));
@@ -5792,10 +5869,16 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json(sent);
   });
 
+  function personalThread(id: string, viewer: number) {
+    const messages = storage.getThread(id);
+    if (messages.some(m => m.fromUserId !== viewer && m.toUserId !== viewer) ||
+        messages.every(m => m.fromUserId === viewer ? m.deletedByFrom : m.deletedByTo)) return [];
+    const first = messages[0];
+    return storage.isMemberInteractionBlocked(first.fromUserId, first.toUserId) ? [] : messages;
+  }
   app.post("/api/messages/thread/:threadId/reply", requireAuth, (req, res) => {
-    const thread = storage.getThread(req.params.threadId);
-    const visible = thread.some((m: any) => m.fromUserId === req.session.userId || m.toUserId === req.session.userId);
-    if (!visible || thread.length === 0) return res.status(404).json({ error: "Thread not found" });
+    const thread = personalThread(req.params.threadId, req.session.userId!);
+    if (!thread.length) return res.status(404).json({ error: "Thread not found" });
     if (housingConversationLocked(sqlite, String(req.params.threadId))) return res.status(409).json({error:HOUSING_CONVERSATION_LOCKED});
     const first = thread[0] as any;
     const last = thread[thread.length - 1] as any;
@@ -5809,14 +5892,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
       contextId: first.contextId || null,
       contextLabel: first.contextLabel || null,
     });
-    res.json(msg);
+    res.json(storage.maskMessageParty(msg, req.session.userId!, "sent"));
   });
 
   app.post("/api/messages/thread/:threadId/typing", requireAuth, (req, res) => {
     const threadId = String(req.params.threadId || "");
-    const thread = storage.getThread(threadId);
-    const visible = thread.some((m: any) => m.fromUserId === req.session.userId || m.toUserId === req.session.userId);
-    if (!visible) return res.status(404).json({ error: "Thread not found" });
+    if (!personalThread(threadId, req.session.userId!).length) return res.status(404).json({ error: "Thread not found" });
     if (housingConversationLocked(sqlite, String(req.params.threadId))) return res.status(409).json({error:HOUSING_CONVERSATION_LOCKED});
     const key = `${threadId}:${req.session.userId}`;
     if (req.body?.active) inboxTyping.set(key, { userId: req.session.userId!, updatedAt: Date.now() });
@@ -5826,9 +5907,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   app.get("/api/messages/thread/:threadId/typing", requireAuth, (req, res) => {
     const threadId = String(req.params.threadId || "");
-    const thread = storage.getThread(threadId);
-    const visible = thread.some((m: any) => m.fromUserId === req.session.userId || m.toUserId === req.session.userId);
-    if (!visible) return res.status(404).json({ error: "Thread not found" });
+    if (!personalThread(threadId, req.session.userId!).length) return res.status(404).json({ error: "Thread not found" });
     if (housingConversationLocked(sqlite, threadId)) return res.json({active:false});
     const cutoff = Date.now() - 12_000;
     let active = false;
@@ -5866,40 +5945,37 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   app.get("/api/messages/thread/:threadId", requireAuth, (req, res) => {
-    const thread = storage.getThreadForViewer(req.params.threadId, req.session.userId!);
-    const visible = thread.some((m: any) => m.fromUserId === req.session.userId || m.toUserId === req.session.userId);
-    if (!visible) return res.status(404).json({ error: "Thread not found" });
-    const mcThread = storage.getMissedConnectionThread(req.params.threadId);
-    const bothRevealed = !mcThread || Boolean(mcThread.poster_revealed && mcThread.replier_revealed);
-    res.json({
-      messages: thread,
-      reveal: mcThread ? {
-        posterRevealed: Boolean(mcThread.poster_revealed),
-        replierRevealed: Boolean(mcThread.replier_revealed),
-        bothRevealed,
-        iAmPoster: mcThread.poster_user_id === req.session.userId,
-        iRevealed: mcThread.poster_user_id === req.session.userId
-          ? Boolean(mcThread.poster_revealed)
-          : mcThread.replier_user_id === req.session.userId
-            ? Boolean(mcThread.replier_revealed)
-            : false,
-      } : null,
-    });
+    const id = req.params.threadId, viewer = req.session.userId!;
+    const messages = storage.getThreadForViewer(id, viewer);
+    if (!messages.length) return res.status(404).json({ error: "Thread not found" });
+    const row = storage.getMissedConnectionThread(id);
+    const reveal = connectionConsent(row, viewer);
+    const peer = row && reveal?.bothRevealed
+      ? storage.getUserById(reveal.iAmPoster ? row.replier_user_id : row.poster_user_id)
+      : undefined;
+    // A recipient may never have sent a message. Return their public card after both opt in.
+    res.json({ threadId: id, messages, reveal,
+      peer: peer ? { username: peer.username, displayName: peer.displayName,
+        photoUrl: peer.photoUrl, avatarChoice: peer.avatarChoice, avatarRing: peer.avatarRing } : undefined });
+  });
+
+  app.post("/api/messages/thread/:threadId/share-name", requireAuth, (req, res) => {
+    const id = req.params.threadId, viewer = req.session.userId!;
+    if (!personalThread(id, viewer).length) return res.status(404).json({ error: "Thread not found" });
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    if (!name || name.length > 48 || /[\x00-\x1f\x7f]/.test(name)) return res.status(400).json({ error: "Use a name up to 48 characters." });
+    if (moderationGate(res, "Mizzed name", { name })) return;
+    const updated = storage.shareMissedConnectionName(id, viewer, name);
+    if (!updated) return res.status(404).json({ error: "Thread not found" });
+    res.json({ reveal: connectionConsent(updated, viewer) });
   });
 
   app.post("/api/messages/thread/:threadId/reveal", requireAuth, (req, res) => {
-    const thread = storage.getThread(req.params.threadId);
-    const visible = thread.some((m: any) => m.fromUserId === req.session.userId || m.toUserId === req.session.userId);
-    if (!visible) return res.status(404).json({ error: "Thread not found" });
-    const updated = storage.revealMissedConnectionIdentity(req.params.threadId, req.session.userId!);
-    if (!updated) return res.status(400).json({ error: "Cannot reveal in this thread" });
-    res.json({
-      reveal: {
-        posterRevealed: Boolean(updated.poster_revealed),
-        replierRevealed: Boolean(updated.replier_revealed),
-        bothRevealed: Boolean(updated.poster_revealed && updated.replier_revealed),
-      },
-    });
+    const id = req.params.threadId, viewer = req.session.userId!;
+    if (!personalThread(id, viewer).length) return res.status(404).json({ error: "Thread not found" });
+    const updated = storage.revealMissedConnectionIdentity(id, viewer);
+    if (!updated) return res.status(409).json({ error: "Share names with each other before revealing profiles." });
+    res.json({ reveal: connectionConsent(updated, viewer) });
   });
 
   app.delete("/api/messages/thread/:threadId", requireAuth, (req, res) => {
@@ -8266,13 +8342,15 @@ export function registerRoutes(httpServer: Server, app: Express) {
       "title", "description", "venueName", "address", "neighborhood", "lat", "lng",
       "dateStart", "dateEnd", "dayOfWeek", "ageRequirement", "admission",
       "ticketUrl", "posterImageUrl", "accentColor", "posterText", "eventTypes", "status",
-      "isPublic", "isHouseParty", "isSexPositive", "nudityOk", "isClaimable",
+      "isPublic", "isHouseParty", "isSexPositive", "nudityOk", "entryGuide", "isClaimable",
       "claimedBy", "source",
     ];
     const patch: Record<string, unknown> = {};
     for (const key of allowed) {
       if (req.body[key] !== undefined) patch[key] = req.body[key];
     }
+    const guideError = validateEntryGuidePatch(evt, patch);
+    if (guideError) return res.status(400).json({error:guideError});
     if (patch.eventTypes && Array.isArray(patch.eventTypes)) {
       patch.eventTypes = JSON.stringify(patch.eventTypes);
     }
@@ -8603,8 +8681,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const guide = storage.resolveGuideAdminUser();
     if (!guide) return res.status(503).json({ error: "Guide admin identity unavailable" });
     const thread = storage.getThreadForViewer(req.params.threadId, guide.id);
-    const visible = thread.some((m: any) => m.fromUserId === guide.id || m.toUserId === guide.id);
-    if (!visible || thread.length === 0) return res.status(404).json({ error: "Thread not found" });
+    if (thread.length === 0) return res.status(404).json({ error: "Thread not found" });
     res.json({ messages: thread, guideUserId: guide.id });
   });
 
@@ -8653,7 +8730,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       id: req.params.threadId,
       label: first.subject || "Reply",
     });
-    res.json(msg);
+    res.json(storage.maskMessageParty(msg, guide.id, "sent"));
   });
 
   app.put("/api/admin/messages/:id/read", requireAdmin, (req, res) => {
@@ -8755,12 +8832,13 @@ export function registerRoutes(httpServer: Server, app: Express) {
     sendMessage: (from, to, subject, body, opts) => storage.sendMessage(from, to, subject, body, opts),
   });
 
-  scheduleMapCoordinateBackfill();
+  const isolatedPreview = process.env.LOCAL_PREVIEW === "1" || process.env.NODE_ENV === "test" || !!process.env.NODE_TEST_CONTEXT;
+  if (!isolatedPreview) scheduleMapCoordinateBackfill();
   startPromptScheduler();
 
   // Existing events predate capture-at-ingest. Mirror their remote flyers after
   // startup; archived QSEARCH candidate rows are deliberately left untouched.
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && !isolatedPreview) {
     setTimeout(() => {
       void (async () => {
         try {

@@ -119,6 +119,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const [buddyFilter, setBuddyFilter] = useState<BuddyPreference | null>(null);
   const preference = tab === "mates" ? buddyFilter : null;
   const [search, setSearch] = useState(params.get("q") || "");
+  const [allDestinations, setAllDestinations] = useState(false);
   const [limit, setLimit] = useState(12);
   const { catalog, snapshot, rows: places } = useDestinations();
   const counts = useQuery<OutzCounts>({
@@ -138,8 +139,9 @@ export default function DiscoverOutzide({ params }: RoomProps) {
     },
   });
   const term = search.trim().toLowerCase();
+  const showActive = tab === "mates" && counts.isSuccess && !allDestinations;
   const rows = places.filter(row => (!kind || row.kind === kind) && (tab !== "saved" || saved.has(row.id)) &&
-    (!preference || byPlace.get(row.id)?.preferences?.[preference]) &&
+    (!showActive || (byPlace.get(row.id)?.buddy ?? 0) > 0) && (!preference || byPlace.get(row.id)?.preferences?.[preference]) &&
     [row.name,row.area,row.label,row.detail].join(" ").toLowerCase().includes(term));
   if (sort === "az") rows.sort((a,b) => a.name.localeCompare(b.name));
   if (sort === "active") rows.sort((a,b) => (byPlace.get(b.id)?.total || 0) - (byPlace.get(a.id)?.total || 0));
@@ -151,7 +153,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const waiting = catalog.isPending || (tab === "saved" && user && hearts.isPending) || (preference && counts.isPending);
   return <>
     <Tabs label="Outzide" value={tab} items={[["browse","Discover"],["mates","Trail Mate"],["saved",user && saved.size ? "Saved · " + saved.size : "Saved"]]}
-      select={next => {setTab(next);setLimit(12);}} />
+      select={next => {setTab(next);setAllDestinations(false);setLimit(12);}} />
     <div className="bdis-tools">
       <h2>{tab === "mates" ? "Trail Mate" : tab === "saved" ? "Your trail list" : "Get out there."}</h2>
       <Link href={fullMapHref("outzide")}><MapIcon size={17} /> Map</Link>
@@ -217,6 +219,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
           {follow.isError && follow.variables.id === spot.id &&
             <Retry retry={() => follow.mutate({id:spot.id,remove:saved.has(spot.id)})}>Couldn’t update save.</Retry>}
         </article>)}</div>
+      {tab === "mates" && !allDestinations && counts.isSuccess && <button type="button" className="bdis-more" onClick={() => {setAllDestinations(true);setLimit(12);}}>See all destinations</button>}
       {rows.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n+12)}>More destinations</button>}
       <Credits rows={visible}/>
     </>}

@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import { outzideFeaturedKey, fetchOutzideFeatured } from "@/lib/outzideDrawerApi";
 import type { DrawerTopEvent } from "@shared/drawerTop";
-import { isBuddyPreference, type BuddyPreference } from "@shared/outzBuddy";
+import { buddyPlanLabel, isBuddyPreference, validBuddyPlan, type BuddyPreference } from "@shared/outzBuddy";
 import type { Business } from "@/pages/Directory";
 
 /** All events, shared react-query cache entry with the rest of the site. */
@@ -92,7 +92,7 @@ function normalizeOutzPost(raw: any): RoomBoardPost {
     id: String(raw?.id ?? ""),
     kind,
     title: String(raw?.title ?? raw?.placeName ?? kind.replaceAll("_", " ")),
-    body: String(raw?.body ?? ""),
+    body: [validBuddyPlan(kind,raw?.buddyPlan) && buddyPlanLabel(raw?.buddyPlan), String(raw?.body ?? "")].filter(Boolean).join(" · "),
     buddyPreference: PEOPLE_KINDS.has(kind) && isBuddyPreference(raw?.buddyPreference) ? raw.buddyPreference : undefined,
     authorName: raw?.author?.displayName ?? raw?.authorName ?? raw?.displayName ?? raw?.username ?? null,
     placeId: raw?.placeId,

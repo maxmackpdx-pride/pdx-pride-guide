@@ -279,7 +279,7 @@ export default function RiverBratsGroupChat({
                   <DayChips chips={msg.goingChips} />
                 </span>
               )}
-              <span className="rb-group-chat__body">{msg.body}</span>
+              <span className="rb-group-chat__body">{msg.body}</span>{desk.messageAction(msg.id)}
               {!msg.isMine && <RiverBratsReportButton targetType="CHAT_MESSAGE" targetId={msg.id} />}
             </div>
           </div>

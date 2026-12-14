@@ -3,6 +3,7 @@ export type AfterzTheme = (typeof AFTERZ_THEMES)[number];
 export type GuestProfile = "zaylist" | "zaydark";
 
 export type AfterzPlan = {
+  door?: AfterzDoor;
   theme?: AfterzTheme;
   bring: string[];
   guestProfile?: GuestProfile;
@@ -24,3 +25,15 @@ export function quickAdds(theme?: AfterzTheme) {
 }
 
 export type PrivateGuestCard = { alias: string; interests: string; bio: string };
+
+/** Fields safe to include in invitations. Keep instructions and address separate. */
+export type AfterzDoor = {
+  placeType: import("./partyDoor").PlaceType;
+  neighborhood: string;
+  whoFor: string;
+  startsAt: number;
+  endsAt: number;
+  arriveFrom: number;
+  arriveBy: number;
+  entryCutoff: number | null;
+};

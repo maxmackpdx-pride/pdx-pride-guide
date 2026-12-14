@@ -55,12 +55,13 @@ test("Home B resumes only its public drawer and Placez type through a one-time m
 });
 
 test("Every B world can resume with only public category selectors", () => {
-  const routes = ["hub", "placez", "afterz", "outzide", "zaydark", "mizzed", "ridez", "houz", "needz", "gigz", "boardz", "scenez", "eventz"];
+  assert.equal(publicItemPath("/b?drawer=boardz&board=giftz"), "/b?drawer=glitz&board=giftz");
+  const routes = ["hub", "placez", "afterz", "outzide", "zaydark", "mizzed", "ridez", "houz", "needz", "gigz", "glitz", "scenez", "eventz"];
   for (const room of routes) {
     const path = "/b?drawer=" + room;
     assert.equal(publicItemPath(path + "&q=someone&invite=secret&lat=45&returnTo=/admin"), path);
   }
-  for (const query of ["needz&q=rent", "outzide&sub=beach", "gigz&intent=hiring", "houz&intent=forming", "boardz&board=giftz&intent=iso"]) {
+  for (const query of ["needz&q=rent", "outzide&sub=beach", "gigz&intent=hiring", "houz&intent=forming", "glitz&board=giftz&intent=iso"]) {
     const path = "/b?drawer=" + query;
     assert.equal(publicItemPath(path + "&email=private#hidden"), path);
   }
@@ -72,12 +73,12 @@ test("B builders resume in their own room without saving draft data or destinati
   for (const builder of Object.keys(builderRooms) as BuilderName[]) {
     const href = builderHref(builder);
     const url = new URL(href, "https://www.zaylist.com");
-    assert.equal(url.searchParams.get("drawer"), builderRooms[builder]);
+    assert.equal(url.searchParams.get("drawer"), builderRooms[builder] === "boardz" ? "glitz" : builderRooms[builder]);
     assert.equal(readBuilder(builderRooms[builder], url.searchParams.get("builder")), builder);
     assert.equal(publicItemPath(href + "&draft=private&recipient=12&lat=45&lng=-122&next=/admin"), href);
     assert.equal(readBuilder(null,builder),null);
   }
-  assert.equal(builderHref("giftz", "grab"), "/b?drawer=boardz&board=giftz&intent=grab&builder=giftz");
+  assert.equal(builderHref("giftz", "grab"), "/b?drawer=glitz&board=giftz&intent=grab&builder=giftz");
   assert.equal(builderHref("gigz", "hiring"), "/b?drawer=gigz&intent=hiring&builder=gigz");
   assert.equal(builderHref("housing", "managed"), "/b?drawer=houz&intent=managed&builder=housing");
   assert.equal(builderHref("housing", "private"), builderHref("housing"));
@@ -94,8 +95,8 @@ test("B menu stays in the same app, and sign-in only retains public views", () =
     ["/hub?tab=deck","/b?drawer=hub&tab=deck"],
     ["/hub?tab=work","/b?drawer=hub&tab=work"],
     ["/hub?tab=admin","/b?drawer=hub&tab=admin"],
-    ["/gigz","/b?drawer=gigz"], ["/sellz","/b?drawer=boardz&board=sellz"],
-    ["/mizzed","/b?drawer=mizzed"], ["/giftz","/b?drawer=boardz&board=giftz"],
+    ["/gigz","/b?drawer=gigz"], ["/sellz","/b?drawer=glitz&board=sellz"],
+    ["/mizzed","/b?drawer=mizzed"], ["/giftz","/b?drawer=glitz&board=giftz"],
     ["/dashboard?section=settings","/dashboard?section=settings"],
   ]) {
     assert.equal(accountMenuHref("/b",href),expected);

@@ -12,6 +12,7 @@ import { sceneModel, sceneTypes } from "@/components/scenez/sceneModel";
 import { apiRequest } from "@/lib/queryClient";
 import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import DiscoverSceneDetails from "./DiscoverSceneDetails";
+import MemberGroups from "./MemberGroups";
 import { Art, Retry, SearchBox, Tabs, useCommunities, type RoomProps } from "./DiscoverCommon";
 
 function membership(c: CommunitySummary) {
@@ -166,7 +167,11 @@ export default function DiscoverScenez({ params }: RoomProps) {
       <p>{tab === "chats" ? "Sign in to see your group chats in Inbox." : "Sign in to read posts from scenes you follow."}</p>
       <button className="bdis-more" type="button" onClick={() => setAuth(true)}>Sign in</button>
     </> : <>
-      <SearchBox label={tab === "board" ? "Search scene posts" : "Search scenes"} value={search} onChange={value => {setSearch(value); setLimit(10);}} />
+      <SearchBox label={tab === "board" ? "Search scene posts" : tab === "chats" ? "Search chats" : "Search scenes"} value={search} onChange={value => {setSearch(value); setLimit(10);}} />
+      {tab === "chats" && user && <>
+        <MemberGroups key={user.id} world="scenez" term={term}/>
+        <h3>Club chats</h3>
+      </>}
       {tab === "board" ? <SceneBoard term={term} destination={destination} limit={limit} more={() => setLimit(n => n + 10)} /> : <>
       {tab === "directory" && <select aria-label="Scene type" value={category}
         onChange={event => { setCategory(event.target.value); setLimit(10); }}>
@@ -177,7 +182,7 @@ export default function DiscoverScenez({ params }: RoomProps) {
       {communities.isError && <Retry retry={() => void communities.refetch()}>Couldn’t load scenes.</Retry>}
       {communities.isSuccess && !scenes.length && <p role="status">{term || (tab === "directory" && category) ? "No scenes match those filters." :
         tab === "news" ? "Join a scene and follow its posts to see updates here." :
-        tab === "chats" ? "No rooms available. Explore a scene to check its membership options." : "No scenes listed yet."}</p>}
+        tab === "chats" ? "No club chats available. Explore a scene to check its membership options." : "No scenes listed yet."}</p>}
       {scenes.slice(0,limit).map((scene,index) => {
         const href = destination(scene.slug);
         const model = sceneModel(scene);

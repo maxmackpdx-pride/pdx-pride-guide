@@ -33,15 +33,18 @@ test('guards work before initialization and bulk filtering isolates board identi
   assert.equal(isBoardArchived(db,'houz',1),true);assert.deepEqual(withoutArchivedPosts(db,'houz',rows),[{id:2}]);assert.deepEqual(withoutArchivedPosts(db,'gigz',rows),rows);
  }finally{db.close();}
 });
-test('all families archive at exactly 90 days, using actual sweep time and preserving demos/deleted records',()=>{
+test('90-day archive preserves Mizzed, demos and deleted records',()=>{
  const db=fixture();try{
   for(const board of ARCHIVE_BOARDS){add(db,board);add(db,board,2,7,new Date(+now-90*DAY+1).toISOString());add(db,board,3,9);add(db,board,4,10);add(db,board,5,7,undefined,'REMOVED');add(db,board,6,7,undefined,'DELETED');add(db,board,7,7,undefined,'REJECTED');}
-  const a=createBoardArchive(db);assert.deepEqual(a.sweep(now),{archived:5,purged:0});
-  assert.equal(a.list(7).length,5);assert.equal(a.list(8).length,0);
-  for(const board of ARCHIVE_BOARDS){assert.equal(db.prepare(`SELECT status FROM ${tables[board]} WHERE id=1`).pluck().get(),'ARCHIVED');assert.equal(a.isArchived(board,2),false);assert.equal(a.isArchived(board,3),false);}
-  assert.equal(db.prepare('SELECT COUNT(*) FROM board_map_locations WHERE post_id=1').pluck().get(),0);
+  const a=createBoardArchive(db);assert.deepEqual(a.sweep(now),{archived:4,purged:0});
+  assert.equal(a.list(7).length,4);assert.equal(a.list(8).length,0);
+  for(const board of ARCHIVE_BOARDS){assert.equal(db.prepare(`SELECT status FROM ${tables[board]} WHERE id=1`).pluck().get(),board==='mizzed'?'ACTIVE':'ARCHIVED');assert.equal(a.isArchived(board,2),false);assert.equal(a.isArchived(board,3),false);}
+  assert.equal(db.prepare('SELECT COUNT(*) FROM board_map_locations WHERE post_id=1').pluck().get(),1);
   assert(a.list(7).every(row=>row.archivedAt===now.toISOString()&&row.purgeAt==='2027-10-14T12:00:00.000Z'));
   assert.deepEqual(a.sweep(now),{archived:0,purged:0});
+  db.prepare("UPDATE missed_connections SET status='EXPIRED' WHERE id=1").run();
+  a.sweep(new Date('2030-01-01'));
+  assert.equal(db.prepare("SELECT status FROM missed_connections WHERE id=1").pluck().get(),"EXPIRED");
  }finally{db.close();}
 });
 test('manual archive checks owner, excludes demos, stays idempotent and retains only minimal memory fields',()=>{
@@ -78,6 +81,7 @@ test('purge cleans all post-owned relations with foreign keys, retaining unrelat
    INSERT INTO housing_place_comments VALUES(1,11,'private comment');INSERT INTO housing_place_reactions VALUES(1,11,'heart');
    INSERT INTO content_likes VALUES('GIG',1,7),('HUB',1,7);INSERT INTO content_replies VALUES('GIG',1,'private reply'),('HUB',1,'unrelated reply');
    INSERT INTO messages VALUES(1,'inbox message',1);INSERT INTO missed_connection_threads VALUES('private-thread',1,7,8,0);`);
+  a.archive('mizzed',1,7,now); // Only an explicit archive participates in Mizzed purges.
   a.sweep(now);const result=a.sweep(new Date('2027-10-14T12:00:00Z'));assert.equal(result.purged,5);
   for(const table of Object.values(tables))assert.equal(db.prepare(`SELECT COUNT(*) FROM ${table} WHERE id=1`).pluck().get(),0);
   for(const table of ['gifting_interests','gifting_reports','sellz_interests','sellz_reports','sellz_saves','housing_members','housing_saves','housing_requests','housing_dates','housing_reports','housing_place_comments','housing_place_reactions','board_saves','board_post_motifs'])assert.equal(db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get(),0,table);

@@ -188,3 +188,18 @@
     animation: none; transition: none; transform: none;
   }
 }
+
+/* Keep the full flyer press target separate from the public RSVP. */
+.ezb .ezb-rsvp {
+  width:100%; min-height:44px; padding:4px;
+  font:600 13px/1.15 var(--font-display); text-align:center;
+  border-top:1px solid var(--ezb-line); color:var(--ezb-ink); background:var(--ezb-surface);
+}
+.ezb .ezb-rsvp:disabled { opacity:.68; }
+.ezb .ezb-mini:has(.ezb-rsvp) { aspect-ratio:auto; }
+.ezb .ezb-mini:has(.ezb-rsvp) .ezb-open { display:block; position:relative; height:auto; aspect-ratio:3/4.15; }
+.ezb .ezb-wide:has(.ezb-rsvp) { height:auto; }
+.ezb .ezb-wide:has(.ezb-rsvp) .ezb-open { display:block; position:relative; height:88px; }
+.ezb .ezb-poster:has(.ezb-rsvp) { display:flex; flex-direction:column; }
+.ezb .ezb-poster:has(.ezb-rsvp) .ezb-open { flex:1; height:auto; }
+.ezb .ezb-viewer .ezb-rsvp { position:absolute; left:8px; top:8px; width:auto; max-width:calc(100% - 68px); padding:4px 10px; border:1px solid var(--ezb-line); border-radius:24px; }

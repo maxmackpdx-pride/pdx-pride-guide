@@ -173,3 +173,33 @@
 }
 .az-night-group .afterz-night__response > div { flex-wrap: wrap; }
 .az-night-group .afterz-night__response button { letter-spacing: normal; }
+
+.az-door-summary, .az-host-door, .az-house-rules {
+  display: grid; gap: 5px; min-width: 0; margin-block: 8px;
+  font: 500 14px/1.4 var(--font-body); color: var(--text-hi); overflow-wrap: anywhere;
+}
+.az-host-door, .az-house-rules {
+  padding: 12px; border: 1px solid color-mix(in srgb, var(--day-wed) 24%, transparent);
+  border-radius: 14px; background: var(--ink-850);
+}
+.az-host-door summary { min-height: 44px; padding-block: 11px; cursor: pointer; color: var(--day-wed); }
+.az-host-door :is(input,label) { max-width: 100%; min-width: 0; }
+.az-host-door p, .az-house-rules p { white-space: pre-line; }
+.b-night .bn-host textarea {
+  display: block; width: 100%; padding: 10px; resize: vertical;
+  border: var(--az-rule); border-radius: 12px; background: var(--ink-850); color: var(--text-hi);
+}
+.az-inbox-party li .az-chat-report { margin-top: 0; }
+.az-inbox-party li .az-chat-report button { font-size: 13px; }
+
+.afterz-list-jumps {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding-block: .5rem;
+  background: var(--z-oled, Canvas);
+}
+.afterz-guest-section { scroll-margin-block-start: 5rem; }

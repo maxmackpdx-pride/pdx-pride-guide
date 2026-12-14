@@ -1,3 +1,4 @@
+import { MizzedRenewButton } from "@/components/MizzedRenewButton";
 import { useChatModeration } from "@/components/ChatModeration";
 import { RIDEZ_PUBLIC_POST_NOTICE } from "@shared/ridezPrivacy";
 import {outzCategoryLabel} from '@shared/outzCategoryLabel';
@@ -33,7 +34,8 @@ import {
 } from "@shared/riverBrats";
 import { outzPlacesWithCatalog, type OutzBrowseCatalogRow, type OutzSnapshot } from "@shared/outz";
 import BuddyPreferenceSelect from "@/components/outz/BuddyPreferenceSelect";
-import type { BuddyPreference } from "@shared/outzBuddy";
+import { buddyPlanLabel, type BuddyPlan, type BuddyPreference } from "@shared/outzBuddy";
+import TrailMateGoals from "@/components/outz/TrailMateGoals";
 import "./OutzPlace.css";
 
 type OutzPayload = { data: OutzSnapshot };
@@ -57,9 +59,12 @@ type ChatPayload = {
 };
 type RatingPayload = { count: number; average: number | null; mine: number | null };
 type WallPost = {
+  mizzedId?: number;
+  status?: string;
   id: number;
   updatedAt?: string | null;
   buddyPreference?: BuddyPreference | null;
+  buddyPlan?: BuddyPlan | null;
   postKind: "HIKE_BUDDY" | "CAMP_BUDDY" | "LOOKING_FOR_COMPANY" | "CARPOOL" | "CARPOOL_OFFER" | "CARPOOL_REQUEST" | "MISSED_CONNECTION" | "TRIP_NOTE";
   body: string;
   tripDate: string | null;
@@ -108,6 +113,8 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
   const [anonymous, setAnonymous] = useState(false);
   const [message, setMessage] = useState("");
   const [postKind, setPostKind] = useState<WallPost["postKind"]>(initialPostBody ? "TRIP_NOTE" : "LOOKING_FOR_COMPANY");
+  const [postPlan,setPostPlan] = useState<BuddyPlan>({whoFor:"",goals:[]});
+  const [editPlan,setEditPlan] = useState<BuddyPlan>({whoFor:"",goals:[]});
   const [postPreference, setPostPreference] = useState<BuddyPreference | null>(null);
   const [editPreference, setEditPreference] = useState<BuddyPreference | null>(null);
   const [buddyFilter, setBuddyFilter] = useState<BuddyPreference | null>(initialBuddyFilter);
@@ -247,33 +254,39 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
   });
   const createWallPost = useMutation({
     mutationFn: () => apiRequest("POST", "/api/outz/wall", { placeId, postKind, body: postBody, tripDate: date,
+      buddyPlan: outzBoardIntent(postKind) === "buddy" ? postPlan : undefined,
       buddyPreference: outzBoardIntent(postKind) === "buddy" ? postPreference : undefined }).then(r => r.json()),
     onSuccess: () => {
       setPostBody("");
       setPostPreference(null);
+      setPostPlan({whoFor:"",goals:[]});
       if (activePreference && activePreference !== postPreference) setBuddyFilter(null);
-      queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
+      queryClient.invalidateQueries({ queryKey: ["/api/missed-connections"] }); queryClient.invalidateQueries({ queryKey: ["/api/missed-connections/mine"] }); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
     },
     onError: () => toast({ title: "Couldn’t post to the wall", description: "Try again in a moment.", variant: "destructive" }),
   });
   const editWallPost = useMutation({
     mutationFn: ({ id, body, buddyPreference }: { id: number; body: string; buddyPreference?: BuddyPreference | null }) =>
-      apiRequest("PATCH", `/api/outz/wall/${id}`, { body, buddyPreference }),
+      apiRequest("PATCH", `/api/outz/wall/${id}`, { body, buddyPreference, buddyPlan: buddyPreference === undefined ? undefined : editPlan }),
     onSuccess: () => {
       if (activePreference && activePreference !== editPreference) setBuddyFilter(null);
-      setEditingWallPost(null); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post updated" }); },
+      setEditingWallPost(null); queryClient.invalidateQueries({ queryKey: ["/api/missed-connections"] }); queryClient.invalidateQueries({ queryKey: ["/api/missed-connections/mine"] }); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post updated" }); },
     onError: err => toast({ title: "Couldn’t update post", description: parseApiError(err, "Try again in a moment."), variant: "destructive" }),
   });
   const removeWallPost = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/outz/wall/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post removed" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/missed-connections"] }); queryClient.invalidateQueries({ queryKey: ["/api/missed-connections/mine"] }); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]}); toast({ title: "Trip post removed" }); },
     onError: err => toast({ title: "Couldn’t remove post", description: parseApiError(err, "Try again in a moment."), variant: "destructive" }),
   });
   const createComment = useMutation({
     mutationFn: ({ postId, body }: { postId: number; body: string }) => apiRequest("POST", `/api/outz/wall/${postId}/comments`, { body }).then(r => r.json()),
     onSuccess: (_result, variables) => {
       setCommentDrafts(current => ({ ...current, [variables.postId]: "" }));
-      queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
+      if (_result?.threadId) {
+        queryClient.invalidateQueries({queryKey:["/api/messages/sent"]});
+        toast({title:"Private reply sent",description:"Open Inbox to share a name. Profiles stay private until you both agree."});
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/missed-connections"] }); queryClient.invalidateQueries({ queryKey: ["/api/missed-connections/mine"] }); queryClient.invalidateQueries({ queryKey: wallKey }); queryClient.invalidateQueries({ queryKey: ["/api/outz/board"] }); queryClient.invalidateQueries({queryKey:["/api/outz/board/counts"]}); void queryClient.invalidateQueries({queryKey:["/api/outz/buddies"]}); queryClient.invalidateQueries({queryKey:["/api/card-notifications"]});
     },
     onError: () => toast({ title: "Couldn’t post comment", description: "Try again in a moment.", variant: "destructive" }),
   });
@@ -459,6 +472,7 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
               </div>
               <label><span className="sr-only">Your destination post</span><textarea value={postBody} maxLength={500} placeholder={postKind.startsWith("CARPOOL") ? "Where are you leaving from, and when?" : postKind === "LOOKING_FOR_COMPANY" ? "What kind of company are you looking for?" : postKind === "MISSED_CONNECTION" ? "Where and when did you cross paths?" : "Share a useful trip note."} onChange={event => setPostBody(event.target.value)} /></label>
               {outzBoardIntent(postKind) === "buddy" && <BuddyPreferenceSelect value={postPreference} onChange={setPostPreference} />}
+              {outzBoardIntent(postKind) === "buddy" && <TrailMateGoals plan={postPlan} change={setPostPlan}/>}
               {postKind.startsWith("CARPOOL") && <p>{RIDEZ_PUBLIC_POST_NOTICE}</p>}
               <div className="outz-wall-composer__foot"><span>For {formatBeachCheckinDateLabel(date)}</span><Button variant="solid" accent="lime" size="sm" disabled={createWallPost.isPending || !postBody.trim()} onClick={() => user ? createWallPost.mutate() : setShowAuth(true)}>{createWallPost.isPending ? "POSTING" : "POST TO WALL"}</Button></div>
             </div>
@@ -473,15 +487,20 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
                 }}>
                   <label><span className="sr-only">Edit your trip post</span><textarea value={editWallBody} maxLength={500} onChange={event => setEditWallBody(event.target.value)} required/></label>
                   {outzBoardIntent(post.postKind) === "buddy" && <BuddyPreferenceSelect value={editPreference} onChange={setEditPreference} />}
+                  {outzBoardIntent(post.postKind) === "buddy" && <TrailMateGoals plan={editPlan} change={setEditPlan}/>}
                   <Button type="submit" size="sm" disabled={editWallPost.isPending || !editWallBody.trim()}>SAVE</Button><Button type="button" size="sm" onClick={() => setEditingWallPost(null)}>CANCEL</Button>
                 </form> : <>
                   {post.buddyPreference && <strong className="outz-buddy-tag">{post.buddyPreference}</strong>}
+                  {post.buddyPlan && <p className="outz-buddy-tag">{buddyPlanLabel(post.buddyPlan)}</p>}
                   <p>{post.body}</p>
                 </>}
                 <small>{post.isMine ? "You" : post.displayName || post.username || "Member"}{post.updatedAt ? " · edited" : ""}</small>
-                {post.isMine ? <div className="outz-wall-post__actions"><Button size="sm" onClick={() => { setEditingWallPost(post.id); setEditWallBody(post.body); setEditPreference(post.buddyPreference ?? null); }}>EDIT</Button><Button size="sm" disabled={removeWallPost.isPending} onClick={() => removeWallPost.mutate(post.id)}>REMOVE</Button></div> : null}
+                {post.isMine ? <div className="outz-wall-post__actions"><Button size="sm" onClick={() => { setEditingWallPost(post.id); setEditWallBody(post.body); setEditPreference(post.buddyPreference ?? null); setEditPlan(post.buddyPlan ?? {whoFor:"",goals:[]}); }}>EDIT</Button><Button size="sm" disabled={removeWallPost.isPending} onClick={() => removeWallPost.mutate(post.id)}>REMOVE</Button></div> : null}
                 {post.comments.length ? <div className="outz-wall-post__comments">{post.comments.map(comment => <p key={comment.id}><strong>{comment.isMine ? "You" : comment.displayName || comment.username || "Member"}</strong>{comment.body}</p>)}</div> : null}
-                <form onSubmit={event => { event.preventDefault(); const body = commentDrafts[post.id]?.trim(); if (body) user ? createComment.mutate({ postId: post.id, body }) : setShowAuth(true); }}><label><span className="sr-only">Reply to this post</span><input type="text" value={commentDrafts[post.id] || ""} maxLength={300} placeholder="Reply" onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} /></label><Button type="submit" size="sm" disabled={createComment.isPending || !(commentDrafts[post.id] || "").trim()}>REPLY</Button></form>
+                {post.postKind === "MISSED_CONNECTION" && post.status === "EXPIRED"
+                  ? post.isMine && post.mizzedId ? <MizzedRenewButton postId={post.mizzedId} /> : <p>Expired. New replies are closed.</p>
+                  : post.postKind === "MISSED_CONNECTION" && post.isMine ? null :
+                <form onSubmit={event => { event.preventDefault(); const body = commentDrafts[post.id]?.trim(); if (body) user ? createComment.mutate({ postId: post.id, body }) : setShowAuth(true); }}><label><span className="sr-only">{post.postKind === "MISSED_CONNECTION" ? "Anonymous private reply" : "Reply to this post"}</span><input type="text" value={commentDrafts[post.id] || ""} maxLength={300} placeholder={post.postKind === "MISSED_CONNECTION" ? "Anonymous private reply" : "Reply"} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} /></label><Button type="submit" size="sm" disabled={createComment.isPending || !(commentDrafts[post.id] || "").trim()}>{post.postKind === "MISSED_CONNECTION" ? "Reply privately" : "REPLY"}</Button></form>}
               </article>) : <div className="outz-wall-empty">{wallQuery.isPending?"Loading destination posts…":wallQuery.isError?"Destination posts could not load. Please try again.":activePreference?"No Buddy posts match this preference.":boardIntent?"No posts in this category yet.":"No trip posts yet. Be the one who gets the plan moving."}</div>}
             </div>
           </div>

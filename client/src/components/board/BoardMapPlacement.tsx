@@ -14,7 +14,7 @@ export default function BoardMapPlacement({board,postId}: {board:string;postId:n
    {state.isPending?<p>Loading placement…</p>:state.isError?<p role="alert">Placement couldn’t load. <button type="button" onClick={()=>void state.refetch()}>Retry</button></p>:<>
      <p>{active?`On Mapz until ${new Date(p!.expiresAt).toLocaleDateString()}`:"Not currently on Mapz"}</p>
      {p && <small>{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</small>}
-     {state.data?.reopensPost && <p>Placing it again will reopen your expired connection.</p>}
+     {state.data?.reopensPost && <p>Placing it again renews your connection for 30 days. Your pin follows its own timer.</p>}
      {state.data?.pending && <p>Your pin appears when the post is approved.</p>}
      {state.data?.canPlace===false && <p>This post is closed, unavailable, or remote. Update the post before placing it.</p>}
      <div><button type="button" disabled={save.isPending || state.data?.canPlace===false} onClick={()=>{save.reset();setEditing(true);}}>{active?"Edit on Mapz":"Place on Mapz"}</button>{active && <button type="button" disabled={save.isPending} onClick={()=>save.mutate(null)}>Remove pin</button>}</div>

@@ -19,6 +19,7 @@ import { coverCropToImgStyle } from "@/lib/coverCrop";
 import { SOCIAL_PLATFORMS, parseSocialLinks } from "@/pages/profile/helpers";
 import type { MemberProfileData } from "@/pages/profile/types";
 import { builderHref, useBuilderClose } from "./builders";
+import DiscoveryIdentityEditor from "@/components/profile/DiscoveryIdentityEditor";
 import "./ProfileBuilder.css";
 
 type Props = { onClose: () => void };
@@ -86,7 +87,7 @@ function PrivateCards({user, editName, dirty}: {user:AuthUser; editName:()=>void
 function initialDraft(user:AuthUser, data:MemberProfileData) {
   return {
     username:user.username, displayName:data.displayName ?? user.displayName ?? "",
-    location:data.location || "", bio:data.bio ?? user.bio ?? "", pronouns:data.pronouns || "",
+    location:data.location || "", bio:data.bio ?? user.bio ?? "",
     avatarChoice:user.avatarChoice, socialLinks:parseSocialLinks(data.socialLinks),
     talents:(data.talents || []).join("\n"),
   };
@@ -102,7 +103,8 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
   const [coverDraft,setCoverDraft] = useState(false);
   const artist = mode==="artist";
   const changed = JSON.stringify(draft)!==JSON.stringify(saved);
-  const dirty = changed || photoDraft || coverDraft;
+  const [identityDirty, setIdentityDirty] = useState(false);
+  const dirty = changed || photoDraft || coverDraft || identityDirty;
   const eligibility = usernameChangeEligibility(user.usernameChangedAt);
   const refreshMedia = () => {
     void refreshUser();
@@ -119,7 +121,7 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
       if (session?.id!==user.id || session.username!==saved.username)
         throw Error("Your account changed. Reopen the profile editor.");
       const next = {...draft, username, displayName:draft.displayName.trim(), location:draft.location.trim(),
-        pronouns:draft.pronouns.trim(), bio:draft.bio.trim()};
+        bio:draft.bio.trim()};
       const patch:Partial<Omit<typeof next,"talents">> & {talents?:string[]} = {};
       if (next.talents!==saved.talents) {
         const items=next.talents.split("\n").map(entry=>entry.trim()).filter(Boolean);
@@ -128,7 +130,7 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
         patch.talents=items;
         next.talents=items.join("\n");
       }
-      for (const key of ["username","displayName","location","pronouns","bio"] as const) {
+      for (const key of ["username","displayName","location","bio"] as const) {
         if (next[key]!==saved[key]) patch[key]=next[key];
       }
       if (next.avatarChoice!==saved.avatarChoice) patch.avatarChoice=next.avatarChoice;
@@ -158,6 +160,7 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
       <button type="button" aria-pressed={artist} onClick={()=>setMode("artist")}><Palette/>Artist</button>
       <button type="button" aria-pressed={mode==="private"} onClick={()=>setMode("private")}><LockKeyhole/>ZayDark</button>
     </nav>
+    <DiscoveryIdentityEditor account={user.id} onDirty={setIdentityDirty}/>
     {mode==="private" && <PrivateCards user={user} dirty={dirty} editName={()=>setMode("public")}/>}
     <div hidden={mode==="private"}>
       <div className="pbuild-banner">
@@ -187,10 +190,7 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
               placeholder="Screen printing"/>
             <span>One per line. Up to 12, with 40 characters each.</span>
           </label>}
-          <div className="pbuild-pair">
-            <label>Based in<input value={draft.location} maxLength={80} onChange={e=>change({location:e.target.value})}/></label>
-            <label>Pronouns<input value={draft.pronouns} maxLength={40} onChange={e=>change({pronouns:e.target.value})}/></label>
-          </div>
+          <label>Based in<input value={draft.location} maxLength={80} onChange={e=>change({location:e.target.value})}/></label>
           <label>Username
             <input value={draft.username} maxLength={32} minLength={3} required readOnly={!eligibility.canChange}
               autoComplete="username" autoCapitalize="none" spellCheck={false}
