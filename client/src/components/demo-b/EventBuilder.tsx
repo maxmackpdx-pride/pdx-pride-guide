@@ -106,6 +106,13 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
   const [issue, setIssue] = useState("");
   const [leaving, setLeaving] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  function cueField(field: HTMLElement | null | undefined, focus = true) {
+    if (!field) return;
+    form.current?.querySelector('[data-ui-cue="field"]')?.removeAttribute("data-ui-cue");
+    field.dataset.uiCue = "field";
+    if (focus) field.focus();
+  }
   const busy = uploading || sending;
   const changed = baseline !== JSON.stringify(draft);
   useBuilderClose(() => {
@@ -138,8 +145,18 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
     if (stage === "Flyer") { move("Details"); return; }
     if (stage === "Review") { void submit(); return; }
     const {event} = draft;
-    const dateError = eventDatesError(event) || entryGuideError(event);
-    if (dateError) { setIssue(dateError); return; }
+    const dateError = eventDatesError(event);
+    const guideError = entryGuideError(event);
+    if (dateError || guideError) {
+      setIssue(dateError || guideError || "");
+      if (dateError) {
+        const dates = form.current?.querySelectorAll<HTMLElement>('input[type="datetime-local"]');
+        cueField(dates?.[1]);
+      } else if (event.entryGuide?.showOnZayDark && event.ageRequirement !== "18_PLUS" && event.ageRequirement !== "21_PLUS") {
+        cueField(form.current?.querySelector<HTMLElement>('select[data-event-age]'));
+      }
+      return;
+    }
     if (event.ticketUrl && !/^https?:\/\//i.test(event.ticketUrl.trim())) {
       setIssue("Enter an http or https address for the ticket link."); return;
     }
@@ -162,8 +179,15 @@ function EventSteps({children, flyer, draft, approved, promoterPending, uploadin
       <button type="button" className="eb-btn" onClick={() => setLeaving(false)}>Keep editing</button>
       <button type="button" className="eb-text" onClick={close}>Discard unsaved changes</button>
     </div>}
-    <form key={stage} hidden={leaving} className="eb-form" onInput={() => {clearError(); setIssue(""); setMessage("");}}
-      onInvalidCapture={invalid} onSubmit={e => {e.preventDefault(); advance();}}>
+    <form key={stage} ref={form} hidden={leaving} className="eb-form" onInput={event => {
+      event.currentTarget.querySelector('[data-ui-cue="field"]')?.removeAttribute("data-ui-cue");
+      clearError(); setIssue(""); setMessage("");
+    }}
+      onInvalidCapture={event => {
+        invalid();
+        const first = event.currentTarget.querySelector<HTMLElement>('input:invalid, select:invalid, textarea:invalid');
+        if (event.target === first) cueField(first, false);
+      }} onSubmit={e => {e.preventDefault(); advance();}}>
       {stage === "Flyer" ? <>
         <p>Upload the poster and we’ll fill in what we can. You can also enter everything by hand.</p>
         <div className="eb-drop">

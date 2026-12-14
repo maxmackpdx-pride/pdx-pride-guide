@@ -996,7 +996,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                       <div className="gifting-form-grid">
                       <label>
                         Age
-                        <select className="board-text-field" value={eventForm.ageRequirement} onChange={e => setEventForm(f => ({ ...f, ageRequirement: e.target.value }))}>
+                        <select className="board-text-field" data-event-age value={eventForm.ageRequirement} onChange={e => setEventForm(f => ({ ...f, ageRequirement: e.target.value }))}>
                           <option value="UNVERIFIED">Not confirmed</option>
                           <option value="ALL_AGES">All ages</option>
                           <option value="18_PLUS">18+</option>

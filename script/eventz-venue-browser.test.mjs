@@ -86,6 +86,7 @@ test("ZayDark Venue uses Eventz approval, opt-in placement, audience filters and
   await form.getByLabel("Things people should know").fill("Check your coat at the door");
   await button("Review details").tap();
   await form.getByText(/confirm 18\+ or 21\+\.$/i).waitFor();
+  assert.equal(await form.getByRole("combobox",{name:"Age",exact:true}).getAttribute("data-ui-cue"),"field");
   await form.getByRole("combobox",{name:"Age",exact:true}).selectOption("21_PLUS");
   await button("Review details").tap();
   await form.getByLabel(/I checked the date/).check();

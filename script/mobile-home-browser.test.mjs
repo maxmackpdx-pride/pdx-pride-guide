@@ -63,15 +63,11 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.ok(Math.abs(box.y + box.height / 2 - (await sheet.boundingBox()).y) <= 1,
       "Gel centerline follows the top of the drawer");
   }
-  await page.getByRole("button", { name: "Explore worlds" }).waitFor();
+  await page.locator('[data-stop="half"] .world-tour').waitFor();
   await checkRim();
   const globe = await page.locator(".mobile-home__globe canvas").elementHandle();
   assert.equal(await page.locator(".site-header,.site-footer,.site-hub-mobile-bar,.home-front").count(), 0);
-  const stats = await page.locator(".home-stat-strip").boundingBox();
-  const wordmark = await page.locator(".mobile-home__globe h1").boundingBox();
-  assert.ok(stats.y + stats.height <= wordmark.y, "Stats stay above the globe wordmark");
-  await grip.press("ArrowUp");
-  await page.locator('[data-stop="half"] .world-tour').waitFor();
+  assert.equal(await page.locator(".home-stat-strip").count(), 0);
   for (const [width, height] of [[320,568],[375,667],[390,844],[430,932]]) {
     await page.setViewportSize({width, height});
     await checkRim();

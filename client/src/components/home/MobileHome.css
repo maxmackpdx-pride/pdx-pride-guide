@@ -177,6 +177,14 @@
   top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - 290px));
 }
 .mobile-home:has([data-stop=half]) .mobile-home__globe p { opacity: 0; }
+.mobile-home[data-tour]:has([data-stop=half]) .mobile-home__globe p {
+  top: clamp(105px, calc(40dvh - 106px), 230px);
+  bottom: auto;
+  opacity: 1;
+}
+@media (orientation: portrait) {
+  .mobile-home[data-tour]:has([data-stop=half]) .mobile-home__globe p { display: block; }
+}
 .mobile-home:has([data-stop=half]) .mobile-home__globe small { visibility: hidden; }
 @media (max-height: 795px) {
   .mobile-home__sheet[data-stop=half] { top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - 236px)); }

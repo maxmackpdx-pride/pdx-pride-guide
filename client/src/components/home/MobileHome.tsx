@@ -84,7 +84,12 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
   if (drawer === "needz") content.delete("door");
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
-  const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? "full" : "peek");
+  const guest = !loading && !user;
+  const guestTour = guest && !pageRoom && !mapRoom && !drawer;
+  const homeEntry: Stop = guestTour ? "half" : "full";
+  const welcomeSet = useRef(false);
+  const [gripHint, setGripHint] = useState(false);
+  const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? homeEntry : "peek");
   const [drawerStop, setDrawerStop] = useState<Stop>(entry(drawer));
   const stop = mapRoom && mapDrawerOpen === false ? "peek" : drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
@@ -102,6 +107,20 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const selected = drawer ? drawerIndex : user && homeStop !== "peek" ? 0 : world;
 
   useLayoutEffect(() => {
+    if (loading || welcomeSet.current) return;
+    welcomeSet.current = true;
+    if (guestTour && discovery && path === "/" && !requested && !builder) {
+      setHomeStop("half");
+      try {
+        if (!sessionStorage.getItem("zaylist:welcome-grip")) {
+          sessionStorage.setItem("zaylist:welcome-grip", "1");
+          setGripHint(true);
+        }
+      } catch { setGripHint(true); }
+    }
+  }, [loading, guestTour, discovery, path, requested, builder]);
+
+  useLayoutEffect(() => {
     if (builder) return;
     body.current?.scrollTo(0, 0);
     if (drawer) {
@@ -114,11 +133,12 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     } else if (requested === "hub") {
       setWorld(0);
       setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
-      setHomeStop("full");
+      setHomeStop(homeEntry);
     }
-  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom, detail]);
+  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, mapRoom, detail, homeEntry]);
 
   function setStop(next: Stop) {
+    setGripHint(false);
     if (next === "header") body.current?.scrollTo(0, 0);
     if (mapRoom) {
       onMapDrawerOpenChange?.(next !== "peek");
@@ -145,7 +165,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     setWorld(0);
     openRoom("hub", params);
     setTab(next);
-    setHomeStop("full");
+    setHomeStop(homeEntry);
     body.current?.scrollTo(0, 0);
   }
 
@@ -193,7 +213,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     el.style.removeProperty("top");
     if (event.type !== "pointerup" || touchBusy()) return;
     if (!d.moved) {
-      setStop(stop === "peek" ? "full" : "peek");
+      setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek");
       return;
     }
     if (discovery && drawer) {
@@ -215,7 +235,6 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     setWorld(index);
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
-  const guest = !loading && !user;
   const touring = guest && !pageRoom && !drawer && stop !== "peek";
   function choose(index: number) {
     if (touring) return selectWorld(index);
@@ -289,10 +308,10 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
           <span>{scrub !== selected ? "Release to switch" : previewState?.moved ? "Release to stay" : "Slide to choose"}</span>
         </div>}
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
-          <button className="mobile-home__grip" type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
+          <button className="mobile-home__grip" data-ui-cue={gripHint && guestTour && stop === "half" ? "grip" : undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
             aria-label={stop === "peek" && mapRoom ? "Open " + (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
-            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? "full" : "peek"); }}
+            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? (!drawer ? homeEntry : "full") : "peek"); }}
             onKeyDown={e => {
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");

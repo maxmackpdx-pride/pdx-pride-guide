@@ -86,7 +86,7 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
         <span className="hb-k">{ready.eventTitle}</span>
         <QrPass token={pass.token} label={"Entry code for " + ready.eventTitle}/>
         <button className="zl-btn" type="button" onClick={()=>setPass(null)}>Hide pass</button>
-      </> : <button type="button" className="zl-btn" disabled={gettingPass} onClick={()=>void showPass(ready.id)}>
+      </> : <button type="button" className="zl-btn" data-ui-cue={pass ? undefined : "pass"} disabled={gettingPass} onClick={()=>void showPass(ready.id)}>
         {gettingPass ? "Opening pass…" : "Show pass"}
       </button>}
       {passError && <span role="alert">Couldn’t open the pass. Try again.</span>}

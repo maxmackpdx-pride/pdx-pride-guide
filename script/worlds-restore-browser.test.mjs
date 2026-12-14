@@ -87,6 +87,30 @@ test("Scenez tabs preserve room, board post, active membership and old chat link
   await page.locator('[aria-label="Scene board"] button[aria-pressed=true]').filter({hasText:"Following"}).waitFor();
 });
 
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test("Signed-out Home opens a half drawer with its welcome at " + width, options, async t => {
+    const page = await phone(t, width);
+    await page.setViewportSize({width, height});
+    await open(page, "/");
+    const sheet = page.locator(".mobile-home__sheet");
+    const grip = sheet.locator(".mobile-home__grip");
+    await sheet.getByRole("heading", {name:"Our nights. Our people."}).waitFor();
+    assert.equal(await sheet.getAttribute("data-stop"), "half");
+    const slogan = page.locator(".mobile-home__globe svg[aria-label]");
+    await slogan.waitFor();
+    const art = await slogan.boundingBox();
+    assert.ok(art.y + art.height <= (await sheet.boundingBox()).y);
+    assert.equal(await grip.getAttribute("data-ui-cue"), "grip");
+    assert.equal(await grip.locator("span").evaluate(el=>getComputedStyle(el).animationName), "none");
+    await grip.press("ArrowUp");
+    assert.equal(await sheet.getAttribute("data-stop"), "full");
+    await grip.press("Escape");
+    assert.equal(await sheet.getAttribute("data-stop"), "peek");
+    await grip.press("Enter");
+    assert.equal(await sheet.getAttribute("data-stop"), "half");
+  });
+}
+
 test("Mobile Home uses handwritten copy without counters and both avatar menus honor the configured Stripe link", options, async t => {
   const page = await phone(t);
   const config = await (await page.request.get("/api/site/tip-links")).json();

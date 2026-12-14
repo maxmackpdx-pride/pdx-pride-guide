@@ -385,7 +385,10 @@ export function GatheringRoom({
                 const section = document.getElementById("afterz-guests-" + id + "-" + state);
                 section?.focus({preventScroll:true});
                 section?.scrollIntoView({block:"start"});
-              }}>{["Requests","Accepted","Waitlist"][index]} · {count}</button>;
+              }}>
+                {state === "pending" && count > 0 && <span key={count} className="ui-request-cue" aria-hidden />}
+                {["Requests","Accepted","Waitlist"][index]} · {count}
+              </button>;
             })}
           </nav>
           {(["pending", "accepted", "waitlisted"] as const).map(state => {

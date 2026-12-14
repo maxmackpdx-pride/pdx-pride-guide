@@ -1,3 +1,4 @@
+import "./components/home/ui-nudges.css";
 import { DestinationCardRenderer } from "./components/outz/MapDestinationCommunity";
 import { boardBrowseHref } from "@/lib/boardBrowseHref";
 import type { BoardCategory } from "@/lib/allBoards";

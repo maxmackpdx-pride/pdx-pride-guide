@@ -82,7 +82,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await host.getByRole("checkbox",{name:/18 or older/i}).check();
   await host.getByRole("button",{name:/Create Afterz/i}).tap();
   await door(host,"Manage Zay'list");
-  await host.getByText("Waitlist · 0").waitFor();
+  await host.getByRole("heading",{name:"Waitlist · 0",exact:true}).waitFor();
   const [{ id }] = await (await host.request.get("/api/afterz/gatherings")).json();
   const sms = await host.locator(".az-text-invite a").getAttribute("href");
   const link = new URL(decodeURIComponent(sms.split("body=")[1]).split("\n").at(-1));
@@ -101,6 +101,10 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await host.reload({waitUntil:"domcontentloaded"});
   await host.locator(".bn-party .az-bring").getByText("towels").waitFor();
   await host.locator(".bn-party button:has(.az-door-label)").tap();
+  const requests = host.getByRole("button",{name:"Requests · 1",exact:true});
+  await requests.locator(".ui-request-cue").waitFor();
+  await requests.tap();
+  assert.equal(await host.evaluate(()=>document.activeElement?.getAttribute("aria-label")),"Guest requests");
   await host.locator(".afterz-guest").getByText("Midnight").waitFor();
   assert.doesNotMatch(await host.locator(".afterz-guest").textContent(),/afterz[a-z0-9]{12}/i);
   await host.getByRole("button",{name:/^Accept$/i}).tap();
