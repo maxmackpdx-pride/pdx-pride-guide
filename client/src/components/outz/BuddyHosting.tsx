@@ -3,7 +3,8 @@ import type { Business } from "@/pages/Directory";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, parseApiError } from "@/lib/queryClient";
+import { eventCohostInvitesPath } from "@shared/cohostInvite";
 import { outzPlaceHref, type OutzPlace } from "@shared/outz";
 import { pacificCalendarDate } from "@shared/missedConnections";
 import type { OutzForecastDay } from "@shared/outzDetails";
@@ -303,6 +304,7 @@ export function BuddyEvent({ id, venue }: { id: number; venue: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const queryClient = useQueryClient();
   const url = events + "/event/" + id,
     details = useQuery<Details | null>({
       queryKey: [url, user?.id],
@@ -350,27 +352,30 @@ export function BuddyEvent({ id, venue }: { id: number; venue: string }) {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              const username = String(
-                new FormData(e.currentTarget).get("username"),
-              );
+              const form = e.currentTarget;
+              const username = String(new FormData(form).get("username") ?? "").trim();
+              if (!username || busy) return;
+              const invitesPath = eventCohostInvitesPath(id);
+              setError("");
+              setNotice("");
               setBusy(true);
               try {
-                await apiRequest("POST", "/api/events/" + id + "/hosts", {
-                  username,
-                });
-                setNotice("Co-host added.");
-              } catch (e) {
-                setError((e as Error).message);
+                await apiRequest("POST", invitesPath, { username });
+                form.reset();
+                setNotice("Cohost invite sent. They can respond in their Inbox.");
+                void queryClient.invalidateQueries({ queryKey: [invitesPath] });
+              } catch (error) {
+                setError(parseApiError(error, "Could not send cohost invite."));
               } finally {
                 setBusy(false);
               }
             }}
           >
             <label>
-              Add a co-host
+              Invite a cohost
               <input required name="username" placeholder="@username" />
             </label>
-            <button disabled={busy}>Add co-host</button>
+            <button disabled={busy}>Send invite</button>
           </form>
           {requests.map((r) => (
             <div key={r.id}>

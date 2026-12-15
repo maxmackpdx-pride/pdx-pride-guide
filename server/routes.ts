@@ -38,6 +38,7 @@ import { canSharePublicEvent, hasPublicEventFlags, isPublicEventVisibleUnderPrid
 import { linkAnniversaryOpenCall } from "./seedYesCoachOpenCall";
 import { registerEventPlanning, validateAdminGigEventLink } from "./eventPlanning";
 import { registerHostWorkspace } from "./hostWorkspace";
+import { eventHostAssignmentConflict } from "./eventCohostInvites";
 import { registerHostPush } from "./hostPush";
 import { registerZaylist } from "./zaylist";
 import { createEventSaves } from "./eventSaves";
@@ -1445,7 +1446,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     decisionInbox);
   linkAnniversaryOpenCall(sqlite, (eventId, userId) => storage.setPrimaryEventHost(eventId, userId, null));
   const zaylist = registerZaylist(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate);
-  const hostWorkspace = registerHostWorkspace(app, sqlite, storage, requireAuth, zaylist.store, zaylist.accessFor, isPublicEventVisibleUnderPrideCap);
+  const hostWorkspace = registerHostWorkspace(app, sqlite, storage, requireAuth, zaylist.store, zaylist.accessFor, isPublicEventVisibleUnderPrideCap, memberInbox);
   const hostPush = registerHostPush(app, sqlite, storage, requireAuth, user => storage.hasOwnerAdminAccess(user) || isMainAdminUser(user), moderationGate, undefined,
     (event,user) => {
       if (!isPublicEventVisibleUnderPrideCap(event)) return false;
@@ -6061,17 +6062,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json(storage.getEventHosts(evt.id));
   });
 
-  app.post("/api/events/:id/hosts", requireAuth, (req, res) => {
-    const evt = storage.getEvent(Number(req.params.id));
-    if (!evt || evt.status !== "LIVE") return res.status(404).json({ error: "Not found" });
-    if (!sessionIsAdmin(req) && !storage.isUserEventHost(evt.id, req.session.userId!)) {
-      return res.status(403).json({ error: "Only event hosts can add co-hosts" });
-    }
-    const username = String(req.body.username || "").trim();
-    const email = String(req.body.email || "").trim();
-    const result = storage.addEventCoHost(evt.id, req.session.userId!, username, email);
-    if (result.error) return res.status(400).json({ error: result.error });
-    res.json(result.host);
+  app.post("/api/events/:id/hosts", requireAuth, (_req, res) => {
+    res.status(410).json({ error: "Cohosts must accept an invitation. Send an invite from the event’s host tools." });
   });
 
   app.get("/api/events/:id/talent", (req, res) => {
@@ -8397,10 +8389,34 @@ export function registerRoutes(httpServer: Server, app: Express) {
     );
     if (dateErr) return res.status(400).json({ error: dateErr });
     syncDayOfWeek(patch, evt);
-    const updated = storage.updateEvent(Number(req.params.id), patch, {
+    const changingClaim = patch.claimedBy !== undefined && patch.claimedBy !== evt.claimedBy;
+    const claimant = changingClaim && typeof patch.claimedBy === "string" && patch.claimedBy.trim()
+      ? storage.resolveUserByIdentifier(patch.claimedBy)
+      : undefined;
+    if (changingClaim && patch.claimedBy && !claimant) {
+      return res.status(400).json({ error: "Choose an existing member to assign as primary host" });
+    }
+    const update = () => storage.updateEvent(evt.id, patch, {
       actor: changeFeedActor(req),
       reason: "Admin event edit (PUT /api/admin/events/:id)",
     });
+    let updated: ReturnType<typeof update>;
+    try {
+      if (claimant) {
+        delete patch.claimedBy;
+        delete patch.isClaimable;
+        updated = sqlite.transaction(() => {
+          storage.setPrimaryEventHost(evt.id, claimant.id, getAdminActorUserId(req));
+          return update();
+        }).immediate();
+      } else {
+        updated = update();
+      }
+    } catch (error) {
+      const conflict = eventHostAssignmentConflict(error);
+      if (conflict) return res.status(409).json({ error: conflict });
+      throw error;
+    }
     if (updated && (patch.address !== undefined || patch.venueName !== undefined || patch.lat !== undefined || patch.lng !== undefined)) {
       await fillEventMapCoordinates(updated.id);
     }
@@ -8461,6 +8477,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const fresh = storage.getEvent(evt.id);
       res.json(fresh ? enrichEventForAdmin(fresh) : { ok: true });
     } catch (err) {
+      const conflict = eventHostAssignmentConflict(err);
+      if (conflict) return res.status(409).json({ error: conflict });
       console.error("[admin] assign host failed:", err);
       res.status(500).json({ error: "Could not assign promoter" });
     }
@@ -8482,11 +8500,17 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   // POST resolve moderation request
-  app.post("/api/admin/moderation/:id/resolve", requireAdmin, (req, res) => {
+  app.post("/api/admin/moderation/:id/resolve", requireAdmin, (req, res, next) => {
     const { status, adminNotes } = req.body;
     if (!["APPROVED", "REJECTED"].includes(status)) return res.status(400).json({ error: "status must be APPROVED or REJECTED" });
     const id = Number(req.params.id);
-    storage.resolveModerationRequest(id, status, adminNotes);
+    try {
+      storage.resolveModerationRequest(id, status, adminNotes);
+    } catch (err) {
+      const conflict = eventHostAssignmentConflict(err);
+      if (conflict) return res.status(409).json({ error: conflict });
+      return next(err);
+    }
     auditAdmin(req, "resolve_moderation", { type: "moderation", id, detail: { status } });
     releaseAdminQueueClaim("moderation", id, getAdminActor(req).id || 0, { force: true });
     res.json({ ok: true });

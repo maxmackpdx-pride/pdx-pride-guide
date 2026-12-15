@@ -21,7 +21,8 @@ import UsernameAutocomplete from "@/components/UsernameAutocomplete";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { resolveEventPosterUrl } from "@shared/eventPoster";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, parseApiError } from "@/lib/queryClient";
+import { eventCohostInvitesPath, MAX_EVENT_HOSTS } from "@shared/cohostInvite";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useOpenCardClose } from "@/hooks/useOpenCardClose";
@@ -337,7 +338,7 @@ function EventModalInner({
     });
   };
 
-  const { data: eventHosts = [], refetch: refetchHosts } = useQuery<EventHostProfile[]>({
+  const { data: eventHosts = [] } = useQuery<EventHostProfile[]>({
     queryKey: ["/api/events", event.id, "hosts"],
     queryFn: () => fetch(`/api/events/${event.id}/hosts`, { credentials: "include" }).then(r => r.ok ? r.json() : []),
   });
@@ -506,7 +507,7 @@ function EventModalInner({
   const hostUserIds = eventHosts.map(h => h.userId);
   const isHost = Boolean(user && hostUserIds.includes(user.id));
   const canEditEvent = userCanEditEvent(event, user, hostUserIds);
-  const canAddCoHost = isHost && eventHosts.length < 3 && !isPastEvent;
+  const canInviteCohost = isHost && eventHosts.length < MAX_EVENT_HOSTS && !isPastEvent;
 
   const editEventMutation = useMutation({
     mutationFn: async (data: EventEditFormState) => {
@@ -655,26 +656,17 @@ function EventModalInner({
     },
   });
 
-  const addCoHostMutation = useMutation({
-    mutationFn: async (data: { username: string; email: string }) => {
-      const res = await fetch(`/api/events/${event.id}/hosts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(data),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.error || "Could not add co-host");
-      return payload;
-    },
+  const cohostInvitesPath = eventCohostInvitesPath(event.id);
+  const inviteCohostMutation = useMutation({
+    mutationFn: (username: string) => apiRequest("POST", cohostInvitesPath, { username }),
     onSuccess: () => {
-      toast({ title: "Co-host added", description: "They can help manage this event from their dashboard." });
+      toast({ title: "Cohost invite sent", description: "They can respond in their Inbox." });
       setCoHostUsername("");
       setShowAddCoHost(false);
-      refetchHosts();
+      void queryClient.invalidateQueries({ queryKey: [cohostInvitesPath] });
     },
-    onError: (err: Error) => {
-      toast({ title: "Could not add co-host", description: err.message, variant: "destructive" });
+    onError: error => {
+      toast({ title: "Could not send cohost invite", description: parseApiError(error, "Try again."), variant: "destructive" });
     },
   });
 
@@ -978,7 +970,7 @@ function EventModalInner({
                   );
                 })}
               </div>
-              {canAddCoHost && (
+              {canInviteCohost && (
                 <div className="event-modal__cohost">
                   {!showAddCoHost ? (
                     <button
@@ -986,18 +978,18 @@ function EventModalInner({
                       onClick={() => user ? setShowAddCoHost(true) : setShowAuth(true)}
                       className="event-modal__btn-outline"
                     >
-                      + Add co-host ({eventHosts.length}/3)
+                      + Invite cohost
                     </button>
                   ) : (
                     <form
                       className="event-modal__cohost-form"
                       onSubmit={e => {
                         e.preventDefault();
-                        addCoHostMutation.mutate({ username: coHostUsername, email: "" });
+                        if (coHostUsername.trim() && !inviteCohostMutation.isPending) inviteCohostMutation.mutate(coHostUsername);
                       }}
                     >
                       <p className="event-modal__cohost-hint">
-                        Add a co-host by their @username (max 3 hosts).
+                        Invite a cohost by @username. They can accept or decline in their Inbox.
                       </p>
                       <div className="event-modal__field-row">
                         <UsernameAutocomplete
@@ -1010,10 +1002,10 @@ function EventModalInner({
                       <div className="event-modal__inline-actions">
                         <button
                           type="submit"
-                          disabled={addCoHostMutation.isPending || !coHostUsername.trim()}
+                          disabled={inviteCohostMutation.isPending || !coHostUsername.trim()}
                           className="event-modal__btn-outline event-modal__btn-outline--accent pdx-glass-rebind"
                         >
-                          {addCoHostMutation.isPending ? "Adding…" : "Add co-host"}
+                          {inviteCohostMutation.isPending ? "Sending…" : "Send invite"}
                         </button>
                         <button type="button" onClick={() => setShowAddCoHost(false)} className="event-modal__btn-ghost">
                           Cancel

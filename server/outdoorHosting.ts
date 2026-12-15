@@ -2,6 +2,8 @@ import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
 import type { IStorage } from "./storage";
 import type { Event } from "@shared/schema";
+import { MAX_EVENT_HOSTS } from "@shared/cohostInvite";
+import { ensureEventCohostInvitesSchema, ensurePrimaryHostForRoster, eventHostAssignmentConflict, eventHostSeatsTaken } from "./eventCohostInvites";
 import { normalizeVenueKey } from "./venueCoordinates";
 import { expandMultiDayEvents } from "@shared/multiDayEvents";
 import { resortForPrideEvent, winterPrideWatches } from "@shared/outzWinterEvents";
@@ -13,6 +15,7 @@ import {
 } from "@shared/missedConnections";
 
 type Place = { id: string; name: string; lat?: number; lng?: number };
+class CohostRequestError extends Error {}
 type Deps = {
   catalog: () => Promise<Place[]>;
   place: (id: string) => Promise<Place | undefined>;
@@ -27,6 +30,7 @@ export function registerOutdoorHosting(
   auth: RequestHandler,
   deps: Deps,
 ) {
+  ensureEventCohostInvitesSchema(db);
   db.exec(`
    CREATE TABLE IF NOT EXISTS outdoor_event_submissions(submission_id INTEGER PRIMARY KEY,place_id TEXT NOT NULL);
    CREATE INDEX IF NOT EXISTS outdoor_submission_destinations ON outdoor_event_submissions(place_id);
@@ -188,8 +192,9 @@ export function registerOutdoorHosting(
       return res
         .status(404)
         .json({ error: "This event has ended or is unavailable." });
+    if (storage.getUserById(viewer)?.status !== "active") return res.sendStatus(403);
     const host = storage.isUserEventHost(info.event.id, viewer);
-    if (req.body.action === "request") {
+    if (req.body?.action === "request") {
       const hosts = storage.getEventHosts(info.event.id);
       if (
         host ||
@@ -206,42 +211,56 @@ export function registerOutdoorHosting(
     }
     if (!host)
       return res.status(403).json({ error: "Only hosts can manage requests." });
-    const id = Number(req.body.userId),
+    const id = Number(req.body?.userId),
       state =
-        req.body.action === "approve"
+        req.body?.action === "approve"
           ? "accepted"
-          : req.body.action === "decline"
+          : req.body?.action === "decline"
             ? "declined"
             : null;
-    const person = id && storage.getUserById(id);
-    if (
-      !state ||
-      !person ||
-      person.status !== "active" ||
-      storage.getMemberBlockStatus(id, viewer).interactionBlocked
-    )
+    if (!state || !Number.isSafeInteger(id) || id <= 0)
       return res.status(400).json({ error: "Request unavailable." });
     try {
-      db.transaction(() => {
+      const notice = db.transaction(() => {
+        const event = eventFor(info.event.id)?.event;
+        const person = storage.getUserById(id);
+        if (!event || (parsePacificDateTime(event.dateEnd) ?? 0) < Date.now() ||
+          storage.getUserById(viewer)?.status !== "active" || !storage.isUserEventHost(event.id, viewer) ||
+          person?.status !== "active" || storage.getMemberBlockStatus(id, viewer).interactionBlocked) {
+          throw new CohostRequestError("Request unavailable.");
+        }
         const changed = db
           .prepare(
             "UPDATE outdoor_cohost_requests SET state=? WHERE event_id=? AND user_id=? AND state='pending'",
           )
-          .run(state, info.event.id, id);
-        if (!changed.changes) throw Error("This request was already handled.");
-        if (state === "accepted") {
-          const result = storage.addEventCoHost(
-            info.event.id,
-            viewer,
-            person.username,
-            "",
-          );
-          if (result.error) throw Error(result.error);
+          .run(state, event.id, id);
+        if (!changed.changes) throw new CohostRequestError("This request was already handled.");
+        if (state === "declined" || storage.isUserEventHost(event.id, id)) return undefined;
+        // The member requested cohosting and the current host just approved
+        // that pending request. These two actions supply consent for this path.
+        if (db.prepare(`SELECT 1 FROM event_cohost_invites WHERE event_id=? AND user_id=? AND status='pending'`).get(event.id, id)) {
+          throw new CohostRequestError("This member already has a cohost invitation to answer in their Inbox.");
         }
-      })();
+        ensurePrimaryHostForRoster(db, storage, event, viewer);
+        if (eventHostSeatsTaken(db, event.id) >= MAX_EVENT_HOSTS) {
+          throw new CohostRequestError(`An event can have ${MAX_EVENT_HOSTS} hosts, pending invites included`);
+        }
+        db.prepare(`INSERT INTO event_hosts(event_id,user_id,role,added_by_user_id,created_at)
+          VALUES(?,?,'COHOST',?,?)`).run(event.id, id, viewer, new Date().toISOString());
+        const message = storage.sendMessage(viewer, id, "You're now a co-host",
+          "Your request to co-host was approved. Check your dashboard for host tools.",
+          { contextType: "EVENT_HOST", contextId: event.id, contextLabel: event.title, deferPush: true });
+        if (!message) throw new Error("Cohost approval did not produce an Inbox message");
+        return message;
+      }).immediate();
+      if (notice) storage.scheduleMessagePush(notice);
       res.json({ saved: true });
     } catch (e) {
-      res.status(409).json({ error: (e as Error).message });
+      if (e instanceof CohostRequestError) return res.status(409).json({ error: e.message });
+      const conflict = eventHostAssignmentConflict(e);
+      if (conflict) return res.status(409).json({ error: conflict });
+      console.error("[outdoor] cohost request update failed", e);
+      res.status(503).json({ error: "Could not update this request. Please try again." });
     }
   });
   const ratings = () => {

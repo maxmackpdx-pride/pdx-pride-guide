@@ -25,6 +25,8 @@ import PostsView from "@/components/inbox/panel/PostsView";
 import StatsView from "@/components/inbox/panel/StatsView";
 import InboxGroupChat, { type InboxGroupChatTarget } from "@/components/inbox/InboxGroupChat";
 import { MessageBubbleWithReactions } from "@/components/inbox/MessageReactions";
+import CohostInvitePanel from "@/components/inbox/CohostInvitePanel";
+import { parseCohostInviteThread } from "@shared/cohostInvite";
 import { eventIdFromInboxContext } from "@/lib/inboxContext";
 import EventzExpanded from "@/components/events/EventzExpanded";
 import AuthModal from "@/components/AuthModal";
@@ -363,6 +365,7 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
 
   const inboxActive = channel === "inbox";
   const personalActive = inboxActive && account === "personal";
+  const cohostInvite = personalActive ? parseCohostInviteThread(activeThread?.id) : null;
   const searchVisible = inboxActive && adminMailActive;
   const visibleAccounts = ACCOUNTS.filter(([id]) => id === "personal" || (id === "admin" && isAdmin) || (id === "owner" && isOwner));
 
@@ -610,6 +613,7 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
               }}
               onBack={closeThread}
               readOnly={activeThread.archived}
+              cohostInvite={cohostInvite?.userId === user.id ? cohostInvite : null}
               onReact={async (messageId, code) => {
                 if (adminMailActive) {
                   await toggleAdminGuideReaction(activeThread.id, messageId, code);
@@ -785,6 +789,7 @@ type ThreadDetailProps = {
   demoB?: boolean;
   thread: Thread;
   isAdminGuide?: boolean;
+  cohostInvite?: { eventId: number; userId: number } | null;
   reply: string;
   onReplyChange: (v: string) => void;
   onSend: () => void;
@@ -809,6 +814,7 @@ function ThreadDetail({
   demoB,
   thread,
   isAdminGuide = false,
+  cohostInvite,
   reply,
   onReplyChange,
   onSend,
@@ -881,6 +887,8 @@ function ThreadDetail({
       {showReveal && thread.reveal && (
         <MizzedConsent key={thread.id} consent={thread.reveal} onShare={onReveal} />
       )}
+
+      {!readOnly && cohostInvite && <CohostInvitePanel key={thread.id} {...cohostInvite} />}
 
       {lineupPending && (
         <div className="inbox-exp-thread__panel inbox-exp-thread__panel--lineup">

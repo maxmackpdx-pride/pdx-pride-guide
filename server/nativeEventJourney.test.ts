@@ -7,8 +7,9 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import express from "express";
+import { cohostInviteThreadId, eventCohostInvitesPath } from "@shared/cohostInvite";
 
-test("native clients use the real session, private save and public attendance contracts", async (t) => {
+test("native clients use real sessions, private saves, attendance and Inbox cohost invitations", async (t) => {
   const tmp = mkdtempSync(path.join(tmpdir(), "zay-native-events-"));
   process.env.DATABASE_PATH = path.join(tmp, "data.db");
   process.env.LOCAL_PREVIEW = "1";
@@ -33,6 +34,16 @@ test("native clients use the real session, private save and public attendance co
   const other = storage.createUser({
     username: "reader" + once,
     email: "reader" + once + "@fixture.invalid",
+    passwordHash: password,
+  });
+  const invitee = storage.createUser({
+    username: "invitee" + once,
+    email: "invitee" + once + "@fixture.invalid",
+    passwordHash: password,
+  });
+  const claimant = storage.createUser({
+    username: "claimant" + once,
+    email: "claimant" + once + "@fixture.invalid",
     passwordHash: password,
   });
   const eventId = (
@@ -199,6 +210,46 @@ test("native clients use the real session, private save and public attendance co
   visibility.run(1, 0, eventId);
   const publicFeed = await call(0, "GET", "/api/events?visibility=public");
   assert.ok(publicFeed.data.some((e: { id: number }) => e.id === eventId));
+  const roster = route + "/hosts";
+  const inviteBody = { username: "@" + other.username.toUpperCase() };
+  assert.equal((await call(member.id, "POST", roster, inviteBody)).status, 410);
+  assert.equal(storage.isUserEventHost(eventId, other.id), false);
+  const sent = await call(member.id, "POST", eventCohostInvitesPath(eventId), inviteBody);
+  assert.equal(sent.status, 201);
+  assert.equal(storage.isUserEventHost(eventId, other.id), false);
+  const threadId = cohostInviteThreadId(eventId, other.id);
+  const inbox = await call(other.id, "GET", "/api/messages/inbox");
+  assert.ok(inbox.data.some((message: { threadId: string; contextId: number }) =>
+    message.threadId === threadId && message.contextId === eventId));
+  const thread = await call(other.id, "GET", "/api/messages/thread/" + threadId);
+  assert.equal(thread.status, 200);
+  assert.equal(thread.data.messages.length, 1);
+  const invitation = `/api/hub/workspace/cohost-invites/${eventId}`;
+  sqlite.prepare("UPDATE users SET sub_admin=1 WHERE id=?").run(member.id);
+  const edit = await call(member.id, "PUT", `/api/admin/events/${eventId}`, {
+    claimedBy: other.username,
+    title: "Fixture title change awaiting ownership update",
+  });
+  assert.equal(edit.status, 409);
+  assert.equal(storage.getEvent(eventId)?.title, "Fixture open studio");
+  assert.equal(storage.getEvent(eventId)?.claimedBy, member.username);
+  assert.equal(storage.isUserEventHost(eventId, other.id), false);
+  assert.equal((await call(other.id, "GET", invitation)).data.status, "pending");
+  assert.equal((await call(other.id, "POST", invitation + "/accept")).data.status, "accepted");
+  assert.ok((await call(other.id, "GET", roster)).data.some((host: { userId: number; role: string }) =>
+    host.userId === other.id && host.role === "COHOST"));
+  const hostInbox = await call(member.id, "GET", "/api/messages/inbox");
+  assert.ok(hostInbox.data.some((message: { contextId: number; subject: string }) =>
+    message.contextId === eventId && message.subject.startsWith("Cohost joined")));
+  assert.equal((await call(member.id, "POST", eventCohostInvitesPath(eventId), { username: invitee.username })).status, 201);
+  // An older roster can carry cohosts without a materialized primary row.
+  sqlite.prepare("UPDATE event_hosts SET role='COHOST' WHERE event_id=? AND user_id=?").run(eventId, member.id);
+  const full = await call(member.id, "PUT", `/api/admin/events/${eventId}`, { claimedBy: claimant.username });
+  assert.equal(full.status, 409);
+  assert.match(full.data.error, /three|3.*host/i);
+  assert.equal(storage.getEvent(eventId)?.claimedBy, member.username);
+  assert.equal(storage.isUserEventHost(eventId, claimant.id), false);
+  sqlite.prepare("UPDATE users SET sub_admin=0 WHERE id=?").run(member.id);
   const { getTuckerHostedArchiveRow } = await import("../shared/tuckerHostedArchive");
   const archived = getTuckerHostedArchiveRow(-900001)!;
   const archiveRoute = "/api/events/" + archived.id + "?date=" + archived.dateStart.slice(0, 10);

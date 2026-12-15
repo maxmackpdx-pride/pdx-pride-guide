@@ -119,6 +119,8 @@ import { housingConversationLocked, HOUSING_CONVERSATION_LOCKED, listHousingPost
 import { HOUSING_TYPE_LABEL, type HousingType } from "../shared/housing";
 import { shouldCoalesceChange } from "../shared/changeCoalesce";
 import { ensureSystemDiagnosticsTable } from "./systemDiagnostics";
+import { MAX_EVENT_HOSTS } from "@shared/cohostInvite";
+import { ensureEventCohostInvitesSchema, eventHostAssignmentConflict, eventHostSeatsTaken } from "./eventCohostInvites";
 
 /** How a housing post announces itself in the hub feed. */
 const HOUSING_FEED_ACTION: Record<HousingType, string> = {
@@ -1354,8 +1356,6 @@ function contentIsPubliclyEngagable(contentType: string, contentId: number, view
   return false;
 }
 
-const MAX_EVENT_HOSTS = 3;
-
 function ensureEventHostsSchema() {
   try {
     sqlite.exec(`
@@ -1375,6 +1375,7 @@ function ensureEventHostsSchema() {
   }
 }
 ensureEventHostsSchema();
+ensureEventCohostInvitesSchema(sqlite);
 
 function ensureBusinessClaimsSchema() {
   try {
@@ -3725,6 +3726,7 @@ function hardDeleteEventIds(ids: number[], strict = false, deletion: EventDeleti
   const idPh = ids.map(() => "?").join(",");
   sqlite.prepare(`DELETE FROM attendances WHERE event_id IN (${idPh})`).run(...ids);
   sqlite.prepare(`DELETE FROM event_chat_messages WHERE event_id IN (${idPh})`).run(...ids);
+  sqlite.prepare(`DELETE FROM event_cohost_invites WHERE event_id IN (${idPh})`).run(...ids);
   sqlite.prepare(`DELETE FROM event_hosts WHERE event_id IN (${idPh})`).run(...ids);
   sqlite.prepare(`DELETE FROM event_talent WHERE event_id IN (${idPh})`).run(...ids);
   try {
@@ -5389,16 +5391,13 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
         const hostExists = sqlite.prepare(
           `SELECT id FROM event_hosts WHERE event_id = ? AND user_id = ?`,
         ).get(evt.id, brohoe.id);
-        if (!hostExists) {
-          const hostCount = (sqlite.prepare(
-            `SELECT COUNT(*) AS c FROM event_hosts WHERE event_id = ?`,
-          ).get(evt.id) as { c: number }).c;
-          if (hostCount < 3) {
-            sqlite.prepare(`
-              INSERT INTO event_hosts (event_id, user_id, role, added_by_user_id, created_at)
-              VALUES (?, ?, 'COHOST', ?, ?)
-            `).run(evt.id, brohoe.id, tucker?.id ?? null, now);
-          }
+        const pendingInvite = sqlite.prepare(`SELECT 1 FROM event_cohost_invites WHERE event_id = ? AND user_id = ? AND status = 'pending'`)
+          .get(evt.id, brohoe.id);
+        if (!hostExists && !pendingInvite && eventHostSeatsTaken(sqlite, evt.id) < MAX_EVENT_HOSTS) {
+          sqlite.prepare(`
+            INSERT INTO event_hosts (event_id, user_id, role, added_by_user_id, created_at)
+            VALUES (?, ?, 'COHOST', ?, ?)
+          `).run(evt.id, brohoe.id, tucker?.id ?? null, now);
         }
         const talentExists = sqlite.prepare(
           `SELECT id FROM event_talent WHERE event_id = ? AND user_id = ? AND role = 'DJ' AND status IN ('LIVE', 'PENDING')`,
@@ -7273,7 +7272,6 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
 
       // Primary host: site owner (Tucker / Yes Coach)
       if (owner) {
-        ensureEventHostsSchema();
         const row = sqlite
           .prepare(
             `SELECT id FROM events
@@ -7281,30 +7279,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
              ORDER BY id DESC LIMIT 1`,
           )
           .get(title) as { id?: number } | undefined;
-        if (row?.id) {
-          const hostExists = sqlite
-            .prepare(`SELECT id FROM event_hosts WHERE event_id = ? AND user_id = ?`)
-            .get(row.id, owner.id);
-          if (hostExists) {
-            sqlite
-              .prepare(`UPDATE event_hosts SET role = 'PRIMARY' WHERE event_id = ? AND user_id = ?`)
-              .run(row.id, owner.id);
-          } else {
-            db.insert(eventHosts)
-              .values({
-                eventId: row.id,
-                userId: owner.id,
-                role: "PRIMARY",
-                addedByUserId: null,
-                createdAt: now,
-              } as any)
-              .run();
-          }
-          db.update(events)
-            .set({ claimedBy: owner.username, isClaimable: false })
-            .where(eq(events.id, row.id))
-            .run();
-        }
+        if (row?.id) storage.setPrimaryEventHost(row.id, owner.id, null);
       }
     } catch (err) {
       console.warn(
@@ -9644,21 +9619,13 @@ function syncSiteOwnerPortfolio(applyLegacyCleanup = false) {
   if (yesCoachId == null) {
     console.warn("[site_owner] Yes Coach event not found - skipping event host sync");
   } else {
-    sqlite.prepare(`DELETE FROM event_hosts WHERE event_id = ? AND role = 'PRIMARY'`).run(yesCoachId);
-    const existingHost = sqlite.prepare(`SELECT id FROM event_hosts WHERE event_id = ? AND user_id = ?`).get(yesCoachId, owner.id);
-    if (existingHost) {
-      sqlite.prepare(`UPDATE event_hosts SET role = 'PRIMARY' WHERE event_id = ? AND user_id = ?`).run(yesCoachId, owner.id);
-    } else {
-      db.insert(eventHosts).values({
-        eventId: yesCoachId,
-        userId: owner.id,
-        role: "PRIMARY",
-        addedByUserId: null,
-        createdAt: new Date().toISOString(),
-      } as any).run();
+    try {
+      storage.setPrimaryEventHost(yesCoachId, owner.id, null);
+    } catch (error) {
+      const conflict = eventHostAssignmentConflict(error);
+      if (!conflict) throw error;
+      console.warn(`[site_owner] Yes Coach event host sync skipped: ${conflict}`);
     }
-    db.update(events).set({ isClaimable: false, claimedBy: owner.username }).where(eq(events.id, yesCoachId)).run();
-
   }
 
   if (applyLegacyCleanup && yesCoachId != null) {
@@ -9736,16 +9703,26 @@ function notifyGuideInbox(
   });
 }
 
+type MessageOptions = {
+  threadId?: string;
+  contextType?: string;
+  contextId?: number | null;
+  contextLabel?: string | null;
+  /** The caller schedules push after committing the Inbox message. */
+  deferPush?: boolean;
+};
+
 /** Outbound admin DM / reject note as the shared guide-admin profile. */
 function sendAsGuideAdmin(
   toUserId: number,
   subject: string,
   body: string,
-  opts?: { threadId?: string; contextType?: string; contextId?: number | null; contextLabel?: string | null },
+  opts?: MessageOptions,
 ): Message | undefined {
   const sender = resolveGuideAdminUser();
   if (!sender || sender.id === toUserId) return undefined;
   return storage.sendMessage(sender.id, toUserId, subject, body, {
+    deferPush: opts?.deferPush,
     threadId: opts?.threadId,
     contextType: opts?.contextType || "ADMIN_MESSAGE",
     contextId: opts?.contextId ?? null,
@@ -10349,7 +10326,6 @@ export interface IStorage {
   resolveEventMessageRecipient(eventId: number, target?: "auto" | "host" | "venue"): { user: User; recipientType: "host" | "venue_owner"; venueName?: string } | undefined;
   isUserEventHost(eventId: number, userId: number): boolean;
   setPrimaryEventHost(eventId: number, userId: number, addedByUserId: number | null): void;
-  addEventCoHost(eventId: number, inviterUserId: number, username: string, email: string): { host?: any; error?: string };
   replaceEventPrimaryHost(eventId: number, newUserId: number): void;
   unassignEventHosts(eventId: number): void;
   // Event talent
@@ -10383,7 +10359,8 @@ export interface IStorage {
     reactions: Array<{ code: string; count: number; mine: boolean }>;
     error?: string;
   };
-  sendMessage(fromUserId: number, toUserId: number, subject: string, body: string, opts?: { threadId?: string; contextType?: string; contextId?: number | null; contextLabel?: string | null }): Message;
+  sendMessage(fromUserId: number, toUserId: number, subject: string, body: string, opts?: MessageOptions): Message;
+  scheduleMessagePush(message: Message): void;
   /** Shared non-personal admin identity used for rejects / admin DMs. */
   resolveGuideAdminUser(): User | undefined;
   isGuideAdminUserId(userId: number | null | undefined): boolean;
@@ -10395,7 +10372,7 @@ export interface IStorage {
     toUserId: number,
     subject: string,
     body: string,
-    opts?: { threadId?: string; contextType?: string; contextId?: number | null; contextLabel?: string | null },
+    opts?: MessageOptions,
   ): Message | undefined;
   /** Drop a content-moderation alert into the site owner's guide inbox. */
   notifyOwnerModeration(subject: string, body: string): void;
@@ -12621,7 +12598,7 @@ export const storage: IStorage = {
     storage.updateUser(userId, { subAdmin: false });
     return { ok: true };
   },
-  resolveModerationRequest(id, status, adminNotes) {
+  resolveModerationRequest: sqlite.transaction((id: number, status: "APPROVED" | "REJECTED", adminNotes?: string) => {
     const req = db.select().from(moderationRequests).where(eq(moderationRequests.id, id)).get();
     db.update(moderationRequests).set({ status, adminNotes: adminNotes || null }).where(eq(moderationRequests.id, id)).run();
     if (!req) return;
@@ -12700,7 +12677,7 @@ export const storage: IStorage = {
         );
       }
     }
-  },
+  }).immediate,
     getAttendances(eventId, viewerUserId) {
       expireStaleAttendances(eventId);
       return maskAttendances(viewerUserId, sqlite.prepare(`
@@ -13518,11 +13495,10 @@ export const storage: IStorage = {
     }
     return false;
   },
-  setPrimaryEventHost(eventId, userId, addedByUserId) {
-    ensureEventHostsSchema();
+  setPrimaryEventHost: sqlite.transaction((eventId: number, userId: number, addedByUserId: number | null) => {
     const user = db.select().from(users).where(eq(users.id, userId)).get();
     if (!user) return;
-    sqlite.prepare(`DELETE FROM event_hosts WHERE event_id = ? AND role = 'PRIMARY'`).run(eventId);
+    sqlite.prepare(`DELETE FROM event_hosts WHERE event_id = ? AND role = 'PRIMARY' AND user_id != ?`).run(eventId, userId);
     const existing = sqlite.prepare(`SELECT id FROM event_hosts WHERE event_id = ? AND user_id = ?`).get(eventId, userId);
     if (existing) {
       sqlite.prepare(`UPDATE event_hosts SET role = 'PRIMARY' WHERE event_id = ? AND user_id = ?`).run(eventId, userId);
@@ -13546,11 +13522,11 @@ export const storage: IStorage = {
         reason: "Primary host assigned",
       });
     }
-  },
-  replaceEventPrimaryHost(eventId, newUserId) {
+  }).immediate,
+  replaceEventPrimaryHost: sqlite.transaction((eventId: number, newUserId: number) => {
     sqlite.prepare(`DELETE FROM event_hosts WHERE event_id = ?`).run(eventId);
     storage.setPrimaryEventHost(eventId, newUserId, null);
-  },
+  }).immediate,
   unassignEventHosts(eventId) {
     ensureEventHostsSchema();
     const unassignBefore = db.select().from(events).where(eq(events.id, eventId)).get() as Record<string, unknown> | undefined;
@@ -13565,46 +13541,6 @@ export const storage: IStorage = {
         reason: "Event hosts unassigned",
       });
     }
-  },
-  addEventCoHost(eventId, inviterUserId, username, email) {
-    ensureEventHostsSchema();
-    if (!storage.isUserEventHost(eventId, inviterUserId)) {
-      return { error: "Only event hosts can add co-hosts" };
-    }
-    const countRow = sqlite.prepare(`SELECT COUNT(*) AS count FROM event_hosts WHERE event_id = ?`).get(eventId) as { count: number };
-    if (countRow.count >= MAX_EVENT_HOSTS) {
-      return { error: `Maximum ${MAX_EVENT_HOSTS} hosts per event` };
-    }
-    const uname = (username || "").trim().replace(/^@/, "");
-    const em = (email || "").trim().toLowerCase();
-    if (!uname && !em) return { error: "Username or email required" };
-    let target: any;
-    if (uname) {
-      target = sqlite.prepare(`SELECT * FROM users WHERE LOWER(username) = LOWER(?)`).get(uname);
-      if (!target) return { error: "No account found with that username" };
-    } else {
-      target = storage.getUserByEmail(em);
-      if (!target) return { error: "No account found with that email" };
-    }
-    if (storage.isUserEventHost(eventId, target.id)) {
-      return { error: "That person is already a host for this event" };
-    }
-    db.insert(eventHosts).values({
-      eventId,
-      userId: target.id,
-      role: "COHOST",
-      addedByUserId: inviterUserId,
-      createdAt: new Date().toISOString(),
-    } as any).run();
-    storage.sendMessage(
-      inviterUserId,
-      target.id,
-      `You're now a co-host`,
-      `You were added as a co-host for an event. Check your dashboard for host tools.`,
-      { contextType: "EVENT_HOST", contextId: eventId, contextLabel: db.select().from(events).where(eq(events.id, eventId)).get()?.title || "Event" },
-    );
-    const host = storage.getEventHosts(eventId).find((h: any) => h.userId === target.id);
-    return { host };
   },
   getEventTalent(eventId, opts) {
     ensureEventTalentSchema();
@@ -13962,8 +13898,11 @@ export const storage: IStorage = {
       deletedByTo: false,
       createdAt: new Date().toISOString(),
     } as any).returning().get();
-    schedulePushForMessage(created);
+    if (!opts?.deferPush) schedulePushForMessage(created);
     return created;
+  },
+  scheduleMessagePush(message) {
+    schedulePushForMessage(message);
   },
   resolveGuideAdminUser() {
     return resolveGuideAdminUser();
@@ -16811,6 +16750,7 @@ const PERSISTENCE_TABLES = [
   "host_messages",
   "hub_feed_posts",
   "event_hosts",
+  "event_cohost_invites",
   "event_talent",
   "moderation_requests",
   "feedback_reports",

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { roomToast } from "@/lib/roomToast";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest, parseApiError } from "@/lib/queryClient";
+import { eventCohostInvitesPath, MAX_EVENT_HOSTS } from "@shared/cohostInvite";
 import ImageUploader from "@/components/ImageUploader";
 import { EntryGuideFields } from "@/components/events/EntryGuide";
 import EventTypeTag from "@/components/EventTypeTag";
@@ -50,30 +52,22 @@ export function DashboardEventEditForm({
 }) {
   const { toast } = useToast();
   const [coHostUsername, setCoHostUsername] = useState("");
+  const queryClient = useQueryClient();
 
-  const { data: eventHosts = [], refetch: refetchHosts } = useQuery<any[]>({
+  const { data: eventHosts = [] } = useQuery<any[]>({
     queryKey: ["/api/events", editingEvent.id, "hosts"],
     queryFn: () => fetch(`/api/events/${editingEvent.id}/hosts`, { credentials: "include" }).then(r => r.ok ? r.json() : []),
   });
 
-  const addCoHostMutation = useMutation({
-    mutationFn: async (data: { username: string; email: string; }) => {
-      const res = await fetch(`/api/events/${editingEvent.id}/hosts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(data),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.error || "Could not add co-host");
-      return payload;
-    },
+  const cohostInvitesPath = eventCohostInvitesPath(editingEvent.id);
+  const inviteCohostMutation = useMutation({
+    mutationFn: (username: string) => apiRequest("POST", cohostInvitesPath, { username }),
     onSuccess: () => {
-      toast({ title: "Co-host added" });
+      toast({ title: "Cohost invite sent", description: "They can respond in their Inbox." });
       setCoHostUsername("");
-      refetchHosts();
+      void queryClient.invalidateQueries({ queryKey: [cohostInvitesPath] });
     },
-    onError: (err: Error) => toast(roomToast("eventz", "didn't save", err.message)),
+    onError: error => toast(roomToast("eventz", "didn't send", parseApiError(error, "Could not send cohost invite."))),
   });
 
   const toggleType = (t: string) => setEventForm(f => ({
@@ -193,7 +187,7 @@ export function DashboardEventEditForm({
         {embedded && <EntryGuideFields value={eventForm.entryGuide}
           onChange={entryGuide => setEventForm(f => ({ ...f, entryGuide }))} />}
         {showExtras && <div style={{ borderTop: "1px solid #1a1a1a", paddingTop: 16 }}>
-          <label style={labelStyle}>Event hosts ({eventHosts.length}/3)</label>
+          <label style={labelStyle}>Event hosts ({eventHosts.length})</label>
           {eventHosts.length > 0 && (
             <div className="event-hosts-row" style={{ marginTop: 10, marginBottom: 12 }}>
               {eventHosts.map((host: any) => (
@@ -214,7 +208,7 @@ export function DashboardEventEditForm({
               ))}
             </div>
           )}
-          {eventHosts.length < 3 && (
+          {eventHosts.length < MAX_EVENT_HOSTS && (
             <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
               <UsernameAutocomplete
                 value={coHostUsername}
@@ -225,11 +219,11 @@ export function DashboardEventEditForm({
               <button
                 type="button"
                 className="dash-btn dash-btn-lime"
-                disabled={addCoHostMutation.isPending || !coHostUsername.trim()}
-                onClick={() => addCoHostMutation.mutate({ username: coHostUsername, email: "" })}
+                disabled={inviteCohostMutation.isPending || !coHostUsername.trim()}
+                onClick={() => inviteCohostMutation.mutate(coHostUsername)}
                 style={{ opacity: !coHostUsername.trim() ? 0.5 : 1 }}
               >
-                {addCoHostMutation.isPending ? "Adding…" : "Add"}
+                {inviteCohostMutation.isPending ? "Sending…" : "Invite cohost"}
               </button>
             </div>
           )}

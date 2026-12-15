@@ -2,12 +2,17 @@ import { parsePacificDateTime } from "@shared/missedConnections";
 import { registerRosterChats } from "./rosterChats";
 import { registerOrganizerPlanning } from "./organizerPlanning";
 import type Database from "better-sqlite3";
-import type { Express, RequestHandler } from "express";
-import type { Business, Event, MissedConnection } from "@shared/schema";
+import type { Express, NextFunction, RequestHandler, Response } from "express";
+import type { Business, Event, Message, MissedConnection, User } from "@shared/schema";
+import { MAX_EVENT_HOSTS, cohostInviteThreadId } from "@shared/cohostInvite";
 import { hasPublicEventFlags } from "@shared/publicEventVisibility";
 import type { IStorage } from "./storage";
 import type { ZaylistAccess, ZaylistStore } from "./zaylist";
 import { eventMatchesBusiness, normalizeVenueKey } from "./venueCoordinates";
+import { ensureEventCohostInvitesSchema, ensurePrimaryHostForRoster, eventHostAssignmentConflict, eventHostSeatsTaken } from "./eventCohostInvites";
+import { createMemberInbox } from "./memberInbox";
+
+class CohostInboxError extends Error {}
 
 export function ownedVenueMatch(event: Event, place: Business) {
   // Authority requires an active, owned directory record and a named venue match.
@@ -17,7 +22,8 @@ export function ownedVenueMatch(event: Event, place: Business) {
 }
 
 export function registerHostWorkspace(app:Express, db:Database.Database, storage:IStorage, auth:RequestHandler,
-  list:ZaylistStore, accessFor:(id:number,user:number)=>ZaylistAccess, visible:(event:Event)=>boolean) {
+  list:ZaylistStore, accessFor:(id:number,user:number)=>ZaylistAccess, visible:(event:Event)=>boolean,
+  inbox: Pick<ReturnType<typeof createMemberInbox>, "setArchived"> = createMemberInbox(db)) {
   db.exec(`CREATE TABLE IF NOT EXISTS hosted_connection_prefs (
     kind TEXT NOT NULL, object_id INTEGER NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id),
     enabled INTEGER NOT NULL, PRIMARY KEY(kind,object_id,user_id)
@@ -32,6 +38,7 @@ export function registerHostWorkspace(app:Express, db:Database.Database, storage
     body TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(event_id,user_id,stage))`);
   registerOrganizerPlanning(app,db,storage,auth,accessFor,visible);
   registerRosterChats(app, db, storage, auth, accessFor);
+  ensureEventCohostInvitesSchema(db);
   const base="/api/hub/workspace";
   const active:RequestHandler=(req,res,next)=>{
     const viewer=storage.getUserById(req.session.userId!);
@@ -190,6 +197,148 @@ export function registerHostWorkspace(app:Express, db:Database.Database, storage
     const changed=db.prepare("DELETE FROM event_hosts WHERE event_id=? AND user_id=? AND role='COHOST'").run(id,target).changes;
     if (!changed) return res.status(409).json({error:"Only a co-host can be removed here"});
     res.json({removed:true});
+  });
+
+  const invitePath = base + "/events/:id/cohost-invites";
+  const mine = base + "/cohost-invites/:id";
+  function liveInviteEvent(id: number) {
+    const event = Number.isSafeInteger(id) && id > 0 ? storage.getEvent(id) : undefined;
+    return event?.status === "LIVE" && visible(event) && hasPublicEventFlags(event) ? event : undefined;
+  }
+  function canInvite(eventId: number, userId: number) {
+    return storage.getUserById(userId)?.status === "active" && accessFor(eventId, userId).isHost;
+  }
+  function readInvite(eventId: number, userId: number) {
+    return db.prepare(`SELECT i.status, i.invited_by AS invitedBy, u.username AS inviterUsername, u.display_name AS inviterName
+      FROM event_cohost_invites i JOIN users u ON u.id=i.invited_by WHERE i.event_id=? AND i.user_id=?`)
+      .get(eventId, userId) as { status: string; invitedBy: number; inviterUsername: string; inviterName: string | null } | undefined;
+  }
+  function inboxNotice(event: Event, target: number, subject: string, body: string, threadId = cohostInviteThreadId(event.id, target)) {
+    try {
+      const message = storage.sendAsGuideAdmin(target, subject, body, {
+        threadId, contextType: "EVENT_HOST", contextId: event.id, contextLabel: event.title, deferPush: true,
+      });
+      if (message) return message;
+      throw new Error("Guide Inbox delivery returned no message");
+    } catch (cause) {
+      throw new CohostInboxError("Could not deliver the Inbox update. Please try again.", { cause });
+    }
+  }
+  type InviteResult = { code: number; body: object; notice?: Message };
+  const unavailable = { code: 404, body: { error: "Invite unavailable" } };
+  const hostRequired = { code: 403, body: { error: "Only this event's hosts can manage cohost invites" } };
+  const eventUnavailable = { code: 404, body: { error: "Event unavailable" } };
+  function changeInvite(res: Response, next: NextFunction, change: () => InviteResult) {
+    let result: InviteResult;
+    try {
+      // Invitation and Inbox writes use the same SQLite connection and commit together.
+      result = db.transaction(change).immediate();
+    } catch (error) {
+      const conflict = eventHostAssignmentConflict(error);
+      if (conflict) return res.status(409).json({ error: conflict });
+      if (!(error instanceof CohostInboxError)) return next(error);
+      console.error("[cohost-invites] Inbox delivery failed", error.cause);
+      return res.status(503).json({ error: error.message });
+    }
+    if (result.notice) storage.scheduleMessagePush(result.notice);
+    res.status(result.code).json(result.body);
+  }
+
+  app.get(invitePath, auth, active, (req, res) => {
+    const event = liveInviteEvent(Number(req.params.id));
+    if (!event) return res.status(eventUnavailable.code).json(eventUnavailable.body);
+    if (!canInvite(event.id, res.locals.viewer.id)) return res.status(hostRequired.code).json(hostRequired.body);
+    res.json(db.prepare(`SELECT i.user_id AS userId, u.username, u.display_name AS displayName, i.created_at AS invitedAt
+      FROM event_cohost_invites i JOIN users u ON u.id=i.user_id
+      WHERE i.event_id=? AND i.status='pending' ORDER BY i.created_at, i.user_id`).all(event.id));
+  });
+  app.post(invitePath, auth, active, (req, res, next) => {
+    const handle = typeof req.body?.username === "string" ? req.body.username.trim().replace(/^@/, "") : "";
+    if (!handle || handle.length > 60) return res.status(400).json({ error: "Enter a username" });
+    const viewer = res.locals.viewer as User;
+    changeInvite(res, next, () => {
+      const event = liveInviteEvent(Number(req.params.id));
+      if (!event) return eventUnavailable;
+      if (!canInvite(event.id, viewer.id)) return hostRequired;
+      const targetId = db.prepare("SELECT id FROM users WHERE LOWER(username)=LOWER(?)").pluck().get(handle) as number | undefined;
+      const target = targetId === undefined ? undefined : storage.getUserById(targetId);
+      if (!target || target.status !== "active" || storage.isMemberInteractionBlocked(viewer.id, target.id)) {
+        return { code: 404, body: { error: "No member found with that username" } };
+      }
+      if (storage.isUserEventHost(event.id, target.id)) {
+        return { code: 409, body: { error: "That member already hosts this event" } };
+      }
+      const pending = { status: "pending", userId: target.id, username: target.username };
+      if (readInvite(event.id, target.id)?.status === "pending") return { code: 200, body: pending };
+      ensurePrimaryHostForRoster(db, storage, event, viewer.id);
+      if (eventHostSeatsTaken(db, event.id) >= MAX_EVENT_HOSTS) {
+        return { code: 409, body: { error: `An event can have ${MAX_EVENT_HOSTS} hosts, pending invites included` } };
+      }
+      db.prepare(`INSERT INTO event_cohost_invites(event_id, user_id, invited_by, status) VALUES(?,?,?,'pending')
+        ON CONFLICT(event_id,user_id) DO UPDATE SET invited_by=excluded.invited_by, status='pending',
+          created_at=CURRENT_TIMESTAMP, responded_at=NULL`).run(event.id, target.id, viewer.id);
+      inbox.setArchived(target.id, "personal", cohostInviteThreadId(event.id, target.id), false);
+      return { code: 201, body: pending, notice: inboxNotice(event, target.id, `Cohost invite · ${event.title}`,
+        `${viewer.displayName || "@" + viewer.username} asked you to cohost ${event.title}. Cohosts can edit the listing and use the host tools. Accept or decline here.`) };
+    });
+  });
+  app.delete(invitePath + "/:target", auth, active, (req, res, next) => {
+    const target = Number(req.params.target);
+    if (!Number.isSafeInteger(target) || target <= 0) return res.status(unavailable.code).json(unavailable.body);
+    changeInvite(res, next, () => {
+      const event = liveInviteEvent(Number(req.params.id));
+      if (!event) return eventUnavailable;
+      if (!canInvite(event.id, res.locals.viewer.id)) return hostRequired;
+      const changed = db.prepare(`UPDATE event_cohost_invites SET status='cancelled', responded_at=CURRENT_TIMESTAMP
+        WHERE event_id=? AND user_id=? AND status='pending'`).run(event.id, target).changes;
+      if (!changed) return { code: 409, body: { error: "No pending invite to cancel" } };
+      return { code: 200, body: { cancelled: true }, notice: inboxNotice(event, target,
+        `Cohost invite withdrawn · ${event.title}`, `The cohost invite for ${event.title} was withdrawn.`) };
+    });
+  });
+  app.get(mine, auth, active, (req, res) => {
+    const event = liveInviteEvent(Number(req.params.id));
+    const invite = event && readInvite(event.id, res.locals.viewer.id);
+    if (!event || !invite) return res.status(unavailable.code).json(unavailable.body);
+    res.json({ eventId: event.id, eventTitle: event.title, dateStart: event.dateStart, venueName: event.venueName,
+      status: invite.status, invitedBy: invite.inviterName || "@" + invite.inviterUsername });
+  });
+  app.post(mine + "/:answer", auth, active, (req, res, next) => {
+    const answer = req.params.answer;
+    if (answer !== "accept" && answer !== "decline") return res.sendStatus(404);
+    const viewer = res.locals.viewer as User;
+    changeInvite(res, next, () => {
+      const event = liveInviteEvent(Number(req.params.id));
+      const invite = event && readInvite(event.id, viewer.id);
+      if (!event || !invite || storage.getUserById(viewer.id)?.status !== "active") return unavailable;
+      if (invite.status === "cancelled") return { code: 409, body: { error: "This invite was withdrawn" } };
+      if (invite.status !== "pending") return { code: 200, body: { status: invite.status } };
+      const accepting = answer === "accept";
+      const alreadyHost = accepting && storage.isUserEventHost(event.id, viewer.id);
+      if (accepting) {
+        if (storage.isMemberInteractionBlocked(viewer.id, invite.invitedBy)) return unavailable;
+        if (!canInvite(event.id, invite.invitedBy)) {
+          return { code: 409, body: { error: "The member who invited you can no longer offer cohosting for this event" } };
+        }
+        if (!alreadyHost && eventHostSeatsTaken(db, event.id) > MAX_EVENT_HOSTS) {
+          return { code: 409, body: { error: `An event can have ${MAX_EVENT_HOSTS} hosts, pending invites included` } };
+        }
+      }
+      const status = accepting ? "accepted" : "declined";
+      db.prepare(`UPDATE event_cohost_invites SET status=?, responded_at=CURRENT_TIMESTAMP
+        WHERE event_id=? AND user_id=? AND status='pending'`).run(status, event.id, viewer.id);
+      if (accepting && !alreadyHost) {
+        db.prepare(`INSERT INTO event_hosts(event_id,user_id,role,added_by_user_id,created_at)
+          VALUES(?,?,'COHOST',?,?)`).run(event.id, viewer.id, invite.invitedBy, new Date().toISOString());
+      }
+      const name = viewer.displayName || "@" + viewer.username;
+      const threadId = `cohost-answer-${event.id}-u${invite.invitedBy}`;
+      inbox.setArchived(invite.invitedBy, "personal", threadId, false);
+      return { code: 200, body: { status }, notice: inboxNotice(event, invite.invitedBy,
+        accepting ? `Cohost joined · ${event.title}` : `Cohost declined · ${event.title}`,
+        accepting ? `${name} is now a cohost for ${event.title}.` : `${name} passed on cohosting ${event.title}.`,
+        threadId) };
+    });
   });
 
   function notifyConnection(post:MissedConnection) {

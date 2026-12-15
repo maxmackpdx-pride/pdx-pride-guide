@@ -33,6 +33,8 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   await isolateMobilePreview(page);
   page.setDefaultTimeout(12_000);
   const errors = [], reads = [], requests = [];
+  const liveReply = {...received,id:17,body:"I’m at the door now."};
+  let liveMessages = [received,sent];
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
     for(const key of ["welcome", "skip"]) localStorage.setItem("zaylist:whats-new:2.0:912:"+key,"1");
@@ -57,7 +59,7 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
       "/api/messages/inbox":[{...received,isRead:reads.includes("/api/messages/14/read")},archived],
       "/api/messages/sent":[sent],
       "/api/messages/archive":[archived.threadId],
-      ["/api/messages/thread/"+encodeURIComponent(received.threadId)]:{messages:[received,sent],reveal:null},
+      ["/api/messages/thread/"+encodeURIComponent(received.threadId)]:{messages:liveMessages,reveal:null},
       "/api/chats/mine":[group,event],
       "/api/afterz/gatherings":[{id:"private",title:"Invitation pending",role:"pending",closesAt:Date.now()+100000}],
       "/api/communities/night-shift/chat":{messages:[{id:8,displayName:"Member",body:"Room update"}],mode:"news",canPost:false},
@@ -131,6 +133,8 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   await updates.getByText(card.title).waitFor();
   await open("/inbox?thread="+encodeURIComponent(received.threadId));
   await inbox.getByText("Meet at six?").waitFor();
+  liveMessages = [...liveMessages,liveReply];
+  await inbox.getByText(liveReply.body,{exact:true}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("thread"),received.threadId);
   assert.equal((await page.reload({waitUntil:"domcontentloaded"})).status(),200);
   await inbox.getByText("Meet at six?").waitFor();
@@ -191,4 +195,91 @@ test("Hub work opens the right tool for each assignment and Back restores the se
   await page.goto("/hub?tab=work&event=8821&tool=team",{waitUntil:"domcontentloaded"});
   await page.getByText("This assignment is unavailable.",{exact:true}).waitFor();
   assert.equal(await page.getByText("Event Mode",{exact:true}).count(),0);
+});
+
+test("Demo B mobile Inbox opens, answers and revisits a cohost invite in the existing drawer", {
+  skip: !base && "Set ZAYLIST_LOCAL_PREVIEW to a built Express server",
+  timeout: 90_000,
+}, async t => {
+  assert.ok(["127.0.0.1", "localhost"].includes(new URL(base).hostname));
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    baseURL:base, viewport:{width:Number(process.env.PHONE_WIDTH) || 390,height:844},
+    hasTouch:true, isMobile:true, reducedMotion:"reduce", serviceWorkers:"block",
+  });
+  await isolateMobilePreview(page);
+  await page.addInitScript(() => {
+    for (const key of ["welcome", "skip"]) localStorage.setItem("zaylist:whats-new:2.0:912:"+key,"1");
+  });
+
+  const eventId = 42;
+  const title = "Early doors";
+  const thread = "cohost-invite-42-u912";
+  const path = "/api/hub/workspace/cohost-invites/42";
+  const message = {...received, id:18, threadId:thread, contextType:"EVENT_HOST", contextId:eventId,
+    contextLabel:title, subject:"Cohost invite · Early doors", body:"Casey asked you to cohost Early doors."};
+  let status = "pending";
+  let session = member;
+  const answers = [];
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/api/**", async route => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (request.method() === "POST" && [path+"/accept",path+"/decline"].includes(pathname)) {
+      answers.push(pathname);
+      if (answers.length === 1) return route.fulfill({status:503,json:{error:"Please try again."}});
+      status = pathname.endsWith("/accept") ? "accepted" : "declined";
+      return route.fulfill({json:{status}});
+    }
+    if (request.method() !== "GET") return route.fulfill({json:{ok:true}});
+    if (pathname === "/api/auth/session" && !session) return route.fulfill({status:401,json:{error:"Sign in"}});
+    const responses = {
+      "/api/auth/session":session,
+      "/api/home/stats":{eventCount:2,placesCount:3,newUsers90Days:1},
+      "/api/hub/workspace":{events:[],venues:[],personal:{}},
+      "/api/me/zaylist":{entries:[]},
+      "/api/hub/feed":{items:[],nextCursor:null},
+      "/api/hub/deck":{events:[],places:[]},
+      "/api/messages/unread-count":{count:1},
+      "/api/messages/inbox":[message,received],
+      ["/api/messages/thread/"+thread]:{messages:[message],reveal:null},
+      [path]:{eventId,eventTitle:title,dateStart:"2035-05-12T23:00:00Z",venueName:"Eastbank Hall",status,invitedBy:"Casey"},
+    };
+    return route.fulfill({json:responses[pathname] ?? []});
+  });
+
+  await page.goto("/b/?drawer=hub",{waitUntil:"domcontentloaded"});
+  const inbox = page.locator(".b-inbox--world");
+  await page.locator(".mobile-lip").getByRole("button",{name:/^Inbox/}).tap();
+  await inbox.getByRole("button",{name:/Casey asked you to cohost/}).tap();
+  const panel = inbox.getByRole("region",{name:"Cohost invitation"});
+  await panel.getByText(/Eastbank Hall.*Casey/).waitFor();
+  const accept = panel.getByRole("button",{name:"Accept",exact:true});
+  await panel.getByRole("button",{name:"Decline",exact:true}).waitFor();
+  if (process.env.COHOST_INBOX_SCREENSHOT) await page.screenshot({path:process.env.COHOST_INBOX_SCREENSHOT});
+  await accept.tap();
+  await panel.getByRole("alert").filter({hasText:"Please try again."}).waitFor();
+  await accept.tap();
+  await panel.getByRole("status").filter({hasText:/You're a cohost/}).waitFor();
+  assert.equal(await accept.count(),0);
+  await inbox.getByRole("button",{name:"Back to inbox"}).tap();
+  await inbox.getByRole("button",{name:/Meet at six/}).waitFor();
+  await inbox.getByRole("button",{name:"Close inbox"}).tap();
+  await page.locator(".hb-tabs").waitFor();
+
+  await page.goto("/inbox?thread="+thread,{waitUntil:"domcontentloaded"});
+  await panel.getByRole("status").filter({hasText:/You're a cohost/}).waitFor();
+  status = "pending";
+  await page.reload({waitUntil:"domcontentloaded"});
+  await panel.getByRole("button",{name:"Decline",exact:true}).tap();
+  await panel.getByRole("status").filter({hasText:"You declined this invite."}).waitFor();
+  assert.deepEqual(answers,[path+"/accept",path+"/accept",path+"/decline"]);
+
+  session = null;
+  await page.reload({waitUntil:"domcontentloaded"});
+  await inbox.getByText("Sign in to open chats.").waitFor();
+  assert.equal(await panel.count(),0);
+  assert.deepEqual(errors,[]);
 });

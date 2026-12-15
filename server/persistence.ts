@@ -75,8 +75,8 @@ export const PERSISTENCE_SURFACES: PersistenceSurface[] = [
   },
   {
     id: "event_board",
-    label: "Claimed event edits & host messages",
-    tables: ["events", "host_messages", "event_hosts"],
+    label: "Claimed event edits, host messages & cohost invitations",
+    tables: ["events", "host_messages", "event_hosts", "event_cohost_invites"],
     uploadRoutes: ["/api/upload/poster"],
     apiRoutes: [
       "PUT /api/events/:id/edit",
@@ -84,6 +84,11 @@ export const PERSISTENCE_SURFACES: PersistenceSurface[] = [
       "POST /api/events/:id/host-messages",
       "GET /api/events/:id/hosts",
       "POST /api/events/:id/hosts",
+      "GET /api/hub/workspace/events/:id/cohost-invites",
+      "POST /api/hub/workspace/events/:id/cohost-invites",
+      "DELETE /api/hub/workspace/events/:id/cohost-invites/:target",
+      "GET /api/hub/workspace/cohost-invites/:id",
+      "POST /api/hub/workspace/cohost-invites/:id/:answer",
     ],
   },
   {
