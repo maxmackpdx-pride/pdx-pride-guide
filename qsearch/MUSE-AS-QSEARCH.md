@@ -350,6 +350,33 @@ names the sign-in as the blocker.
    after that run completes. The hunter works the no-poster list in
    date order, event page → venue site → ticket page → FB Event → IG
    post.
+6a. Poster lanes are part of the search itself (added Dec 11, 2026, at
+   Tucker's direction — generalized from the Dec 10 posterless three:
+   1910, 2476, 2507, all of which had official art the standard lanes
+   missed). For EVERY event, at publish and in every poster hunt:
+   - The venue's own website events page is a first-class poster lane,
+     checked before the FB Event: the FB connector confirms events but
+     returns no cover, and FB event pages can yield no og:image, while
+     venues post the full flyer on their own site (2476, Wonderlove).
+   - Host AND venue Instagram feeds are poster lanes, including
+     DAY-OF posts: many series post their edition art the day of the
+     event, so the hunt rechecks host/venue feeds on and after the
+     event day — a publish-time miss is not the end (1910 via
+     @eagleportland's day-of post; 2507 via @gallerygirlspdx's day-of
+     carousel).
+   - Carousels and reels count as sources: a carousel's first slide is
+     often the clean flyer. Reject renditions with baked-in UI (a reel
+     cover's play-button overlay is not the poster).
+   - Crops are allowed ONLY when the full title and all the art stay
+     intact — trimming margin or background is the same poster at a
+     different shape (Tucker, Dec 11, 2026). A crop that clips the
+     title or the art (the IG og:image center crop that cut Red Hanky
+     Social down to "…D HANKY SOC…") is the WRONG poster, not a
+     stand-in, and is never attached. When a poster is verified but
+     the only rendition available clips it, or its clean full file
+     cannot be pulled by connector or public fetch (locked carousel),
+     it escalates to the signed-in browser lane to save the full
+     original rather than staying posterless or taking the bad crop.
 6b. Flyer accent pass (added Nov 16, 2026, at Tucker's direction): every
    event QSearch publishes or fills a poster for gets its accent token
    computed from the flyer with tools/flyer_accent.py — saturation-

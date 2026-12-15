@@ -6,6 +6,25 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-14
+- **Mirror sync (GitHub keeper)**: MUSE-AS-QSEARCH.md and
+  source-memory.md pushed to the GitHub mirror; the entries below
+  cover the Dec 8 to 13 changes, which had no changelog entry until
+  this one.
+- **Protocol, poster lanes (Dec 11, 2026)**: new step 6a in
+  MUSE-AS-QSEARCH.md makes poster lanes part of the search itself:
+  venue website events page first, host and venue Instagram feeds
+  including day-of posts, carousels and reels as sources, and crops
+  allowed only when the full title and all the art stay intact.
+- **Source memory, Dec 8 to 13**: series keeper Dec 8 (5 created,
+  ids 2668 to 2672); Dec 9 deep digs (TicketTomato exhaustive route,
+  Game Bang as four monthly theme series, Q Center detail-page probe
+  recipe, Velvet Cabaret recurrence unconfirmed, artwork-review
+  value must be exactly "no-official-image"); Dec 9 discovery sweep
+  (ids 2692 to 2695) and poster hunt; Dec 11 event-type taxonomy
+  (the 26 types) and discovery sweep (ids 2696 to 2701); Dec 13
+  discovery sweep (ids 2702 to 2721) with QSC listing-image trap.
+
 ## 2026-12-07
 - **Registry — five verified adds with full intake**: Hypnos Coffee
   (queer-owned café, two Portland locations), J&A (Jan's & Arcade Book
