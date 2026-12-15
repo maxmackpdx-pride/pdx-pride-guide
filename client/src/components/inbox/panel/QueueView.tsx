@@ -986,10 +986,7 @@ export default function QueueView({
         border: outline ? `1.5px solid ${color}` : "none",
         background: outline ? "none" : color,
         color: outline ? color : "var(--z-black)",
-        fontFamily: MONO,
         fontSize: 9.5,
-        letterSpacing: ".07em",
-        fontWeight: 700,
         cursor: pending ? "wait" : "pointer",
         opacity: pending ? 0.6 : 1,
       }}
@@ -1016,7 +1013,7 @@ export default function QueueView({
             borderRadius: 10,
             border: `1px solid ${C.border2}`,
             background: C.inset2,
-            fontFamily: MONO,
+            fontFamily: "var(--font-body)",
             fontSize: 10,
             letterSpacing: ".04em",
             color: C.faint,
@@ -1064,14 +1061,13 @@ export default function QueueView({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           {label("This listing")}
           <a
+            className="inbox-workspace__action-link"
             href={`/directory/${place.id}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
             style={{
-              fontFamily: MONO,
               fontSize: 9.5,
-              letterSpacing: ".06em",
               color: C.cyan,
               textDecoration: "none",
             }}
@@ -1125,7 +1121,7 @@ export default function QueueView({
             <div
               style={{
                 marginTop: 6,
-                fontFamily: MONO,
+                fontFamily: "var(--font-body)",
                 fontSize: 9.5,
                 letterSpacing: ".04em",
                 lineHeight: 1.5,
@@ -1192,10 +1188,7 @@ export default function QueueView({
                 border: `1.5px solid ${typed ? C.green : C.border3}`,
                 background: "none",
                 color: typed ? C.green : C.dim,
-                fontFamily: MONO,
                 fontSize: 9.5,
-                letterSpacing: ".07em",
-                fontWeight: 700,
                 cursor: pending || !typed ? "default" : "pointer",
                 opacity: pending ? 0.6 : 1,
               }}
@@ -1269,7 +1262,7 @@ export default function QueueView({
             {(() => {
               const contact = q.fields.filter(isContactField);
               return contact.length > 0 && !shownContacts[q.id] ? (
-                <button type="button" className="inbox-workspace__note" style={{ display: "block", margin: "0 0 8px", padding: "7px 11px", border: `1px solid ${C.border2}`, borderRadius: 999, background: "transparent", color: C.body, fontFamily: MONO, fontSize: 10, letterSpacing: ".08em", textTransform: "uppercase" }}
+                <button type="button" className="inbox-workspace__note" style={{ display: "block", margin: "0 0 8px", padding: "7px 11px", border: `1px solid ${C.border2}`, borderRadius: 999, background: "transparent", color: C.body, fontSize: 10 }}
                   onClick={() => setShownContacts(prev => ({ ...prev, [q.id]: true }))}>
                   Show contact details
                 </button>
@@ -1303,13 +1296,12 @@ export default function QueueView({
                 {q.attachments.map((url, ai) => (
                   <a
                     key={ai}
+                    className="inbox-workspace__action-link"
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
-                      fontFamily: MONO,
                       fontSize: 10,
-                      letterSpacing: ".06em",
                       color: accent,
                       border: `1px solid ${C.border2}`,
                       borderRadius: 8,

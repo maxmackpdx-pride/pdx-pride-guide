@@ -466,7 +466,7 @@ html.calm-mode .inbox-overlay::after,
   align-items: center;
   gap: 8px;
   margin: 0 2px 8px;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-family: var(--font-display);
   font-size: 10px;
   letter-spacing: 0.1em;
   font-weight: 700;
@@ -563,10 +563,7 @@ html.calm-mode .inbox-overlay::after,
   margin: 0 2px 14px;
   padding: 12px 14px;
   border-radius: 12px;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 10.5px;
-  letter-spacing: 0.08em;
-  font-weight: 700;
   text-align: left;
   cursor: pointer;
   border: 1px solid transparent;
@@ -599,7 +596,7 @@ html.calm-mode .inbox-overlay::after,
   text-align: center;
   padding: 48px 20px;
   color: #55555c;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -618,11 +615,7 @@ html.calm-mode .inbox-overlay::after,
 
 /* Mark all read - hub ghost / magenta outline */
 .inbox-exp-mark-read {
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 10px;
-  letter-spacing: 0.08em;
-  font-weight: 700;
-  text-transform: uppercase;
   padding: 7px 15px;
   border-radius: 99px;
   border: 1px solid var(--panel-magenta);
@@ -668,7 +661,7 @@ html.calm-mode .inbox-overlay::after,
   margin: 0 2px 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-family: var(--font-body);
   font-size: 10.5px;
   letter-spacing: 0.06em;
   line-height: 1.45;
@@ -804,10 +797,7 @@ html.calm-mode .inbox-overlay::after,
   border: none;
   border-radius: 11px;
   cursor: pointer;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 11px;
-  letter-spacing: 0.07em;
-  font-weight: 600;
   white-space: nowrap;
   transition: 0.15s ease;
   background: transparent;
@@ -862,10 +852,7 @@ html.calm-mode .inbox-overlay::after,
   border: none;
   border-radius: 9px;
   cursor: pointer;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 10.5px;
-  letter-spacing: 0.06em;
-  font-weight: 600;
   transition: 0.15s ease;
   background: transparent;
   color: #7a7a82;
@@ -878,6 +865,7 @@ html.calm-mode .inbox-overlay::after,
 }
 
 .inbox-exp-folder-pill__count {
+  font-family: var(--font-mono);
   font-size: 9.5px;
   opacity: 0.7;
 }
@@ -900,10 +888,7 @@ html.calm-mode .inbox-overlay::after,
   border: none;
   border-radius: 9px;
   cursor: pointer;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 10.5px;
-  letter-spacing: 0.06em;
-  font-weight: 600;
   transition: 0.15s ease;
   background: transparent;
   color: #7a7a82;
@@ -1012,10 +997,7 @@ html.calm-mode .inbox-overlay::after,
   background: #141418;
   border: 1px solid #22222a;
   color: #d6d6dc;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 10px;
-  letter-spacing: 0.12em;
-  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1050,7 +1032,6 @@ html.calm-mode .inbox-overlay::after,
   border-radius: 11px;
   cursor: pointer;
   font-size: 12.5px;
-  font-family: var(--font-body), Inter, sans-serif;
   transition: 0.12s ease;
   background: transparent;
   color: #b6b6bc;
@@ -1206,12 +1187,37 @@ html.calm-mode .inbox-overlay::after,
   padding: 10px 16px 0;
 }
 
-.inbox-exp-thread__cta {
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  font-weight: 700;
+.inbox-exp-jump,
+.inbox-exp-mark-read,
+.inbox-exp-seg-tray__btn,
+.inbox-exp-folder-pill,
+.inbox-exp-queue-pill,
+.inbox-exp-filter__btn,
+.inbox-exp-filter__item,
+.inbox-exp-composer__send,
+.inbox-exp-post-section__view-all,
+.inbox-exp-post-section__hub-btn,
+.inbox-exp-post-action--clickable,
+.inbox-exp-alert button,
+.inbox-exp-thread__cta,
+.inbox-exp-thread__btn-reveal,
+.inbox-exp-thread__btn-approve,
+.inbox-exp-thread__btn-decline {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-chrome);
   text-transform: uppercase;
+}
+
+.inbox-exp-thread__cta,
+.inbox-exp-thread__btn-reveal,
+.inbox-exp-thread__btn-approve,
+.inbox-exp-thread__btn-decline {
+  font-size: .86rem;
+  line-height: 1.2;
+}
+
+.inbox-exp-thread__cta {
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--inbox-exp-accent);
@@ -1270,10 +1276,6 @@ html.calm-mode .inbox-overlay::after,
 .inbox-exp-thread__btn-reveal:disabled { opacity: .55; cursor: default; }
 .inbox-exp-thread__btn-reveal {
   min-height: 44px;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
   padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid var(--panel-magenta);
@@ -1283,10 +1285,6 @@ html.calm-mode .inbox-overlay::after,
 }
 
 .inbox-exp-thread__btn-approve {
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
   padding: 8px 14px;
   border-radius: 10px;
   border: none;
@@ -1296,10 +1294,6 @@ html.calm-mode .inbox-overlay::after,
 }
 
 .inbox-exp-thread__btn-decline {
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
   padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid #22222a;
@@ -1394,10 +1388,7 @@ html.calm-mode .inbox-overlay::after,
   padding: 0 18px;
   border-radius: 14px;
   border: none;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 12px;
-  letter-spacing: 0.08em;
-  font-weight: 700;
 }
 
 .inbox-exp-composer__send.is-ready {
@@ -1417,7 +1408,7 @@ html.calm-mode .inbox-overlay::after,
   padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid #17171c;
   background: var(--panel-ink);
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-family: var(--font-body);
   font-size: 10.5px;
   letter-spacing: 0.08em;
   color: #6a6a72;
@@ -1502,10 +1493,7 @@ html.calm-mode .inbox-overlay::after,
 }
 
 .inbox-exp-post-section__view-all {
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 9.5px;
-  letter-spacing: 0.12em;
-  font-weight: 700;
   color: var(--inbox-exp-post-accent, var(--panel-cyan));
 }
 
@@ -1543,10 +1531,7 @@ html.calm-mode .inbox-overlay::after,
   color: var(--inbox-exp-post-accent, var(--panel-cyan));
   border-radius: 999px;
   padding: 6px 12px;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 9.5px;
-  letter-spacing: 0.07em;
-  font-weight: 700;
   cursor: pointer;
 }
 
@@ -1572,7 +1557,8 @@ html.calm-mode .inbox-overlay::after,
 }
 
 .inbox-exp-post-item__title {
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
   font-size: 14px;
   color: #fff;
   white-space: nowrap;
@@ -1598,11 +1584,14 @@ html.calm-mode .inbox-overlay::after,
   border-radius: 999px;
   border: 1.5px solid var(--inbox-exp-post-accent, var(--panel-cyan));
   color: var(--inbox-exp-post-accent, var(--panel-cyan));
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.inbox-exp-post-action:not(.inbox-exp-post-action--clickable) {
+  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   letter-spacing: 0.07em;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .inbox-exp-post-action--clickable {
@@ -1772,7 +1761,7 @@ html.calm-mode .inbox-overlay::after,
 
 .inbox-overlay .inbox-group-chat__author {
   display: block;
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-family: var(--font-display);
   font-size: 9.5px;
   letter-spacing: 0.06em;
   color: var(--inbox-exp-accent);
@@ -2309,7 +2298,7 @@ html.calm-mode .inbox-overlay::after,
 }
 
 .inbox-exp-stats-chart__title {
-  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-family: var(--font-display);
   font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--staff-muted);
@@ -2360,7 +2349,7 @@ html.calm-mode .inbox-overlay::after,
 .inbox-exp-queue-select input:focus-visible + span { outline: 2px solid var(--panel-cyan, #19e3ff); outline-offset: 3px; }
 .inbox-exp-bulkbar.pdx-glass-rebind { --c: var(--panel-magenta, #ff1fa0); position: sticky; top: 8px; z-index: 12; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px; border: 1px solid color-mix(in srgb, var(--c) 50%, #16161b); border-radius: 14px; box-shadow: var(--glass-card-shadow); }
 .inbox-exp-bulkbar > span { margin-right: auto; padding: 0 6px; color: var(--text-hi, #fff); font: 800 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
-.inbox-exp-bulkbar button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border-default, #333); border-radius: 22px; background: #08080a; color: var(--text-mid, #ddd); font: 800 11px/1 var(--font-display); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.inbox-exp-bulkbar button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border-default, #333); border-radius: 22px; background: #08080a; color: var(--text-mid, #ddd); font: var(--fw-bold) 11px/1 var(--font-display); letter-spacing: var(--tracking-chrome); text-transform: uppercase; cursor: pointer; }
 .inbox-exp-bulkbar button.is-primary { border-color: var(--panel-magenta, #ff1fa0); background: var(--panel-magenta, #ff1fa0); color: #050506; }
 .inbox-exp-bulkbar button:disabled { opacity: .42; cursor: default; }
 @media (max-width: 560px) { .inbox-exp-bulkbar > span { width: 100%; margin: 0; } .inbox-exp-bulkbar button { flex: 1 1 auto; } }

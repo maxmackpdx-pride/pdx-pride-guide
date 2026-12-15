@@ -5,6 +5,12 @@
 .inbox-workspace__access{padding:0 4px;margin-top:8px;font-size:12px}
 .inbox-workspace__access summary{cursor:pointer;line-height:44px;font-weight:700;color:var(--work-accent)}
 .inbox-workspace button,.inbox-workspace select,.inbox-workspace input{min-height:44px}
+.inbox-workspace :where(button:not(.inbox-workspace__queue > button),.inbox-workspace__action-link) {
+  font-family:var(--font-display);
+  font-weight:var(--fw-bold);
+  letter-spacing:var(--tracking-chrome);
+  text-transform:uppercase;
+}
 .inbox-workspace__toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .inbox-workspace__toolbar label,.inbox-workspace__workflow label{font-size:11px;color:var(--text-mid);display:flex;flex-direction:column;gap:7px}
 .inbox-workspace :is(input,select,textarea){color:var(--text-hi);background:var(--ink-900);border:1px solid var(--ink-border-strong);border-radius:12px;padding:10px;max-width:100%;font-size:13px}

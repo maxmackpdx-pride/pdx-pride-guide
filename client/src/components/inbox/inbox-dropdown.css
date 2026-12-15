@@ -29,7 +29,7 @@
 .inbox-dropdown .inbox-exp-list { margin: 0; border: 0; border-radius: 0; background: transparent; }
 .inbox-dropdown .inbox-exp-row { margin: 0; padding: 17px 18px; border: 0; border-bottom: 1px solid var(--ink-border); border-radius: 0; }
 .inbox-dropdown .inbox-exp-row__name { font: 800 16px/1.2 var(--font-display); letter-spacing: .04em; }
-.inbox-dropdown .inbox-exp-row__at { font: 11px/1.4 var(--font-board-mono, monospace); color: var(--text-lo); }
+.inbox-dropdown .inbox-exp-row__at { font: 11px/1.4 var(--font-mono); color: var(--text-lo); }
 .inbox-dropdown .inbox-exp-row__preview { font-size: 14px; color: var(--text-lo); }
 .inbox-dropdown .inbox-exp-search { padding: 12px 18px; border-color: var(--ink-border); background: var(--ink-900); }
 .inbox-dropdown .inbox-exp-search__field { height: 44px; border-radius: 22px; background: var(--ink-800); border-color: var(--ink-border-strong); }
@@ -51,7 +51,6 @@ html.calm-mode .hub-panel.inbox-dropdown.pdx-glass-rebind::before { background: 
   min-height:44px;
   color:var(--text-mid);
   gap:4px;
-  letter-spacing:.02em;
 }
 .inbox-dropdown .inbox-exp-seg-tray__btn.is-active {color:var(--text-hi)}
 .inbox-dropdown .inbox-exp-seg-tray__btn .inbox-exp-seg-tray__badge {
@@ -90,4 +89,6 @@ html.calm-mode .hub-panel.inbox-dropdown.pdx-glass-rebind::before { background: 
   color:var(--neon-cyan);
   border:0;
   cursor:pointer;
+  letter-spacing:var(--tracking-chrome);
+  text-transform:uppercase;
 }
