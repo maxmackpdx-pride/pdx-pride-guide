@@ -1,4 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { EventzMapFilter } from "@/components/demo-b/sharedMapWorld";
+import { mapContentQuery } from "@/components/demo-b/fullMap";
 import { Bookmark, Plus, Search, Ticket } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { matchesEventTypeFilters, readEventTypeFilters } from "@/lib/eventBrowseFilters";
@@ -82,7 +84,8 @@ function linkedRange(params: URLSearchParams, today: string) {
 
 export default function EventzCalendar(props: Props) {
   const search = useSearch();
-  return <Calendar key={search} {...props} params={new URLSearchParams(search)} />;
+  const onMap = useContext(EventzMapFilter);
+  return <Calendar key={onMap ? mapContentQuery(search) : search} {...props} params={new URLSearchParams(search)} />;
 }
 
 function Calendar(props: Props & {params: URLSearchParams}) {
@@ -152,6 +155,12 @@ function Calendar(props: Props & {params: URLSearchParams}) {
     return date <= calendar[sunday].key && (range !== "This weekend" || date >= calendar[friday].key);
   };
   const results = pool.filter(row => mine || inRange(row, range));
+  const setMapFilter = useContext(EventzMapFilter);
+  const mappedIds = results.map(row => row.event.id).sort((a,b) => a-b).join(",");
+  useLayoutEffect(() => {
+    if (ready) setMapFilter?.(new Set(mappedIds ? mappedIds.split(",") : []));
+  }, [mappedIds,ready,setMapFilter]);
+  useLayoutEffect(() => () => setMapFilter?.(null), [setMapFilter]);
   results.sort((a,b) => {
     if (sort === "title_az") return a.event.title.localeCompare(b.event.title);
     if (sort === "title_za") return b.event.title.localeCompare(a.event.title);

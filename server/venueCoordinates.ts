@@ -1,7 +1,11 @@
-import { hasRegistrationOnlyLocation, REGISTRATION_ADDRESS } from "@shared/registrationOnlyVenue";
+import { hasRegistrationOnlyLocation, REGISTRATION_ADDRESS, registrationOnlyVenueKey } from "@shared/registrationOnlyVenue";
 import type { Business } from "@shared/schema";
+import { findLocationArea } from "@shared/locationDisclosure";
 
 export type MapCoordinateFields = {
+  isHouseParty?: boolean | null;
+  isPrivate?: boolean | null;
+  neighborhood?: string | null;
   venueName?: string | null;
   address?: string | null;
   lat?: number | null;
@@ -156,11 +160,23 @@ export function resolveCoordinatesFromDirectory(
   return null;
 }
 
+export function isEventLocationWithheld(fields: MapCoordinateFields): boolean {
+  return fields.isHouseParty === true || fields.isPrivate === true || hasRegistrationOnlyLocation(fields);
+}
+
 export function mergeMapCoordinates<T extends MapCoordinateFields>(
   fields: T,
   businesses: Business[] = [],
 ): T {
-  if (hasRegistrationOnlyLocation(fields)) return { ...fields, address: REGISTRATION_ADDRESS, lat: null, lng: null };
+  if (isEventLocationWithheld(fields)) return {
+    ...fields,
+    venueName: fields.isHouseParty || fields.isPrivate || !registrationOnlyVenueKey(fields.venueName)
+      ? "Private venue" : fields.venueName,
+    ...("neighborhood" in fields ? { neighborhood: findLocationArea(fields.neighborhood)?.label ?? null } : {}),
+    address: REGISTRATION_ADDRESS,
+    lat: null,
+    lng: null,
+  };
   if (hasUsableMapCoordinates(fields)) return fields;
   const coords = resolveCoordinatesFromDirectory(fields.venueName, fields.address, businesses);
   if (!coords) {

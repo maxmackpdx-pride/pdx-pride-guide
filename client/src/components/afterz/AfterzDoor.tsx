@@ -1,3 +1,4 @@
+import { findLocationArea, locationAreas } from "@shared/locationDisclosure";
 import { useState } from "react";
 import type { AfterzDoor } from "@shared/afterzPlans";
 import { afterzClosesAt } from "@shared/afterzWindow";
@@ -28,7 +29,7 @@ export function previewDoor(options: DoorFields, event?: { startsAt?: number; en
   const endsAt = options.endsAt ?? latest;
   const arriveBy = options.arriveBy ?? options.entryCutoff ?? endsAt;
   const door = {
-    placeType: options.placeType, neighborhood: options.neighborhood?.trim() ?? "",
+    placeType: options.placeType, neighborhood: findLocationArea(options.neighborhood)?.label ?? "",
     whoFor: options.whoFor?.trim() ?? "", startsAt, endsAt,
     arriveFrom: options.arriveFrom ?? startsAt, arriveBy, entryCutoff: options.entryCutoff ?? null,
   };
@@ -84,8 +85,10 @@ export function DoorFieldsEditor({options, patch, event}: {
     <small>Up to {placeMax(options.placeType)} guests. Everyone else goes on your private waitlist. You approve each spot.</small>
     {hint && <p role="status">{hint}</p>}
     <label>Neighborhood
-      <input maxLength={80} autoComplete="off" placeholder="Area only, no street address"
-        value={options.neighborhood??""} onChange={e=>patch({neighborhood:e.target.value})}/>
+      <select aria-label="Neighborhood" value={findLocationArea(options.neighborhood)?.label ?? ""} onChange={e=>patch({neighborhood:e.target.value})}>
+        <option value="">Location withheld</option>
+        {locationAreas.map(area => <option key={area.id}>{area.label}</option>)}
+      </select>
     </label>
     <label>Who it’s for
       <input maxLength={140} placeholder="Friends, first-timers, night owls…"

@@ -1,3 +1,4 @@
+import { locationAreas } from "@shared/locationDisclosure";
 import { GatheringLocation } from "../GatheringLocation";
 import { DriverPickup, PickupLocation, type DriverResponse } from "../RideMatchControls";
 import { useAdultChatAck } from "@/components/AdultContentGate";
@@ -237,12 +238,12 @@ function PlanningPanel({
           {intent === "need" && (mine ? <div><p>You need a ride · {mine.area}</p>
             <button type="button" disabled={mutation.isPending} onClick={() => act("DELETE", `/needs/${direction}`)}>Withdraw my ride need</button></div> :
             open && mayMatch && <form key={direction} onSubmit={e => { e.preventDefault(); act("PUT", `/needs/${direction}`, { area: new FormData(e.currentTarget).get("area") }); }}>
-              {direction === "arriving" ? <label>Pickup neighborhood<input name="area" minLength={2} maxLength={80} required/></label> : <p>Heading to {query.data.homeArea || "your neighborhood"}</p>}
+              {direction === "arriving" ? <label>Pickup neighborhood<select name="area" required><option value="">Choose a neighborhood</option>{locationAreas.map(area => <option key={area.id}>{area.label}</option>)}</select></label> : <p>Heading to {query.data.homeArea || "your neighborhood"}</p>}
               <button disabled={mutation.isPending}>Post my ride need</button>
             </form>)}
           {intent === "offer" && needs.filter(need => !need.mine).map(need => <div key={need.username} className="ridez-need-row">
             <p><MemberLink username={need.username}/> needs a ride · {need.area}</p>
-            {open && mayMatch && !rides.some(r => r.mine) && <button type="button" onClick={() => { setSuggestedArea(need.area); requestAnimationFrame(() => document.getElementById(`ride-offer-${eventId}-${date}`)?.querySelector<HTMLInputElement>('input[name="area"]')?.focus()); }}>Offer a ride {direction === "arriving" ? "from" : "to"} {need.area}</button>}
+            {open && mayMatch && !rides.some(r => r.mine) && <button type="button" onClick={() => { setSuggestedArea(need.area); requestAnimationFrame(() => document.getElementById(`ride-offer-${eventId}-${date}`)?.querySelector<HTMLSelectElement>('select[name="area"]')?.focus()); }}>Offer a ride {direction === "arriving" ? "from" : "to"} {need.area}</button>}
           </div>)}
           {laneNeeds.length > 0 && (
             <div className="ridez-need-rail" aria-label="Needs a ride">
@@ -320,7 +321,8 @@ function PlanningPanel({
                       : ride.plan.kind === "afterz"
                         ? "Afterz ride"
                         : "Carpool"}
-                    {ride.plan.meeting && " · Meet at " + ride.plan.meeting}
+                    {ride.plan.publicLandmark && " · Public venue: " + ride.plan.publicLandmark}
+                    {ride.plan.meeting ? " · Shared with approved riders: " + ride.plan.meeting : " · Meeting instructions shared after approval"}
                     {ride.plan.oneWay && " · One way"}
                   </p>
                 )}

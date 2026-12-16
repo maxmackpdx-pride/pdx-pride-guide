@@ -10,6 +10,7 @@ import * as platform from "@shared/platform";
 import { eventPath } from "@shared/eventSlug";
 import { placePath } from "@shared/placeSlug";
 import { platformOpenApi } from "./platformOpenApi";
+import { isEventLocationWithheld, mergeMapCoordinates } from "./venueCoordinates";
 
 // Execute the production router with real schemas/Express/SQL, but isolated storage.
 // Never import storage.ts here: it seeds/migrates the configured application database.
@@ -44,7 +45,7 @@ async function fixture() {
     .replace(/^import .*;\n/gm, "")
     .replace("export function registerPlatformV1", "function registerPlatformV1");
   const context = vm.createContext({ ...platform, platformOpenApi, sqlite, eventPath, placePath,
-    randomUUID, createHash, Buffer, console, process: { env: {} }, ensureCommunityTables() {} });
+    isEventLocationWithheld, mergeMapCoordinates, randomUUID, createHash, Buffer, console, process: { env: {} }, ensureCommunityTables() {} });
   vm.runInContext(stripTypeScriptTypes(source), context);
   const app = express();
   app.use((req: any, _res, next) => { req.session = req.get("x-fixture-user") ? { userId: 999 } : {}; next(); });

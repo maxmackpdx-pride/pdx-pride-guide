@@ -11,7 +11,7 @@ import WorldTour from "./WorldTour";
 import { WorldSlider2, worlds, type WorldPreview } from "./WorldSlider2";
 import { useWorldSwipe } from "./useWorldSwipe";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
-import { adjacentMapHref, mapContentQuery } from "../demo-b/fullMap";
+import { sharedMapRoomHref, mapContentQuery } from "../demo-b/fullMap";
 import { useHomeDrawer } from "./useHomeEventz";
 import { useInboxHostRef } from "@/context/InboxSheetContext";
 import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
@@ -84,7 +84,9 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const detail = pageRoom || path.startsWith("/directory/") || path.startsWith("/events/") ||
     (!mapRoom && (new URLSearchParams(query).has("place") || new URLSearchParams(query).has("event")));
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
-  if (drawer === "needz") content.delete("door");
+  if (drawer === "needz") {
+    for (const key of ["door", "resource", "resourcePin", "community", "find"]) content.delete(key);
+  }
   const drawerIndex = worlds.findIndex(([id]) => id === drawer);
   const guest = !loading && !user;
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
@@ -212,7 +214,9 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     delete el.dataset.dragging;
     el.style.removeProperty("top");
     if (event.type !== "pointerup" || touchBusy()) return;
-    if (d.moved && Math.abs(event.clientY - d.y) < 2 * Math.abs(event.clientX - d.x)) return;
+    const dx = Math.abs(event.clientX - d.x);
+    const dy = event.clientY - d.y;
+    if (Math.max(dx, Math.abs(dy)) >= 8 && Math.abs(dy) < 2 * dx) return;
     if (!d.moved) {
       setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek");
       return;
@@ -224,7 +228,6 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       setStop(settle(d, top, el.parentElement!.clientHeight, header, event.timeStamp));
       return;
     }
-    const dy = event.clientY - d.y;
     const half = el.parentElement!.clientHeight / 2;
     let next: Stop = top < half / 2 ? "full" : top < (half + d.max) / 2 ? "half" : "peek";
     if (next === stop && Math.abs(dy) > 35) {
@@ -247,7 +250,10 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     const room = worlds[index][0];
     if (room === "hub") return open("hub");
     if (mapRoom) {
-      if (mapRoom !== room) navigate(adjacentMapHref(room), {replace:true});
+      if (mapRoom !== room) {
+        window.history.pushState(window.history.state, "", sharedMapRoomHref(room));
+        window.dispatchEvent(new PopStateEvent("popstate", {state:window.history.state}));
+      }
       else if (stop === "peek") setStop("half");
       return;
     }

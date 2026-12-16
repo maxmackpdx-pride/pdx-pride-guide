@@ -4,7 +4,7 @@ import type { IStorage } from "./storage";
 import type { Event } from "@shared/schema";
 import { MAX_EVENT_HOSTS } from "@shared/cohostInvite";
 import { ensureEventCohostInvitesSchema, ensurePrimaryHostForRoster, eventHostAssignmentConflict, eventHostSeatsTaken } from "./eventCohostInvites";
-import { normalizeVenueKey } from "./venueCoordinates";
+import { isEventLocationWithheld, normalizeVenueKey } from "./venueCoordinates";
 import { expandMultiDayEvents } from "@shared/multiDayEvents";
 import { resortForPrideEvent, winterPrideWatches } from "@shared/outzWinterEvents";
 import type { OutzDetails } from "@shared/outzDetails";
@@ -45,7 +45,7 @@ export function registerOutdoorHosting(
     const event = row && storage.getEvent(id);
     return row &&
       event &&
-      hasPublicEventFlags(event) &&
+      hasPublicEventFlags(event) && !isEventLocationWithheld(event) &&
       event.status === "LIVE" &&
       deps.visible(event)
       ? { place: row.place, event }
@@ -112,7 +112,7 @@ export function registerOutdoorHosting(
     const winter = new Set(winterPrideWatches.map(item => item.placeId));
     const now = Date.now();
     const rows = storage.getEvents({status:"LIVE"}).flatMap(event => {
-      if (!hasPublicEventFlags(event) || event.isHouseParty || !deps.visible(event)) return [];
+      if (!hasPublicEventFlags(event) || isEventLocationWithheld(event) || !deps.visible(event)) return [];
       const linked = links.get(event.id);
       if (linked && linked.status !== "APPROVED") return [];
       const known = linked?.place || resortForPrideEvent(event);

@@ -356,8 +356,7 @@ export type HousingPostView = {
   /** Groups organizing to secure this unit. Non-exclusive, several may form. */
   interestGroups?: HousingInterestGroup[];
 
-  lat?: number | null;
-  lng?: number | null;
+  locationDisclosure?: "area-only" | "public-exact" | "withheld";
 };
 
 export type HousingBoardStats = {
@@ -370,3 +369,7 @@ export type HousingBoardResponse = {
   posts: HousingPostView[];
   stats: HousingBoardStats;
 };
+
+export function managedPropertyNameKey(value: string): string {
+  return value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+}

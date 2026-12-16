@@ -67,13 +67,13 @@ export function resolveMapEntry(path: string, params: URLSearchParams) {
 // operation should key a new drawer, or lose its current filters and scroll.
 export function mapContentQuery(query: string) {
   const params = new URLSearchParams(query);
-  for (const key of [...cameraKeys, "mode", "mapRoom", "item", "event", "place", "guestPlace", "wall", "wallPost"]) params.delete(key);
+  for (const key of [...cameraKeys, "mode", "mapRoom", "item", "event", "rideEvent", "rideDate", "place", "guestPlace", "wall", "wallPost"]) params.delete(key);
   return params.toString();
 }
 
 const destinations: Record<MapRoom, string> = {
   afterz: "/map?mode=afterz", zaydark: "/map?mode=zaydark", outzide: "/outzide",
-  ridez: "/placez/map?mode=mapz&drawer=ridez", boardz: "/map?mode=boardz",
+  ridez: "/placez/map?mode=mapz&drawer=ridez", boardz: "/placez/map?mode=boardz",
   gigz: "/map?mode=boardz&layer=gigz", houz: "/map?mode=boardz&layer=housing",
   mizzed: "/map?mode=boardz&layer=mizzed", scenez: "/placez/map?mode=mapz",
   eventz: "/placez/map?mode=mapz&layer=events", placez: mapBrowseHref("places"), needz: mapBrowseHref("rezources"),
@@ -85,13 +85,27 @@ export function fullMapHref(room: MapRoom, destination = destinations[room]) {
   return url.pathname + url.search + url.hash;
 }
 
-// A room swipe drops room-specific filters and keeps the map camera.
-export function adjacentMapHref(room: MapRoom, location: Pick<Location, "origin" | "search"> = window.location) {
-  const target = new URL(fullMapHref(room), location.origin);
+/** Transfer only the numeric public camera already serialized by the map. */
+export function retainPublicMapCamera(href: string, location: Pick<Location, "origin" | "search"> = window.location) {
+  const target = new URL(href, location.origin);
   const source = new URLSearchParams(location.search);
   for (const key of cameraKeys) {
     const value = source.get(key);
-    if (value !== null) target.searchParams.set(key,value);
+    if (value?.trim() && Number.isFinite(Number(value))) target.searchParams.set(key,value);
   }
-  return target.pathname + target.search;
+  return target.pathname + target.search + target.hash;
+}
+
+// A room swipe drops room-specific filters and keeps the map camera.
+export function adjacentMapHref(room: MapRoom, location: Pick<Location, "origin" | "search"> = window.location) {
+  return retainPublicMapCamera(fullMapHref(room), location);
+}
+
+/** Shared rooms switch on the current route so the live canvas keeps its owner. */
+export function sharedMapRoomHref(room: MapRoom, location: Pick<Location, "origin" | "search" | "pathname"> = window.location) {
+  const url = new URL(adjacentMapHref(room, location), location.origin);
+  if (room !== "outzide" && ["/placez/map", "/map"].includes(location.pathname)) {
+    url.pathname = location.pathname;
+  }
+  return url.pathname + url.search;
 }

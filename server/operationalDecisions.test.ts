@@ -158,11 +158,18 @@ for (const board of ["GIFTING","SELLZ"] as const) test(board+" preserves the cho
     (to,subject,body) => {
       if(fail) throw Error("fixture delivery interrupted");
       return storage.sendMessage(poster.id,to,subject,body,{contextType:board,contextId:post.id});
-    });
+    }, storage.isMemberInteractionBlocked);
+  storage.blockMember(receiver.id, poster.id);
+  assert.throws(() => reserve(chosen, "Blocked pickup instructions"), /recipient is unavailable/);
+  assert.equal(pickupPending(sqlite, board, chosen), false);
+  storage.unblockMember(receiver.id, poster.id);
   assert.equal(reserve(chosen,"Original private instructions").pickupNoticePending,true);
   assert.equal(pickupPending(sqlite,board,chosen),true);
   assert.throws(()=>reserve(competitor,"Another attempt"),/no longer available/);
   fail=false;
+  storage.blockMember(poster.id, receiver.id);
+  assert.throws(() => reserve(chosen, "Blocked retry"), /recipient is unavailable/);
+  storage.unblockMember(poster.id, receiver.id);
   const before=notices(receiver.id).length;
   for(let i=0;i<2;i++) assert.equal(reserve(chosen,"Changed note on retry").pickupNoticePending,false);
   assert.equal(notices(receiver.id).length,before+1);

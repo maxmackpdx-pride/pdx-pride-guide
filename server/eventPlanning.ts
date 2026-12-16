@@ -1,7 +1,11 @@
+import { publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
 import { registerRidePreference, rideMatch } from "./rideAudience";
 import type { DecisionNotice } from "./decisionInbox";
 import { decisionThreadId } from "@shared/decisionInbox";
-import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
+import { findLocationArea, locationDisclosureLabel } from "@shared/locationDisclosure";
+import { isEventLocationWithheld } from "./venueCoordinates";
+import { projectLocation } from "./locationProjection";
+import { buildRidezWaypoints } from "./ridezWaypoints";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler, Response } from "express";
 import { hasPublicEventFlags } from "@shared/publicEventVisibility";
@@ -84,11 +88,15 @@ export function createPlanningStore(db: Database.Database) {
       return db
         .prepare(
           `SELECT g.id,g.title,g.post_type AS postType,g.created_at AS createdAt,g.location,
-        g.description,g.compensation,g.gig_date AS gigDate,g.gig_time AS gigTime FROM event_gig_links l
+        g.description,g.compensation,g.gig_date AS gigDate,g.gig_time AS gigTime, g.is_remote AS isRemote, g.business_id AS businessId FROM event_gig_links l
         JOIN gig_posts g ON g.id=l.gig_id WHERE l.event_id=? AND l.occurrence=? AND g.status='LIVE'
         AND g.post_type='POSTING_GIG' ORDER BY g.id DESC`,
         )
-        .all(eventId, date);
+        .all(eventId, date)
+        .map(row => {
+          const { isRemote, businessId, ...gig } = row as Record<string, unknown>;
+          return { ...gig, location: publicGigLocation(gig.location, isRemote, publicDirectoryVenueName(db, businessId)) };
+        });
     },
     rides(eventId: number, date: string, viewer: number) {
       const offers = db
@@ -271,11 +279,17 @@ export function registerEventPlanning(
   );
   const rideNeedStore = createRideNeeds(db, storage);
   /** Public venue coordinates only (house parties / registration-only stay unlocated). */
-  const venueAt = (event: Event) =>
-    !event.isHouseParty && !hasRegistrationOnlyLocation(event) && event.lat != null && event.lng != null
-      ? { lat: Number(event.lat), lng: Number(event.lng) }
-      : null;
+  const venueAt = (event: Event) => {
+    const point = !isEventLocationWithheld(event) && event.lat != null && event.lng != null
+      ? { latitude: event.lat, longitude: event.lng } : null;
+    const location = projectLocation({ kind: "public-exact", point });
+    return location.kind === "public-exact" ? { lat: location.latitude, lng: location.longitude } : null;
+  };
   registerRideNeedRoutes(app, rideNeedStore, storage, requireAuth, moderate, { notify: notifyRiders, startWatch: night.startWatch });
+  app.get("/api/ridez/waypoints", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(buildRidezWaypoints(storage.getEvents({ status: "LIVE" }).filter(visible), storage.getBusinesses()));
+  });
   app.get("/api/events/mine/ride-requests", requireAuth, (req,res) => {
     res.set("Cache-Control","private, no-store").vary("Cookie");
     const viewer=req.session.userId!;
@@ -322,10 +336,7 @@ export function registerEventPlanning(
         if (
           !meta ||
           !event ||
-          event.isHouseParty ||
-          hasRegistrationOnlyLocation(event) ||
-          event.lat == null ||
-          event.lng == null ||
+          !venueAt(event) ||
           (parsePacificDateTime(event.dateEnd) ?? 0) +
             (meta.kind === "afterz" ? 30 * 60_000 : 0) <=
             Date.now() ||
@@ -360,6 +371,7 @@ export function registerEventPlanning(
     );
   });
   app.get(path, scope, (req, res) => {
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
     const { event, date, open } = res.locals;
     const sessionId = req.session?.userId;
     const viewer =
@@ -375,11 +387,14 @@ export function registerEventPlanning(
           return [
             {
               ...ride,
+              area: findLocationArea(ride.area)?.label ?? locationDisclosureLabel.withheld,
               requests: ride.requests.filter(r=>r.accepted===1 || night.visible(offer,meta,r.id)),
               plan: meta
                 ? {
                     kind: meta.kind,
-                    meeting: meta.meeting,
+                    meeting: joined ? meta.meeting : null,
+                    meetingDisclosure: joined && meta.meeting ? "authorized-exact" : "withheld",
+                    publicLandmark: meta.kind !== "afterz" && venueAt(event) ? event.venueName : null,
                     leaveBy: meta.leave_by,
                     oneWay: !!meta.one_way,
                     departed: !!meta.departed,
@@ -391,7 +406,7 @@ export function registerEventPlanning(
         })
       : null;
     const attending = !!viewer && night.attendance(event.id, viewer);
-    const homeArea = attending ? night.present(event.id, date, viewer)?.area : null;
+    const homeArea = attending ? findLocationArea(night.present(event.id, date, viewer)?.area)?.label ?? null : null;
     const needs = viewer ? db.prepare(`SELECT n.rider_id,u.username,n.direction,n.area,n.rider_id=@viewer AS mine
       FROM event_ride_needs n JOIN users u ON u.id=n.rider_id AND u.status='active'
       WHERE n.event_id=@eventId AND n.occurrence=@date
@@ -404,13 +419,13 @@ export function registerEventPlanning(
       ORDER BY mine DESC,n.rowid DESC`).all({viewer,eventId:event.id,date,open:Number(res.locals.open),homeArea:homeArea?.trim() || null,now:Date.now(),nowIso:new Date().toISOString()})
       .flatMap(row => {
         const {rider_id,...card} = row as {rider_id:number; username:string; direction:string; area:string; mine:number};
-        return rideMatch(db,rider_id,viewer) ? [card] : [];
+        return rideMatch(db,rider_id,viewer) ? [{ ...card, area: findLocationArea(card.area)?.label ?? locationDisclosureLabel.withheld }] : [];
       }) : null;
-    const allowGps = !event.isHouseParty && !hasRegistrationOnlyLocation(event) && event.lat != null && event.lng != null;
+    const allowGps = !!venueAt(event);
     res.json({
       title: event.title,
       poster: event.posterImageUrl,
-      venue: event.venueName,
+      venue: event.isHouseParty || event.isPrivate ? "Private venue" : event.venueName,
       gpsAvailable: allowGps,
       attending,
       homeArea,
@@ -430,10 +445,10 @@ export function registerEventPlanning(
   app.post(path + "/needs", requireAuth, scope, (req, res) => {
     const { event, date, open } = res.locals;
     if (!open) return res.status(409).json({ error: "This occurrence has passed" });
-    const area = typeof req.body?.area === "string" ? req.body.area.trim() : "";
+    const area = findLocationArea(req.body?.area)?.label;
     const direction = req.body?.direction === "departing" ? "departing" : req.body?.direction === "arriving" ? "arriving" : null;
-    if (!direction || area.length < 2 || area.length > 80)
-      return res.status(400).json({ error: "Choose arriving or departing and a neighborhood (2-80 characters)." });
+    if (!direction || !area)
+      return res.status(400).json({ error: "Choose a ride direction and neighborhood." });
     if (moderate(res, "Ride need", { area })) return;
     const at = venueAt(event);
     const end = parsePacificDateTime(event.dateEnd || event.dateStart) ?? Date.now();
@@ -450,11 +465,11 @@ export function registerEventPlanning(
     const viewer = req.session.userId!;
     if (direction !== "arriving" && direction !== "departing") return res.status(400).json({ error: "Choose going or departing." });
     if (!open) return res.status(409).json({ error: "This occurrence has passed." });
-    const area = direction === "departing"
-      ? (night.attendance(event.id, viewer) && night.present(event.id,date,viewer)?.area.trim())
-      : (typeof req.body.area === "string" && req.body.area.trim());
-    if (!area || area.length < 2 || area.length > 80)
-      return res.status(400).json({ error: direction === "departing" ? "Check in at the venue with your destination neighborhood." : "Enter a neighborhood of 2 to 80 characters." });
+    const area = findLocationArea(direction === "departing"
+      ? (night.attendance(event.id, viewer) && night.present(event.id,date,viewer)?.area)
+      : req.body.area)?.label;
+    if (!area)
+      return res.status(400).json({ error: direction === "departing" ? "Check in at the venue with your destination neighborhood." : "Choose a pickup neighborhood." });
     if (moderate(res, "Event ride request", { area })) return;
     db.prepare(`INSERT INTO event_ride_needs(event_id,occurrence,rider_id,direction,area) VALUES(?,?,?,?,?)
       ON CONFLICT(event_id,occurrence,rider_id,direction) DO UPDATE SET area=excluded.area`).run(event.id,date,viewer,direction,area);
@@ -477,11 +492,10 @@ export function registerEventPlanning(
       res.status(409).json({ error: "This occurrence has passed" });
       return;
     }
-    const area = typeof req.body.area === "string" ? req.body.area.trim() : "";
+    const area = findLocationArea(req.body?.area)?.label;
     const seats = req.body.seats;
     if (
-      area.length < 2 ||
-      area.length > 80 ||
+      !area ||
       !Number.isInteger(seats) ||
       seats < 2 ||
       seats > 8

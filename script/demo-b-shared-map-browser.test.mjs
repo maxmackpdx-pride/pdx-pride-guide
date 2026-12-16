@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { chromium } from "playwright";
+import { isolateMobilePreview } from "./isolate-mobile-preview.mjs";
+
+const preview = process.env.ZAYLIST_LOCAL_PREVIEW;
+const options = { skip: !preview && "Set ZAYLIST_LOCAL_PREVIEW to the local built app", timeout: 90_000 };
+const camera = { lat: 45.523, lng: -122.65, zoom: 14.5, pitch: 0, bearing: 19 };
+const cameraQuery = new URLSearchParams(camera).toString();
+const values = () => ["lat", "lng", "zoom", "pitch", "bearing"].map(key => Number(new URL(location.href).searchParams.get(key)));
+const view = () => {
+  const map = window.__mapReleaseDiagnostics?.snapshot();
+  return map ? [map.center?.[1], map.center?.[0], map.zoom, map.pitch, map.bearing] : null;
+};
+function sameCamera(actual) {
+  assert.ok(actual);
+  Object.values(camera).forEach((value, i) => assert.ok(Math.abs(actual[i] - value) < 1e-6, `Camera component ${i}: ${actual[i]}`));
+}
+
+async function previewPage(t, width = 390) {
+  assert.ok(["127.0.0.1", "localhost"].includes(new URL(preview).hostname));
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  const page = await browser.newPage({
+    baseURL: preview, viewport: {width,height:844}, isMobile:width < 960, hasTouch:width < 960, reducedMotion:"reduce", serviceWorkers:"block",
+  });
+  t.after(async () => {
+    await page.context().close().finally(() => browser.close());
+  });
+  await isolateMobilePreview(page);
+  // The test keeps the real renderer, event graph and native waypoint assets.
+  // An empty style makes its WebGL load independent of the external tile CDN.
+  await page.route(url => url.hostname === "basemaps.cartocdn.com" && url.pathname.endsWith("/style.json"),
+    route => route.fulfill({json:{version:8,sources:{},layers:[]}}));
+  page.setDefaultTimeout(15_000);
+  return page;
+}
+
+async function choose(page, name, room) {
+  await page.locator('.mobile-world-dock [aria-haspopup="dialog"]').tap();
+  await page.locator(".world-picker").getByRole("button", { name, exact:true }).tap();
+  await page.locator('.mobile-home[data-full-map="' + room + '"]').waitFor();
+}
+
+test("Placez, Needz, Eventz, Ridez and Glitz keep one canvas and honor drawer gestures and Back", options, async t => {
+  const page = await previewPage(t);
+  await page.route(url => url.pathname === "/api/needz/map-waypoints", route => route.fulfill({json:[{
+    id:"synthetic-needz-waypoint", resource:"Prism Health", name:"Synthetic public clinic",
+    coordinates:[-122.649,45.526], category:"health", accent:"var(--neon-cyan)", logo:"/mapz-map/icons/types/healthcare.svg",
+  }]}));
+  await page.route(url => url.pathname === "/api/ridez/waypoints", route => route.fulfill({json:[
+    {eventId: 8001, occurrence:"2026-12-20", title:"Synthetic event", venue:"Synthetic public ride landmark", lat:45.526, lng:-122.6504, locationDisclosure:"public-exact"},
+    {eventId: 8002, occurrence:"2026-12-20", title:"Synthetic stale ride", venue:"Synthetic stale ride", lat:45.52301, lng:-122.6504},
+  ]}));
+  await page.route(url => url.pathname === "/api/events/8001/occurrences/2026-12-20/planning", route => route.fulfill({json:{
+    needs:null, rideNeeds:null, attending:false, homeArea:null, checked:false, onSiteWindow:false,
+    poster:null, venue:"Synthetic public ride landmark", title:"Synthetic event", open:true, canPostGig:false, gigs:[], rides:null,
+  }}));
+  const response = await page.goto("/placez/map?mode=mapz&" + cameraQuery, { waitUntil: "domcontentloaded" });
+  assert.equal(response.status(), 200);
+  const canvas = page.locator(".zaylist-maps-root canvas.maplibregl-canvas");
+  await canvas.waitFor();
+  const original = await canvas.elementHandle();
+  const checkCanvas = async () => {
+    assert.ok(await original.evaluate(element => element.isConnected));
+    assert.equal(await canvas.count(), 1);
+    sameCamera(await page.evaluate(values));
+    sameCamera(await page.evaluate(view));
+    assert.equal(await page.locator('nav.z-mobile-dock, [data-mode-switcher], .drawer-toggle').count(), 0);
+  };
+  await page.locator("#pzSearch").waitFor();
+  await choose(page, "Needz", "needz");
+  const search = page.getByRole("searchbox", {name:"Search services or organizations"});
+  await search.waitFor();
+  const resource = page.locator('[data-entity-id="synthetic-needz-waypoint"]');
+  await resource.waitFor({state:"attached"});
+  await resource.locator('img[src$="/wp-needz-health.svg"]').waitFor();
+  await checkCanvas();
+  await search.fill("Marsha");
+  await resource.waitFor({state:"detached"});
+  await page.getByRole("button", {name:/Marsha.s Folx/}).first().tap();
+  await page.getByRole("dialog", {name:"Marsha's Folx | Bradley Angle"}).waitFor();
+  await page.getByText("Location withheld", {exact:true}).waitFor();
+  assert.equal(await page.locator(".rg-map-toggle").count(),0);
+  await page.goBack();
+  await search.waitFor();
+  assert.equal(await search.inputValue(),"Marsha");
+  await checkCanvas();
+  await search.fill("Prism");
+  await resource.waitFor({state:"attached"});
+  const sheet = page.locator(".mobile-home__sheet");
+  const grip = page.locator(".mobile-home__grip");
+  await grip.press("Enter");
+  await page.waitForFunction(() => document.querySelector(".mobile-home__sheet")?.dataset.stop === "peek");
+  await resource.tap();
+  await page.getByRole("dialog",{name:"Prism Health",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Close resource"}).tap();
+  await search.waitFor();
+  assert.equal(await search.inputValue(),"Prism");
+  await checkCanvas();
+  const box = await grip.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const originalStop = await sheet.getAttribute("data-stop");
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+75,y-80,{steps:10});
+  await page.mouse.up();
+  assert.equal(await sheet.getAttribute("data-stop"), originalStop);
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x,y-180,{steps:12});
+  await page.mouse.up();
+  await page.waitForFunction(previous => document.querySelector(".mobile-home__sheet")?.dataset.stop !== previous, originalStop);
+  await checkCanvas();
+  await choose(page,"Eventz","eventz");
+  await page.getByRole("searchbox",{name:"Search events or venues"}).fill("Synthetic missing event");
+  await resource.waitFor({state:"detached"});
+  await checkCanvas();
+  await choose(page,"Ridez","ridez");
+  const landmark = page.locator('[data-entity-id="ridez-event-8001"]');
+  await landmark.waitFor({state:"attached"});
+  assert.equal(await page.locator('[data-entity-id="ridez-event-8002"]').count(), 0);
+  await page.getByRole("button",{name:"I need a ride Now"}).waitFor();
+  await grip.press("Enter");
+  await page.waitForFunction(() => document.querySelector(".mobile-home__sheet")?.dataset.stop === "peek");
+  const planning = page.waitForRequest(request => new URL(request.url()).pathname === "/api/events/8001/occurrences/2026-12-20/planning");
+  await landmark.tap();
+  await planning;
+  await page.getByRole("heading",{name:"Synthetic event",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Sign in to coordinate a ride"}).waitFor();
+  await page.getByRole("button",{name:"Back to rides"}).tap();
+  await page.getByRole("button",{name:"I need a ride Now"}).waitFor();
+  await checkCanvas();
+  await choose(page,"Glitz","boardz");
+  await page.locator(".zaylist-maps-root .app.mode-boardz").waitFor();
+  await page.getByRole("button",{name:"Sellz",exact:true}).click();
+  await checkCanvas();
+  await page.goBack();
+  await page.locator('[data-entity-id="ridez-event-8001"]').waitFor({state:"attached"});
+  await checkCanvas();
+  await page.goBack();
+  await page.getByRole("searchbox",{name:"Search events or venues"}).waitFor();
+  await checkCanvas();
+  await page.goBack();
+  await search.waitFor();
+  await checkCanvas();
+  await page.goBack();
+  await page.locator("#pzSearch").waitFor();
+  await checkCanvas();
+});
+
+test("Ridez bookmarks to an unknown landmark keep the drawer available", options, async t => {
+  const page = await previewPage(t);
+  await page.route(url => url.pathname === "/api/ridez/waypoints", route => route.fulfill({json:[]}));
+  const plannerRequests = [];
+  page.on("request",request => {
+    if (new URL(request.url()).pathname.includes("/api/events/8002/occurrences")) plannerRequests.push(request.url());
+  });
+  await page.goto("/placez/map?mode=mapz&mapRoom=ridez&rideEvent=8002&rideDate=2026-12-20&" + cameraQuery, {waitUntil:"domcontentloaded"});
+  await page.getByRole("button",{name:"I need a ride Now"}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Back to rides"}).count(),0);
+  assert.deepEqual(plannerRequests,[]);
+});
+
+test("standalone desktop OutZide keeps its public camera when switching to Placez", options, async t => {
+  const page = await previewPage(t, 1180);
+  const response = await page.goto("/outzide?tab=Wall&" + cameraQuery, {waitUntil:"domcontentloaded"});
+  assert.equal(response.status(),200);
+  await page.locator(".outz-map-toolbar").getByRole("radio",{name:"PlaceZ",exact:true}).click();
+  await page.waitForURL(url => url.pathname === "/placez/map" && url.searchParams.get("mode") === "mapz");
+  sameCamera(await page.evaluate(values));
+  await page.waitForFunction(() => window.__mapReleaseDiagnostics?.snapshot()?.loaded);
+  sameCamera(await page.evaluate(view));
+  assert.equal(new URL(page.url()).searchParams.has("tab"),false);
+});

@@ -110,7 +110,7 @@ test("ZayDark member can claim a City seat, host in Nights and accept a cohost i
   await host.tap(/^Hotel$/i);
   const form=host.room.locator("form").filter({hasText:/Create private night/i});
   await form.getByLabel(/Party name/i).fill("Local private night");
-  await form.getByLabel(/Neighborhood/i).fill("Buckman");
+  await form.getByLabel(/Neighborhood/i).selectOption({label:"Buckman"});
   const cap=form.locator('[name="maxGuests"]');
   assert.equal(await cap.getAttribute("max"),"40");
   await cap.fill("21");

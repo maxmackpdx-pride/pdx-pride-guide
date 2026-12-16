@@ -1,3 +1,4 @@
+import { projectLocation } from "./locationProjection";
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
@@ -624,14 +625,18 @@ export function registerAfterzInvites(
     res.json({ closed: true });
   });
   const privatePin = route + "/:id/chat/location";
-  const readLocation = (id: string) =>
-    db
-      .prepare(
-        "SELECT address, lat, lng FROM afterz_private_locations WHERE gathering_id=?",
-      )
-      .get(id) as
-      | { address: string; lat: number | null; lng: number | null }
-      | undefined;
+  const readLocation = (id: string) => {
+    const row = db.prepare("SELECT address, lat, lng FROM afterz_private_locations WHERE gathering_id=?")
+      .get(id) as { address: string; lat: number | null; lng: number | null } | undefined;
+    if (!row) return null;
+    // The invitation and entry middleware has already checked the current session.
+    const pin = projectLocation({
+      kind: "authorized-exact",
+      allowed: true,
+      point: row.lat != null && row.lng != null ? { latitude: row.lat, longitude: row.lng } : null,
+    });
+    return { address: row.address, lat: pin.latitude, lng: pin.longitude };
+  };
   const directions: RequestHandler = (_req,res,next) => {
     if (res.locals.entryClosed && !res.locals.greeter && res.locals.actor!==res.locals.room.hostId)
       return res.status(403).json({error:"Entry is closed."});

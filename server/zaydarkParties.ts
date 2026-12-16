@@ -1,3 +1,4 @@
+import { findLocationArea } from "@shared/locationDisclosure";
 import { randomUUID } from "node:crypto";
 import type { Express, Request, RequestHandler } from "express";
 import type Database from "better-sqlite3";
@@ -121,7 +122,7 @@ export function darkPartyEvidence(db:DB, partyId:string, messageId:number, viewe
 
 function parseParty(body: Record<string,any>, instant: number) {
   const title=clean(body.title), address=clean(body.address), doorNotes=clean(body.doorNotes);
-  const neighborhood=clean(body.neighborhood), rules=clean(body.rules);
+  const neighborhood=findLocationArea(body.neighborhood)?.label, rules=clean(body.rules);
   const placeType=body.placeType, maxGuests=Number(body.maxGuests);
   if (!placeTypes.includes(placeType)) return {error:"Choose Apartment, House or Hotel. Venues belong in Eventz."};
   if (!["number","string"].includes(typeof body.maxGuests) || !Number.isInteger(maxGuests) || maxGuests<1 || maxGuests>placeMax(placeType)) {
@@ -139,8 +140,8 @@ function parseParty(body: Record<string,any>, instant: number) {
   }
   if (!title || title.length>80 || address.length>240 || doorNotes.length>500)
     return {error:"Use a title up to 80 characters, address up to 240 and door notes up to 500."};
-  if (!neighborhood || neighborhood.length>80 || !rules || rules.length>600)
-    return {error:"Add a neighborhood up to 80 characters and house rules up to 600."};
+  if (!neighborhood || !rules || rules.length>600)
+    return {error:"Choose a listed area and add house rules up to 600 characters."};
   const types=body.types ?? [];
   if (!Array.isArray(types) || types.length>darkPartyTypes.length || !types.every(tag=>darkPartyTypes.includes(tag))) {
     return {error:"Choose party types from the list."};
@@ -153,7 +154,7 @@ function parseParty(body: Record<string,any>, instant: number) {
 
 function partyCard(room: Room): DarkParty {
   const {id,title,hostName,role,startsAt,closesAt,endsAt,neighborhood,placeType,maxGuests,going}=room;
-  return {id,title,hostName,role,startsAt,closesAt,endsAt,neighborhood,placeType,maxGuests,going,types:JSON.parse(room.tags)};
+  return {id,title,hostName,role,startsAt,closesAt,endsAt,neighborhood:findLocationArea(neighborhood)?.label ?? "",placeType,maxGuests,going,types:JSON.parse(room.tags)};
 }
 
 function partyDetail(db:DB, room:Room, user:number, now:number): PartyDetail {

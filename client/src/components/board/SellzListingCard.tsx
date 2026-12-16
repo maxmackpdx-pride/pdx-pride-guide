@@ -1,5 +1,6 @@
+import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import BoardMotifSetting from "./BoardMotifSetting";
-import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
+import {BOARD_TEXT_LIMITS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight, Images } from "lucide-react";
@@ -149,7 +150,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
             <textarea maxLength={BOARD_TEXT_LIMITS.description} value={edit.description} onChange={e => setEdit({ ...edit, description: e.target.value })} aria-label="Listing description" />
             <input maxLength={BOARD_TEXT_LIMITS.price} className="board-text-field" inputMode="decimal" value={edit.price} onChange={e => setEdit({ ...edit, price: e.target.value })} aria-label="Price" />
             <select className="board-text-field" value={edit.condition} onChange={e => setEdit({ ...edit, condition: e.target.value })} aria-label="Condition"><option>New</option><option>Like new</option><option>Good</option><option>Fair</option><option>For parts</option></select>
-            <input maxLength={BOARD_TEXT_LIMITS.area} className="board-text-field" value={edit.neighborhood} onChange={e => setEdit({ ...edit, neighborhood: e.target.value })} aria-label="Neighborhood" />
+            <label>Public neighborhood<BoardAreaSelect value={edit.neighborhood} onChange={neighborhood => setEdit({ ...edit, neighborhood })} /></label>
             <label><input type="checkbox" checked={edit.negotiable} onChange={e => setEdit({ ...edit, negotiable: e.target.checked })} /> Open to offers</label>
             <button onClick={() => { act(`/api/sellz/${post.id}`, edit, "PUT"); setEditing(false); }}>Save changes</button>
           </div> : null}

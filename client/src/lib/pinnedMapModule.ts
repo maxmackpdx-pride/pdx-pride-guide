@@ -10,7 +10,7 @@ let restoreTokens:(()=>void)|undefined;
 let users=0;let loaded:Promise<void>|undefined;const styles:HTMLLinkElement[]=[];
 /** Shared native release acquisition: card/picker/map never load an old iframe
  * or remove another mounted consumer's stylesheet. Failed loads are retryable. */
-export async function acquirePinnedMapModule(standalone = false){
+export async function acquirePinnedMapModule(){
  users++;let released=false;
  const releaseOwner=()=>{if(released)return;released=true;users--;if(users===0){restoreTokens?.();restoreTokens=undefined;for(const style of styles)style.remove();styles.length=0;loaded=undefined;}};
  if(!loaded)loaded=(async()=>{
@@ -26,7 +26,7 @@ export async function acquirePinnedMapModule(standalone = false){
  try {
   await loaded;
   // The pinned ESM must run as served; the dev server adds transform queries to root-relative dynamic imports.
-  const entry=new URL(release.base+(standalone ? release.entry : mapHost.entry),window.location.origin).href;
+  const entry=new URL(release.base+mapHost.entry,window.location.origin).href;
   const module=await import(/* @vite-ignore */ entry) as PinnedMapModule;
   return {module,release:releaseOwner};
  } catch(error){releaseOwner();throw error;}

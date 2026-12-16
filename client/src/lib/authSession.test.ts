@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { QueryClient } from "@tanstack/react-query";
-import { endSession, replaceAccountCache, resolveSession } from "./authSession";
+import { clearSharingLeases, endSession, replaceAccountCache, resolveSession } from "./authSession";
 
 test("account switch clears private data and cancels late responses", async () => {
   const client = new QueryClient();
@@ -23,6 +23,25 @@ test("same-account refresh keeps data; logout clears it", () => {
   assert.equal(client.getQueryData(["private"]), "saved");
   replaceAccountCache(client, 1, null);
   assert.equal(client.getQueryData(["private"]), undefined);
+});
+
+test("switching accounts clears the departing member's saved sharing grants", () => {
+  const keys = new Map([
+    ["zl:sharing:1:/api/live-position/ride/10", "old grant"],
+    ["zl:sharing:1:/api/live-position/afterz/11", "old grant"],
+    ["zl:sharing:12:/api/live-position/ride/10", "another member's grant"],
+    ["unrelated-app-preference", "keep"],
+  ]);
+  const storage: Storage = {
+    get length() { return keys.size; },
+    clear: () => keys.clear(),
+    getItem: key => keys.get(key) ?? null,
+    key: index => [...keys.keys()][index] ?? null,
+    removeItem: key => { keys.delete(key); },
+    setItem: (key, value) => { keys.set(key, value); },
+  };
+  clearSharingLeases(storage, 1);
+  assert.deepEqual([...keys.keys()], ["zl:sharing:12:/api/live-position/ride/10", "unrelated-app-preference"]);
 });
 
 const sessionUser = { id: 7, username: "tucker" };

@@ -11,9 +11,12 @@ export type NotificationIntent = {
   tag: string;
 };
 
+const privateLocationContexts = new Set(["GIFTING", "SELLZ", "BEACH_CARPOOL", "RIVER_BRATS_CHECKIN", "OUTZ_BUDDY"]);
+
 export function messageNotificationIntent(message: Message, unreadCount: number): NotificationIntent {
-  const ctx = message.contextType || "THREAD";
+  const ctx = (message.contextType || "THREAD").toUpperCase();
   const label = message.contextLabel?.trim();
+  const privateLocation = privateLocationContexts.has(ctx) || isDecisionContext(ctx);
   let title = message.subject?.trim() || "New message";
   let destination = `/inbox?thread=${encodeURIComponent(message.threadId)}`;
 
@@ -21,6 +24,8 @@ export function messageNotificationIntent(message: Message, unreadCount: number)
   else if (ctx === "MISSED_CONNECTION") title = "Missed connection reply";
   else if (ctx === "GIG") title = "GIGZ message";
   else if (ctx === "GIFTING") title = "GIFTZ update";
+  else if (ctx === "SELLZ") title = "Sellz update";
+  else if (ctx === "OUTZ_BUDDY") title = "OutZide message";
   else if (ctx === "CHECK_IN") title = "Check-in message";
   else if (ctx === "EVENT_HOST") title = label ? `Event: ${label}` : "Event message";
   else if (ctx === "EVENT_TALENT" || ctx === "EVENT_TALENT_REQUEST") title = ctx === "EVENT_TALENT_REQUEST" ? "Lineup request" : "Lineup update";
@@ -40,7 +45,7 @@ export function messageNotificationIntent(message: Message, unreadCount: number)
 
   return {
     title,
-    body: message.body || undefined,
+    body: privateLocation ? undefined : message.body || undefined,
     destination: appDestination(destination),
     badge: unreadCount,
     tag: `msg-${message.id || "new"}`,

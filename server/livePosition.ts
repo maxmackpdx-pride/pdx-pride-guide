@@ -5,6 +5,7 @@ import {afterzLocationAccess} from "./afterzDoors";
 import {darkPartyAccess} from "./zaydarkParties";
 import {rideMatch} from "./rideAudience";
 import {pacificCalendarDate} from "@shared/missedConnections";
+import { projectLocation } from "./locationProjection";
 
 type DB = Database.Database;
 type Kind = "zd"|"afterz"|"ride"|"pickup";
@@ -103,8 +104,16 @@ export function registerLivePosition(app:Express,db:DB,auth:RequestHandler,notif
         if (!author || !author.canSend || author.key!==lease.key || author.end<=now) {
           leases.delete(owner);continue;
         }
-        if(!author.peers.includes(user) || (!current.coordinator&&!current.peers.includes(owner)))continue;
-        points.push({name:author.name,...lease.point,expires:Math.min(author.end,lease.expires,lease.point.seen+2*minute)});
+        const point = projectLocation({
+          kind: "authorized-exact",
+          point: { latitude: lease.point.lat, longitude: lease.point.lng },
+          allowed: author.peers.includes(user) && (current.coordinator || current.peers.includes(owner)),
+        });
+        if (point.kind !== "authorized-exact") continue;
+        points.push({
+          name: author.name, lat: point.latitude, lng: point.longitude, seen: lease.point.seen,
+          expires: Math.min(author.end, lease.expires, lease.point.seen + 2 * minute),
+        });
       }
       return res.json({points,canSend:current.canSend,opens:current.start,closes:current.end,now,
         activeUntil:own?Math.min(own.expires,current.end):null});

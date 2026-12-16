@@ -65,9 +65,7 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
     const mapMode=new URL(req.originalUrl,'https://www.zaylist.com').searchParams.get('mode');
     const outdoorMap=mapMode ? mapMode==='outzide' : requestPath.startsWith('/outzide');
     if(mapEntry && !outdoorMap){
-      const explicitRoom = new URL(req.originalUrl, 'https://www.zaylist.com').searchParams.has('mapRoom');
-      const preload = explicitRoom ? `<link rel="modulepreload" href="${mapRelease.base}${mapHost.entry}">`
-        : `<link rel="modulepreload" media="(max-width:959px)" href="${mapRelease.base}${mapHost.entry}"><link rel="modulepreload" media="(min-width:960px)" href="${mapRelease.base}${mapRelease.entry}">`;
+      const preload = `<link rel="modulepreload" href="${mapRelease.base}${mapHost.entry}">`;
       baseIndexHtml=baseIndexHtml.replace('</head>',`${preload}${mapRelease.styles.map(file=>`<link rel="preload" as="style" href="${mapRelease.base}${file}">`).join('')}</head>`);
     }
     if (process.env.LOCAL_PREVIEW === "1") {

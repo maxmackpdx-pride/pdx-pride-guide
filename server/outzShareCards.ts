@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { renderSocialCardArtwork } from './socialCardArtwork';
 
-export type SharedOutzPlace = {id:string; name:string; region:string; state?:string; kind:string; art:string; accent:string};
+export type SharedOutzPlace = {id:string; name:string; region:string; state?:string; kind:string; art:string; accent:string; lat?:number; lng?:number};
 const roots = () => [path.resolve('dist/public'), path.resolve('client/public')];
 function asset(relative: string) {
   for (const root of roots()) { const file=path.join(root,relative); if(fs.existsSync(file))return file; }

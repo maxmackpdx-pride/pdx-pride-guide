@@ -16,6 +16,7 @@ import {
 } from "@shared/placezEventsDrawer";
 import type { IStorage } from "./storage";
 import { RIDE_DRIVER_VISIBLE_TO_VIEWER } from "./eventPlanning";
+import { mergeMapCoordinates } from "./venueCoordinates";
 
 type VisibleNight = { id: string; title: string; role: string; eventId: number; occurrence: string };
 
@@ -41,7 +42,7 @@ function publicEvent(
   if (!event || event.status !== "LIVE" || !hasPublicEventFlags(event) || !visible(event)) {
     return undefined;
   }
-  return event;
+  return mergeMapCoordinates(event);
 }
 
 export function collectDrawerPlans(

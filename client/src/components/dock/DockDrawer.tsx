@@ -60,7 +60,7 @@ export default function DockDrawer({
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [bouncing, setBouncing] = useState(false);
-  const start = useRef<{ id: number; y: number; t: number; lastY: number; lastT: number; velocity: number } | null>(null);
+  const start = useRef<{ id: number; x: number; y: number; lastY: number; lastT: number; velocity: number; moving: boolean } | null>(null);
 
   useEffect(() => {
     if (stop !== 2) return;
@@ -117,27 +117,40 @@ export default function DockDrawer({
       (event.pointerType === "touch" && edgeStart(event.clientX))) { dragged.current = true; return; }
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* older browsers */ }
     dragged.current=false;
-    start.current = { id: event.pointerId, y: event.clientY, t: performance.now(), lastY: event.clientY, lastT: performance.now(), velocity: 0 };
-    setDragging(true);
+    start.current = { id: event.pointerId, x: event.clientX, y: event.clientY, lastY: event.clientY, lastT: performance.now(), velocity: 0, moving: false };
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const s = start.current;
-    if (!s || s.id !== event.pointerId || !dragging) return;
+    if (!s || s.id !== event.pointerId) return;
+    const dx = Math.abs(event.clientX - s.x);
+    const dy = event.clientY - s.y;
+    if (!s.moving) {
+      if (Math.max(dx, Math.abs(dy)) < 8) return;
+      if (Math.abs(dy) < 2 * dx) {
+        cancelGrip();
+        return;
+      }
+      s.moving = true;
+      setDragging(true);
+    }
     const now = performance.now();
     const dt = now - s.lastT;
     if (dt > 0) s.velocity = (event.clientY - s.lastY) / dt;
     s.lastY = event.clientY; s.lastT = now;
-    setDragY(event.clientY - s.y);
+    setDragY(dy);
   };
   const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const s = start.current;
-    if (!s || s.id !== event.pointerId || !dragging) return;
+    if (!s || s.id !== event.pointerId) return;
     setDragging(false);
     setDragY(0);
     start.current = null;
-    dragged.current=Math.abs(s.lastY-s.y)>=6;
+    const dy = event.clientY - s.y;
+    const dx = Math.abs(event.clientX - s.x);
+    dragged.current = s.moving || Math.max(Math.abs(dy), dx) >= 8;
+    if (dragged.current && (!s.moving || Math.abs(dy) < 2 * dx)) return;
     // A tap closes on the native click, after touch and mouse compatibility events finish.
-    if(!mapRoom || dragged.current)settle(s.lastY - s.y, s.velocity);
+    if(!mapRoom || dragged.current)settle(dy, s.velocity);
   };
 
   const grip = (

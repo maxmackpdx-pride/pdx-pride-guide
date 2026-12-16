@@ -1,3 +1,5 @@
+import { findLocationArea, getLocationArea, locationDisclosureLabel } from "../shared/locationDisclosure";
+import { projectLocation } from "./locationProjection";
 import { rideMatch } from "./rideAudience";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler, Response } from "express";
@@ -33,6 +35,14 @@ export type RideNeedCard = {
 };
 
 type NeedRow = { id: number; user_id: number; username: string; event_id: number | null; occurrence: string | null; direction: string; area: string; lat: number | null; lng: number | null; created_at: number };
+
+function rideArea(value: string) {
+  const [from, to, extra] = value.split("→");
+  const fromArea = findLocationArea(from);
+  const toArea = findLocationArea(to);
+  if (!fromArea || extra !== undefined || (to !== undefined && !toArea)) return null;
+  return { from: fromArea, label: toArea ? `${fromArea.label} → ${toArea.label}` : fromArea.label };
+}
 
 export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const r = 3958.8, rad = Math.PI / 180;
@@ -89,11 +99,14 @@ export function createRideNeeds(db: Database.Database, storage: IStorage) {
       for (const n of rows) {
         if (n.user_id !== viewer && (blocked(viewer, n.user_id) || !rideMatch(db,n.user_id,viewer))) continue;
         const same = scope.eventId != null && n.event_id === scope.eventId && n.occurrence === scope.occurrence;
-        const dist = at && n.lat != null && n.lng != null ? milesBetween(at, { lat: n.lat, lng: n.lng }) : null;
+        const area = rideArea(n.area);
+        const projected = projectLocation({ kind: "area-only", areaId: area?.from.id });
+        const dist = at && projected.kind === "area-only" && n.event_id == null
+          ? milesBetween(at, { lat: projected.latitude, lng: projected.longitude }) : null;
         const nearNow = dist != null && dist <= NEED_RADIUS_MI && n.created_at > now - NEED_NOW_MS;
         if (!same && !nearNow && !scope.responsesOnly) continue;
         out.push({
-          id: n.id, user: n.username, photoUrl: (storage.getUserById(n.user_id) as { photoUrl?: string | null } | undefined)?.photoUrl ?? null, area: n.area,
+          id: n.id, user: n.username, photoUrl: (storage.getUserById(n.user_id) as { photoUrl?: string | null } | undefined)?.photoUrl ?? null, area: area?.label ?? locationDisclosureLabel.withheld,
           direction: n.direction === "departing" ? "departing" : n.direction === "arriving" ? "arriving" : "now",
           mine: n.user_id === viewer, myResponse: n.myResponse, sameEvent: same, sameAfterz: false,
           circle: circleOf(n.user_id), distanceMi: same || dist == null ? null : Math.round(dist * 10) / 10,
@@ -136,7 +149,7 @@ export function createRideNeeds(db: Database.Database, storage: IStorage) {
     whosComing(rider: number): WhosComing[] {
       const mine = db.prepare("SELECT * FROM ride_needs WHERE user_id=? AND expires_at>? ORDER BY created_at DESC").all(rider, Date.now()) as NeedRow[];
       return mine.map(n => ({
-        needId: n.id, area: n.area, eventId: n.event_id, direction: (n.direction === "departing" ? "departing" : n.direction === "arriving" ? "arriving" : "now") as RideNeedCard["direction"],
+        needId: n.id, area: rideArea(n.area)?.label ?? locationDisclosureLabel.withheld, eventId: n.event_id, direction: (n.direction === "departing" ? "departing" : n.direction === "arriving" ? "arriving" : "now") as RideNeedCard["direction"],
         drivers: (db.prepare(`SELECT r.*, u.username FROM ride_need_responses r JOIN users u ON u.id=r.driver_id
           WHERE r.need_id=? AND u.status='active' ORDER BY r.created_at`).all(n.id) as (ResponseRow & { username: string })[])
           .filter(r => !blocked(rider, r.driver_id) && rideMatch(db,rider,r.driver_id))
@@ -182,7 +195,7 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
     const me = req.session.userId!, driver = storage.getUserById(me);
     if (!needs.coming(need.id, me, null)) return res.json({ ok: true, already: true });
     const title = `@${driver?.username ?? "A driver"} is coming`;
-    const body = `@${driver?.username ?? "A driver"} saw that you need a ride from ${need.area} and is on the way. Open Ridez to see who's coming.`;
+    const body = `@${driver?.username ?? "A driver"} saw that you need a ride and is on the way. Open Ridez to see who's coming.`;
     storage.sendMessage(me, need.user_id, title, body, { contextType: "THREAD" });
     opts.notify?.([need.user_id], me, title, "Open Ridez to see who's coming.", link(need), `need-coming-${need.id}-${me}`);
     res.status(201).json({ ok: true });
@@ -234,12 +247,13 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
   // Fuel estimate inputs (estimate only; configurable, no live price source wired).
   app.get("/api/ridez/fuel", (_req, res) => res.json(fuelConfig()));
   app.post("/api/ridez/needs", requireAuth, (req, res) => {
-    const { lat, lng } = req.body ?? {};
-    const area = typeof req.body?.area === "string" ? req.body.area.trim() : "";
-    if (!needs.validCoord(lat, lng) || area.length < 2 || area.length > 80)
-      return res.status(400).json({ error: "Share where you are and a neighborhood (2–80 characters)." });
+    const from = getLocationArea(req.body?.areaId);
+    const to = getLocationArea(req.body?.destinationAreaId);
+    const area = from && to ? `${from.label} → ${to.label}` :
+      typeof req.body?.area === "string" ? rideArea(req.body.area)?.label : undefined;
+    if (!area) return res.status(400).json({ error: "Choose pickup and destination neighborhoods." });
     if (moderate(res, "Ride need", { area })) return;
-    needs.post(req.session.userId!, { eventId: null, occurrence: null, direction: "now", area, lat, lng, expiresAt: Date.now() + NEED_NOW_MS });
+    needs.post(req.session.userId!, { eventId: null, occurrence: null, direction: "now", area, lat: null, lng: null, expiresAt: Date.now() + NEED_NOW_MS });
     res.status(201).json({ ok: true });
   });
   app.delete("/api/ridez/needs/me", requireAuth, (req, res) => {
@@ -247,10 +261,10 @@ export function registerRideNeedRoutes(app: Express, needs: RideNeeds, storage: 
     res.json({ ok: true });
   });
   app.get("/api/ridez/needs", requireAuth, (req, res) => {
-    const lat = Number(req.query.lat), lng = Number(req.query.lng);
-    res.setHeader("Cache-Control", "private, no-store");
-    if (!needs.validCoord(lat, lng)) return res.status(400).json({ error: "lat and lng required" });
-    res.json({ needs: needs.list(req.session.userId!, { at: { lat, lng } }), radiusMi: NEED_RADIUS_MI });
+    const area = getLocationArea(req.query.areaId);
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
+    if (!area) return res.status(400).json({ error: "Choose a search neighborhood." });
+    res.json({ needs: needs.list(req.session.userId!, { at: { lat: area.latitude, lng: area.longitude } }), radiusMi: NEED_RADIUS_MI });
   });
 }
 

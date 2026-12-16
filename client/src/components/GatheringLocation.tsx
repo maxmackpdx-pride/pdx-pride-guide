@@ -66,15 +66,19 @@ function PositionControls({kind,roomId,viewer,account}:Props&{account:number}){
   const [now,setNow]=useState(Date.now);
   const live=!!lease || !!data?.activeUntil;
   useEffect(()=>{if(target)root.current?.scrollIntoView({block:"center"})},[target]);
+  useEffect(() => () => { session.current++; }, []);
   useEffect(()=>{
     if(!active || busy || (!open&&!live))return;
     let alive=true,inflight=false;
+    const controller = new AbortController();
     async function check(){
       if(document.hidden||inflight)return;
       inflight=true;
       try{
-        const d:State=await (await apiRequest("GET",url)).json();
-        if(!alive)return;
+        const response = await fetch(url, { credentials: "same-origin", cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error(`${response.status}: Sharing unavailable`);
+        const d: State = await response.json();
+        if (!alive || document.hidden) return;
         setData(d);setNow(d.now);
         if(!d.activeUntil) {
           setLease(undefined);
@@ -100,9 +104,15 @@ function PositionControls({kind,roomId,viewer,account}:Props&{account:number}){
     }
     void check();
     const interval=setInterval(check,25_000);
-    const wake=()=>{if(!document.hidden)void check()};
+    const wake = () => {
+      if (document.hidden) setData(previous => previous && { ...previous, points: [] });
+      else {
+        setNow(Date.now());
+        void check();
+      }
+    };
     document.addEventListener("visibilitychange",wake);
-    return ()=>{alive=false;clearInterval(interval);document.removeEventListener("visibilitychange",wake)};
+    return ()=>{alive=false;controller.abort();clearInterval(interval);document.removeEventListener("visibilitychange",wake)};
   },[active,open,live,url,revision,target,cacheKey,busy]);
   useEffect(()=>{
     if(!active || (!open&&!live))return;
@@ -167,7 +177,7 @@ function PositionControls({kind,roomId,viewer,account}:Props&{account:number}){
     document.addEventListener("visibilitychange",visibility);
     return ()=>{alive=false;clear();clearTimeout(timer);clearInterval(interval);document.removeEventListener("visibilitychange",visibility)};
   },[active,lease,cacheKey,url,account]);
-  const points=data?.points.filter(p=>p.expires>now)??[];
+  const points=active ? data?.points.filter(p=>p.expires>now)??[] : [];
   const recipients=party?"the host and accepted cohost":kind==="pickup"?"this pickup partner":"your driver or confirmed passengers";
   return <section className="trip-share" ref={root}>
     <button className="trip-toggle" type="button" aria-expanded={open} onClick={()=>setOpen(value=>!value)}>
@@ -175,6 +185,7 @@ function PositionControls({kind,roomId,viewer,account}:Props&{account:number}){
     </button>
     {(open||live)&&<div className="trip-body">
       {data?.canSend&&<>
+        <p><strong>{party ? "Shared with your approved hosts" : kind === "pickup" ? "Shared with your pickup partner" : "Shared with your confirmed ride"}</strong></p>
         <p>Only {recipients} can see your dot. Keep Zaylist open. Your last update disappears in two minutes.</p>
         {data.opens>now?<p>Sharing opens {new Date(data.opens).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric"})} at {clock(data.opens)} PT.</p>:
           !live&&data.closes>now&&<button type="button" disabled={busy} onClick={start}><LocateFixed size={17} aria-hidden/>Share for up to 1 hour</button>}

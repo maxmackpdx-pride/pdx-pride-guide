@@ -1,4 +1,5 @@
-import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
+import { BOARD_TEXT_LIMITS } from "@shared/boardCardPresentation";
+import { locationAreas } from "@shared/locationDisclosure";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import { hasHousingPets, housingMotifOptions, normalizeHousingMotif } from "@shared/boardMotifs";
 /**
@@ -32,6 +33,7 @@ import {
   PARKING_OPTIONS,
   PARKING_LABEL,
   stripHausSuffix,
+  managedPropertyNameKey,
   type AffordabilityBadge,
   type FormingFlavor,
   type HousingType,
@@ -39,6 +41,7 @@ import {
   type ParkingOption,
 } from "@shared/housing";
 import BoardMapLocationSetting, { type BoardMapPoint } from "@/components/BoardMapLocationSetting";
+import type { BoardMapVenue } from "@/components/board/BoardMapPicker";
 import { HousingIcon } from "@/components/housing/HousingIcon";
 import { HousingWell } from "@/components/housing/HousingWell";
 import { Btn, Chip, Mono, SectionTitle, accentStyle } from "@/components/housing/HousingPrimitives";
@@ -290,6 +293,7 @@ export function HousingComposer({
   onPosted,
   isPropertyManager,
   managerName,
+  publicVenue,
   viewerDisplayName,
 }: {
   initialType?: HousingType | "PM" | null;
@@ -299,6 +303,7 @@ export function HousingComposer({
   onPosted: (postId: number) => void;
   isPropertyManager: boolean;
   managerName?: string | null;
+  publicVenue?: BoardMapVenue | null;
   /** Current user's display name — the title motif for a Looking post preview. */
   viewerDisplayName?: string | null;
 }): React.JSX.Element {
@@ -314,6 +319,10 @@ export function HousingComposer({
   const [busy, setBusy] = useState(false);
   const [postedId, setPostedId] = useState<number | null>(null);
   const firstFieldRef = useRef<HTMLInputElement | null>(null);
+
+  const eligibleVenue = type === "MANAGED" && publicVenue && managedPropertyNameKey(draft.name) === managedPropertyNameKey(publicVenue.name)
+    ? publicVenue : null;
+  const publicMapLocation = mapLocation?.venueId != null && mapLocation.venueId !== eligibleVenue?.venueId ? null : mapLocation;
 
   const patch = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
 
@@ -402,7 +411,7 @@ export function HousingComposer({
       body: draft.body.trim(),
       photos,
       areas: draft.areas,
-      mapLocation,
+      mapLocation: publicMapLocation,
       motifChoice: normalizeHousingMotif(postType, motifChoice, hasHousingPets(draft.tags, members.filter(member => member.name.trim()))),
       // The server re-validates these against the post type, so what lands here
       // is a request, not the final list.
@@ -933,9 +942,22 @@ export function HousingComposer({
           </div>
         </div>
 
-        <label className="hz-field"><Mono micro>Neighborhoods (up to 3)</Mono><select className="hz-input" value="" onChange={e=>{if(e.target.value&&!draft.areas.includes(e.target.value)&&draft.areas.length<3)patch({areas:[...draft.areas,e.target.value]})}} disabled={draft.areas.length>=3}><option value="">Choose a neighborhood…</option>{BOARD_NEIGHBORHOODS.map(area=><option key={area} value={area}>{area}</option>)}</select><div className="hz-chiprow">{draft.areas.map(area=><button type="button" key={area} onClick={()=>patch({areas:draft.areas.filter(a=>a!==area)})}>{area} ×</button>)}</div></label>
+        <div className="hz-field">
+          <label htmlFor="housing-neighborhood"><Mono micro>Neighborhoods shown on your listing</Mono></label>
+          <select id="housing-neighborhood" className="hz-input" value="" disabled={draft.areas.length >= 3} onChange={event => {
+            const area = event.target.value;
+            if (area && !draft.areas.includes(area)) patch({ areas: [...draft.areas, area] });
+          }}>
+            <option value="">Choose a neighborhood (up to 3)</option>
+            {locationAreas.map(area => <option key={area.id} value={area.label}>{area.label}</option>)}
+          </select>
+          <div className="hz-chiprow">
+            {draft.areas.map(area => <button type="button" key={area} aria-label={`Remove ${area}`} onClick={() => patch({ areas: draft.areas.filter(value => value !== area) })}>{area} ×</button>)}
+          </div>
+          <p className="hz-hint">{draft.areas.length ? `Area only · ${draft.areas.join(", ")}` : "Location withheld"}</p>
+        </div>
 
-        <BoardMapLocationSetting housing value={mapLocation} onChange={setMapLocation} />
+        <BoardMapLocationSetting value={publicMapLocation} onChange={setMapLocation} venue={eligibleVenue} />
 
         {isManaged ? (
           <>

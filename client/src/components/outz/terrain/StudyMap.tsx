@@ -25,6 +25,14 @@ const scenes = [
   {id:'oregon',name:'Oregon overview',center:[-120.65,44.04],zoom:5.12},
 ] satisfies {id:string;name:string;center:[number,number];zoom:number}[];
 const start = {center:scenes[0].center,zoom:scenes[0].zoom,pitch:55,bearing:-20};
+function readPublicCamera() {
+  const params = new URLSearchParams(location.search);
+  if (!["lng", "lat", "zoom"].every(key => params.get(key)?.trim())) return start;
+  const lng = Number(params.get("lng")), lat = Number(params.get("lat")), zoom = Number(params.get("zoom"));
+  const pitch = Number(params.get("pitch") ?? start.pitch), bearing = Number(params.get("bearing") ?? start.bearing);
+  if (![lng,lat,zoom,pitch,bearing].every(Number.isFinite) || Math.abs(lng)>180 || Math.abs(lat)>85) return start;
+  return {center:[lng,lat] as [number,number],zoom,pitch,bearing};
+}
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const dem = createContourSource();
 dem.setupMaplibre(maplibre);
@@ -62,8 +70,17 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
     const init=async()=>{
       const [style,atlas]=await Promise.all([fetch('/outzide-map/terrain/basemap.json').then(response=>response.json()),readOregonAtlas()]);
       if(disposed)return;
-      map=new maplibre.Map({container,attributionControl:{compact:true},style:mountHoodStyle(style),...start,minZoom:5,maxZoom:16,maxPitch:75,maxTileCacheSize:72,transformRequest:oregonTileRequest(atlas)});
+      map=new maplibre.Map({container,attributionControl:{compact:true},style:mountHoodStyle(style),...readPublicCamera(),minZoom:5,maxZoom:16,maxPitch:75,maxTileCacheSize:72,transformRequest:oregonTileRequest(atlas)});
       mapRef.current=map;
+      map.on("moveend",()=>{
+        if (!map || !container.isConnected) return;
+        const url = new URL(location.href);
+        const center = map.getCenter().wrap();
+        for (const [key,value] of Object.entries({lng:center.lng,lat:center.lat,zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()})) {
+          url.searchParams.set(key,String(Number(value.toFixed(6))));
+        }
+        history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+      });
       map.addControl(new maplibre.NavigationControl({visualizePitch:true}),'top-right');
       // MapLibre initially expands compact credits, even on narrow screens.
       const credits=container.querySelector<HTMLDetailsElement>('details.maplibregl-ctrl-attrib');

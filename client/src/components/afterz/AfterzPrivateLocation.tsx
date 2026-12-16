@@ -1,3 +1,4 @@
+import { locationDisclosureLabel } from "@shared/locationDisclosure";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
@@ -24,6 +25,7 @@ export default function AfterzPrivateLocation({
     queryKey: [endpoint, userId],
     refetchInterval: 5000,
     gcTime: 0,
+    staleTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
       const response = await fetch(endpoint, {
@@ -92,6 +94,7 @@ export default function AfterzPrivateLocation({
       {shared && (
         <>
           <h5>Meet here</h5>
+          <p>{locationDisclosureLabel["authorized-exact"]}</p>
           <p>{shared.address || "Location pin shared by your host"}</p>
           <a
             href={endpoint + "/directions"}
@@ -125,7 +128,7 @@ export default function AfterzPrivateLocation({
           </button>
           {pin && (
             <p>
-              Pin ready to share.{" "}
+              Pin ready to share with approved guests.{" "}
               <button type="button" onClick={() => setPin(null)}>
                 Clear pin
               </button>

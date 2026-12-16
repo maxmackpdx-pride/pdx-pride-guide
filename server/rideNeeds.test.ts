@@ -43,9 +43,16 @@ test("driver pickup replies survive refresh, are caller-scoped and require separ
     return json;
   };
   const coords={lat:45.50123,lng:-122.66543};
-  const search="needs?lat=45.5&lng=-122.66", path="needs/1/coming", replies="needs/mine/responses";
+  const search="needs?areaId=downtown", path="needs/1/coming", replies="needs/mine/responses";
   const locate={...coords,consent:true,account:2};
   await call(1,"needs","POST",{area:"Downtown",...coords},201);
+  assert.deepEqual(db.prepare("SELECT lat,lng FROM ride_needs").get(), { lat: null, lng: null });
+  const nearbyAreas = ["downtown", "pearl", "central-eastside", "montavilla", "beaverton"];
+  const before = await Promise.all(nearbyAreas.map(area => call(3, "needs?areaId=" + area)));
+  db.prepare("UPDATE ride_needs SET lat = ?, lng = ?").run(coords.lat, coords.lng);
+  const after = await Promise.all(nearbyAreas.map(area => call(3, "needs?areaId=" + area)));
+  assert.deepEqual(after, before);
+  await call(3, "needs?lat=45.5&lng=-122.66", "GET", undefined, 400);
   await call(2,path,"POST",coords,201);
   await call(2,path,"POST",coords);
   assert.equal(notices,1);

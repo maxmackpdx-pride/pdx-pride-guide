@@ -60,12 +60,13 @@ export function pickupPending(db: Database, board: PickupBoard, interestId: numb
 
 /** Commit the winner first so retrying an interrupted notice cannot choose a different person. */
 export function reservePickup<T>(db:Database, board:PickupBoard, postId:number, interestId:number, actor:number, body:string,
-  select:()=>T, send:(to:number,subject:string,body:string)=>{id:number}) {
+  select:()=>T, send:(to:number,subject:string,body:string)=>{id:number}, blocked?:(a:number,b:number)=>boolean) {
   const config = boardTables[board];
   const selected = db.transaction(() => {
     const item = reservation(db,board,interestId);
     if (!item || item.postId !== postId) throw new Error("Response not found");
     if (item.owner !== actor) throw new Error("Not your listing");
+    if (blocked?.(actor, item.recipient)) throw new Error("This pickup recipient is unavailable.");
     const retry = item.selectedId === interestId && item.interestStatus === "SELECTED";
     if (retry && item.postStatus !== config.active) throw new Error("The pickup has already closed.");
     if (!retry && (item.selectedId || item.interestStatus !== "INTERESTED" || !(config.open as readonly string[]).includes(item.postStatus))) {

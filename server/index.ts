@@ -350,7 +350,8 @@ app.use((req, res, next) => {
         : privateAfterz ? path.replace(/(\/gatherings)\/[^/]+/, "$1/:gathering")
             .replace(/(\/guests)\/[^/]+/, "$1/:guest") : path;
       let logLine = `${req.method} ${loggedPath} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse && process.env.NODE_ENV !== "production") {
+      if (capturedJsonResponse && process.env.NODE_ENV !== "production" &&
+          !String(res.getHeader("Cache-Control") ?? "").includes("no-store")) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 

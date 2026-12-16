@@ -1,3 +1,5 @@
+import { publishBoardPhotos } from "../boardPhotoUploads";
+import { getAuthorizedManagedPublicVenue, getManagerPublicVenue } from "./publicVenue";
 import {boardTextError} from "../../shared/boardCardPresentation";
 import { hasHousingPets, normalizeHousingMotif } from "../../shared/boardMotifs";
 import { readBoardMotif, saveBoardMotif, validateBoardMotif } from "../boardMotifs";
@@ -23,7 +25,6 @@ import {
   PLACE_STATUSES,
   hausNameFromProperty,
   stripHausSuffix,
-  withinHousingBounds,
   type HousingRequestKind,
   type HousingType,
 } from "../../shared/housing";
@@ -79,7 +80,7 @@ import {
 } from "./store";
 
 type Deps = {
-  boardPlacement: {validate:(value:unknown)=>Placement|null;save:(board:string,id:number,p:Placement|null)=>void};
+  boardPlacement: {validate:(value:unknown, venue?:number|{venueId:number;name:string;lat:number;lng:number}|null)=>Placement|null;save:(board:string,id:number,p:Placement|null)=>void};
   db: Database;
   requireAuth: RequestHandler;
   requireAdmin: RequestHandler;
@@ -139,6 +140,11 @@ function deriveHousingChangeLabel(patch: Record<string, any>): string | null {
 export function registerHousingRoutes(app: Express, deps: Deps) {
   const { db, requireAuth, requireAdmin, uploadPhotos } = deps;
 
+  app.use("/api/housing", (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
+    next();
+  });
+
   const viewerId = (req: any): number | null => req.session?.userId ?? null;
 
   const isAdmin = (req: any): boolean => {
@@ -193,7 +199,9 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
   app.get("/api/housing/:id", (req: any, res: any) => {
     const id = asNum(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
-    const post = getHousingPost(db, id, viewerId(req));
+    const viewer = viewerId(req);
+    const owns = viewer != null && (getHousingPostOwner(db, id) === viewer || isAdmin(req));
+    const post = getHousingPost(db, id, viewer, !owns);
     if (!post) return res.status(404).json({ error: "Not found" });
     if (post.status === "REMOVED") return res.status(404).json({ error: "Not found" });
     res.json(post);
@@ -247,63 +255,58 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     const rawName = asStr(req.body?.name, 120) || "";
     const name = type === "MANAGED" ? rawName : stripHausSuffix(rawName);
 
-    // Housing geofence is wider than events (metro + Salem corridor). Only
-    // reject when coordinates are present and outside the box — posts without
-    // lat/lng still publish (neighborhood text is enough).
-    const lat = asNum(req.body?.lat);
-    const lng = asNum(req.body?.lng);
-    if (lat != null && lng != null && !withinHousingBounds(lat, lng)) {
-      return res.status(400).json({
-        error: "That pin is outside My Hoüz region (Portland metro through the Willamette Valley to Salem).",
-      });
-    }
-
     let mapPoint: Placement | null;
     let motifChoice: string;
-    try { motifChoice = validateBoardMotif("housing",req.body?.motifChoice); mapPoint = deps.boardPlacement.validate(req.body?.mapLocation); }
+    const linkedVenue = getAuthorizedManagedPublicVenue(db, { type, name, userId, propertyManagerId });
+    try {
+      motifChoice = validateBoardMotif("housing", req.body?.motifChoice);
+      mapPoint = deps.boardPlacement.validate(req.body?.mapLocation, linkedVenue && {
+        venueId: linkedVenue.venueId, name: linkedVenue.name, lat: linkedVenue.latitude, lng: linkedVenue.longitude,
+      });
+    }
     catch (error: any) { return res.status(400).json({error:error.message}); }
-    const postId = createHousingPost(db, {
-      userId,
-      type,
-      name,
-      headline,
-      body: asStr(req.body?.body, 4000) || "",
-      photos,
-      areas: asArray(req.body?.areas),
-      // Validated against the post type in normalizeHousingTags: unknown ids,
-      // conflicting pairs, platform issued verification, and household tags on
-      // a whole unit listing are all dropped here rather than trusted.
-      tags: asArray(req.body?.tags),
-      budget: asStr(req.body?.budget, 80),
-      moveTimeline: asStr(req.body?.moveTimeline, 80),
-      livingStyle: asArray(req.body?.livingStyle),
-      openToHaus: type === "LOOKING" && !!req.body?.openToHaus,
-      rent: asStr(req.body?.rent, 80),
-      rentNote: asStr(req.body?.rentNote, 240),
-      deposit: asStr(req.body?.deposit, 80),
-      moveIn: asStr(req.body?.moveIn, 80),
-      roomNote: asStr(req.body?.roomNote, 500),
-      beds: asNum(req.body?.beds),
-      baths: asNum(req.body?.baths),
-      parking: asStr(req.body?.parking, 40),
-      outdoor: asStr(req.body?.outdoor, 40),
-      culture: asArray(req.body?.culture),
-      access: asArray(req.body?.access),
-      flavor: type === "FORMING" ? (asStr(req.body?.flavor, 40) as any) : null,
-      seeking: Math.max(0, Math.min(asNum(req.body?.seeking) ?? 0, 12)),
-      goals: asStr(req.body?.goals, 500),
-      aroundPostId: asNum(req.body?.aroundPostId),
-      propertyManagerId,
-      sourceUrl: type === "MANAGED" ? asStr(req.body?.sourceUrl, 500) : null,
-      sourceDomain: type === "MANAGED" ? asStr(req.body?.sourceDomain, 120) : null,
-      badges: type === "MANAGED" ? asArray(req.body?.badges) : [],
-      lat,
-      lng,
-    });
-
-    deps.boardPlacement.save("houz", postId, mapPoint);
-    const created = getHousingPost(db, postId, userId)!;
-    saveBoardMotif(db,"housing",postId,normalizeHousingMotif(type,motifChoice,hasHousingPets(created.tags,created.household)));
+    const postId = db.transaction(() => {
+      const id = createHousingPost(db, {
+        userId,
+        type,
+        name,
+        headline,
+        body: asStr(req.body?.body, 4000) || "",
+        photos,
+        areas: asArray(req.body?.areas),
+        // Validated against the post type in normalizeHousingTags: unknown ids,
+        // conflicting pairs, platform issued verification, and household tags on
+        // a whole unit listing are all dropped here rather than trusted.
+        tags: asArray(req.body?.tags),
+        budget: asStr(req.body?.budget, 80),
+        moveTimeline: asStr(req.body?.moveTimeline, 80),
+        livingStyle: asArray(req.body?.livingStyle),
+        openToHaus: type === "LOOKING" && !!req.body?.openToHaus,
+        rent: asStr(req.body?.rent, 80),
+        rentNote: asStr(req.body?.rentNote, 240),
+        deposit: asStr(req.body?.deposit, 80),
+        moveIn: asStr(req.body?.moveIn, 80),
+        roomNote: asStr(req.body?.roomNote, 500),
+        beds: asNum(req.body?.beds),
+        baths: asNum(req.body?.baths),
+        parking: asStr(req.body?.parking, 40),
+        outdoor: asStr(req.body?.outdoor, 40),
+        culture: asArray(req.body?.culture),
+        access: asArray(req.body?.access),
+        flavor: type === "FORMING" ? (asStr(req.body?.flavor, 40) as any) : null,
+        seeking: Math.max(0, Math.min(asNum(req.body?.seeking) ?? 0, 12)),
+        goals: asStr(req.body?.goals, 500),
+        aroundPostId: asNum(req.body?.aroundPostId),
+        propertyManagerId,
+        sourceUrl: type === "MANAGED" ? asStr(req.body?.sourceUrl, 500) : null,
+        sourceDomain: type === "MANAGED" ? asStr(req.body?.sourceDomain, 120) : null,
+        badges: type === "MANAGED" ? asArray(req.body?.badges) : [],
+      });
+      deps.boardPlacement.save("houz", id, mapPoint);
+      const created = getHousingPost(db, id, userId)!;
+      saveBoardMotif(db, "housing", id, normalizeHousingMotif(type, motifChoice, hasHousingPets(created.tags, created.household)));
+      return id;
+    })();
     res.json(getHousingPost(db, postId, userId));
   });
 
@@ -333,17 +336,10 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     delete patch.type; // conversion has its own route
     delete patch.propertyManagerId;
     delete patch.changeLabel;
+    delete patch.lat;
+    delete patch.lng;
     if ("name" in patch && post.type !== "MANAGED") {
       patch.name = stripHausSuffix(String(patch.name || ""));
-    }
-    if ("lat" in patch || "lng" in patch) {
-      const lat = asNum(patch.lat) ?? post.lat ?? null;
-      const lng = asNum(patch.lng) ?? post.lng ?? null;
-      if (lat != null && lng != null && !withinHousingBounds(lat, lng)) {
-        return res.status(400).json({
-          error: "That pin is outside My Hoüz region (Portland metro through the Willamette Valley to Salem).",
-        });
-      }
     }
     const changeLabel =
       asStr(req.body?.changeLabel, 60) || deriveHousingChangeLabel(patch);
@@ -923,8 +919,10 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
           : null,
       });
     }
+    const venue = getManagerPublicVenue(db, userId, pm.id);
     res.json({
       approved: true,
+      publicVenue: venue ? { venueId: venue.venueId, name: venue.name } : null,
       manager: {
         id: pm.id,
         name: pm.name,
@@ -1056,11 +1054,15 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
 
   // --- photo upload ---------------------------------------------------------
 
-  app.post("/api/upload/housing", requireAuth, uploadPhotos, (req: any, res: any) => {
+  app.post("/api/upload/housing", requireAuth, uploadPhotos, async (req: any, res: any) => {
     const files = Array.isArray(req.files) ? req.files : [];
     if (!files.length) {
       return res.status(400).json({ error: "Upload at least one image (jpg/png/gif/webp)" });
     }
-    res.json({ urls: files.map((f: any) => `/uploads/${f.filename}`) });
+    try {
+      res.json({ urls: await publishBoardPhotos(files) });
+    } catch {
+      res.status(400).json({ error: "Could not read the listing photos. Choose valid images." });
+    }
   });
 }

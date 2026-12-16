@@ -1,3 +1,4 @@
+import { canonicalBoardArea, canSharePublicBoardEvent, publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
 import { chatRooms, chatRestriction, ensureChatModeration, recordChatActivity } from "./chatModeration";
 import { isQaIdentity } from "./signupMeasurement";
 import { PUBLIC_OUTZ_WALL_POST } from "./outzWallVisibility";
@@ -75,7 +76,7 @@ import {
 } from "@shared/schema";
 import crypto from "crypto";
 import { buildSubmissionMergePatch } from "@shared/submissionMatch";
-import { mergeMapCoordinates, eventMatchesBusiness } from "./venueCoordinates";
+import { mergeMapCoordinates, eventMatchesBusiness, isEventLocationWithheld } from "./venueCoordinates";
 import { promotersForBusinesses } from "./directoryPromoters";
 import { eventPath } from "@shared/eventSlug";
 import { placePath } from "@shared/placeSlug";
@@ -8668,8 +8669,22 @@ function mapMissedConnectionRow(row: any, viewerUserId?: number) {
   const isMine = viewerUserId != null && row.user_id === viewerUserId;
   const demoUserId = getDemoUserId();
   const isDemo = demoUserId != null && row.user_id === demoUserId;
-  const { user_id: _uid, eventDateStart: _eds, ...publicRow } = row;
-  return { ...publicRow, isMine, anonymous: !isMine && !isDemo, isDemo };
+  const { user_id: _uid, eventDateStart, eventStatus, eventPublic, eventPrivate, eventHouseParty, ...publicRow } = row;
+  const safeEvent = row.eventId && canSharePublicBoardEvent({
+    status: eventStatus, dateStart: eventDateStart, isPublic: eventPublic, isPrivate: eventPrivate, isHouseParty: eventHouseParty,
+  });
+  if (!safeEvent) {
+    Object.assign(publicRow, { eventId: null, eventTitle: null, eventVenue: null, eventPosterUrl: null, eventDay: null });
+  }
+  let venueHint = canonicalBoardArea(row.venueHint);
+  if (safeEvent) {
+    venueHint = row.eventVenue;
+  } else if (row.placeName) {
+    venueHint = row.placeName;
+  } else if (row.beachId === "rooster-rock" || row.beachId === "sauvie-island") {
+    venueHint = beachVenueLabel(row.beachId);
+  }
+  return { ...publicRow, venueHint, isMine, anonymous: !isMine && !isDemo, isDemo };
 }
 
 function firstPhoto(raw: unknown): string | null {
@@ -8882,7 +8897,7 @@ function hubFeedEventEmbed(evt: any, goingCount?: number, poster?: HubFeedAuthor
   return {
     id: Number(evt.id ?? evt.eventId),
     title: evt.title,
-    venueName: evt.venueName ?? evt.venue_name ?? "",
+    venueName: mergeMapCoordinates({ ...evt, venueName: evt.venueName ?? evt.venue_name ?? "" }).venueName,
     dayOfWeek: evt.dayOfWeek ?? evt.day_of_week ?? null,
     dateStart: evt.dateStart ?? evt.date_start ?? "",
     admission: evt.admission ?? "FREE",
@@ -11171,7 +11186,7 @@ export const storage: IStorage = {
     const gigs = gigRows.map(gig => ({
       id: gig.id,
       title: gig.title,
-      venueText: gig.location || null,
+      venueText: publicGigLocation(gig.location, gig.isRemote, publicDirectoryVenueName(sqlite, gig.businessId)),
       compensation: gig.compensation || null,
       status: gig.status,
       createdAt: gig.createdAt,
@@ -11182,7 +11197,7 @@ export const storage: IStorage = {
     const gifting = giftingRows.map((post: any) => ({
       id: post.id,
       title: post.title,
-      neighborhood: post.neighborhood,
+      neighborhood: canonicalBoardArea(post.neighborhood),
       createdAt: post.createdAt ?? post.created_at,
       description: post.description,
       likes: giftLikeCounts.get(post.id) ?? 0,
@@ -13446,7 +13461,7 @@ export const storage: IStorage = {
     if (target !== "venue" && host) return { user: host, recipientType: "host" as const };
     if (target === "host") return undefined;
 
-    const venueOwner = storage.resolveVenueOwnerUser(evt);
+    const venueOwner = isEventLocationWithheld(evt) ? undefined : storage.resolveVenueOwnerUser(evt);
     if (venueOwner) {
       return {
         user: venueOwner.user,
@@ -14122,17 +14137,17 @@ export const storage: IStorage = {
   },
   getPostableEventsForMissedConnections(requireToday = false) {
     const live = db.select().from(events).where(eq(events.status, "LIVE")).all();
-    return live.filter(evt => canSharePublicEvent(evt) && isMissedConnectionPostable(evt.dateStart, evt.dateEnd, { requireToday }).ok);
+    return live.filter(evt => canSharePublicBoardEvent(evt) && isMissedConnectionPostable(evt.dateStart, evt.dateEnd, { requireToday }).ok);
   },
   getLinkableEventsForMissedConnections() {
     const live = db.select().from(events).where(eq(events.status, "LIVE")).all();
     const timingRank = { live: 0, upcoming: 1, past: 2 } as const;
     return live
-      .filter(evt => canSharePublicEvent(evt) && isMissedConnectionLinkable(evt.dateStart))
+      .filter(evt => canSharePublicBoardEvent(evt) && isMissedConnectionLinkable(evt.dateStart))
       .map(evt => ({
         id: evt.id,
         title: evt.title,
-        venueName: evt.venueName,
+        venueName: mergeMapCoordinates(evt).venueName,
         dayOfWeek: evt.dayOfWeek,
         dateStart: evt.dateStart,
         dateEnd: evt.dateEnd,
@@ -14164,19 +14179,17 @@ export const storage: IStorage = {
         m.created_at AS createdAt,
         m.closes_at AS closesAt,
         m.user_id,
-        CASE WHEN e.status = 'LIVE' THEN e.lat END AS eventLat,
-        CASE WHEN e.status = 'LIVE' THEN e.lng END AS eventLng,
+        e.status AS eventStatus, e.is_public AS eventPublic, e.is_private AS eventPrivate, e.is_house_party AS eventHouseParty,
         e.title AS eventTitle,
         e.poster_image_url AS eventPosterUrl,
         e.venue_name AS eventVenue,
-        e.address AS eventAddress,
         e.day_of_week AS eventDay,
         e.date_start AS eventDateStart
       FROM missed_connections m
       LEFT JOIN mizzed_outz_links l ON l.mizzed_id=m.id
       LEFT JOIN events e ON e.id = m.event_id
       WHERE m.status = ? AND (? IS NULL OR m.id=?)
-        AND (m.event_id IS NULL OR (e.status = 'LIVE' AND e.is_public = 1 AND e.is_private = 0))
+        AND (m.event_id IS NULL OR (e.status = 'LIVE' AND e.is_public = 1 AND e.is_private = 0 AND e.is_house_party = 0))
       ORDER BY m.created_at DESC
     `).all(status, postId ?? null, postId ?? null) as any[];
     return visibleConnections(rows, viewerUserId);
@@ -14199,12 +14212,10 @@ export const storage: IStorage = {
         m.created_at AS createdAt,
         m.closes_at AS closesAt,
         m.user_id,
-        CASE WHEN e.status = 'LIVE' THEN e.lat END AS eventLat,
-        CASE WHEN e.status = 'LIVE' THEN e.lng END AS eventLng,
+        e.status AS eventStatus, e.is_public AS eventPublic, e.is_private AS eventPrivate, e.is_house_party AS eventHouseParty,
         e.title AS eventTitle,
         e.poster_image_url AS eventPosterUrl,
         e.venue_name AS eventVenue,
-        e.address AS eventAddress,
         e.day_of_week AS eventDay,
         e.date_start AS eventDateStart
       FROM missed_connections m
@@ -14233,12 +14244,10 @@ export const storage: IStorage = {
         m.created_at AS createdAt,
         m.closes_at AS closesAt,
         m.user_id,
-        CASE WHEN e.status = 'LIVE' THEN e.lat END AS eventLat,
-        CASE WHEN e.status = 'LIVE' THEN e.lng END AS eventLng,
+        e.status AS eventStatus, e.is_public AS eventPublic, e.is_private AS eventPrivate, e.is_house_party AS eventHouseParty,
         e.title AS eventTitle,
         e.poster_image_url AS eventPosterUrl,
         e.venue_name AS eventVenue,
-        e.address AS eventAddress,
         e.day_of_week AS eventDay,
         e.date_start AS eventDateStart
       FROM missed_connections m
@@ -14267,11 +14276,10 @@ export const storage: IStorage = {
         m.created_at AS createdAt,
         m.closes_at AS closesAt,
         m.user_id,
-        CASE WHEN e.status = 'LIVE' THEN e.lat END AS eventLat,
-        CASE WHEN e.status = 'LIVE' THEN e.lng END AS eventLng,
+        e.status AS eventStatus, e.is_public AS eventPublic, e.is_private AS eventPrivate, e.is_house_party AS eventHouseParty,
         e.title AS eventTitle,
         e.poster_image_url AS eventPosterUrl,
-        e.venue_name AS eventVenue
+        e.venue_name AS eventVenue, e.date_start AS eventDateStart
       FROM missed_connections m
       LEFT JOIN mizzed_outz_links l ON l.mizzed_id=m.id
       LEFT JOIN events e ON e.id = m.event_id
@@ -15083,25 +15091,15 @@ export const storage: IStorage = {
       return { q: query, events: [], places: [] };
     }
     const like = `%${query.replace(/[%_]/g, "")}%`;
-    // LIVE events: title / venue / description
-    const eventRows = sqlite.prepare(`
-      SELECT id, title, venue_name AS venueName, day_of_week AS dayOfWeek, neighborhood
-      FROM events
-      WHERE status = 'LIVE'
-        AND (
-          title LIKE ? COLLATE NOCASE
-          OR venue_name LIKE ? COLLATE NOCASE
-          OR description LIKE ? COLLATE NOCASE
-        )
-      ORDER BY date_start ASC
-      LIMIT 8
-    `).all(like, like, like) as Array<{
-      id: number;
-      title: string;
-      venueName: string;
-      dayOfWeek: string | null;
-      neighborhood: string | null;
-    }>;
+    // Filter on the public projection before applying the result limit.
+    const needle = query.toLowerCase();
+    const eventRows = storage.getEvents({ status: "LIVE" })
+      .filter(canSharePublicEvent)
+      .map(event => mergeMapCoordinates(event))
+      .filter(event => [event.title, event.venueName, event.description].some(value => value?.toLowerCase().includes(needle)))
+      .sort((a, b) => a.dateStart.localeCompare(b.dateStart))
+      .slice(0, 8)
+      .map(({ id, title, venueName, dayOfWeek, neighborhood }) => ({ id, title, venueName, dayOfWeek, neighborhood }));
     // Active directory places: name / neighborhood / description
     const placeRows = sqlite.prepare(`
       SELECT id, name, neighborhood, type, description
@@ -16263,9 +16261,10 @@ export const storage: IStorage = {
       SELECT id, title, description, venue_name AS venueName, day_of_week AS dayOfWeek,
              date_start AS dateStart, admission, created_at AS createdAt,
              poster_image_url AS posterImageUrl,
-             claimed_by AS claimedBy, submitted_by AS submittedBy, source
+             claimed_by AS claimedBy, submitted_by AS submittedBy, source,
+             address, is_house_party AS isHouseParty
       FROM events
-      WHERE status = 'LIVE'
+      WHERE status = 'LIVE' AND is_public=1 AND is_private=0
         AND (
           source = 'user_submitted'
           OR TRIM(COALESCE(submitted_by, '')) != ''
@@ -16276,7 +16275,8 @@ export const storage: IStorage = {
       ORDER BY datetime(COALESCE(created_at, date_start)) DESC
     `).all() as any[];
     const rawEventItems: HubFeedItem[] = [];
-    for (const evt of recentEvents) {
+    for (const row of recentEvents) {
+      const evt = mergeMapCoordinates({ ...row, isHouseParty: !!row.isHouseParty });
       if (pinnedStankId != null && evt.id === pinnedStankId) continue;
       const activityAt = hubFeedEventActivityAt(evt);
       if (!activityAt) continue;
@@ -16313,12 +16313,13 @@ export const storage: IStorage = {
 
     const hostRows = sqlite.prepare(`
       SELECT hm.id, hm.body, hm.created_at AS createdAt, hm.event_id AS eventId,
-             e.title, e.venue_name AS venueName, e.day_of_week AS dayOfWeek,
+             e.title, e.venue_name AS venueName, e.day_of_week AS dayOfWeek, e.address,
+             e.is_house_party AS isHouseParty,
              e.date_start AS dateStart, e.admission, e.poster_image_url AS posterImageUrl,
              u.display_name AS displayName, u.username, u.photo_url AS photoUrl,
              u.avatar_choice AS avatarChoice, u.avatar_ring AS avatarRing
       FROM host_messages hm
-      JOIN events e ON e.id = hm.event_id AND e.status = 'LIVE'
+      JOIN events e ON e.id = hm.event_id AND e.status = 'LIVE' AND e.is_public=1 AND e.is_private=0
       JOIN users u ON u.id = hm.user_id
       ORDER BY hm.created_at DESC
     `).all() as any[];
@@ -16331,7 +16332,7 @@ export const storage: IStorage = {
         text: row.body,
         createdAt: row.createdAt,
         author: hubFeedAuthorFromUser(row),
-        event: hubFeedEventEmbed(row, goingCounts[row.eventId]?.count),
+        event: hubFeedEventEmbed({ ...row, isHouseParty: !!row.isHouseParty }, goingCounts[row.eventId]?.count),
         link: null,
       });
     }
@@ -16340,12 +16341,13 @@ export const storage: IStorage = {
       SELECT a.id, a.message, a.is_anonymous AS isAnonymous, a.visibility AS visibility,
              a.created_at AS createdAt,
              a.user_id AS userId, a.event_id AS eventId,
-             e.title, e.venue_name AS venueName, e.day_of_week AS dayOfWeek,
+             e.title, e.venue_name AS venueName, e.day_of_week AS dayOfWeek, e.address,
+             e.is_house_party AS isHouseParty,
              e.date_start AS dateStart, e.admission, e.poster_image_url AS posterImageUrl,
              u.display_name AS displayName, u.username, u.photo_url AS photoUrl,
              u.avatar_choice AS avatarChoice, u.avatar_ring AS avatarRing
       FROM attendances a
-      JOIN events e ON e.id = a.event_id AND e.status = 'LIVE'
+      JOIN events e ON e.id = a.event_id AND e.status = 'LIVE' AND e.is_public=1 AND e.is_private=0
       LEFT JOIN users u ON u.id = a.user_id
       WHERE a.is_active = 1
       ORDER BY a.created_at DESC
@@ -16368,7 +16370,7 @@ export const storage: IStorage = {
         text: masked.message || null,
         createdAt: row.createdAt,
         author: hubFeedAuthorFromUser(row, false),
-        event: hubFeedEventEmbed(row, goingCounts[row.eventId]?.count),
+        event: hubFeedEventEmbed({ ...row, isHouseParty: !!row.isHouseParty }, goingCounts[row.eventId]?.count),
         link: null,
       });
     }
@@ -16394,7 +16396,7 @@ export const storage: IStorage = {
         boardPostId: post.id,
         viewerFollowsBoard: followsGiftz,
         photoUrl: firstPhoto(post.photoUrls) || post.photoUrl || null,
-        listing: { location: post.pickupArea || post.neighborhood || undefined, status: post.postType || post.post_type },
+        listing: { location: canonicalBoardArea(post.pickupArea ?? post.neighborhood) ?? undefined, status: post.postType || post.post_type },
       });
     }
 
@@ -16412,7 +16414,7 @@ export const storage: IStorage = {
         boardPostId: post.id,
         photoUrl: post.photoUrls?.[0] || null,
         viewerFollowsBoard: followsSellz,
-        listing: { price: `$${(Number(post.price_cents || 0) / 100).toFixed(Number(post.price_cents || 0) % 100 ? 2 : 0)}`, location: post.pickupArea || post.neighborhood || undefined },
+        listing: { price: `$${(Number(post.price_cents || 0) / 100).toFixed(Number(post.price_cents || 0) % 100 ? 2 : 0)}`, location: canonicalBoardArea(post.pickupArea ?? post.neighborhood) ?? undefined },
       });
     }
 
@@ -16468,7 +16470,7 @@ export const storage: IStorage = {
         link: `/gigz?post=${gig.id}`,
         boardPostId: gig.id,
         viewerFollowsBoard: followsGigz,
-        listing: { location: gig.location || undefined, compensation: gig.compensation || undefined },
+        listing: { location: publicGigLocation(gig.location, gig.isRemote, publicDirectoryVenueName(sqlite, gig.businessId)) ?? undefined, compensation: gig.compensation || undefined },
       });
     }
 

@@ -1,3 +1,4 @@
+import { locationAreas, locationDisclosureLabel } from "@shared/locationDisclosure";
 import { useState } from "react";
 import { Building2, Hotel, House, MapPin } from "lucide-react";
 import { Link } from "wouter";
@@ -68,7 +69,10 @@ export default function DarkPartyBuilder({ account, name, onCreated }: {
           max={placeMax(place)} required name="maxGuests" value={capacity} onChange={e=>setCapacity(e.target.value)}/></label>
         <small role="status">{hint || "Guests you approve after the cap join the waitlist."}</small>
         <label>Party name<input name="title" maxLength={80} required /></label>
-        <label>Neighborhood<input name="neighborhood" autoComplete="off" maxLength={80} placeholder="e.g. Buckman" required /></label>
+        <label>Neighborhood<select name="neighborhood" aria-label="Neighborhood" required defaultValue="">
+          <option value="" disabled>Choose an area</option>
+          {locationAreas.map(area => <option key={area.id}>{area.label}</option>)}
+        </select></label>
         <small>Invitees see the name, neighborhood and rules right away. Keep street, unit and door details private below.</small>
         <div className="dn-types" role="group" aria-label="Party types">
           {darkPartyTypes.map(tag=><button type="button" key={tag} aria-pressed={types.includes(tag)}
@@ -89,7 +93,7 @@ export default function DarkPartyBuilder({ account, name, onCreated }: {
         <label>House rules<textarea name="rules" defaultValue={darkPartyRules} maxLength={600} rows={3} required/></label>
         <label>Private address · optional<input name="address" autoComplete="off" maxLength={240} /></label>
         <label>Door instructions · optional<textarea name="doorNotes" autoComplete="off" maxLength={500} rows={2}/></label>
-        <small>Only approved guests and an accepted cohost see these details, starting 24 hours before the party.</small>
+        <small>{locationDisclosureLabel["authorized-exact"]}. An accepted cohost can also see these details starting 24 hours before the party.</small>
         <label>Cohost · optional<input name="cohost" placeholder="@username" autoCapitalize="none" autoComplete="off" maxLength={80} /></label>
         <small>Your cohost can invite, greet and remove guests. You approve requests.</small>
         <label><input type="checkbox" required name="shareName" value={name}/>

@@ -10,7 +10,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { roomPath } from "@shared/discoveryRooms";
+import { adjacentMapHref } from "../demo-b/fullMap";
 import { MAP_DRAWER_ROOMS } from "./config";
 import { MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
 import { DrawerBoard } from "./DrawerBoard";
@@ -24,7 +24,7 @@ import { pacificCalendarDate } from "@shared/missedConnections";
 import { formatPacificDateTime } from "@/lib/countdown";
 import type { DrawerTopEvent } from "@shared/drawerTop";
 
-const TILES = ["FAVORITES", "RIDEZ", "RESTAURANTS", "NEEDZ", "SERVICES AND SHOPS"] as const;
+const TILES = ["FAVORITES", "RIDEZ", "RESTAURANTS", "SERVICES AND SHOPS"] as const;
 type Tile = (typeof TILES)[number];
 const CHIPS = ["TONIGHT", "ALL", "BARS", "CLUBS", "STAGES", "COMMUNITY"] as const;
 
@@ -124,7 +124,6 @@ export default function PlacezRoom() {
           tile === "FAVORITES" ? <FavoritesPage />
           : tile === "RIDEZ" ? <RidezPage />
           : tile === "RESTAURANTS" ? <DirectoryPage match={t => /restaurant|food|cafe|kitchen|bar & grill/.test(t)} empty="No restaurants in the directory yet." />
-          : tile === "NEEDZ" ? <><Link className="md-action" href={roomPath("needz")} state={{ fromDrawer: true }}>Find help by situation</Link><DirectoryPage match={t => /resource|nonprofit|mutual|pantry|shelter|clinic|support/.test(t)} empty="Open Needz for services and step-by-step guides." /></>
           : <DirectoryPage match={t => /shop|store|salon|service|repair|studio/.test(t)} empty="No services or shops in the directory yet." />,
       }
     : null;
@@ -153,6 +152,7 @@ export default function PlacezRoom() {
                 {TILES.map(t => (
                   <button key={t} type="button" className="md-tile" onClick={() => setTile(t)}>{t}</button>
                 ))}
+                <Link className="md-tile" href={adjacentMapHref("needz").replace("&mapRoom=needz","")}>NEEDZ</Link>
               </div>
               <div className="md-chips" role="group" aria-label="Event filters">
                 {CHIPS.map(c => (

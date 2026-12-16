@@ -327,3 +327,20 @@ test("the private vault gates every read, expires and clears photos on leave",as
   assert.equal((await host(path,{action:"close"})).status,200);
   assert.equal(db.prepare("SELECT COUNT(*) FROM zd_party_photos").pluck().get(),0);
 });
+
+test("an invitation never exposes a legacy street address entered as a neighborhood", async t => {
+  const { member, db } = await fixture(t);
+  const host = await member(1);
+  const invitee = await member(2);
+  const neighborhood = "918 Synthetic Street";
+  assert.equal((await host("", { ...sample, neighborhood })).status, 400);
+  const created = await host("", sample);
+  assert.equal(created.status, 200);
+  const { id } = await created.json();
+  db.prepare("UPDATE zd_parties SET neighborhood=? WHERE id=?").run(neighborhood, id);
+  const preview = await invitee("/" + id);
+  assert.equal(preview.status, 200);
+  const body = await preview.json();
+  assert.equal(body.neighborhood, "");
+  assert.doesNotMatch(JSON.stringify(body), /918 Synthetic Street|Studio B|Ring twice/);
+});

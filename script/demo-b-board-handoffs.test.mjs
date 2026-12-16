@@ -99,6 +99,16 @@ test("post a Mizzed, view that exact post and return to confirmation", options, 
   const title = "The blue backpack";
   await page.getByPlaceholder(/Mesh top/).fill(title);
   await page.getByPlaceholder(/What happened/).fill("We talked about the city at the bookstore. Would love to meet again.");
+  const mapSetting = page.getByRole("group", { name: "Map location (optional)" });
+  await mapSetting.getByText("Location withheld", { exact: true }).waitFor();
+  await mapSetting.getByRole("button", { name: "Choose map location" }).tap();
+  const location = mapSetting.getByLabel("Location disclosure");
+  await location.selectOption("buckman");
+  await mapSetting.getByText("Area only · Buckman", { exact: true }).waitFor();
+  assert.equal(await page.locator("dialog.board-pin-picker, .board-location-picker canvas").count(), 0);
+  await mapSetting.getByRole("button", { name: "Use this location" }).tap();
+  await mapSetting.getByText("Area only · Buckman", { exact: true }).waitFor();
+
   const publish = page.getByRole("button", { name: "Post it", exact: true });
   assert.equal(await publish.isEnabled(), false);
   await page.getByRole("checkbox", { name: /I agree/ }).check();
@@ -106,8 +116,19 @@ test("post a Mizzed, view that exact post and return to confirmation", options, 
   await publish.tap();
   const response = await created;
   assert.ok(response.ok(), await response.text());
+  assert.deepEqual(response.request().postDataJSON().mapLocation, { areaId: "buckman", days: 7 });
   const { id } = await response.json();
   assert.ok(id > 0);
+  const published = await page.evaluate(async () => {
+    const response = await fetch("/api/board-map-locations", { credentials: "omit", cache: "no-store" });
+    return { cache: response.headers.get("Cache-Control"), pins: await response.json() };
+  });
+  assert.match(published.cache, /no-store/);
+  const pin = published.pins.find(row => row.board === "mizzed" && row.postId === id);
+  assert.deepEqual(
+    [pin?.disclosure, pin?.areaId, pin?.label, pin?.lat, pin?.lng],
+    ["area-only", "buckman", "Buckman", 45.519, -122.646],
+  );
   const action = page.getByRole("link", { name: /View your post/ });
   await action.tap();
   const card = page.locator('[data-board-post="mizzed:' + id + '"]');

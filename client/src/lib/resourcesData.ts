@@ -8,7 +8,18 @@ import { whiteCompanyLogo } from "@shared/whiteCompanyLogos";
  * Logos are clean white marks on transparent in /public/resources-logos.
  * Unverified identities use explicit two-line white text assets.
  */
-export type ResourceOrg = {
+type ResourceLocation =
+  | { locationDisclosure: "withheld"; locations?: never; addr?: never; lat?: never; lng?: never; mailingAddress?: never }
+  | {
+    locationDisclosure?: never;
+    locations?: { name: string; address: string; hours?: string; phone?: string; sourceUrl?: string; lat?: number; lng?: number }[];
+    addr?: string;
+    lat?: number;
+    lng?: number;
+    mailingAddress?: string;
+  };
+
+export type ResourceOrg = ResourceLocation & {
   name: string;
   /** Directory cards use at most one additional rail for another primary service. */
   categoryIds?: string[];
@@ -19,16 +30,11 @@ export type ResourceOrg = {
   categorySourceUrl?: string;
   howToStart?: string;
   programs?: ResourceOrg[];
-  locations?: { name: string; address: string; hours?: string; phone?: string; sourceUrl?: string; lat?: number; lng?: number }[];
   sub?: string;
   scope: string;
   desc: string;
-  addr?: string;
-  lat?: number;
-  lng?: number;
   hours?: string;
   email?: string;
-  mailingAddress?: string;
   contactSourceUrl?: string;
   contactChecked?: string;
   phone?: string;
@@ -798,19 +804,20 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
       },
       {
         "name": "YWCA Clark County · SafeChoice",
+        "locationDisclosure": "withheld",
         "logo": "/resources-logos/ywca-clark.png",
         "scope": "Vancouver, WA · Clark County",
         "desc": "A dedicated LGBTQ+ advocate supports domestic violence survivors in Clark County. Free, confidential help includes a 24-hour hotline, safety planning, advocacy, and shelter services.",
-        "addr": "3609 Main St, Vancouver, WA 98663",
         "phone": "tel:+13606950501",
         "phoneLabel": "24-hour SafeChoice hotline: 360-695-0501",
         "hours": "Walk-in: Monday–Thursday, 9am–3pm; closed noon–1pm. Hotline available 24/7.",
         "url": "https://www.ywcaclarkcounty.org/safechoice-domestic-violence-program",
         "cta": "SafeChoice support options",
-        "howToStart": "Call the hotline to talk with an advocate about safety, shelter, or next steps. The Main Street address is the community office; shelter placement is arranged through the program.",
+        "howToStart": "Call the hotline to talk with an advocate about safety, shelter, or next steps.",
         "programs": [
           {
             "name": "SafeChoice housing support",
+            "locationDisclosure": "withheld",
             "scope": "Survivors in Clark County",
             "desc": "Ask an advocate about housing searches, rental assistance, and transitional housing. Availability and eligibility vary by program.",
             "url": "https://www.ywcaclarkcounty.org/safechoice-housing",
@@ -916,12 +923,12 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
 
       {
         "name": "Marsha's Folx | Bradley Angle",
+        "locationDisclosure": "withheld",
         "logoSurface": "light",
         "logo": "/resources-logos/marsha-s-folx-bradley-angle.png",
         "mark": "MF",
         "scope": "Portland",
         "desc": "One of the only culturally specific domestic violence programs for LGBTQIA+ survivors in Oregon. Advocacy and referrals, safety planning, food, clothing, and toiletries, and free support groups. Check the program website for the current schedule.",
-        "addr": "5432 N Albina Ave, Portland",
         "phone": "tel:+15032321528;ext=302",
         "phoneLabel": "Bradley Angle intake: 503-232-1528 ext. 302",
         "url": "https://www.bradleyangle.org/marshas-folx",
@@ -933,8 +940,6 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
           "Housing navigation"
         ],
         "categorySourceUrl": "https://www.bradleyangle.org/marshas-folx",
-        "lat": 45.562453,
-        "lng": -122.6747866,
         "contactSourceUrl": "https://www.bradleyangle.org/marshas-folx",
         "howToStart": "Email the Marsha’s Folx team about advocacy, safety planning or support groups, or use the program intake form. Confirm visit arrangements and group times with the team.",
         "contactChecked": "September 30, 2026"
@@ -1014,6 +1019,7 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
           },
           {
             "name": "Shelter tonight & housing access",
+            "locationDisclosure": "withheld",
             "desc": "The county’s live shelter directory includes adult, family, youth and domestic-violence shelter options with individual intake instructions. Call 211 to find a starting point. Shelter space is not guaranteed.",
             "url": "https://hsd.multco.us/emergency-shelters/",
             "scope": "Portland / Multnomah County",

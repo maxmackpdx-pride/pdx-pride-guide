@@ -1,3 +1,4 @@
+import { mergeMapCoordinates } from "./venueCoordinates";
 import {profileShareImagePath} from "@shared/profileShare";
 import { outzShareId } from "@shared/outzShare";
 import { getOutzSharePlace } from "./outzShareCards";
@@ -62,6 +63,7 @@ function decodeHtmlEntities(value: string) {
 
 export function getLiveEventsForSeo(): SeoEvent[] {
   return expandMultiDayEvents(storage.getEvents({ status: "LIVE" }).filter(canSharePublicEvent))
+    .map(evt => mergeMapCoordinates(evt))
     .map(evt => ({
       id: evt.id,
       title: evt.title,
@@ -560,7 +562,7 @@ export function injectSeoIntoHtml(html: string, requestPath = "/", resourceId?: 
   const sharedOutz = getOutzSharePlace(outzShareId(pathKey));
   const eventId = parseEventIdFromPath(requestPath);
   const dbEvent = eventId != null ? storage.getEvent(eventId) : null;
-  const liveEvent = dbEvent && canSharePublicEvent(dbEvent) ? dbEvent : null;
+  const liveEvent = dbEvent && canSharePublicEvent(dbEvent) ? mergeMapCoordinates(dbEvent) : null;
   const placeId = parsePlaceIdFromPath(requestPath);
   const place = placeId != null ? storage.getBusiness(placeId) : null;
   const livePlace = place && place.active !== false ? place : null;

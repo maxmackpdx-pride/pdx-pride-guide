@@ -1,6 +1,6 @@
 import { readCameraParams } from "../../public/map-foundation/camera.js";
 import { mapCoordinates } from "./mapCoordinates";
-import { normalizeDirectoryName } from "./directoryLogos";
+import { getLocationArea } from "../../../shared/locationDisclosure";
 
 export type MapWorld = "places" | "mizzed" | "gigz" | "giftz" | "sellz";
 export type WorldRow = Record<string, any> & { id: number | string };
@@ -14,17 +14,6 @@ export function inMapBounds(point: {lat:number;lng:number}, bounds: MapBounds | 
   const longitude = bounds.west <= bounds.east ? point.lng >= bounds.west && point.lng <= bounds.east : point.lng >= bounds.west || point.lng <= bounds.east;
   return longitude && point.lat >= bounds.south && point.lat <= bounds.north;
 }
-const areaName = (value: unknown) => {
-  const name = String(value || "").trim().toLowerCase();
-  return ({se:"southeast",ne:"northeast",sw:"southwest",nw:"northwest",n:"north",pearl:"pearl district","old town chinatown":"old town"} as Record<string,string>)[name] || name;
-};
-
-/** Board markers use a coarse grid by default. A map point appears only
- * when its author explicitly shared one; never geocode handoff text. */
-const coarsePoint = (point: {lat:number;lng:number}) => ({
-  lat: Math.round(point.lat / 0.025) * 0.025,
-  lng: Math.round(point.lng / 0.025) * 0.025,
-});
 export function roughDistanceMiles(from: {lat:number;lng:number}, to: {lat:number;lng:number}): string {
   const radians = (v:number) => v * Math.PI / 180;
   const dLat = radians(to.lat - from.lat), dLng = radians(to.lng - from.lng);
@@ -32,32 +21,18 @@ export function roughDistanceMiles(from: {lat:number;lng:number}, to: {lat:numbe
   const miles = 3959 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return miles < 1 ? "Under 1 mi away" : `About ${Math.round(miles)} mi away`;
 }
-export function locateWorldRow(row: WorldRow, world: MapWorld, places: WorldRow[], events: WorldRow[]): WorldRow {
-  if (world === "gigz" && row.isRemote) return {...row, lat:null, lng:null, locationLabel:"Remote"};
-  const shared = mapCoordinates(row.mapPoint?.lat, row.mapPoint?.lng);
-  if (shared) return {...row, ...shared, approximate:false, locationLabel:"Shared map point"};
-  const own = mapCoordinates(row.lat, row.lng);
-  if (own) return {...row, ...coarsePoint(own), approximate:true, locationLabel:"Approximate area"};
-  if (world === "mizzed" || world === "gigz") {
-    const event = world === "mizzed" ? events.find(event => event.id === row.eventId) : undefined;
-    const eventPoint = mapCoordinates(row.eventLat ?? event?.lat, row.eventLng ?? event?.lng);
-    if (eventPoint) return {...row, ...coarsePoint(eventPoint), approximate:true, locationLabel:"Near event · approximate"};
-    const name = normalizeDirectoryName(String(row.eventVenue || row.venueHint || row.placeName || row.location || ""));
-    const place = places.find(place => ((row.placeId || row.businessId) && Number(place.id) === Number(row.placeId || row.businessId)) || (name && normalizeDirectoryName(place.name) === name));
-    const venuePoint = place && mapCoordinates(place.lat,place.lng);
-    // A venue-linked post hangs off that waypoint. A coarse cell reads as a second pin.
-    if (venuePoint) return {...row, lat:venuePoint.lat, lng:venuePoint.lng, approximate:false, locationLabel:String(place.name)};
+/** Consume a map point projected by the location API. Listing and event rows do not supply coordinates. */
+export function locateWorldRow(row: WorldRow, world: MapWorld): WorldRow {
+  const { lat, lng, mapPoint, address, eventAddress, eventLat, eventLng, ...listing } = row;
+  if (world === "places") return row;
+  if (world === "gigz" && row.isRemote) return { ...listing, lat: null, lng: null, locationLabel: "Remote" };
+  const area = mapPoint?.disclosure === "area-only" ? getLocationArea(mapPoint.areaId) : undefined;
+  if (area) return { ...listing, lat: area.latitude, lng: area.longitude, approximate: true, locationLabel: area.label };
+  if ((world === "gigz" || world === "mizzed") && mapPoint?.disclosure === "public-exact" && mapPoint.venueId) {
+    const verifiedPoint = mapCoordinates(mapPoint.lat, mapPoint.lng);
+    if (verifiedPoint) return { ...listing, ...verifiedPoint, approximate: false, locationLabel: mapPoint.label };
   }
-  const area = areaName(row.neighborhood || (world === "gigz" ? row.location : world === "mizzed" ? row.venueHint : ""));
-  const candidates=area?places.filter(place=>areaName(place.neighborhood)===area).flatMap(place=>{
-    const point=mapCoordinates(place.lat,place.lng);return point?[point]:[];
-  }):[];
-  if(candidates.length){
-    const lat=(Math.min(...candidates.map(p=>p.lat))+Math.max(...candidates.map(p=>p.lat)))/2;
-    const lng=(Math.min(...candidates.map(p=>p.lng))+Math.max(...candidates.map(p=>p.lng)))/2;
-    return {...row,...coarsePoint({lat,lng}),approximate:true,locationLabel:`${row.neighborhood||row.location||row.venueHint} area · approximate`};
-  }
-  return {...row,lat:null,lng:null,locationLabel:"No mapped location"};
+  return { ...listing, lat: null, lng: null, locationLabel: "Location withheld" };
 }
 
 export function filterWorldRows(rows: WorldRow[], world: MapWorld, params: URLSearchParams, saved: Set<number> = new Set()): WorldRow[] {
@@ -66,7 +41,7 @@ export function filterWorldRows(rows: WorldRow[], world: MapWorld, params: URLSe
   const ids=get("ids").split(",").filter(Boolean);
   return rows.filter(row=>{
     if(ids.length && !ids.includes(String(row.id)))return false;
-    if (query && ![row.title,row.name,row.description,row.body,row.skills,row.compensation,row.address,row.location,row.neighborhood,row.venueHint,row.eventVenue,row.category,row.type].some(value=>String(value||"").toLowerCase().includes(query))) return false;
+    if (query && ![row.title,row.name,row.description,row.body,row.skills,row.compensation,world === "places" ? row.address : undefined,row.location,row.neighborhood,row.venueHint,row.eventVenue,row.category,row.type].some(value=>String(value||"").toLowerCase().includes(query))) return false;
     if (area && !String(row.neighborhood || row.location || row.venueHint || "").toLowerCase().includes(area)) return false;
     if (view === "mine" && !row.isMine) return false;
     if (view === "saved" && !saved.has(Number(row.id))) return false;

@@ -3,6 +3,7 @@ import {Settings} from 'lucide-react';
 import {MAPS_NAV} from '@/lib/siteNav';
 import {WORLDS} from '@/components/MobileWorldFan';
 import release from '@shared/mapReleaseLock.json';
+import {retainPublicMapCamera} from '@/components/demo-b/fullMap';
 
 const modes=['mapz','outzide','afterz','boardz','zaydark'].map(mode=>{
   const world=WORLDS.find(item=>item.mode===mode)!;
@@ -19,7 +20,7 @@ export function MapWorldControls({children,showWorldSwitcher=true}:{children:Rea
         {modes.map(({mode,label,Icon,accent,href},i)=><button key={mode} type="button" role="radio" aria-label={label}
           title={label} aria-checked={mode==='outzide'} tabIndex={mode==='outzide'?0:-1}
           className={mode==='outzide'?'active':''} data-mode={mode} style={{'--tab-color':accent} as CSSProperties}
-          onClick={()=>{if(mode!=='outzide')window.location.assign(href);}}
+          onClick={()=>{if(mode!=='outzide')window.location.assign(retainPublicMapCamera(href));}}
           onKeyDown={e=>{
             const k=e.key;const next=k==='Home'?0:k==='End'?4:['ArrowLeft','ArrowUp'].includes(k)?(i+4)%5:['ArrowRight','ArrowDown'].includes(k)?(i+1)%5:-1;
             if(next<0)return;

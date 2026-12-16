@@ -1,5 +1,6 @@
+import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
-import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
+import {BOARD_TEXT_LIMITS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import BoardMotifSetting from "@/components/board/BoardMotifSetting";
@@ -443,10 +444,11 @@ export function GigListingCard({
           {user && gig.isMine && isLooking && gig.status === "LIVE" && !editing && <TalentFlyerTools key={gig.id} gigId={gig.id} accountId={user.id}/>}
           {editing && gig.isMine && <form className="gifting-form-grid" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); updateMutation.mutate(draft); }}>
             {(["title", "description", "skills", "compensation", "location", "gigDate", "gigTime"] as const).map(key => <label key={key}>
-              {{ title: "Title", description: "Description", skills: "Skills", compensation: "Pay or rate", location: "Location", gigDate: "Date", gigTime: "Time" }[key]}
-              {key === "description" ? <textarea maxLength={BOARD_TEXT_LIMITS.description} className="board-text-field" required minLength={20} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /> : <input maxLength={key==="title"?BOARD_TEXT_LIMITS.title:key==="compensation"?BOARD_TEXT_LIMITS.price:key==="skills"?BOARD_TEXT_LIMITS.subtext:BOARD_TEXT_LIMITS.area} className="board-text-field" type={key === "gigDate" ? "date" : key === "gigTime" ? "time" : "text"} required={key === "title"} minLength={key === "title" ? 3 : undefined} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />}
+              {{ title: "Title", description: "Description", skills: "Skills", compensation: "Pay or rate", location: "Public area", gigDate: "Date", gigTime: "Time" }[key]}
+              {key === "location" ? <BoardAreaSelect value={draft.location} onChange={location => setDraft({ ...draft, location })} />
+                : key === "description" ? <textarea maxLength={BOARD_TEXT_LIMITS.description} className="board-text-field" required minLength={20} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /> : <input maxLength={key==="title"?BOARD_TEXT_LIMITS.title:key==="compensation"?BOARD_TEXT_LIMITS.price:key==="skills"?BOARD_TEXT_LIMITS.subtext:BOARD_TEXT_LIMITS.area} className="board-text-field" type={key === "gigDate" ? "date" : key === "gigTime" ? "time" : "text"} required={key === "title"} minLength={key === "title" ? 3 : undefined} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />}
             </label>)}
-            <BoardComposerPreview category="gigz" fields={{...gig,...draft}}/><BoardMotifSetting category="gigz" value={draft.motifChoice} onChange={motifChoice=>setDraft({...draft,motifChoice})}/><ImageUploader endpoint="/api/upload/poster" currentUrl={draft.imageUrl} onUploaded={imageUrl=>setDraft({...draft,imageUrl})} label="Update photo"/>
+            <BoardComposerPreview category="gigz" fields={{...gig,...draft}}/><BoardMotifSetting category="gigz" value={draft.motifChoice} onChange={motifChoice=>setDraft({...draft,motifChoice})}/><ImageUploader endpoint="/api/upload/gigz" currentUrl={draft.imageUrl} onUploaded={imageUrl=>setDraft({...draft,imageUrl})} label="Update photo"/>
             <label><input type="checkbox" checked={draft.isRemote} onChange={e => setDraft({ ...draft, isRemote: e.target.checked })} /> Remote work</label>
             <Button type="submit" disabled={updateMutation.isPending}>Save changes</Button>
             <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
@@ -517,6 +519,15 @@ export function GigComposer({initialType = "POSTING_GIG", onClose, onPosted, pre
 
   const isEligiblePoster = !!user && (user.promoterStatus === "approved" || !!user.isAdmin || ownedBusinesses.length > 0);
 
+  const { data: mapVenues = [] } = useQuery<Array<{ name: string; venueId?: number; kind: string }>>({
+    queryKey: ["/api/board-map-waypoints"],
+    enabled: isEligiblePoster,
+  });
+  const mappedBusiness = mapVenues.find(point => point.kind === "venue" && point.venueId === linkedBusiness?.id);
+  const mapVenue = isEligiblePoster && mappedBusiness?.venueId
+    ? { name: mappedBusiness.name, venueId: mappedBusiness.venueId } : null;
+
+
   const { data: directoryBusinesses = [] } = useQuery<Business[]>({
     queryKey: ["/api/directory"],
     queryFn: () => apiRequest("GET", "/api/directory").then(r => r.json()),
@@ -577,7 +588,7 @@ export function GigComposer({initialType = "POSTING_GIG", onClose, onPosted, pre
   const mutation = useMutation({
     mutationFn: (data: GigFormData) => {
       trackProductEvent("post_attempt", "gigz");
-      return apiRequest("POST", "/api/gigs", { ...data, ...eventLink, mapLocation, motifChoice, acceptRules: true }).then(r => r.json());
+      return apiRequest("POST", "/api/gigs", { ...data, ...eventLink, mapLocation: data.isRemote || (mapLocation?.venueId && mapLocation.venueId !== data.businessId) ? null : mapLocation, motifChoice, acceptRules: true }).then(r => r.json());
     },
     onSuccess: (_data, variables) => {
       trackProductEvent("post_completed", "gigz");
@@ -700,17 +711,13 @@ export function GigComposer({initialType = "POSTING_GIG", onClose, onPosted, pre
                 />
               </label>
 
-              <div className="span gigz-cover-upload"><span>Photo (optional)</span><ImageUploader endpoint="/api/upload/poster" currentUrl={form.watch("imageUrl")} onUploaded={url => form.setValue("imageUrl", url)} label="Add a photo" /><small>An event flyer or the venue logo works best. Use something you have permission to share; posts without one use the Gigz artwork.</small></div>
+              <div className="span gigz-cover-upload"><span>Photo (optional)</span><ImageUploader endpoint="/api/upload/gigz" currentUrl={form.watch("imageUrl")} onUploaded={url => form.setValue("imageUrl", url)} label="Add a photo" /><small>An event flyer or the venue logo works best. Use something you have permission to share; posts without one use the Gigz artwork.</small></div>
 
-              <label className="span">
-                Location
-                <input maxLength={BOARD_TEXT_LIMITS.area}
-                  className="board-text-field"
-                  data-testid="input-location"
-                  placeholder={postType === "POSTING_GIG" ? "e.g. Portland, Remote, Washington Park" : "e.g. Inner SE, Remote OK, Will travel"}
-                  {...form.register("location")}
-                />
-              </label>
+              {!form.watch("isRemote") && <label className="span">
+                Public area
+                <BoardAreaSelect testId="input-location" value={form.watch("location")} onChange={location => form.setValue("location", location, { shouldDirty: true })} />
+                {postType === "POSTING_GIG" && isEligiblePoster && <small>For an exact public workplace, link its directory venue below.</small>}
+              </label>}
 
               {postType === "POSTING_GIG" ? (
                 <>
@@ -727,7 +734,7 @@ export function GigComposer({initialType = "POSTING_GIG", onClose, onPosted, pre
 
               <BoardComposerPreview category="gigz" fields={{...form.watch(),motifChoice}}/>
               <BoardMotifSetting category="gigz" value={motifChoice} onChange={setMotifChoice} />
-              <BoardMapLocationSetting value={mapLocation} onChange={setMapLocation} />
+              {!form.watch("isRemote") && <BoardMapLocationSetting value={mapLocation} onChange={setMapLocation} venue={mapVenue} />}
               {postType === "POSTING_GIG" && isEligiblePoster && (
                 <div className="span" style={{ border: "1px solid var(--border-default)", borderRadius: 8, padding: 14 }}>
                   <p className="board-copy-sm" style={{ marginBottom: 8, color: "var(--text-body)" }}>

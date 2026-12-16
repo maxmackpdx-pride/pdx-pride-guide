@@ -3,7 +3,7 @@ import test from "node:test";
 import { discoveryRooms } from "@shared/discoveryRooms";
 import { outzDestinationSelection, outzDestinationClosedUrl } from "@/lib/mapBookmarks";
 import { directoryBrowseHref, directorySelection } from "@/components/placez/directoryEntry";
-import { fullMapHref, adjacentMapHref, mapContentQuery, resolveMapEntry } from "./fullMap";
+import { fullMapHref, adjacentMapHref, mapContentQuery, resolveMapEntry, retainPublicMapCamera, sharedMapRoomHref } from "./fullMap";
 
 const url = (path: string) => new URL(path, "https://www.zaylist.com");
 function open(path: string) {
@@ -64,6 +64,27 @@ test("map details retain event IDs, wall selection and camera", () => {
   assert.equal(mapContentQuery("type=bar&item=venue-3-1" + camera), "type=bar");
   assert.equal(adjacentMapHref("gigz", url("/map?gathering=abc&auth=login" + camera)),
     "/map?mode=boardz&layer=gigz&mapRoom=gigz" + camera);
+});
+
+test("Placez, Needz, Eventz, Glitz and Ridez keep a common canvas URL across room switches", () => {
+  for (const path of ["/placez/map", "/map"]) {
+    const source = url(path + "?mode=mapz&item=venue-42&q=coffee&lat=45.523&lng=-122.65&zoom=14.5&pitch=0&bearing=19");
+    for (const room of ["placez","needz","eventz","boardz","ridez"] as const) {
+      const next = url(sharedMapRoomHref(room, source));
+      assert.equal(next.pathname, path);
+      assert.equal(open(next.href).room, room);
+      for (const key of ["lat","lng","zoom","pitch","bearing"]) assert.equal(next.searchParams.get(key),source.searchParams.get(key));
+      assert.equal(next.searchParams.has("item"),false);
+      assert.equal(next.searchParams.has("q"),false);
+    }
+  }
+  assert.equal(open("/placez/map?mapRoom=glitz").room,"boardz");
+});
+
+test("standalone desktop switches retain only the public map camera", () => {
+  const source = url("/outzide?item=trail&gathering=private&tab=Wall&lat=45.523&lng=-122.65&zoom=14.5&pitch=invalid&bearing=19");
+  assert.equal(retainPublicMapCamera("/placez/map?mode=mapz",source),
+    "/placez/map?mode=mapz&lat=45.523&lng=-122.65&zoom=14.5&bearing=19");
 });
 
 test("directory details respect canonical IDs, legacy links and map ownership", () => {

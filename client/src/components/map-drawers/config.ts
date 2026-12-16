@@ -6,7 +6,7 @@
  * every launch-state decision lives here so the install is one file.
  */
 
-export type MapDrawerRoomId = "placez" | "outzide" | "afterz" | "zaydark";
+export type MapDrawerRoomId = "placez" | "needz" | "outzide" | "afterz" | "zaydark";
 
 /**
  * Master switch. While false, UnifiedMap keeps serving the legacy
@@ -25,6 +25,7 @@ export const MAP_DRAWERS_V2_ENABLED = true;
  */
 export const MAP_STRIP_VEIL: Record<MapDrawerRoomId, boolean> = {
   placez: false,
+  needz: false,
   outzide: false,
   afterz: true,
   zaydark: true,
@@ -48,6 +49,13 @@ export const MAP_DRAWER_ROOMS: Record<MapDrawerRoomId, MapDrawerRoom> = {
     name: "PLACEZ",
     accentVar: "var(--neon-cyan)",
     hasBoard: true,
+  },
+  needz: {
+    id: "needz",
+    mode: "mapz",
+    name: "NEEDZ",
+    accentVar: "var(--green-acid)",
+    hasBoard: false,
   },
   outzide: {
     id: "outzide",

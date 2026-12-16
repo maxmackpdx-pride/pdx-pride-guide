@@ -1,5 +1,5 @@
 import { DestinationCardRenderer, type DestinationSection } from '@/components/outz/MapDestinationCommunity';
-import { useCallback, useContext, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import './UnifiedOutzideCard.css';
 import { isValidBeachId } from '@shared/riverBrats';
 import { MapPlacePreview } from '@/components/MapCardPresentation';
@@ -30,6 +30,9 @@ import "@/components/ui/mobile-dock-shell.css";
 import { readRoom } from '@shared/discoveryRooms';
 import { ActiveDrawer } from '@/components/home/DrawerHistory';
 import { resolveMapEntry } from '@/components/demo-b/fullMap';
+import { createMapWorldStore, needzMapMarkers, ridezMapMarkers, NeedzMapFilter, PlacezMapFilter, EventzMapFilter, RidezMapSelection, type PublicRideWaypoint } from '@/components/demo-b/sharedMapWorld';
+import { useQuery } from '@tanstack/react-query';
+import type { NeedzWaypoint } from '@shared/needzMap';
 import { MapStripVeil } from '@/components/map-drawers/MapDrawerShell';
 import '@/components/map-drawers/map-drawers.css';
 const DiscoveryDrawer = lazy(() => import('@/components/home/MobileHome'));
@@ -59,7 +62,10 @@ export default function UnifiedMap(){
  // Standalone desktop bookmarks keep the desktop map shell. Every mobile
  // map, including bare bookmarks, has the same single owner as Open map.
  const fromDrawer = window.history.state?.fromDrawer === true || window.history.state?.drawerShell === true;
- const mapRoom=mobile || fromDrawer || (requestedRoom && requestedRoom!=='hub') ? entry.room : null;
+ const mapRoom=mobile || fromDrawer || (requestedRoom && requestedRoom!=='hub') || entry.room==='eventz' || entry.room==='ridez' || entry.room==='boardz' ? entry.room : null;
+ const hostDrawer=!!mapRoom;
+ const isNeedz=entry.room==='needz';
+ const isRidez=entry.room==='ridez';
  const goToListing=useCallback((href:string) => {
    const url=new URL(href,window.location.origin);
    if (url.origin===window.location.origin && /^\/(?:directory|events|scenez|z|needz|boardz)(?:\/|$)/.test(url.pathname)) {
@@ -75,11 +81,71 @@ export default function UnifiedMap(){
  useEffect(()=>{if(['login','register'].includes(new URLSearchParams(search).get('auth')||''))setAuthOpen(true);},[search]);
  const veilRoom=MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]];
  const destinationId=outzDestinationSelection(path,params,mode);
- const nativeDetail=!!destinationId || ((mode==='mapz' || mode==='boardz') && !!selectedBookmark.selectedId);
+ const nativeDetail=!!destinationId || (!isNeedz && (mode==='mapz' || mode==='boardz') && !!selectedBookmark.selectedId);
  const DestinationCard=useContext(DestinationCardRenderer);
  const outdoor=mode==='outzide';
  const [drawerOpen,setDrawerOpen]=useState(true);
- const controlAccent=MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]]?.accentVar ?? 'var(--neon-cyan)';
+ const controlAccent=isNeedz ? 'var(--green-acid)' : isRidez ? 'var(--neon-orange)' : entry.room==='eventz' ? 'var(--room-eventz)' : entry.room==='boardz' ? 'var(--yellow)' : MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]]?.accentVar ?? 'var(--neon-cyan)';
+ const [resourceFilter,setResourceFilter]=useState<Set<string>|null>(null);
+ const [venueFilter,setVenueFilter]=useState<Set<string>|null>(null);
+ const [eventFilter,setEventFilter]=useState<Set<string>|null>(null);
+ const resourcePins=useQuery<NeedzWaypoint[]>({
+   queryKey:['/api/needz/map-waypoints'],
+   enabled:isNeedz,
+   queryFn:async({signal})=>{
+     const response=await fetch('/api/needz/map-waypoints',{signal,cache:'no-store'});
+     if(!response.ok)throw Error('Needz waypoints unavailable');
+     return response.json();
+   },
+ });
+ const ridePins=useQuery<PublicRideWaypoint[]>({
+   queryKey:['/api/ridez/waypoints'],
+   enabled:isRidez,
+   refetchInterval:30_000,
+   queryFn:async({signal})=>{
+     const response=await fetch('/api/ridez/waypoints',{signal,cache:'no-store'});
+     if(!response.ok)throw Error('Ridez waypoints unavailable');
+     return response.json();
+   },
+ });
+ const availablePoints=useRef<ReturnType<typeof needzMapMarkers>[number][] | ReturnType<typeof ridezMapMarkers>[number][]>([]);
+ const worldStore=useMemo(()=>createMapWorldStore(id=>{
+   const point=availablePoints.current.find(item=>item.id===id);
+   if(!point)return;
+   const target=new URL(window.location.href);
+   target.searchParams.delete('item');
+   const state={...window.history.state};
+   if('resource' in point){
+     target.searchParams.set('resource',point.resource);
+     target.searchParams.set('resourcePin',point.id);
+     target.searchParams.delete('community');
+     state.needzDetailFromBrowse=true;
+   }else{
+     target.searchParams.delete('event');
+     target.searchParams.set('rideEvent',String(point.eventId));
+     target.searchParams.set('rideDate',point.occurrence);
+     state.ridezDetailFromMap=true;
+   }
+   window.history.pushState(state,'',target.pathname+target.search+target.hash);
+   setDrawerOpen(true);
+ }),[]);
+ const ridezPoints=useMemo(()=>isRidez && ridePins.isSuccess ? ridezMapMarkers(ridePins.data) : [],[isRidez,ridePins.data,ridePins.isSuccess]);
+ const rideEvent=params.get('rideEvent'),rideDate=params.get('rideDate');
+ const selectedRide=ridezPoints.find(point=>String(point.eventId)===rideEvent && point.occurrence===rideDate);
+ const selectedPoint=isNeedz ? params.get('resourcePin') : selectedRide?.id ?? null;
+ const sharedLayer=entry.room==='placez'||entry.room==='eventz'||entry.room==='needz'||entry.room==='ridez' ? entry.room : null;
+ useLayoutEffect(()=>{
+   const points=isNeedz ? needzMapMarkers(resourcePins.data ?? [],resourceFilter,selectedPoint) : ridezPoints;
+   availablePoints.current=points;
+   worldStore.update({room:sharedLayer,points,selected:selectedPoint,venues:venueFilter,events:eventFilter,desktopChrome:!hostDrawer});
+ },[worldStore,sharedLayer,isNeedz,resourcePins.data,ridezPoints,resourceFilter,selectedPoint,venueFilter,eventFilter,hostDrawer]);
+ const closeSelectedRide=useCallback(()=>{
+   if(window.history.state?.ridezDetailFromMap){window.history.back();return;}
+   const url=new URL(window.location.href);
+   url.searchParams.delete('rideEvent');
+   url.searchParams.delete('rideDate');
+   window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+ },[]);
  const previousMode=useRef(mode);
  useEffect(()=>{
    if(previousMode.current===mode)return;
@@ -114,7 +180,7 @@ export default function UnifiedMap(){
  const tab=params.get('tab');
  const drawerSections: DestinationSection[]=['Wall','Your Trip','People','Rides','Mizzed','Carpool','Buddy Finder','Beach community'];
  const initialSection=drawerSections.find(section=>section===tab)??(params.get('wall')==='1'?'Wall':tab==='community'?(isValidBeachId(destinationId??'')?'Beach community':'Wall'):'Conditions');
- const bookmark=selectedBookmark.native;
+ const bookmark=isNeedz ? undefined : selectedBookmark.native;
  const bookmarkKind=bookmark?.kind,bookmarkId=bookmark?.id;
  useEffect(()=>{
   const request=bookmarkKind&&bookmarkId?{kind:bookmarkKind,id:bookmarkId}:undefined;
@@ -155,7 +221,7 @@ export default function UnifiedMap(){
   setError('');
   if(outdoor)return;
   const load=async()=>{
-   const acquired=await acquirePinnedMapModule(!mapRoom);releaseStyles=acquired.release;
+   const acquired=await acquirePinnedMapModule();releaseStyles=acquired.release;
    if(disposed||!node.current){releaseStyles();return;}
    const module=acquired.module;
    const {record,normalized}=entry;
@@ -165,7 +231,7 @@ export default function UnifiedMap(){
    const result=module.mount(node.current,{
      initialMode:record.mode,selectedId:record.selectedId,
      loginHref:(record.mode==='mapz'?'/placez/map':'/map')+'?mode='+record.mode+'&auth=login',
-     placezRenderer,onNavigate:mapRoom?goToListing:undefined,
+     placezRenderer,worldStore,onNavigate:goToListing,
    });
    cleanup=()=>result.unmount();
    window.dispatchEvent(new CustomEvent('zaylist:map-ready',{detail:{map:'unified',release:release.tag}}));
@@ -174,9 +240,9 @@ export default function UnifiedMap(){
   return()=>{disposed=true;queueMicrotask(()=>{cleanup?.();releaseStyles?.();});};
  // Navigation within an engine is handled by the mounted map. Changes
  // to camera coordinates or a selected marker must not replace it.
- },[attempt,user?.id,placezRenderer,outdoor,mapRoom]);
+ },[attempt,user?.id,placezRenderer,outdoor,worldStore,goToListing]);
  const detailOpen=nativeDetail || !!legacyDetail;
- const drawerWorld=mode==='afterz'||mode==='zaydark';
+ const drawerWorld=mode==='afterz'||mode==='zaydark'||isNeedz;
  // When the map can't start, raise the drawer so the world's controls are right there.
  useEffect(()=>{if(error&&drawerWorld)setDrawerOpen(true);},[error,drawerWorld]);
  return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!mapRoom && !nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
@@ -199,23 +265,26 @@ export default function UnifiedMap(){
     <DestinationCard key={JSON.stringify([destinationId,initialSection,params.get('wallPost')])} placeId={destinationId} onClose={closeDestination}
       initial={initialSection} wallPostId={params.get('wallPost')??undefined}/>
   </Suspense>}
-  {(!error || drawerWorld || mapRoom) && <Suspense fallback={null}>
+  {(!error || drawerWorld || mapRoom) && <NeedzMapFilter.Provider value={isNeedz ? setResourceFilter : null}>
+  <PlacezMapFilter.Provider value={entry.room==='placez' && hostDrawer ? setVenueFilter : null}>
+  <EventzMapFilter.Provider value={entry.room==='eventz' ? setEventFilter : null}>
+  <RidezMapSelection.Provider value={selectedRide ? {selection:selectedRide,onClose:closeSelectedRide} : null}><Suspense fallback={null}>
     {mapRoom ? <div hidden={detailOpen} inert={detailOpen}>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
       <DiscoveryDrawer mapRoom={mapRoom} mapDrawerOpen={drawerOpen} onMapDrawerOpenChange={setDrawerOpen}/>
     </div> : !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && ((outdoor || MAP_DRAWERS_V2_ENABLED)
-      ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination}/></div>
+      ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination} needz={isNeedz}/></div>
       : <>
         {mode === "afterz" && <AfterzMapDrawer/>}
         {mode === "mapz" && <PlacezMapDrawer/>}
       </>)}
-  </Suspense>}
+  </Suspense></RidezMapSelection.Provider></EventzMapFilter.Provider></PlacezMapFilter.Provider></NeedzMapFilter.Provider>}
   {/* Kinder map fallback (Dec 14). Afterz and ZayDark keep their drawers (invites, requests, host tools) with a small
       note on top. Other worlds get a plain full-screen note. The engine's technical reason goes to the console only. */}
   {error&&drawerWorld&&<div role="alert" className="unified-map-resting">Map's resting. Everything still works below. <button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry</button></div>}
   {error&&!drawerWorld&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map's resting</h1><p>The map didn't load on this device. Everything else still works.</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/b?drawer=eventz">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
   {legacyError&&<div role="alert" style={{position:'absolute',top:80,left:16,right:16,padding:16,background:'var(--z-black)',color:'white',zIndex:300}}>{legacyError} <button onClick={closeLegacy}>Dismiss</button></div>}
-  {current&&legacyDetail&&<Suspense fallback={<p role="status">Loading bookmarked details…</p>}>{legacyDetail.kind==='event'?<EventCard event={legacyDetail.record} onClose={closeLegacy}/>:!expandedPlace?<MapPlacePreview place={legacyDetail.record} onExpand={()=>setExpandedPlace(true)} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>:<PlaceModal place={legacyDetail.record} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>}</Suspense>}
+  {current&&legacyDetail&&<Suspense fallback={<p role="status">Loading bookmarked details…</p>}>{legacyDetail.kind==='event'?<EventCard event={legacyDetail.record} onClose={closeLegacy} openPlanning={isRidez}/>:!expandedPlace?<MapPlacePreview place={legacyDetail.record} onExpand={()=>setExpandedPlace(true)} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>:<PlaceModal place={legacyDetail.record} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>}</Suspense>}
   {current&&authOpen&&!user&&<AuthModal defaultTab={params.get("auth")==="register"?"register":"login"} onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}
  </section>;
 }

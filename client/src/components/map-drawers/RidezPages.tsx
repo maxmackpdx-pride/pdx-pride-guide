@@ -1,3 +1,4 @@
+import { findLocationArea, locationAreas } from "@shared/locationDisclosure";
 import { DriverPickup, PickupLocation, RideMatchControls, type DriverResponse } from "../RideMatchControls";
 import AuthModal from "@/components/AuthModal";
 import { useInboxSheet } from "@/context/InboxSheetContext";
@@ -129,68 +130,57 @@ function DestinationPost({ id, intent, timing }: { id: string; intent: Intent; t
   );
 }
 
-type Area = { lat:number; lng:number };
 type Need = { id:number; myResponse:DriverResponse; mine:boolean; user:string; area:string; direction:string; distanceMi:number|null };
 type Pickup = { needId:number; eventId:number|null; area:string; drivers:{user:string;arrived:boolean}[] };
 const nearbyUrl = "/api/ridez/needs";
 const pickupKey = nearbyUrl + "/mine/coming";
 
-// The user requests a single reading. Round before state, cache or transport.
-function readArea(): Promise<Area> {
-  return new Promise((resolve,reject)=>{
-    const unavailable = () => reject(new Error("Location unavailable. Pick an event or Outzide destination instead."));
-    if (!navigator.geolocation) return unavailable();
-    navigator.geolocation.getCurrentPosition(({coords})=>resolve({
-      lat:Number(coords.latitude.toFixed(2)), lng:Number(coords.longitude.toFixed(2)),
-    }), unavailable, {enableHighAccuracy:false,timeout:12000,maximumAge:60000});
-  });
-}
-
 function Nearby({ intent, destination }: {intent: Intent; destination: string}) {
   const client = useQueryClient();
   const [pickup, setPickup] = useState("");
-  const {user}=useAuth();
-  const region = useMutation({mutationFn:readArea, gcTime:0});
-  const near = useQuery<{needs:Need[]}>({
-    enabled:!!user&&intent==="offer"&&!!region.data,
-    queryKey:[nearbyUrl,user?.id,region.data,region.submittedAt],
-    queryFn: async () => {
-      const {lat,lng} = region.data!;
-      const response = await apiRequest("GET", nearbyUrl + "?" + new URLSearchParams({lat:String(lat),lng:String(lng)}));
-      return response.json();
-    }, gcTime:0, staleTime:0, refetchInterval:30_000,
+  const [dropoff, setDropoff] = useState(findLocationArea(destination)?.id ?? "");
+  const [searchArea, setSearchArea] = useState("");
+  const {user} = useAuth();
+  const near = useQuery<{ needs: Need[] }>({
+    enabled: !!user && intent === "offer" && !!searchArea,
+    queryKey: [nearbyUrl, user?.id, searchArea],
+    queryFn: async () => (await apiRequest("GET", nearbyUrl + "?" + new URLSearchParams({ areaId: searchArea }))).json(),
+    gcTime: 0,
+    staleTime: 0,
+    refetchInterval: 30_000,
   });
   const publish = useMutation({
-    mutationFn: async () => {
-      if (!region.data) throw new Error("Choose your approximate location first.");
-      if (!destination.trim() || !pickup.trim()) throw new Error("Add both neighborhoods.");
-      return apiRequest("POST",nearbyUrl,{...region.data,area:pickup.trim()+" → "+destination.trim()});
-    },
-    onSuccess: () => {region.reset();setPickup("");void client.invalidateQueries({queryKey:[pickupKey]})},
+    mutationFn: () => apiRequest("POST", nearbyUrl, { areaId: pickup, destinationAreaId: dropoff }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: [pickupKey] }),
   });
+  const options = locationAreas.map(area => <option key={area.id} value={area.id}>{area.label}</option>);
   if (intent === "need") return publish.isSuccess ? <p role="status">Posted for three hours. Track responses under Your pickup.</p> : (
-    <form className="rz-fields" onSubmit={e=>{e.preventDefault();if(!publish.isPending)publish.mutate()}}>
-      <label>From<input value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="Pickup neighborhood" required maxLength={36}/></label>
-      <p>Nearby members see your profile and both neighborhoods for up to three hours. Leave out street addresses.</p>
-      {!region.data ? <button type="button" className="rz-cta" disabled={region.isPending} onClick={()=>region.mutate()}>{region.isPending?"Locating…":"Use approximate location"}</button>
-        : <button type="submit" className="rz-cta" disabled={publish.isPending}>{publish.isPending?"Posting…":"Post nearby request"}</button>}
-      {region.isError && <p role="alert">{region.error.message}</p>}
-      {publish.isError && <p role="alert">{parseApiError(publish.error,"Couldn’t post. Try again.")}</p>}
+    <form className="rz-fields" onSubmit={event => { event.preventDefault(); if (!publish.isPending) publish.mutate(); }}>
+      <label>From<select value={pickup} onChange={event => setPickup(event.target.value)} required>
+        <option value="">Pickup neighborhood</option>{options}
+      </select></label>
+      <label>To<select value={dropoff} onChange={event => setDropoff(event.target.value)} required>
+        <option value="">Destination neighborhood</option>{options}
+      </select></label>
+      <p>Area only. Nearby members see your profile and both neighborhoods for up to three hours.</p>
+      <button type="submit" className="rz-cta" disabled={publish.isPending || !pickup || !dropoff}>
+        {publish.isPending ? "Posting…" : "Post nearby request"}
+      </button>
+      {publish.isError && <p role="alert">{parseApiError(publish.error, "Couldn’t post. Try again.")}</p>}
     </form>
   );
   const rows=(near.isSuccess ? near.data.needs : []).filter(n=>!n.mine && !n.myResponse && n.direction==="now");
-  const checking=region.isPending || near.isFetching;
   return <div className="rz-fields">
-    <p>Check requests within two miles. Only the rider gets your reply.</p>
-    <button className="rz-cta" type="button" disabled={checking} onClick={()=>region.mutate()}>
-      {checking?"Checking…":near.data?"Refresh nearby requests":"Search with approximate location"}
-    </button>
-    {region.isError&&<p role="alert">{region.error.message}</p>}
+    <p>Browse requests around a neighborhood. Only the rider gets your reply.</p>
+    <label>Search neighborhood<select value={searchArea} onChange={event => setSearchArea(event.target.value)}>
+      <option value="">Choose a neighborhood</option>{options}
+    </select></label>
+    {near.isFetching && <p role="status">Checking nearby requests…</p>}
     {near.isError && <p role="alert">{parseApiError(near.error,"Couldn’t find requests. Try again.")}</p>}
     {near.isSuccess&&!rows.length&&<p>No nearby requests right now.</p>}
     {rows.map(n=><div key={n.id} className="rz-fields">
       <strong>@{n.user} · {n.area}</strong>
-      {n.distanceMi!=null&&<p>About {n.distanceMi} mi away</p>}
+      {n.distanceMi!=null&&<p>Pickup area about {n.distanceMi} mi away</p>}
       <DriverPickup id={n.id} response={n.myResponse} rider={n.user}/>
     </div>)}
   </div>;
@@ -277,14 +267,9 @@ function StartRide({intent,timing,select,pickupReady,home=false,scope}:{
     {auth && <AuthModal onClose={()=>setAuth(false)}/>}
   </section>;
   if (scope === "nearby" && intent === "offer") return <Nearby intent={intent} destination=""/>;
-  if (scope === "nearby" && !local) return <form className="rz-fields" onSubmit={e=>{
-    e.preventDefault();
-    if (target.length >= 2) setLocal(true);
-  }}>
-    <label>Where to?<input autoComplete="off" value={term} placeholder="Destination neighborhood" minLength={2} maxLength={40} required onChange={e=>setTerm(e.target.value)}/></label>
-    <p>Use a neighborhood, never a street address. Choose your pickup next.</p>
-    <button className="rz-cta" disabled={target.length<2}>Ride to {term.trim() || "a neighborhood"}</button>
-  </form>;
+  if (scope === "nearby" && !local) return pickupReady
+    ? <Nearby intent={intent} destination="" />
+    : <p>Check your pickup below before you post a new request.</p>;
   if(local||place)return <section className="rz-fields">
     <button type="button" onClick={()=>{setLocal(false);setPlace("")}}><ChevronLeft size={16}/>Change destination</button>
     <strong>{local?(intent==="need"?"To "+term:"Nearby riders"):selectedPlace?.name}</strong>
@@ -332,12 +317,14 @@ type RideSelection = Pick<EventOffer,"eventId"|"occurrence"|"title"|"kind"> & {i
 export type RideChoice = { intent: Intent; timing: Timing; home?: boolean; scope?: RideScope };
 type RidePageProps = {
   launcher?: ComponentType<{ choice: RideChoice | null; choose: (choice: RideChoice | null) => void }>;
+  selection?: RideSelection;
+  onSelectionClose?: () => void;
 };
-export function RidezPage({ launcher }: RidePageProps = {}) {
+export function RidezPage(props: RidePageProps = {}) {
   const { user } = useAuth();
-  return <RideBoard key={user?.id??"guest"} launcher={launcher}/>;
+  return <RideBoard key={user?.id??"guest"} {...props}/>;
 }
-function RideBoard({ launcher: Launcher }: RidePageProps) {
+function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePageProps) {
   const { user } = useAuth();
   const mine=useMyPickup(user?.id);
   const [choice,choose]=useState<RideChoice|null>(null);
@@ -345,7 +332,8 @@ function RideBoard({ launcher: Launcher }: RidePageProps) {
   const [mapTiming,setTiming]=useState<Timing|null>(null);
   const intent=Launcher ? choice?.intent : mapIntent;
   const timing=Launcher ? choice?.timing : mapTiming;
-  const [selected,setSelected]=useState<RideSelection|null>(null);
+  const [localSelection,setSelected]=useState<RideSelection|null>(null);
+  const selected = selection ?? localSelection;
   const requests = useQuery<SeatRequest[]>({
     queryKey: ["/api/events/mine/ride-requests", user?.id],
     enabled: !!user,
@@ -392,6 +380,13 @@ function RideBoard({ launcher: Launcher }: RidePageProps) {
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<{ card: HTMLElement; scroll: number } | null>(null);
   useLayoutEffect(() => {
+    if (!selection) return;
+    const scroll = list.current?.closest<HTMLElement>(".md-scroll, .mobile-home__body");
+    if (!scroll) return;
+    scroll.scrollTop=0;
+    scroll.querySelector<HTMLElement>("[data-ride-back]")?.focus({preventScroll:true});
+  }, [selection?.eventId,selection?.occurrence]);
+  useLayoutEffect(() => {
     const scroll = list.current?.closest<HTMLElement>(".md-scroll, .mobile-home__body");
     if (!scroll || !previous.current) return;
     if (detailOpen) {
@@ -413,7 +408,7 @@ function RideBoard({ launcher: Launcher }: RidePageProps) {
           <button
             data-ride-back
             className="md-action"
-            onClick={() => setSelected(null)}
+            onClick={selection && onSelectionClose ? onSelectionClose : () => setSelected(null)}
           >
             Back to rides
           </button>

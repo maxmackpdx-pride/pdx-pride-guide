@@ -1,13 +1,36 @@
-import { useState } from "react";
-import BoardMapPicker, {type BoardMapPoint, type BoardMapVenue} from "./board/BoardMapPicker";
+import { useRef, useState } from "react";
+import BoardMapPicker, { BoardLocationPreview, type BoardMapPoint, type BoardMapVenue } from "./board/BoardMapPicker";
+
 export type { BoardMapPoint } from "./board/BoardMapPicker";
-/** Location is a per-post choice; never request device location on mount. */
-export default function BoardMapLocationSetting({value,onChange,venue,housing=false}: {housing?:boolean;value:BoardMapPoint|null;onChange:(p:BoardMapPoint|null)=>void;venue?:BoardMapVenue|null}) {
- const [open,setOpen]=useState(false);
- return <fieldset className="span board-map-setting"><legend>On Mapz (optional)</legend>
-  <p>{value?`Pin selected${value.venueId && venue?` beside ${venue.name}`:""} for ${value.days || 7} days. It appears when you publish.`:"Add a public pin when you publish this post. A nearby corner works well."}</p>
-  <button type="button" onClick={()=>setOpen(true)}>{value?"Edit placement":"Place a pin"}</button>
-  {value && <button type="button" onClick={()=>onChange(null)}>Remove pin</button>}
-  {open && <BoardMapPicker confirmLabel="Use this spot" housing={housing} value={value} venue={venue} onCancel={()=>setOpen(false)} onConfirm={p=>{onChange(p);setOpen(false);}}/>}
- </fieldset>;
+
+export default function BoardMapLocationSetting({ value, onChange, venue }: {
+  value: BoardMapPoint | null;
+  onChange: (point: BoardMapPoint | null) => void;
+  venue?: BoardMapVenue | null;
+}) {
+  const [editing, setEditing] = useState(false);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const finishEditing = () => {
+    setEditing(false);
+    requestAnimationFrame(() => chooseButton.current?.focus());
+  };
+
+  return (
+    <fieldset className="span board-map-setting">
+      <legend>Map location (optional)</legend>
+      {editing ? (
+        <BoardMapPicker
+          key={venue?.venueId}
+          value={value}
+          venue={venue}
+          confirmLabel="Use this location"
+          onCancel={finishEditing}
+          onConfirm={point => { onChange(point); finishEditing(); }}
+        />
+      ) : <>
+        <BoardLocationPreview value={value} venue={venue} />
+        <button ref={chooseButton} type="button" onClick={() => setEditing(true)}>Choose map location</button>
+      </>}
+    </fieldset>
+  );
 }

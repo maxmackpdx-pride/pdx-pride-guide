@@ -14,7 +14,7 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
     CREATE TABLE events(id INTEGER PRIMARY KEY,title TEXT,date_start TEXT,status TEXT,claimed_by TEXT,submitted_by TEXT,source TEXT,is_claimable INTEGER DEFAULT 0);
     CREATE TABLE event_hosts(event_id INTEGER,user_id INTEGER);
     CREATE TABLE member_blocks(blocker_user_id INTEGER,blocked_user_id INTEGER);
-    CREATE TABLE gig_posts(id INTEGER PRIMARY KEY,title TEXT,status TEXT,post_type TEXT,created_at TEXT,location TEXT,description TEXT,compensation TEXT,gig_date TEXT,gig_time TEXT);
+    CREATE TABLE gig_posts(id INTEGER PRIMARY KEY,title TEXT,status TEXT,post_type TEXT,created_at TEXT,location TEXT,description TEXT,compensation TEXT,gig_date TEXT,gig_time TEXT,is_remote INTEGER,business_id INTEGER);
     CREATE TABLE attendances(event_id INTEGER,user_id INTEGER,is_active INTEGER,expires_at TEXT);
     CREATE TABLE event_saves(user_id INTEGER,event_id INTEGER);
     INSERT INTO users VALUES(1,'driver','d@example.test','active'),(2,'rider','r@example.test','active'),(3,'other','o@example.test','active');
@@ -117,16 +117,16 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
   assert.equal((await (await request(second, 2)).json()).canPostGig, false);
   assert.equal((await request(second.replace("07-02", "07-03"))).status, 404);
   assert.equal(
-    (await request(second + "/rides", 0, "POST", { area: "North", seats: 1 }))
+    (await request(second + "/rides", 0, "POST", { area: "North Portland", seats: 1 }))
       .status,
     401,
   );
   assert.equal(
-    (await request(second + "/rides", 1, "POST", { area: "North", seats: 1 }))
+    (await request(second + "/rides", 1, "POST", { area: "North Portland", seats: 1 }))
       .status,
     400,
   );
-  assert.equal((await request(second + "/rides", 1, "POST", { area: "North", seats: 2 })).status, 201);
+  assert.equal((await request(second + "/rides", 1, "POST", { area: "North Portland", seats: 2 })).status, 201);
   // Already-published single-seat offers still enforce their original capacity.
   db.prepare("UPDATE event_ride_offers SET seats=1 WHERE id=1").run();
   const ride = second + "/rides/1";

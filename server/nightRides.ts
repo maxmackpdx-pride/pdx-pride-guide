@@ -1,3 +1,4 @@
+import { findLocationArea } from "@shared/locationDisclosure";
 import { rideMatch, sharedRideFriends } from "./rideAudience";
 import { createHash, randomUUID } from "node:crypto";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
@@ -127,11 +128,8 @@ export function registerNightRides(
     if (member(o.id, user)) return true;
     if (!attendance(o.event_id, user)) return false;
     const p = present(o.event_id, o.occurrence, user);
-    return (
-      !!p &&
-      (m.kind === "afterz" ||
-        p.area.trim().toLowerCase() === o.area.trim().toLowerCase())
-    );
+    const area = findLocationArea(p?.area);
+    return !!area && area.id === findLocationArea(o.area)?.id;
   }
   const offer = (id: number) =>
     db.prepare("SELECT * FROM event_ride_offers WHERE id=?").get(id) as
@@ -319,8 +317,9 @@ export function registerNightRides(
     scope,
     allowCheck,
     (req, res) => {
-      const { area, consent } = req.body;
-      if (consent !== true || typeof area !== "string" || area.length > 80)
+      const { consent } = req.body;
+      const area = findLocationArea(req.body.area)?.label;
+      if (consent !== true || !area)
         return res
           .status(400)
           .json({ error: "Choose automatic check-in for this event." });
@@ -342,7 +341,7 @@ export function registerNightRides(
           lease,
           sessionReference(req.sessionID),
           expiresAt,
-          area.trim(),
+          area,
         );
       })();
       res.json({ lease, expiresAt });
@@ -363,7 +362,8 @@ export function registerNightRides(
     const event = res.locals.event as Event,
       date = res.locals.date,
       user = req.session.userId!;
-    const { lat, lng, accuracy, area, lease } = req.body;
+    const { lat, lng, accuracy, lease } = req.body;
+    const area = findLocationArea(req.body.area)?.label;
     const now = Date.now();
     const near =
       coordsValid(lat, lng) &&
@@ -397,7 +397,7 @@ export function registerNightRides(
       return res
         .status(400)
         .json({ error: "An accurate location near the venue is needed." });
-    if (typeof area !== "string" || area.length > 80)
+    if (!area)
       return res
         .status(400)
         .json({ error: "Enter your destination neighborhood." });
@@ -406,7 +406,7 @@ export function registerNightRides(
       db.prepare(
         `INSERT INTO night_venue_presence VALUES(?,?,?,?,?) ON CONFLICT(event_id,occurrence,user_id)
         DO UPDATE SET checked_at=excluded.checked_at,home_area=excluded.home_area`,
-      ).run(event.id, date, user, now, area.trim());
+      ).run(event.id, date, user, now, area);
     })();
     res.json({ expiresAt: now + 30 * minute });
   });

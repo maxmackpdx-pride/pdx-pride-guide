@@ -76,7 +76,7 @@ function GiftDraft({ intent, onPosted, onClose }: DraftProps) {
 
 function HousingDraft({ intent, onPosted, onClose, displayName }: DraftProps) {
   useBuilderClose(onClose);
-  const pm = useQuery<{ approved: boolean; manager?: { name?: string; company?: string } }>({
+  const pm = useQuery<{ approved: boolean; publicVenue?: { venueId: number; name: string } | null; manager?: { name?: string; company?: string } }>({
     queryKey: ["/api/housing/pm/me"],
     queryFn: () => apiRequest("GET", "/api/housing/pm/me").then(r => r.json()),
   });
@@ -87,7 +87,7 @@ function HousingDraft({ intent, onPosted, onClose, displayName }: DraftProps) {
     : intent === "forming" ? "FORMING" : intent === "managed" ? (approved ? "MANAGED" : "PM") : null;
   return <div className="mbuild-housing">
     <Housing initialType={type} isPropertyManager={approved} typeLabels={hauzPostLabels} typeColors={hauzPostColors}
-      managerName={pm.data?.manager?.company || pm.data?.manager?.name || null}
+      managerName={pm.data?.manager?.company || pm.data?.manager?.name || null} publicVenue={pm.data?.publicVenue}
       viewerDisplayName={displayName} onPosted={onPosted} onClose={onClose} />
   </div>;
 }

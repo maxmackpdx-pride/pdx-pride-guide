@@ -1,3 +1,4 @@
+import { findLocationArea, locationAreas } from "@shared/locationDisclosure";
 import { useForegroundCheck } from "./useForegroundCheck";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -11,7 +12,9 @@ import "./night-rides.css";
 
 export type RideDescriptor = {
   kind: "home" | "afterz" | "carpool";
-  meeting: string;
+  meeting: string | null;
+  meetingDisclosure?: "authorized-exact" | "withheld";
+  publicLandmark?: string | null;
   leaveBy: number | null;
   oneWay: boolean;
   departed: boolean;
@@ -77,12 +80,10 @@ export function VenueCheck({
       {!automatic.active && (
         <label>
           Home neighborhood
-          <input
-            value={area}
-            maxLength={80}
-            onChange={(e) => setArea(e.target.value)}
-            placeholder="e.g. Kerns"
-          />
+          <select value={area} onChange={event => setArea(event.target.value)}>
+            <option value="">Choose a neighborhood</option>
+            {locationAreas.map(location => <option key={location.id}>{location.label}</option>)}
+          </select>
         </label>
       )}
       {automatic.active ? (
@@ -116,7 +117,7 @@ export function VenueCheck({
             Your GPS confirms you are at the venue. Neighborhood matching lasts
             30 minutes. Your coordinates are discarded.
           </p>
-          <button disabled={busy}>
+          <button disabled={busy || !area}>
             {busy ? "Checking location…" : "Check in with GPS"}
           </button>
         </form>
@@ -131,7 +132,7 @@ export function VenueCheck({
           <button
             type="button"
             onClick={() => automatic.begin(area)}
-            disabled={busy}
+            disabled={busy || !area}
           >
             Turn on automatic check-in
           </button>
@@ -181,10 +182,13 @@ export function RideOfferForm({
         {kind === "carpool"
           ? "Departure neighborhood"
           : "Destination neighborhood"}
-        <input name="area" defaultValue={initialArea} minLength={2} maxLength={80} required />
+        <select name="area" defaultValue={findLocationArea(initialArea)?.label ?? ""} required>
+          <option value="">Choose a neighborhood</option>
+          {locationAreas.map(location => <option key={location.id}>{location.label}</option>)}
+        </select>
       </label>
       <label>
-        Meet in view of others
+        Meeting instructions shared with approved riders
         <input
           name="meeting"
           required={kind !== "afterz"}

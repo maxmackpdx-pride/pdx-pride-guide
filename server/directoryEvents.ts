@@ -7,7 +7,7 @@ import {
   archiveDuplicatesLivePast,
   TUCKER_HOSTED_ARCHIVE_USERNAME,
 } from "@shared/tuckerHostedArchive";
-import { eventMatchesBusiness, mergeMapCoordinates, normalizeVenueKey } from "./venueCoordinates";
+import { eventMatchesBusiness, isEventLocationWithheld, mergeMapCoordinates, normalizeVenueKey } from "./venueCoordinates";
 import { eventMentionsDirectoryGroup, mentionedDirectoryGroupIds } from "./qsearch/directoryBrands";
 
 export type DirectoryEventSummary = {
@@ -85,9 +85,10 @@ export function attachUpcomingEventsToBusinesses(
  * Groups also match when title/description mentions brand aliases
  * (Coach's Pet → Yes Coach Productions; venue still Sanctuary).
  */
+type PrivacyFields = {isHouseParty?: boolean; isPrivate?: boolean};
 type Storefront = { name?: string; venueName?: string; address?: string | null; lat?: number | null; lng?: number | null };
 type ListingMatcher = ((
-  listing: { venueName?: string | null; address?: string | null; lat?: number | null; lng?: number | null; title?: string | null; description?: string | null },
+  listing: PrivacyFields & { venueName?: string | null; address?: string | null; lat?: number | null; lng?: number | null; title?: string | null; description?: string | null },
   business: Business,
 ) => boolean) & {
   storefrontsFor(business: Business): Storefront[];
@@ -116,9 +117,10 @@ function createListingMatcher(businesses: Business[]): ListingMatcher {
     return candidates;
   }
   function listingMatchesBusiness(
-    listing: { venueName?: string | null; address?: string | null; lat?: number | null; lng?: number | null; title?: string | null; description?: string | null },
+    listing: PrivacyFields & { venueName?: string | null; address?: string | null; lat?: number | null; lng?: number | null; title?: string | null; description?: string | null },
     business: Business,
   ): boolean {
+    if (isEventLocationWithheld(listing)) return eventMentionsDirectoryGroup(listing, business);
     let eventFields = fields.get(listing);
     if (!eventFields) {
       eventFields = mergeMapCoordinates({
@@ -286,8 +288,7 @@ export type DirectoryGigSummary = {
 /**
  * Best-effort place attach for MIZZED CONNECTION / gigs:
  * - event-linked posts: match event venue (+ address when present)
- * - freeform venueHint: match name against brand + multi-loc storefronts
- * No business_id FK on missed_connections, so this is fuzzy only.
+ * - explicitly linked Placez locations: match the saved directory ID
  */
 function venueTextMatchesBusiness(
   venueText: string | null | undefined,
@@ -314,6 +315,7 @@ export function attachSpottedAndGigsToBusinesses<T extends Business>(
     body: string;
     createdAt: string;
     eventId?: number | null;
+    placeId?: number | null;
     eventVenue?: string | null;
     eventAddress?: string | null;
     venueHint?: string | null;
@@ -326,14 +328,12 @@ export function attachSpottedAndGigsToBusinesses<T extends Business>(
       .filter(mc => {
         // PlaceZ's current connections must not present seeded demo posts as real people.
         if (mc.isDemo === true) return false;
-        // Prefer linked event venue; also try freeform hints for around-town posts.
-        if (venueTextMatchesBusiness(mc.eventVenue, business, mc.eventAddress)) return true;
-        if (mc.venueHint && venueTextMatchesBusiness(mc.venueHint, business)) return true;
-        return false;
+        if (mc.placeId != null) return mc.placeId === business.id;
+        return mc.eventId != null && venueTextMatchesBusiness(mc.eventVenue, business, mc.eventAddress);
       })
       .map(mc => ({ id: mc.id, title: mc.title, body: mc.body, createdAt: mc.createdAt }));
     const gigPosts = gigs
-      .filter(g => (g.businessId != null ? g.businessId === business.id : venueTextMatchesBusiness(g.location, business)))
+      .filter(g => (g.businessId === business.id))
       .map(g => ({ id: g.id, title: g.title, postType: g.postType, createdAt: g.createdAt }));
     return { ...business, spotted, gigs: gigPosts };
   });

@@ -9,6 +9,15 @@ export type ResourceMapEntry = {
   locations: { name: string; address: string; lat: number; lng: number }[];
 };
 
+export function resourceMapLocations(org: ResourceOrg): ResourceMapEntry["locations"] {
+  if (org.locationDisclosure === "withheld") return [];
+  const source = org.locations?.length ? org.locations : [{ name: org.name, address: org.addr || '', lat: org.lat, lng: org.lng }];
+  return source.flatMap(location => {
+    const point = mapCoordinates(location.lat, location.lng);
+    return point ? [{ name: location.name || org.name, address: location.address || '', ...point }] : [];
+  });
+}
+
 /** Only provider-supplied coordinates become pins. Address-only resources stay in the drawer. */
 export const RESOURCE_MAP_ENTRIES: ResourceMapEntry[] = (() => {
   const byName = new Map<string, { org: ResourceOrg; categories: ResourceCategory[] }>();
@@ -21,12 +30,7 @@ export const RESOURCE_MAP_ENTRIES: ResourceMapEntry[] = (() => {
   }
   return [...byName.values()].map(({ org, categories }) => {
     const allCategories = RESOURCE_CATEGORIES.filter(category => categories.some(item => item.id === category.id) || org.categoryIds?.includes(category.id));
-    const source = org.locations?.length ? org.locations : [{ name: org.name, address: org.addr || '', lat: org.lat, lng: org.lng }];
-    const locations = source.flatMap(location => {
-      const point = mapCoordinates(location.lat, location.lng);
-      return point ? [{ name: location.name || org.name, address: location.address || '', ...point }] : [];
-    });
-    return { org, categories: allCategories, locations };
+    return { org, categories: allCategories, locations: resourceMapLocations(org) };
   });
 })();
 

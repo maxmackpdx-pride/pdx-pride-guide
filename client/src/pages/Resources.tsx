@@ -533,9 +533,9 @@ export const ResourceCard = memo(function ResourceCard({
   );
 });
 
-export type ResourcesProps = { params?: unknown; embeddedDetail?: EmbeddedResourceDetail; onEmbeddedClose?: () => void };
+export type ResourcesProps = { params?: unknown; embeddedDetail?: EmbeddedResourceDetail; onEmbeddedClose?: () => void; sharedMap?: boolean };
 
-export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesProps = {}) {
+export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = false}: ResourcesProps = {}) {
   const { calmMode } = useTheme();
   const reducedMotion = useReducedMotion();
   const quietMotion = calmMode || reducedMotion;
@@ -801,6 +801,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
                 </div>
 
                 {detail.org.phone && <ResourcePhone org={detail.org} />}
+                {detail.org.locationDisclosure === "withheld" && <p className="rg-eyebrow">Location withheld</p>}
                 {detail.org.alt?.startsWith("tel:") && <ResourcePhone org={detail.org} href={detail.org.alt} label={detail.org.altLabel} />}
                 {detail.communityOnly ? <Dialog.Description>{detail.org.desc}</Dialog.Description> : <>
                 <details open className="rg-detail-disclosure event-modal__disclosure"><summary>Getting started & service details<ChevronDown size={20} aria-hidden="true" /></summary><div className="rg-detail-meta rg-disclosure-content">
@@ -915,7 +916,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose}: ResourcesPr
                 </Suspense>}
                 </div>
                 <div className="rg-detail-secondary">
-                <ResourceLocationMap key={detail.org.name} org={detail.org} color={(detail.sectionCategory ?? detail.category).color} />
+                {!sharedMap && detail.org.locationDisclosure !== "withheld" && <ResourceLocationMap key={detail.org.name} org={detail.org} color={(detail.sectionCategory ?? detail.category).color} />}
                 <small>
                   Check the organization's website for current hours, services,
                   and eligibility.

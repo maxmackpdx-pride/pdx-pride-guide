@@ -1,4 +1,5 @@
-import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
+import BoardAreaSelect from "@/components/board/BoardAreaSelect";
+import {BOARD_TEXT_LIMITS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import ZLineIcon from "@/components/ZLineIcon";
 import RoomComposer from "@/components/board/RoomComposer";
@@ -279,7 +280,7 @@ export function MizzedComposer({linkableEvents, onPosted, initialSource}: {linka
   const {data: mapVenues=[]}=useQuery<Array<{lat:number;lng:number;name:string;venueId?:number}>>({queryKey:["/api/board-map-waypoints"],queryFn:()=>fetch("/api/board-map-waypoints").then(r=>{if(!r.ok)throw new Error("Could not load map points");return r.json();})});
   const eventVenue=linkableEvents.find(e=>String(e.id)===draftEventId)?.venueName;
   const linkedMapVenue=mapVenues.find(v=>v.venueId && (spotMode==="placez"?String(v.venueId)===draftPlaceId:spotMode==="event"&&v.name.toLowerCase()===eventVenue?.toLowerCase()));
-  useEffect(()=>{setMapLocation(linkedMapVenue?{lat:linkedMapVenue.lat,lng:linkedMapVenue.lng,venueId:linkedMapVenue.venueId,days:7}:null);},[spotMode,draftPlaceId,draftEventId,linkedMapVenue?.venueId]);
+  useEffect(()=>{setMapLocation(linkedMapVenue?.venueId ? { venueId: linkedMapVenue.venueId, days: 7 } : null);},[spotMode,draftPlaceId,draftEventId,linkedMapVenue?.venueId]);
 
   const groupedEvents = useMemo(() => ({
     live: linkableEvents.filter(e => e.timing === "live"),
@@ -391,17 +392,11 @@ export function MizzedComposer({linkableEvents, onPosted, initialSource}: {linka
           </label>
         ) : spotMode === "placez" ? <label>Which Placez card<select className="board-text-field" value={draftPlaceId} onChange={e=>setDraftPlaceId(e.target.value)}><option value="">Choose a Placez card…</option>{places.filter(place=>place.active!==false).map(place=><option key={place.id} value={place.id}>{place.name}</option>)}</select></label>
         : spotMode === "outzide" ? <label>Which OutZide destination<select className="board-text-field" value={draftBeachId} onChange={e=>setDraftBeachId(e.target.value)}><option value="">Choose a destination…</option><option value="rooster-rock">Rooster Rock</option><option value="sauvie-island">Sauvie Island</option></select></label>
-        : spotMode === "custom" ? <label>Name that spot<input className="board-text-field" maxLength={80} value={draftCustomLocation} onChange={e=>setDraftCustomLocation(e.target.value)} placeholder="The corner, the train stop, the place by…" /></label>
+        : spotMode === "custom" ? <label>Choose the area<BoardAreaSelect value={draftCustomLocation} onChange={setDraftCustomLocation} /></label>
         : (
           <label>
             Where around town (optional)
-            <input
-              className="board-text-field"
-              value={draftVenueHint}
-              onChange={e => setDraftVenueHint(e.target.value.slice(0, BOARD_TEXT_LIMITS.title))}
-              placeholder="e.g. Powell's late stacks, the MAX Blue Line"
-              maxLength={80}
-            />
+            <BoardAreaSelect value={draftVenueHint} onChange={setDraftVenueHint} />
           </label>
         )}
         <BoardMapLocationSetting value={mapLocation} onChange={setMapLocation} venue={linkedMapVenue?.venueId?{...linkedMapVenue,venueId:linkedMapVenue.venueId}:null} />

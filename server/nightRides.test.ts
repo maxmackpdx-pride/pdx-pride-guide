@@ -26,7 +26,7 @@ test("ride-home checks attendance, destination, party size, capacity, contact co
   } as Event;
   const date = pacificCalendarDate(event.dateStart);
   db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,username TEXT,status TEXT);CREATE TABLE events(id INTEGER PRIMARY KEY);
-   CREATE TABLE gig_posts(id INTEGER PRIMARY KEY,title TEXT,post_type TEXT,status TEXT,created_at TEXT,location TEXT,description TEXT,compensation TEXT,gig_date TEXT,gig_time TEXT);
+   CREATE TABLE gig_posts(id INTEGER PRIMARY KEY,title TEXT,post_type TEXT,status TEXT,created_at TEXT,location TEXT,description TEXT,compensation TEXT,gig_date TEXT,gig_time TEXT,is_remote INTEGER,business_id INTEGER);
    CREATE TABLE member_blocks(blocker_user_id INTEGER,blocked_user_id INTEGER);
    CREATE TABLE attendances(event_id INTEGER,user_id INTEGER,is_active INTEGER,expires_at TEXT);
    INSERT INTO users VALUES(1,'driver','active'),(2,'one','active'),(3,'two','active'),(4,'contact','active');

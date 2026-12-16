@@ -1,3 +1,4 @@
+import { findLocationArea } from "@shared/locationDisclosure";
 import type Database from "better-sqlite3";
 import { moderateFields } from "@shared/contentModeration";
 import {
@@ -36,6 +37,15 @@ export function readGuestCard(card: Partial<PrivateGuestCard> | undefined): Priv
   return { alias: alias.trim(), interests: interests.trim(), bio: bio.trim() };
 }
 
+export function readPublishedAfterzPlan(value: string): AfterzPlan {
+  const plan = JSON.parse(value) as AfterzPlan;
+  if (!plan.door) return plan;
+  return {
+    ...plan,
+    door: { ...plan.door, neighborhood: findLocationArea(plan.door.neighborhood)?.label ?? "" },
+  };
+}
+
 // A private invite is never an event. Keep it out of discovery, maps and
 // event reminders. Linked nights keep afterz_nights as their sole cap.
 export function prepareAfterzPlans(db: Database.Database) {
@@ -71,7 +81,7 @@ export function prepareAfterzPlans(db: Database.Database) {
   return (id: string) => {
     const row = read.get(id) as { plan: string; private_capacity: number | null } | undefined;
     return {
-      plan: row ? JSON.parse(row.plan) as AfterzPlan : undefined,
+      plan: row ? readPublishedAfterzPlan(row.plan) : undefined,
       privateCapacity: row?.private_capacity ?? undefined,
     };
   };

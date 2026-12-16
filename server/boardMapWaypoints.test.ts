@@ -22,10 +22,10 @@ const businesses = [
   { id: 10, name: "Hidden", active: false, status: "OPEN", hours: null, type: "bar", address: "4 Main", lat: 45.55, lng: -122.7 },
 ];
 const events = [
-  { lat: 45.52, lng: -122.67, title: "Bi Sundays", venueName: "  HAWKS pdx ", isPublic: true },
-  { lat: 45.6, lng: -122.7, title: "Pop-up", venueName: "Unknown Hall", isPublic: true },
+  { lat: 45.52, lng: -122.67, title: "Bi Sundays", venueName: "  HAWKS pdx ", isPublic: true, isPrivate: false },
+  { lat: 45.6, lng: -122.7, title: "Pop-up", venueName: "Unknown Hall", isPublic: true, isPrivate: false },
   { lat: 45.6, lng: -122.7, title: "Private", venueName: "Hawks PDX", isPublic: true, isPrivate: true },
-  { lat: NaN, lng: -122.7, title: "Bad coords", venueName: "Hawks PDX", isPublic: true },
+  { lat: NaN, lng: -122.7, title: "Bad coords", venueName: "Hawks PDX", isPublic: true, isPrivate: false },
 ];
 const out = buildWaypoints({ resources: resources as any, businesses: businesses as any, events });
 const by = (name: string) => out.filter(w => w.name === name);
@@ -58,11 +58,9 @@ test("hours parser flags closed/seasonal but not partial-day closures", () => {
 });
 test("event waypoints carry the venue record id; inactive/private/invalid events handled as before", () => {
   const ev = out.filter(w => w.kind === "event");
-  assert.equal(ev.length, 2);
+  assert.equal(ev.length, 1);
   assert.equal(ev[0].venueId, 7);
-  assert.equal(ev[1].venueId, undefined);
-  assert.equal("venueId" in ev[1], false);
-  assert.equal(out.some(w => w.name === "Hidden"), false);
+  assert.equal(out.some(w => w.name === "Hidden" || w.name === "Unknown Hall"), false);
 });
 test("original fields are unchanged and extras are additive", () => {
   const hawks = by("Hawks PDX").find(w => w.kind === "venue")!;

@@ -1,5 +1,5 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, ChevronRight, Heart, HeartHandshake, House, Map, Phone, Search, ShieldAlert, ShoppingBasket, Users } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { closeDrawerDestination } from "@/lib/drawerRoutes";
@@ -18,6 +18,7 @@ import { resourceMapHref } from "@/lib/resourceMap";
 import { ResourceGuides, matchesService, resourceId, servesRegion } from "@/pages/ResourcesGuides";
 import type { ResourceCardRow } from "@/pages/Resources";
 import { Art, Retry, SearchBox, useCommunities, type RoomProps } from "./DiscoverCommon";
+import { NeedzMapFilter } from "./sharedMapWorld";
 
 const Resources = lazy(() => import("@/pages/Resources"));
 const SupportOptions = lazy(() => import("@/pages/Resources").then(module => ({ default: module.NeedzSupportOptions })));
@@ -40,6 +41,7 @@ function description({ org, category }: ResourceCardRow) {
 export default function DiscoverNeedz({ params }: RoomProps) {
   "use memo";
   const { user } = useAuth();
+  const setMapFilter = useContext(NeedzMapFilter);
   const [path, navigate] = useLocation();
   const door = params.get("door");
   const support = door === "talk" || door === "urgent";
@@ -51,10 +53,15 @@ export default function DiscoverNeedz({ params }: RoomProps) {
   }, [support]);
   const destination = (next?: "talk" | "urgent") => {
     const target = new URLSearchParams(params);
-    for (const key of ["door", "resource", "community", "find"]) target.delete(key);
+    for (const key of ["door", "resource", "resourcePin", "community", "find"]) target.delete(key);
     if (next) target.set("door", next);
     else if (["/needz", "/resources", "/rezources"].includes(path)) target.set("door", "find");
     return path + (target.size ? "?" + target : "");
+  };
+  const openSupport = (event: MouseEvent<HTMLAnchorElement>, next: "talk" | "urgent") => {
+    if (!setMapFilter || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.history.pushState({ ...window.history.state, needzSupportFromMap:true }, "", destination(next) + window.location.hash);
   };
   const communities = useCommunities();
   const hearts = useHearts();
@@ -92,6 +99,12 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       (!categoryIds.length || categoryIds.includes(row.category.id) || row.org.categoryIds?.some(id => categoryIds.includes(id))));
   const options = Array.from(new Set(rows.flatMap(row => row.org.serviceTags ?? []))).sort();
   const services = !service || urgent ? rows : rows.filter(row => row.org.serviceTags?.includes(service));
+  const mappedNames = JSON.stringify(services.map(row => row.org.name));
+  useLayoutEffect(() => {
+    if (!setMapFilter) return;
+    setMapFilter(new Set<string>(JSON.parse(mappedNames)));
+  }, [mappedNames, setMapFilter]);
+  useLayoutEffect(() => () => setMapFilter?.(null), [setMapFilter]);
   const home = !section && !term;
   const food = categoryIds.includes("food") || /\b(grocer\w*|food|pantr\w*|snap|ebt|produce|meals?|hungry|hunger)\b/.test(term);
   const choose = (next: string) => {
@@ -107,20 +120,32 @@ export default function DiscoverNeedz({ params }: RoomProps) {
   const openProvider = ({ org, community }: ResourceCardRow) => {
     const target = new URLSearchParams(params);
     target.delete("find");
+    target.delete("resourcePin");
+    target.delete("resource");
+    target.delete("community");
     if (community) target.set("community", community.slug);
     else target.set("resource", resourceId(org));
+    if (setMapFilter) {
+      window.history.pushState({ ...window.history.state, needzDetailFromBrowse: true }, "", path + "?" + target + window.location.hash);
+      return;
+    }
     navigate(path + "?" + target, { state: { fromDrawer: true } });
   };
   // Site search can open an exact provider on top of either support door.
   const closeProvider = () => {
     if (window.history.state?.needzDetailFromBrowse) window.history.back();
+    else if (setMapFilter) window.history.replaceState(window.history.state, "", destination(support ? door : undefined) + window.location.hash);
     else closeDrawerDestination(navigate, destination(support ? door : undefined));
   };
   const provider = selected && <Suspense fallback={<p role="status">Opening provider…</p>}>
-    <Resources embeddedDetail={selected} onEmbeddedClose={closeProvider} />
+    <Resources embeddedDetail={selected} onEmbeddedClose={closeProvider} sharedMap={!!setMapFilter} />
   </Suspense>;
   if (support) {
-    const back = () => closeDrawerDestination(navigate, destination());
+    const back = () => {
+      if (!setMapFilter) return closeDrawerDestination(navigate, destination());
+      if (window.history.state?.needzSupportFromMap) window.history.back();
+      else window.history.replaceState(window.history.state, "", destination() + window.location.hash);
+    };
     return <section className="bdis-detail bdis-support rg-door-path"
       aria-label={door === "talk" ? "Talk to someone" : "Oregon urgent help"}
       onKeyDown={event => {
@@ -147,11 +172,11 @@ export default function DiscoverNeedz({ params }: RoomProps) {
     <h2 ref={heading} tabIndex={-1}>{linkedTitle || topic?.title || (mine ? "Saved services" : section ? "All resources" : <>What do you <em>need?</em></>)}</h2>
     <SearchBox value={search} onChange={value => {setSearch(value);setService("");setLimit(12);}} label="Search services or organizations" />
     <div className="bdis-tools bdis-aid">
-      <Link href={destination("talk")} state={{ fromDrawer: true }}><Phone size={17} aria-hidden /> Talk to someone</Link>
-      <Link href={fullMapHref("needz")}><Map size={17} aria-hidden /> Map</Link>
+      <Link href={destination("talk")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"talk")}><Phone size={17} aria-hidden /> Talk to someone</Link>
+      {!setMapFilter && <Link href={fullMapHref("needz")}><Map size={17} aria-hidden /> Map</Link>}
     </div>
-    <Link className="bdis-alert" href={destination("urgent")} state={{ fromDrawer: true }}><ShieldAlert size={18} aria-hidden />Urgent help</Link>
-    {urgent ? <Link className="bdis-alert" href={destination("talk")} state={{ fromDrawer: true }}>Open crisis lines and support options <ArrowUpRight size={18}/></Link> : <>
+    <Link className="bdis-alert" href={destination("urgent")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"urgent")}><ShieldAlert size={18} aria-hidden />Urgent help</Link>
+    {urgent ? <Link className="bdis-alert" href={destination("talk")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"talk")}>Open crisis lines and support options <ArrowUpRight size={18}/></Link> : <>
       {food && !mine && <DiscoverFood />}
       {!mine && section !== "all" && <ResourceGuides key={area + section + term}
         rows={local} categories={categoryIds} search={term} expand={section === "unsure"}

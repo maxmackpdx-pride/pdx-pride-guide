@@ -1,7 +1,8 @@
-import type { AfterzPlan } from "@shared/afterzPlans";
+import { readPublishedAfterzPlan } from "./afterzPlans";
+import { projectLocation } from "./locationProjection";
 import type { DecisionNotice } from "./decisionInbox";
 import { afterzOpensAt } from "@shared/afterzWindow";
-import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
+import { isEventLocationWithheld, mergeMapCoordinates } from "./venueCoordinates";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
 import type { Event } from "@shared/schema";
@@ -141,6 +142,12 @@ export function afterzNights(
     return nights.flatMap((n) => {
         const event = catalog?.event(n.event_id);
         if (!event || !timing(event, n.occurrence)) return [];
+        const withheld = isEventLocationWithheld(event);
+        const location = projectLocation({
+          kind: "public-exact",
+          point: !withheld && event.lat != null && event.lng != null
+            ? { latitude: event.lat, longitude: event.lng } : null,
+        });
         return [
           {
             id: n.id,
@@ -149,21 +156,15 @@ export function afterzNights(
             occurrence: n.occurrence,
             eventTitle: event.title,
             hostName: n.hostName,
-            venue: event.venueName,
-            lat:
-              hasRegistrationOnlyLocation(event) || event.isHouseParty
-                ? null
-                : event.lat,
-            lng:
-              hasRegistrationOnlyLocation(event) || event.isHouseParty
-                ? null
-                : event.lng,
+            venue: withheld ? mergeMapCoordinates(event).venueName : event.venueName,
+            lat: location.latitude,
+            lng: location.longitude,
             closesAt: n.closesAt,
             poster: n.poster,
             vibe: n.vibe,
             glow: !!n.glow,
             sexPositive: !!n.sex_positive,
-            plan: n.plan ? JSON.parse(n.plan) as AfterzPlan : undefined,
+            plan: n.plan ? readPublishedAfterzPlan(n.plan) : undefined,
             reminded: reminded(n.id,viewer),
             role: n.host === viewer ? "host" : n.role,
           },

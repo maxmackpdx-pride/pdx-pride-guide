@@ -54,3 +54,34 @@ test('real content can replace demos through data only while retaining adult/pri
   assert.equal(store.read('zaydark')?.contentKind,'live');
   assert.equal(store.read('zaydark')?.content.profiles[0].synthetic,false); db.close();
 });
+
+test('live presence supplies catalog locations and preserves approved demo photo waypoints', () => {
+  const db = new Database(':memory:');
+  const demo = seed('zaydark');
+  const store = createMapSocialContentStore(db, [demo]);
+  const mixed = structuredClone(demo);
+  mixed.revision = 2;
+  mixed.contentKind = 'mixed';
+  const point = mixed.content.mapDemos[0];
+  const privateCoordinates = [-122.643289, 45.519981];
+  const profile = mixed.content.profiles[0];
+  mixed.content.profiles.push(
+    { ...profile, id: 'qa-masked', synthetic: false, areaId: 'buckman', visibility: 'Masked', location: { coordinate: privateCoordinates } },
+    { ...profile, id: 'qa-unknown', synthetic: false, areaLabel: '123 Synthetic Street', visibility: 'Unmasked', coordinates: privateCoordinates },
+    { ...profile, id: 'qa-ghost', synthetic: false, areaId: 'buckman', visibility: 'Ghost', coordinates: privateCoordinates },
+    { ...profile, id: 'qa-not-opted-in', synthetic: false, areaId: 'buckman', presence: null, coordinates: privateCoordinates },
+  );
+  for (const id of ['qa-masked', 'qa-unknown', 'qa-ghost']) {
+    mixed.content.mapDemos.push({ ...point, id, coordinate: privateCoordinates });
+  }
+  db.prepare('UPDATE map_social_content SET revision=?,payload=? WHERE mode=?').run(2, JSON.stringify(mixed), 'zaydark');
+  const projected = store.read('zaydark')!;
+  assert.deepEqual(projected.content.mapDemos.find((entry: any) => entry.id === point.id), point);
+  assert.deepEqual(projected.content.mapDemos.find((entry: any) => entry.id === 'qa-masked'), {
+    id: 'qa-masked', area: 'Buckman', photo: point.photo, coordinate: [-122.646, 45.519],
+  });
+  assert.equal(projected.content.profiles.find((entry: any) => entry.id === 'qa-masked').visibility, 'Masked');
+  assert.equal(projected.content.profiles.find((entry: any) => entry.id === 'qa-unknown').location.kind, 'withheld');
+  assert.doesNotMatch(JSON.stringify(projected), /qa-ghost|qa-not-opted-in|123 Synthetic Street|122\.643289|45\.519981/);
+  db.close();
+});

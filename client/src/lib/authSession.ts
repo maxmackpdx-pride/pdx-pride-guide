@@ -5,6 +5,14 @@ export function replaceAccountCache(client: QueryClient, previous: number | null
   if (previous !== next) client.clear();
 }
 
+export function clearSharingLeases(storage: Storage, accountId: number) {
+  const prefix = `zl:sharing:${accountId}:`;
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const key = storage.key(index);
+    if (key?.startsWith(prefix)) storage.removeItem(key);
+  }
+}
+
 export async function endSession(request: typeof fetch = fetch) {
   const response = await request("/api/auth/logout", { method: "POST", credentials: "include" });
   if (!response.ok) throw new Error("Logout failed");

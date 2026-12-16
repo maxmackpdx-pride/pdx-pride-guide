@@ -15,7 +15,10 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
-  t.after(() => browser.close());
+  t.after(async () => {
+    await Promise.all(browser.contexts().map(context => context.close()));
+    await browser.close();
+  });
   let report;
   const errors = [];
   async function phone(width) {
@@ -57,6 +60,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
 
   const host = await phone(390);
   await open(host, "/afterz");
+  await host.getByRole("navigation", { name: "Afterz" }).getByRole("button", { name: "Host", exact: true }).tap();
   await host.getByRole("button",{name:/Host now/i}).tap();
   await host.getByPlaceholder("Name your Afterz").fill("Late night");
   const place=host.getByLabel("Place type");
@@ -69,7 +73,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await cap.fill("21");
   await host.getByText(/but you do you boo$/).waitFor();
   await cap.fill("1");
-  await host.getByLabel("Neighborhood",{exact:true}).fill("Hawthorne");
+  await host.getByLabel("Neighborhood",{exact:true}).selectOption({label:"Hawthorne"});
   await host.getByLabel("House rules",{exact:true}).fill("Respect the neighbors");
   await host.getByLabel("Door instructions",{exact:true}).fill("Ring the tiny bell");
   await host.getByLabel("Theme").selectOption("sex party");
@@ -84,6 +88,11 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await door(host,"Manage Zay'list");
   await host.getByRole("heading",{name:"Waitlist · 0",exact:true}).waitFor();
   const [{ id }] = await (await host.request.get("/api/afterz/gatherings")).json();
+  const privateLocation = "/api/afterz/gatherings/" + id + "/chat/location";
+  const shared = await host.request.put(privateLocation, {
+    data: { confirm: true, address: "918 Synthetic Street", lat: 45.517321, lng: -122.653912 },
+  });
+  assert.equal(shared.status(), 200);
   const sms = await host.locator(".az-text-invite a").getAttribute("href");
   const link = new URL(decodeURIComponent(sms.split("body=")[1]).split("\n").at(-1));
   assert.equal(link.origin, new URL(preview).origin);
@@ -98,9 +107,11 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await guest.getByRole("checkbox",{name:/I agree to the house rules/i}).check();
   await guest.locator("button:has(.az-door-label)").first().tap();
   await guest.getByText(/waiting for the host/i).first().waitFor();
+  assert.equal((await guest.request.get(privateLocation)).status(), 403);
+  assert.equal(await guest.getByText("918 Synthetic Street", { exact: true }).count(), 0);
   await host.reload({waitUntil:"domcontentloaded"});
-  await host.locator(".bn-party .az-bring").getByText("towels").waitFor();
-  await host.locator(".bn-party button:has(.az-door-label)").tap();
+  await host.getByRole("button", { name: /Your room · Late night/i }).tap();
+  await host.locator(".afterz-room .az-bring").getByText("towels").waitFor();
   const requests = host.getByRole("button",{name:"Requests · 1",exact:true});
   await requests.locator(".ui-request-cue").waitFor();
   await requests.tap();
@@ -118,6 +129,8 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   assert.equal(await guest.locator("header.site-header,nav.z-mobile-dock").count(),0);
   await open(guest,"/?drawer=afterz&gathering="+id+"&share=1");
   await guest.getByText("Ring the tiny bell").waitFor();
+  await guest.getByText("Shared with approved guests", { exact: true }).waitFor();
+  await guest.getByText("918 Synthetic Street", { exact: true }).waitFor();
   assert.equal(await guest.getByRole("button",{name:/I'm here|I’m here/i}).count(),0);
   await guest.getByRole("button",{name:"Yes, I’m coming"}).tap();
   await guest.getByRole("button",{name:"Confirmed",exact:true}).waitFor();
@@ -185,6 +198,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
     await host.getByRole("button",{name:/Create Afterz/i}).tap();
     await door(host,"Manage Zay'list");
     await open(host,"/afterz");
+    await host.getByRole("navigation", { name: "Afterz" }).getByRole("button", { name: "Host", exact: true }).tap();
     const linked=host.getByRole("article",{name:"Event night"});
     await linked.getByText("Event night",{exact:true}).waitFor();
     assert.ok((await linked.textContent()).includes(event.title));

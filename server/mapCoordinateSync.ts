@@ -4,6 +4,7 @@ import {
   geocodePortlandLocation,
   hasMapCoordinates,
   hasUsableMapCoordinates,
+  isEventLocationWithheld,
   mergeMapCoordinates,
   resolvePersistedMapCoordinates,
   type MapCoordinateFields,
@@ -20,7 +21,7 @@ export function enrichEventForMap<T extends MapCoordinateFields>(event: T, busin
 export async function fillEventMapCoordinates(eventId: number): Promise<void> {
   const event = storage.getEvent(eventId);
   // Re-fill when missing OR when stored pin is outside Portland metro (bad Squarespace/etc.)
-  if (!event || hasUsableMapCoordinates(event)) return;
+  if (!event || isEventLocationWithheld(event) || hasUsableMapCoordinates(event)) return;
 
   const businesses = storage.getBusinesses();
   const coords = await resolvePersistedMapCoordinates(
@@ -68,7 +69,7 @@ export function scheduleMapCoordinateBackfill() {
   void (async () => {
     const live = storage.getEvents({ status: "LIVE" });
     // Fix out-of-metro pins first (Hawks-in-NYC class bugs), then missing.
-    const needsFix = live.filter(evt => !hasUsableMapCoordinates(evt));
+    const needsFix = live.filter(evt => !isEventLocationWithheld(evt) && !hasUsableMapCoordinates(evt));
     needsFix.sort((a, b) => {
       const aBad = a.lat != null && a.lng != null ? 0 : 1;
       const bBad = b.lat != null && b.lng != null ? 0 : 1;

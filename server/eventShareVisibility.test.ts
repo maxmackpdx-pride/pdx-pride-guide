@@ -21,7 +21,11 @@ test("social images and HTML expose only a currently shareable event", async t =
   const privateEvent = { ...publicEvent, id: 71, title: "Private listing fixture", isPrivate: true };
   const hidden = { ...publicEvent, id: 72, title: "Hidden listing fixture", status: "HIDDEN" };
   const unlisted = { ...publicEvent, id: 73, title: "Unlisted listing fixture", isPublic: false };
-  const events = [publicEvent, privateEvent, hidden, unlisted, archived];
+  const house = {
+    ...publicEvent, id: 74, title: "Publicly listed private house fixture", isHouseParty: true,
+    venueName: "Synthetic exact house label", address: "123 Private House Fixture", lat: 45.512345, lng: -122.612345,
+  };
+  const events = [publicEvent, privateEvent, hidden, unlisted, archived, house];
   t.mock.method(storage, "getEvent", (id: number) => events.find(event => event.id === id));
   t.mock.method(storage, "getEvents", () => events);
   const directory = await mkdtemp(join(tmpdir(), "zaylist-share-"));
@@ -52,7 +56,15 @@ test("social images and HTML expose only a currently shareable event", async t =
     assert.ok(!html.includes(event.title), event.title);
     assert.ok(!html.includes(eventShareImagePath(event.id)));
   }
-  assert.ok(getLiveEventsForSeo().every(event => event.id === publicEvent.id));
+  const seoRows = getLiveEventsForSeo();
+  assert.ok(seoRows.every(event => event.id === publicEvent.id || event.id === house.id));
+  const housePage = await readSharePage(house.id);
+  assert.ok(housePage.includes(house.title));
+  assert.doesNotMatch(housePage, /Synthetic exact house label|123 Private House Fixture|512345|612345/);
+  assert.equal(seoRows.find(event => event.id === house.id)?.venueName, "Private venue");
+  assert.deepEqual(storage.searchGlobal(house.venueName).events, []);
+  assert.deepEqual(storage.searchGlobal(privateEvent.title).events, []);
+  assert.match(storage.searchGlobal(house.title).events[0]?.subtitle ?? "", /^Private venue/);
   const inFlight = renderEventOgCard(publicEvent.id);
   publicEvent.isPublic = false;
   assert.equal(await inFlight, null);

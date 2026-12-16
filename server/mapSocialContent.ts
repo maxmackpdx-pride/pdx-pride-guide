@@ -1,6 +1,8 @@
 /** Launch-content storage only. This does not implement live invitations,
  * geolocation, push delivery, private albums or cross-device group chat. */
 import type { Express, Request } from 'express';
+import { findLocationArea } from '../shared/locationDisclosure';
+import { projectLocation } from './locationProjection';
 
 type Mode = 'afterz' | 'zaydark';
 type Sqlite = { exec(sql: string): unknown; prepare(sql: string): { run(...args: any[]): unknown; get(...args: any[]): unknown } };
@@ -10,6 +12,7 @@ export type ContentEnvelope = {
   adultGateRequired?: true; content: Record<string, any>;
 };
 
+const geographicKey = /^(lat(?:itude)?|lon(?:gitude)?|lng|x|y|coordinates?|geometry|bbox|location|position)$/i;
 const forbiddenKey = /address|private.*note|owner.*note|accesscode|doorcode|unitnumber/i;
 export function assertSafeSeed(value: any): asserts value is ContentEnvelope {
   if (!value || value.contract !== 'zaylist-map-social/v1' || !['afterz','zaydark'].includes(value.mode)
@@ -38,6 +41,61 @@ export function assertSafeSeed(value: any): asserts value is ContentEnvelope {
     || items.some(p => typeof p.synthetic !== 'boolean' || (value.contentKind === 'fictional-demo' && p.synthetic !== true))) throw new Error('Unlabeled or nonadult fixture');
 }
 
+function withoutGeography(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutGeography);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => !geographicKey.test(key))
+    .map(([key, child]) => [key, withoutGeography(child)]));
+}
+
+function projectSocialContent(payload: ContentEnvelope, demoSeed: ContentEnvelope | undefined): ContentEnvelope {
+  const source = payload.content;
+  const safe = withoutGeography(source) as ContentEnvelope['content'];
+  if (payload.mode === 'afterz') {
+    const demoGatherings = demoSeed?.content.gatherings ?? [];
+    // Real gathering details are served by the Afterz invitation API.
+    safe.gatherings = safe.gatherings.flatMap((gathering: any) => {
+      const demo = gathering.synthetic && demoGatherings.find((entry: any) => entry.id === gathering.id);
+      return demo ? [{ ...gathering, location: demo.location, houseFootprint: demo.houseFootprint }] : [];
+    });
+    safe.scene = demoSeed?.content.scene;
+  } else {
+    const demoProfiles = demoSeed?.content.profiles ?? [];
+    const demoPoints = demoSeed?.content.mapDemos ?? [];
+    const projected = new Map<string, ReturnType<typeof projectLocation>>();
+    safe.profiles = safe.profiles.flatMap((profile: any) => {
+      const ghost = [profile.presence, profile.visibility].some(
+        mode => typeof mode === 'string' && mode.toLowerCase() === 'ghost',
+      );
+      // Keep the labeled synthetic block fixtures for the existing demo UI.
+      if (!profile.synthetic && (ghost || profile.blockedByViewer || profile.presence !== 'visible-opt-in')) return [];
+      const demo = profile.synthetic && demoProfiles.find((entry: any) => entry.id === profile.id);
+      if (demo) return [{ ...profile, areaLabel: demo.areaLabel, location: demo.location }];
+      const location = projectLocation({ kind: 'area-only', areaId: profile.areaId ?? findLocationArea(profile.areaLabel)?.id });
+      projected.set(profile.id, location);
+      return [{ ...profile, areaLabel: location.label ?? null, areaId: location.areaId ?? null, location }];
+    });
+    const available = new Set(safe.profiles.map((profile: any) => profile.id));
+    safe.mapDemos = demoPoints.filter((point: any) => available.has(point.id) && !projected.has(point.id));
+    // Use the current photo waypoint contract for a catalog area point. Sprite
+    // metadata comes from the approved asset and carries no location data.
+    for (const point of source.mapDemos ?? []) {
+      const location = projected.get(point.id);
+      const sprite = demoPoints.find((demo: any) => JSON.stringify(demo.photo) === JSON.stringify(point.photo));
+      if (location?.kind === 'area-only' && sprite) {
+        safe.mapDemos.push({ id: point.id, area: location.label, coordinate: [location.longitude, location.latitude], photo: sprite.photo });
+      }
+    }
+    safe.photoUrl = demoSeed?.content.photoUrl;
+  }
+  return {
+    contract: payload.contract, mode: payload.mode, revision: payload.revision,
+    contentKind: payload.contentKind, demoLabel: payload.demoLabel, notDirections: true,
+    adultGateRequired: payload.adultGateRequired, content: safe,
+  };
+}
+
 export function createMapSocialContentStore(db: Sqlite, seeds: ContentEnvelope[]) {
   seeds.forEach(assertSafeSeed);
   db.exec(`CREATE TABLE IF NOT EXISTS map_social_content (
@@ -54,7 +112,7 @@ export function createMapSocialContentStore(db: Sqlite, seeds: ContentEnvelope[]
       const payload = JSON.parse(row.payload);
       assertSafeSeed(payload); // validate both seeded and later live content; never strip demo labels
       if(payload.mode!==mode)throw new Error('Stored content mode mismatch');
-      return payload;
+      return projectSocialContent(payload, seeds.find(seed => seed.mode === mode));
     },
   };
 }

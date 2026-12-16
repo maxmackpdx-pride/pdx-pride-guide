@@ -16,7 +16,8 @@ export function communityResourceMapEntries(communities: CommunitySummary[], pla
     const categories = [...(original?.categories || [row.category])];
     if (row.community && !categories.some(item => item.id === category.id)) categories.push(category);
     let locations = original?.locations || [];
-    if (!locations.length && row.community?.sourcePlaceId != null) {
+    if (row.org.locationDisclosure === "withheld") locations = [];
+    else if (!locations.length && row.community?.sourcePlaceId != null) {
       const source = places.find(place => place.id === row.community!.sourcePlaceId && place.active !== false);
       const point = source && mapCoordinates(source.lat, source.lng);
       if (source && point) locations = [{name: source.name, address: source.address || '', ...point}];

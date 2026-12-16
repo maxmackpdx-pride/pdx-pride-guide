@@ -10,7 +10,7 @@ const members = ["waiter","chatter","joiner","latejoiner","outsider"].map(userna
   storage.createUser({username,email:username+"@fixture.invalid",passwordHash:"fixture"}).id);
 const [waiter,chatter,joiner,late,outsider] = members;
 const handlers = new Map<string, Function>();
-const app = Object.fromEntries(["get","post","patch","delete"].map(method => [method,
+const app = Object.fromEntries(["get","post","patch","delete","use"].map(method => [method,
   (path:string, ...chain: Function[]) => handlers.set(method+path,chain.at(-1)!) ]));
 let failDelivery = false;
 registerHousingRoutes(app as any, {db,requireAuth(){},requireAdmin(){},uploadPhotos(){},boardPlacement:{},

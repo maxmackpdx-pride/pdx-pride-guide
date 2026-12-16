@@ -50,7 +50,8 @@ async function setup(t: TestContext) {
     const resp=await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/afterz/gatherings${path}`,{
       method, headers:{member:String(member),"Content-Type":"application/json"},body:body&&JSON.stringify(body),redirect:"manual",
     });
-    const value=await resp.json();
+    assert.equal(resp.headers.get("Cache-Control"), "private, no-store");
+    const value = resp.headers.get("Content-Type")?.startsWith("application/json") ? await resp.json() : await resp.text();
     assert.equal(resp.status,expected,JSON.stringify({member,path,value}));
     return value;
   };
@@ -79,7 +80,10 @@ test("Afterz private address and door notes require agreement and approval. Cuto
   const {api,create,set,access}=await setup(t);
   const {id}=await create();
   const room="/"+id,loc=room+"/chat/location";
-  await api(1,loc,{confirm:true,address:"123 Private Street"},200,"PUT");
+  await api(1,loc,{confirm:true,address:"123 Private Street",lat:45.517321,lng:-122.653912},200,"PUT");
+  await api(0,loc,undefined,401);
+  await api(0,loc+"/directions",undefined,401);
+  await api(4,loc,undefined,403);
   const preview=await api(0,room);
   assert.equal(preview.neighborhood,"Hawthorne");
   assert.doesNotMatch(JSON.stringify(preview),/4431|Private Street|pictures/);
@@ -90,7 +94,7 @@ test("Afterz private address and door notes require agreement and approval. Cuto
   assert.equal(access(id,2),undefined);
   assert.equal((await api(2,room)).instructions,undefined);
   await api(1,room+"/guests/2",{status:"accepted"});
-  assert.equal((await api(2,loc)).location.address,"123 Private Street");
+  assert.deepEqual((await api(2,loc)).location,{address:"123 Private Street",lat:45.517321,lng:-122.653912});
   assert.equal((await api(2,room)).instructions,options.instructions);
   await api(2,room+"/confirm",{},409);
   set(startsAt-30*minute);
@@ -233,4 +237,17 @@ test("Two Still coming pushes use this exact room, no private payload, only appr
       assert.doesNotMatch(push.body,/4431|Hawthorne|Night owls/);
     }
   } finally {server.dispose();}
+});
+
+test("Afterz invite previews fail closed for legacy street addresses in the area field", async t => {
+  const { db, create, api } = await setup(t);
+  const privateStreet = "918 Synthetic Street";
+  await create({ neighborhood: privateStreet }, 400);
+  const { id } = await create();
+  db.prepare("UPDATE afterz_plans SET plan=json_set(plan,'$.door.neighborhood',?) WHERE gathering_id=?").run(privateStreet, id);
+  for (const member of [0, 2, 1]) {
+    const preview = await api(member, "/" + id);
+    assert.equal(preview.neighborhood, "");
+    assert.doesNotMatch(JSON.stringify(preview), /918 Synthetic Street/);
+  }
 });

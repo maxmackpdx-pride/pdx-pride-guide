@@ -6,7 +6,7 @@ import { useModalA11y } from "@/hooks/useModalA11y";
 import { queryClient } from "@/lib/queryClient";
 import "@/pages/Housing.css";
 
-type PmMe = { approved: boolean; manager?: { id: number; name: string; company?: string | null } | null };
+type PmMe = { approved: boolean; publicVenue?: { venueId: number; name: string } | null; manager?: { id: number; name: string; company?: string | null } | null };
 
 export default function HousingComposerOverlay({
   initialType,
@@ -35,6 +35,7 @@ export default function HousingComposerOverlay({
           initialType={initialType}
           isPropertyManager={Boolean(pm?.approved)}
           managerName={pm?.manager?.company || pm?.manager?.name || null}
+          publicVenue={pm?.publicVenue}
           viewerDisplayName={viewerDisplayName}
           onClose={onClose}
           onPosted={(postId) => {

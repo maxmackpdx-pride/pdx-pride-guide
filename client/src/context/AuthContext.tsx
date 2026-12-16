@@ -4,7 +4,7 @@ import { syncPushSubscriptionWithServer } from "@/lib/pushNotifications";
 
 import { queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
-import { endSession, replaceAccountCache, resolveSession } from "@/lib/authSession";
+import { clearSharingLeases, endSession, replaceAccountCache, resolveSession } from "@/lib/authSession";
 
 export interface AuthUser {
   id: number;
@@ -73,7 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyUser = (next: AuthUser | null) => {
     if (identity.current !== null && identity.current !== (next?.id ?? null)) {
-      try { sessionStorage.removeItem(`zay-profile-draft:${identity.current}`); } catch { /* Storage can be disabled. */ }
+      try {
+        sessionStorage.removeItem(`zay-profile-draft:${identity.current}`);
+        clearSharingLeases(sessionStorage, identity.current);
+      } catch { /* Storage can be disabled. */ }
     }
     replaceAccountCache(queryClient, identity.current, next?.id ?? null);
     // Restore the same item before the signed-in router remounts.

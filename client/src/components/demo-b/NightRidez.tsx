@@ -1,9 +1,11 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
+import { useContext } from "react";
+import { RidezMapSelection } from "./sharedMapWorld";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowUpRight, Car, ChevronLeft, ChevronRight, House, MapPin } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { RidezPage, type RideChoice } from "@/components/map-drawers/RidezPages";
 
 type Waypoint = {
@@ -97,10 +99,12 @@ function RideLaunch({ choice, choose }: { choice: RideChoice | null; choose: (ne
 
 export default function NightRidez() {
   "use memo";
+  const [path] = useLocation();
+  const selected = useContext(RidezMapSelection);
   return <>
-    <RidezPage launcher={RideLaunch}/>
-    <Link className="bn-row" href={fullMapHref("ridez")}>
+    <RidezPage launcher={RideLaunch} selection={selected ? { ...selected.selection, kind:"carpool" } : undefined} onSelectionClose={selected?.onClose}/>
+    {!["/map","/placez/map"].includes(path) && <Link className="bn-row" href={fullMapHref("ridez")}>
       <MapPin aria-hidden />Open Ridez on the map<ArrowUpRight aria-hidden />
-    </Link>
+    </Link>}
   </>;
 }

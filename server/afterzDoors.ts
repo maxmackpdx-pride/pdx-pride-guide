@@ -1,3 +1,4 @@
+import { findLocationArea } from "@shared/locationDisclosure";
 import type Database from "better-sqlite3";
 import type { AfterzDoor } from "@shared/afterzPlans";
 import { afterzClosesAt } from "@shared/afterzWindow";
@@ -110,9 +111,11 @@ export function parseDoor(input: Record<string,unknown>, now: number,
       startsAt < (linked?.start ?? now - 60_000) || endsAt > latest || endsAt <= now ||
       arriveBy <= now || !validArrivalWindow({ startsAt, endsAt, arriveFrom, arriveBy, entryCutoff }))
     return { error: "Check your Pacific times. Keep arrivals between the start and cutoff, and finish by 6 AM." } as const;
+  const area = findLocationArea(neighborhood);
+  if (neighborhood.trim() && !area) return { error: "Choose a listed area or leave the location withheld." } as const;
   const door: AfterzDoor = {
     placeType, startsAt, endsAt, arriveFrom, arriveBy, entryCutoff,
-    neighborhood: neighborhood.trim(), whoFor: whoFor.trim(),
+    neighborhood: area?.label ?? "", whoFor: whoFor.trim(),
   };
   return { door, rules: houseRules.trim(), instructions: instructions.trim() } as const;
 }

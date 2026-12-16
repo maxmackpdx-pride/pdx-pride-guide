@@ -36,6 +36,9 @@ import {
 } from "../../shared/housing";
 import { HOUSING_TAG_BY_ID, derivedHousingTags, normalizeHousingTags } from "../../shared/housingTags";
 import { shouldCoalesceChange } from "../../shared/changeCoalesce";
+import { findLocationArea } from "../../shared/locationDisclosure";
+import { projectLocation } from "../locationProjection";
+import { getAuthorizedManagedPublicVenue } from "./publicVenue";
 
 const nowIso = () => new Date().toISOString();
 
@@ -47,6 +50,15 @@ function parseJsonArray(raw: unknown): string[] {
   } catch {
     return [];
   }
+}
+
+function housingAreaLabels(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  const labels = values.flatMap(value => {
+    const area = typeof value === "string" ? findLocationArea(value) : null;
+    return area ? [area.label] : [];
+  });
+  return [...new Set(labels)].slice(0, 3);
 }
 
 /**
@@ -316,8 +328,23 @@ export function shapePosts(db: Database, rows: PostRow[], opts: ShapeOpts = {}):
     for (const p of pmRows) managers.set(p.id, p);
   }
 
+  const mapPlacements = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'board_map_locations'").get()
+    ? db.prepare(`SELECT lat, lng, venue_id AS venueId, area_id AS areaId FROM board_map_locations
+        WHERE board = 'houz' AND post_id = ? AND datetime(expires_at) > datetime('now')`)
+    : null;
   return rows.map((r) => {
     const type = r.type as HousingType;
+    const areas = housingAreaLabels(parseJsonArray(r.areas));
+    const placement = !r.hidden && !r.gone && ["ACTIVE", "FILLED"].includes(r.status)
+      ? mapPlacements?.get(r.id) as { lat: number; lng: number; venueId: number | null; areaId: string | null } | undefined : undefined;
+    const linked = placement?.venueId != null ? getAuthorizedManagedPublicVenue(db, {
+      type, name: r.name, userId: r.user_id, propertyManagerId: r.property_manager_id,
+    }) : null;
+    const exactVenue = linked && placement && linked.venueId === placement.venueId &&
+      linked.latitude === placement.lat && linked.longitude === placement.lng ? linked : null;
+    const disclosure = exactVenue
+      ? projectLocation({ kind: "public-exact", point: exactVenue })
+      : projectLocation({ kind: "area-only", areaId: placement?.areaId ?? findLocationArea(areas[0])?.id });
     const household = households.get(r.id) || [];
     const memberCount = household.filter((p) => p.kind === "MEMBER" || p.kind === "OFFPLATFORM").length;
     const seeking = r.seeking ?? 0;
@@ -354,7 +381,7 @@ export function shapePosts(db: Database, rows: PostRow[], opts: ShapeOpts = {}):
       body: r.body || "",
       photos: parseJsonArray(r.photo_urls),
       motifChoice: readBoardMotif(db,"housing",r.id),
-      areas: parseJsonArray(r.areas),
+      areas,
       // Stored tags plus the two the platform issues from trust. Verification
       // is never self-claimed, so it is merged in here rather than persisted.
       tags: mergeTags(parseJsonArray(r.tags), trustBase),
@@ -364,8 +391,7 @@ export function shapePosts(db: Database, rows: PostRow[], opts: ShapeOpts = {}):
       household,
       openSlots,
       lastChangeLabel,
-      lat: r.lat ?? null,
-      lng: r.lng ?? null,
+      locationDisclosure: disclosure.kind === "authorized-exact" ? "withheld" : disclosure.kind,
     };
 
     if (type === "LOOKING") {
@@ -524,9 +550,10 @@ export function listHousingPosts(db: Database, opts: ListOpts = {}): HousingPost
   return opts.feedMode ? shaped : shaped.slice(0, limit);
 }
 
-export function getHousingPost(db: Database, id: number, viewerId?: number | null): HousingPostView | null {
+export function getHousingPost(db: Database, id: number, viewerId?: number | null, publicOnly = false): HousingPostView | null {
   const row = db.prepare(`SELECT * FROM housing_posts WHERE id = ?`).get(id) as PostRow | undefined;
   if (!row) return null;
+  if (publicOnly && (row.hidden || row.gone || !["ACTIVE", "FILLED"].includes(row.status))) return null;
   const [view] = shapePosts(db, [row], { viewerId: viewerId ?? null });
   return view ?? null;
 }
@@ -613,7 +640,7 @@ export function createHousingPost(db: Database, input: CreatePostInput): number 
     headline: (input.headline || "").trim(),
     body: (input.body || "").trim(),
     photos: JSON.stringify(input.photos || []),
-    areas: JSON.stringify(input.areas || []),
+    areas: JSON.stringify(housingAreaLabels(input.areas)),
     tags: JSON.stringify(normalizeHousingTags(input.tags, input.type)),
     budget: input.budget ?? null,
     moveTimeline: input.moveTimeline ?? null,
@@ -712,6 +739,10 @@ export function updateHousingPost(
       // a tag the type is not allowed to carry.
       const type = (db.prepare(`SELECT type FROM housing_posts WHERE id = ?`).get(id) as any)?.type;
       args.push(JSON.stringify(normalizeHousingTags(patch[key], type)));
+      continue;
+    }
+    if (key === "areas") {
+      args.push(JSON.stringify(housingAreaLabels(patch[key])));
       continue;
     }
     args.push(JSON.stringify(Array.isArray(patch[key]) ? patch[key] : []));

@@ -1,6 +1,7 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
 import {ActiveDrawer} from "@/components/home/DrawerHistory";
-import {useContext, useEffect, useRef, useState} from "react";
+import {useContext, useEffect, useLayoutEffect, useRef, useState} from "react";
+import {PlacezMapFilter} from "@/components/demo-b/sharedMapWorld";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Coffee, Compass, Heart, Plus, Search, SlidersHorizontal, Star, Utensils, Wine, X} from "lucide-react";
 import {Link, useLocation, useSearch} from "wouter";
@@ -141,6 +142,12 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const items = (result.data || []).filter(visiblePlace).map(place => discoveryListing(place, time));
   const saved = items.filter(item => item.place.isFollowing).length;
   const shown = findListings(items, filters, clock);
+  const setMapFilter = useContext(PlacezMapFilter);
+  const mappedIds = shown.map(item => item.place.id).sort((a,b) => a-b).join(",");
+  useLayoutEffect(() => {
+    if (result.isSuccess) setMapFilter?.(new Set(mappedIds ? mappedIds.split(",") : []));
+  }, [mappedIds,result.isSuccess,setMapFilter]);
+  useLayoutEffect(() => () => setMapFilter?.(null), [setMapFilter]);
   const selected = items.find(item => item.place.id === activeId);
   const detail = useQuery<Business | null>({
     queryKey: ["/api/directory", activeId, user?.id], enabled: activeId !== null, staleTime: 30000,

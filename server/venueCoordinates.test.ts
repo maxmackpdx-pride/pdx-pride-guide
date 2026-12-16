@@ -110,3 +110,14 @@ test("a private venue alias opens its directory profile without enabling a geogr
   }
   assert.equal(matchVenueBusinessByName("The Darkroom Gallery", [venue]), null);
 });
+
+test("public map projection withholds a house event even when it claims a public venue name", () => {
+  const event = { venueName: "Fixture Public Venue", address: "Synthetic street address", lat: 45.51123, lng: -122.67123 };
+  assert.deepEqual(mergeMapCoordinates(event), event);
+  for (const flags of [{ isHouseParty: true }, { isPrivate: true }]) {
+    const projected = mergeMapCoordinates({ ...event, ...flags });
+    assert.equal(projected.address, "Register for address");
+    assert.equal(projected.lat, null);
+    assert.equal(projected.lng, null);
+  }
+});

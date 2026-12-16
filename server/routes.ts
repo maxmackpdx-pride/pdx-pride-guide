@@ -1,3 +1,4 @@
+import { isEventLocationWithheld, mergeMapCoordinates } from "./venueCoordinates";
 import { chatRooms, registerChatModeration } from "./chatModeration";
 import { entryGuideError, eventEntryGuideSchema } from "@shared/eventEntryGuide";
 import { signupMeasurement } from "./signupMeasurement";
@@ -33,6 +34,7 @@ import { isBoardArchived } from "./boardArchive";
 import { registerBoardArchiveRoutes } from "./boardArchiveRoutes";
 import { readBoardMotif, saveBoardMotif, validateBoardMotif } from "./boardMotifs";
 import { registerBoardPlacement } from "./boardMapPlacement";
+import { listNeedzMapWaypoints } from "./needzMap";
 import { homeCatalogCounts } from "./homeStats";
 import { canSharePublicEvent, hasPublicEventFlags, isPublicEventVisibleUnderPrideCap } from "@shared/publicEventVisibility";
 import { linkAnniversaryOpenCall } from "./seedYesCoachOpenCall";
@@ -43,7 +45,7 @@ import { registerHostPush } from "./hostPush";
 import { registerZaylist } from "./zaylist";
 import { createEventSaves } from "./eventSaves";
 import { createBoardSaves, isSavedBoard } from "./boardSaves";
-import { publicBoardMapLocations } from './boardMapLocations';
+import { canonicalBoardArea, canonicalPickupPreference, canSharePublicBoardEvent, publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
 import { isDemoAuthor } from "@shared/demo";
 import { wallConnection } from "./outzMizzed";
 import { MISSED_CONNECTION_KIND, OUTZ_BLENDED_PLACE_IDS, missedConnectionBodyError } from "@shared/outzBlendedIds";
@@ -108,7 +110,6 @@ import {
   isTuckerHostedArchiveId,
   tuckerHostedArchiveAsEvent,
 } from "@shared/tuckerHostedArchive";
-import { hasRegistrationOnlyLocation, REGISTRATION_ADDRESS } from "@shared/registrationOnlyVenue";
 import { buildVenueWebsiteIndex, resolveVenueWebsite, matchVenueBusinessByName } from "@shared/venueLinks";
 import {
   enrichEventForMap,
@@ -267,7 +268,6 @@ import {
 } from "./outzSocial";
 import { isProfileAccentColor, isProfileBanner, normalizeProfileAccentColor } from "@shared/profileTheme";
 import {
-  formatCustomSpottedVenue,
   generalSpottedClosesAt,
   isMissedConnectionPostable,
   pacificCalendarDate,
@@ -305,6 +305,7 @@ import { getVapidPublicKey, isPushConfigured } from "./push/vapid";
 import { buildDeclarativePayload, sendPushToSubscription } from "./push/send";
 import crypto from "crypto";
 import multer from "multer";
+import { publishBoardPhotos, stageBoardPhotoUploads } from "./boardPhotoUploads";
 import fs from "fs";
 
 // ─── File upload setup ────────────────────────────────────────────────────────
@@ -326,6 +327,8 @@ const upload = multer({
     cb(null, ok);
   },
 });
+
+const boardPhotoUpload = stageBoardPhotoUploads(UPLOADS_DIR);
 
 const inboxTyping = new Map<string, { userId: number; updatedAt: number }>();
 
@@ -374,12 +377,12 @@ function publicEvent(
   pendingClaimIds: Set<number> = new Set(),
   venueWebsites?: Map<string, string> | null,
   mapBusinesses?: Business[],
+  includeAuthorizedLocation = false,
 ) {
-  const { adminNotes, submittedBy, claimedBy, ...safe } = enrichEventForMap(evt,mapBusinesses);
-  const venueWebsite =
-    (evt as any).venueWebsite
-    || resolveVenueWebsite(evt.venueName, venueWebsites)
-    || null;
+  const { adminNotes, submittedBy, claimedBy, ...safe } =
+    includeAuthorizedLocation && isEventLocationWithheld(evt) ? evt : enrichEventForMap(evt, mapBusinesses);
+  const venueWebsite = !includeAuthorizedLocation && isEventLocationWithheld(evt) ? null :
+    (evt as any).venueWebsite || resolveVenueWebsite(safe.venueName, venueWebsites) || null;
   return {
     ...safe,
     isClaimed: Boolean(claimedBy),
@@ -873,8 +876,8 @@ function publicGiftingPost(post: any, viewerUserId?: number) {
     title: post.title,
     description: post.description,
     category: post.category,
-    neighborhood: post.neighborhood,
-    pickupPreference: post.pickupPreference ?? post.pickup_preference,
+    neighborhood: canonicalBoardArea(post.neighborhood),
+    pickupPreference: canonicalPickupPreference(post.pickupPreference ?? post.pickup_preference),
     photoUrls: post.photoUrls || [],
     status: post.status,
     selectedInterestId: isPoster ? selectedInterestId : null,
@@ -922,8 +925,8 @@ function publicSellzPost(post: any, viewerUserId?: number) {
     motifChoice: readBoardMotif(sqlite,"sellz",post.id),
     category: post.category, condition: post.condition,
     priceCents: Number(post.priceCents ?? post.price_cents),
-    negotiable: Boolean(post.negotiable), neighborhood: post.neighborhood,
-    pickupPreference: post.pickupPreference ?? post.pickup_preference,
+    negotiable: Boolean(post.negotiable), neighborhood: canonicalBoardArea(post.neighborhood),
+    pickupPreference: canonicalPickupPreference(post.pickupPreference ?? post.pickup_preference),
     photoUrls: post.photoUrls || [], status: post.status,
     selectedInterestId: isMine ? selectedInterestId : null,
     pickupNoticePending: !!selectedInterestId && (isMine || safeInterests.some((i:any) => i.id === selectedInterestId)) && pickupPending(sqlite, "SELLZ", selectedInterestId),
@@ -950,6 +953,7 @@ function publicGigPost(gig: any, viewerUserId?: number) {
   } = gig;
   return {
     ...safe,
+    location: publicGigLocation(gig.location, gig.isRemote, publicDirectoryVenueName(sqlite, gig.businessId)),
     motifChoice: readBoardMotif(sqlite,"gigz",gig.id),
     isMine: viewerUserId ? gig.userId === viewerUserId : false,
     isDemo: isDemoAuthor({ username: gig.username, displayName: gig.name }),
@@ -1194,6 +1198,12 @@ function mayReadEventDetail(req: express.Request, event: Event): boolean {
   return !publicOnly && (staff || (!!req.session?.userId && storage.isUserEventHost(event.id, req.session.userId)));
 }
 
+function mayReadExactEventLocation(req: express.Request, event: Event): boolean {
+  if (req.query.visibility === "public" || !req.session?.userId) return false;
+  const user = storage.getUserById(req.session.userId);
+  return user?.status === "active" && (sessionIsAdmin(req) || storage.isUserEventHost(event.id, user.id));
+}
+
 /** Directory rails and promoter counts share the viewer's event visibility. */
 function directoryEventsForViewer(req: express.Request) {
   return storage.getEvents({ status: "LIVE" }).filter(event =>
@@ -1351,7 +1361,7 @@ export function registerPublicEventFeedRoute(app: Express, httpServer: Server) {
     // responsive while preserving this catalog snapshot and its row order.
     for (const evt of evts) {
       const event = publicEvent(evt, pendingClaimIds, websites, mapBusinesses);
-      const placeImage = !event.posterImageUrl && fallbackByVenue.get(evt.venueName);
+      const placeImage = !event.posterImageUrl && !isEventLocationWithheld(evt) && fallbackByVenue.get(evt.venueName);
       payload.push({
         ...event, searchTalent: searchTalent.get(evt.id) ?? [],
         ...(placeImage ? { fallbackPlaceImage: placeImage } : {}),
@@ -2067,16 +2077,26 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json({ url });
   });
 
-  app.post("/api/upload/gifting", requireAuth, upload.array("photos", 2), (req: any, res: any) => {
-    const files = Array.isArray(req.files) ? req.files : [];
-    if (!files.length) return res.status(400).json({ error: "Upload 1 or 2 image files (jpg/png/gif/webp, max 8MB each)" });
-    res.json({ urls: files.slice(0, 2).map((file: any) => `/uploads/${file.filename}`) });
+  app.post("/api/upload/gigz", requireAuth, boardPhotoUpload.single("poster"), async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: "Choose a JPG, PNG, GIF, or WebP image up to 8MB." });
+    try {
+      const [url] = await publishBoardPhotos([req.file]);
+      res.json({ url });
+    } catch {
+      res.status(400).json({ error: "Could not read the listing photo. Choose a valid image." });
+    }
   });
-  app.post("/api/upload/sellz", requireAuth, upload.array("photos", 6), (req: any, res: any) => {
-    const files = Array.isArray(req.files) ? req.files : [];
-    if (!files.length) return res.status(400).json({ error: "Upload 1 to 6 image files (jpg/png/gif/webp, max 8MB each)" });
-    res.json({ urls: files.slice(0, 6).map((file: any) => `/uploads/${file.filename}`) });
-  });
+  for (const [route, limit] of [["gifting", 2], ["sellz", 6]] as const) {
+    app.post(`/api/upload/${route}`, requireAuth, boardPhotoUpload.array("photos", limit), async (req, res) => {
+      const files = Array.isArray(req.files) ? req.files : [];
+      if (!files.length) return res.status(400).json({ error: `Upload 1 to ${limit} image files (JPG, PNG, GIF, or WebP up to 8MB each).` });
+      try {
+        res.json({ urls: await publishBoardPhotos(files) });
+      } catch {
+        res.status(400).json({ error: "Could not read the listing photos. Choose valid images." });
+      }
+    });
+  }
 
   // Public "Message me" / sponsorship pitch / custom order form - no login required, lands in Owner Desk only.
   app.post("/api/contact/message", contactUpload.array("attachments", 3), (req: any, res: any) => {
@@ -2406,17 +2426,27 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   const waypointStore = createWaypointStore(sqlite);
-  app.get('/api/outz/waypoints', (req: any, res) => {
-    res.setHeader('Cache-Control', 'private, no-store');
+  const publicOutzWaypoint = async (placeId: string) => {
+    const { getOutzSharePlace } = await import('./outzShareCards');
+    const place = getOutzSharePlace(placeId);
+    return typeof place?.lat === 'number' && typeof place.lng === 'number'
+      ? { latitude: place.lat, longitude: place.lng } : undefined;
+  };
+  app.get('/api/outz/waypoints', async (req: any, res) => {
+    res.set('Cache-Control', 'private, no-store').vary('Cookie');
     const place = outzMapCatalog.find(p => p.id === req.query.place && ['trail','beach'].includes(p.kind));
     if (!place) return res.status(400).json({error:'Choose a trail or beach'});
-    res.json(waypointStore.list(place.id, req.session?.userId));
+    try { res.json(waypointStore.list(place.id, req.session?.userId, undefined, await publicOutzWaypoint(place.id))); }
+    catch { res.status(503).json({ error: 'Public destinations unavailable' }); }
   });
-  app.post('/api/outz/waypoints', requireAuth, (req, res) => {
+  app.post('/api/outz/waypoints', requireAuth, async (req, res) => {
     const place = outzMapCatalog.find(p => p.id === req.body.placeId && ['trail','beach'].includes(p.kind));
     if (!place) return res.status(400).json({error:'Choose a trail or beach'});
     if (moderationGate(res, 'OUTZ waypoint', {title: String(req.body.title || ''), body: String(req.body.note || '')})) return;
-    try { const id = waypointStore.add(place.id, req.session.userId!, req.body); res.status(201).json({id}); }
+    try {
+      const id = waypointStore.add(place.id, req.session.userId!, req.body, undefined, await publicOutzWaypoint(place.id));
+      res.status(201).json({id});
+    }
     catch (error: any) { res.status(400).json({error:error.message}); }
   });
   app.delete('/api/outz/waypoints/:id', requireAuth, (req, res) => {
@@ -2707,7 +2737,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       || expanded[0]
       || (sessionIsAdmin(req) ? evt : null);
     if (!listing) return res.status(404).json({ error: "Not found" });
-    res.json(publicEvent(listing, pendingClaimIds, venueWebsiteIndex()));
+    res.json(publicEvent(listing, pendingClaimIds, venueWebsiteIndex(), undefined, mayReadExactEventLocation(req, evt)));
   });
 
   // ─── EVENT DETAIL — one detailed payload for the expanded card ───
@@ -2727,7 +2757,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const websites = venueWebsiteIndex();
     const expanded = expandMultiDayEvents([evt]);
     const listing = expanded[0] || evt;
-    const event = publicEvent(listing, pendingClaimIds, websites);
+    const event = publicEvent(listing, pendingClaimIds, websites, undefined, mayReadExactEventLocation(req, evt));
 
     const businesses = storage.getBusinesses() as any[];
     // Robust venue match (normalized, city-suffix and prefix tolerant) —
@@ -2757,7 +2787,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     let nearbyEvents: any[] = [];
     const lat = event.lat;
     const lng = event.lng;
-    if (typeof lat === "number" && typeof lng === "number") {
+    if (!isEventLocationWithheld(evt) && typeof lat === "number" && typeof lng === "number") {
       nearbyRestaurants = businesses
         .filter(b => ["restaurant", "cafe"].includes(b.type) && typeof b.lat === "number" && typeof b.lng === "number")
         .map(b => ({ b, d: distMi(lat, lng, b.lat, b.lng) }))
@@ -2767,7 +2797,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         .map(x => slimPlace(x.b, x.d));
       const day = String(evt.dateStart).slice(0, 10);
       nearbyEvents = (storage.getEvents({ status: "LIVE" }) as any[])
-        .filter(e => hasPublicEventFlags(e) && !hasRegistrationOnlyLocation(e) && e.id !== evt.id && String(e.dateStart).slice(0, 10) === day && typeof e.lat === "number" && typeof e.lng === "number")
+        .filter(e => hasPublicEventFlags(e) && !isEventLocationWithheld(e) && e.id !== evt.id && String(e.dateStart).slice(0, 10) === day && typeof e.lat === "number" && typeof e.lng === "number")
         .map(e => ({ e, d: distMi(lat, lng, e.lat, e.lng) }))
         .filter(x => x.d <= 2)
         .sort((a, b) => a.d - b.d)
@@ -2788,7 +2818,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
     res.json({
       event,
-      venue: venue ? { ...slimPlace(venue), ...(hasRegistrationOnlyLocation(evt) ? { address: REGISTRATION_ADDRESS, lat: null, lng: null } : {}) } : null,
+      venue: venue && !isEventLocationWithheld(evt) ? slimPlace(venue) : null,
       hosts,
       hostGroup,
       // Platform only (never the URL): drives the posterless fallback
@@ -3024,7 +3054,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       await fillEventMapCoordinates(updated.id);
     }
     const fresh = storage.getEvent(Number(req.params.id));
-    res.json(fresh ? enrichEventForMap(fresh) : fresh);
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
+    res.json(fresh && !isEventLocationWithheld(fresh) ? enrichEventForMap(fresh) : fresh);
   });
 
   // ─── MODERATION REQUESTS (remove/flag - claims go through /api/submit) ───
@@ -3155,7 +3186,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const event = archive ? tuckerHostedArchiveAsEvent(archive) : storage.getEvent(id);
       if (!event || (!archive && !mayReadEventDetail(req, event))) return [];
       return [{
-        id, title: event.title, venueName: event.venueName, dateStart: event.dateStart, dateEnd: event.dateEnd,
+        id, title: event.title, venueName: mergeMapCoordinates(event).venueName, dateStart: event.dateStart, dateEnd: event.dateEnd,
         image: resolveEventPosterUrl(event.id, event.posterImageUrl, event.dayOfWeek),
       }];
     });
@@ -3812,19 +3843,16 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const viewerId = req.session?.userId;
     const rows = req.query.mine === "1" && viewerId ? storage.getGigPosts().filter(gig => gig.userId === viewerId) : storage.getGigPosts("LIVE");
     const gigs = rows.map(gig => publicGigPost(gig, viewerId));
-    res.json(gigs);
+    res.set("Cache-Control", "private, no-store").vary("Cookie").json(gigs);
   });
 
   const FOLLOWABLE_ROOMS: readonly FollowableRoom[] = ["gigz", "giftz", "sellz", "mizzed", "houz", "eventz", "outz", "rezources"];
   const boardFollowKey = (value: unknown): FollowableRoom | null =>
     FOLLOWABLE_ROOMS.includes(value as FollowableRoom) ? value as FollowableRoom : null;
+  app.get("/api/needz/map-waypoints", listNeedzMapWaypoints);
   const boardPlacement = registerBoardPlacement(app, sqlite, requireAuth, storage);
   const validateBoardMapLocation = boardPlacement.validate;
   const saveBoardMapLocation = boardPlacement.save;
-  app.get("/api/board-map-locations", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store");
-    res.json(publicBoardMapLocations(sqlite));
-  });
   app.get("/api/boards/:board/follow", (req, res) => {
     const board = boardFollowKey(req.params.board);
     if (!board) return res.status(400).json({ error: "Unknown board" });
@@ -3850,7 +3878,6 @@ export function registerRoutes(httpServer: Server, app: Express) {
         compensation: req.body.compensation,
         location: req.body.location,
       })) return;
-      const validatedMapPoint = validateBoardMapLocation(req.body.mapLocation);
       const motifChoice = validateBoardMotif("gigz", req.body.motifChoice);
       const data = insertGigPostSchema.parse(req.body);
       assertGigBoardAllowed(req.body, data);
@@ -3862,6 +3889,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         const business = storage.getBusiness(data.businessId);
         if (!business || !business.active) return res.status(400).json({ error: "That venue is not available to link." });
       }
+      const validatedMapPoint = data.isRemote ? null : validateBoardMapLocation(req.body.mapLocation, data.businessId);
       const linked = req.body.eventId !== undefined || req.body.occurrenceDate !== undefined;
       const eventId = req.body.eventId;
       const occurrenceDate = req.body.occurrenceDate;
@@ -3911,7 +3939,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.get("/api/gigs/:id", (req,res)=>{
     const post=storage.getGigPosts().find(post=>post.id===Number(req.params.id));
     if(!post || post.status!=="LIVE" && post.userId!==req.session?.userId)return res.status(404).json({error:"Not found"});
-    res.json(publicGigPost(post,req.session?.userId));
+    res.set("Cache-Control", "private, no-store").vary("Cookie").json(publicGigPost(post,req.session?.userId));
   });
 
   app.put("/api/gigs/:id", requireAuth, (req, res) => {
@@ -3968,7 +3996,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   app.get("/api/gifting", (req: any, res) => {
     const posts = storage.getGiftingPosts({ viewerUserId: req.session?.userId });
-    res.json(posts.map(post => publicGiftingPost(post, req.session?.userId)));
+    res.set("Cache-Control", "private, no-store").vary("Cookie").json(posts.map(post => publicGiftingPost(post, req.session?.userId)));
   });
 
   app.get("/api/gifting/mine", requireAuth, (req, res) => {
@@ -3979,7 +4007,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.get("/api/gifting/:id", (req: any, res) => {
     const post = storage.getGiftingPost(Number(req.params.id));
     if (!post || ["REMOVED","PENDING","REJECTED"].includes(post.status) && Number(post.user_id ?? post.userId)!==req.session?.userId) return res.status(404).json({ error: "Not found" });
-    res.json(publicGiftingPost(post, req.session?.userId));
+    res.set("Cache-Control", "private, no-store").vary("Cookie").json(publicGiftingPost(post, req.session?.userId));
   });
 
   app.post("/api/gifting", requireAuth, (req, res) => {
@@ -4002,8 +4030,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         title: String(req.body.title || "").trim(),
         description: String(req.body.description || "").trim(),
         category: String(req.body.category || "").trim(),
-        neighborhood: String(req.body.neighborhood || "").trim(),
-        pickupPreference: String(req.body.pickupPreference || "").trim(),
+        neighborhood: canonicalBoardArea(req.body.neighborhood) ?? "",
+        pickupPreference: canonicalPickupPreference(req.body.pickupPreference),
         photoUrls: JSON.stringify(photoUrls),
       });
       const post = storage.createGiftingPost(data);
@@ -4020,7 +4048,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     try {
       const existing=storage.getGiftingPost(Number(req.params.id));
       if(!existing || Number(existing.user_id ?? existing.userId)!==req.session.userId || existing.status==="REMOVED")return res.status(404).json({error:"Not found"});
-      const data={title:String(req.body.title||"").trim(),description:String(req.body.description||"").trim(),category:String(req.body.category||"").trim(),neighborhood:String(req.body.neighborhood||"").trim(),pickupPreference:String(req.body.pickupPreference||"").trim(),photoUrls:JSON.stringify(Array.isArray(req.body.photoUrls)?req.body.photoUrls.filter((url:unknown)=>typeof url==="string").slice(0,2):existing.photoUrls||[])};
+      const data={title:String(req.body.title||"").trim(),description:String(req.body.description||"").trim(),category:String(req.body.category||"").trim(),neighborhood:canonicalBoardArea(req.body.neighborhood)??"",pickupPreference:canonicalPickupPreference(req.body.pickupPreference),photoUrls:JSON.stringify(Array.isArray(req.body.photoUrls)?req.body.photoUrls.filter((url:unknown)=>typeof url==="string").slice(0,2):existing.photoUrls||[])};
       if(Array.isArray(req.body.photoUrls) && !JSON.parse(data.photoUrls).some((url:unknown)=>typeof url==="string" && url.trim()))throw new Error("Add at least one photo.");
       if(!data.title || data.title.length>BOARD_TEXT_LIMITS.title || !data.description)throw new Error("Add a title (up to 60 characters) and description.");
       const haystack=`${data.title} ${data.description} ${data.category}`.toLowerCase();
@@ -4038,7 +4066,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const post = storage.getGiftingPost(Number(req.params.id));
       if (!post) return res.status(404).json({ error: "Not found" });
       if ((post.post_type || post.postType) !== "GIFT") return res.status(400).json({ error: "Use the In Search Of offer flow for In Search Of posts." });
-      const openGrab = String(post.pickup_preference ?? post.pickupPreference ?? "").toLowerCase().includes("open grab");
+      const openGrab = canonicalPickupPreference(post.pickup_preference ?? post.pickupPreference) === "Open Grab";
       const note = String(req.body.note || "").trim() || (openGrab ? "I'm on my way to grab it." : "");
       if (!note) return res.status(400).json({ error: "A short note is required." });
       if (moderationGate(res, "Gifting interest note", { note })) return;
@@ -4091,7 +4119,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const body = String(req.body?.body || "You were picked for " + post.title + ". Coordinate pickup here.").trim().slice(0,2000);
       const result = reservePickup(sqlite, "GIFTING", postId, interestId, actor, body,
         () => storage.chooseGiftingInterest(postId, interestId, actor),
-        (to, subject, text) => storage.sendMessage(actor,to,subject,text,{contextType:"GIFTING",contextId:postId,contextLabel:post.title}));
+        (to, subject, text) => storage.sendMessage(actor,to,subject,text,{contextType:"GIFTING",contextId:postId,contextLabel:post.title}),
+        storage.isMemberInteractionBlocked);
       res.json(result);
     } catch (e: any) {
       res.status(400).json({ error: e.message });
@@ -4163,7 +4192,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ─── SELLZ: MEMBER MARKETPLACE ───────────────────────────────────────────
   app.get("/api/sellz", (req: any, res) => {
-    res.json(storage.getSellzPosts().map((post: any) => publicSellzPost(post, req.session?.userId)));
+    res.set("Cache-Control", "private, no-store").vary("Cookie").json(storage.getSellzPosts().map((post: any) => publicSellzPost(post, req.session?.userId)));
   });
 
   app.get("/api/sellz/mine", requireAuth, (req, res) => {
@@ -4176,7 +4205,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.get("/api/sellz/:id", (req: any, res) => {
     const post = storage.getSellzPost(Number(req.params.id));
     if (!post || ["REMOVED","PENDING","REJECTED"].includes(post.status) && Number(post.user_id ?? post.userId)!==req.session?.userId) return res.status(404).json({ error: "Listing not found" });
-    res.json(publicSellzPost(post, req.session?.userId));
+    res.set("Cache-Control", "private, no-store").vary("Cookie").json(publicSellzPost(post, req.session?.userId));
   });
 
   app.post("/api/sellz", requireAuth, (req, res) => {
@@ -4201,8 +4230,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         condition: String(req.body.condition || "Good").trim(),
         priceCents,
         negotiable: Boolean(req.body.negotiable),
-        neighborhood: String(req.body.neighborhood || "Portland").trim(),
-        pickupPreference: String(req.body.pickupPreference || "Message to coordinate").trim(),
+        neighborhood: canonicalBoardArea(req.body.neighborhood) ?? "",
+        pickupPreference: canonicalPickupPreference(req.body.pickupPreference),
         photoUrls: JSON.stringify(photoUrls),
       }));
       saveBoardMapLocation("sellz", post.id, validatedMapPoint);
@@ -4225,8 +4254,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const post = storage.updateSellzPost(Number(req.params.id), req.session.userId!, {
         title: content.title, description: content.description,
         category: String(req.body.category || "Other").trim(), condition: String(req.body.condition || "Good").trim(),
-        priceCents, negotiable: Boolean(req.body.negotiable), neighborhood: String(req.body.neighborhood || "Portland").trim(),
-        pickupPreference: String(req.body.pickupPreference || "Message to coordinate").trim(),
+        priceCents, negotiable: Boolean(req.body.negotiable), neighborhood: canonicalBoardArea(req.body.neighborhood) ?? "",
+        pickupPreference: canonicalPickupPreference(req.body.pickupPreference),
       });
       if(motif!==undefined)saveBoardMotif(sqlite,"sellz",Number(req.params.id),motif);
       res.json(publicSellzPost(post, req.session.userId!));
@@ -4260,7 +4289,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const body = String(req.body?.note || "You are first in line. Coordinate payment and pickup here.").trim().slice(0,2000);
       const result = reservePickup(sqlite, "SELLZ", postId, interestId, actor, body,
         () => storage.chooseSellzInterest(postId, interestId, actor),
-        (to, subject, text) => storage.sendMessage(actor,to,subject,text,{contextType:"SELLZ",contextId:postId,contextLabel:post.title}));
+        (to, subject, text) => storage.sendMessage(actor,to,subject,text,{contextType:"SELLZ",contextId:postId,contextLabel:post.title}),
+        storage.isMemberInteractionBlocked);
       res.json(result);
     } catch (e: any) { res.status(400).json({ error: e.message }); }
   });
@@ -5286,7 +5316,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         };
       } else if (eventId != null) {
         const evt = storage.getEvent(eventId);
-        if (!evt || !canSharePublicEvent(evt)) return res.status(400).json({ error: "Invalid event" });
+        if (!evt || !canSharePublicBoardEvent(evt)) return res.status(400).json({ error: "Invalid event" });
 
         const requireToday = !boardScope && scope === "today";
         const window = isMissedConnectionPostable(evt.dateStart, evt.dateEnd, { requireToday });
@@ -5317,11 +5347,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
           closesAt: generalSpottedClosesAt(),
         };
       } else {
-        const customLabel = String(req.body.eventLabel || "").trim();
-        const venueHint = formatCustomSpottedVenue(
-          customLabel,
-          String(req.body.venueHint || "").trim(),
-        );
+        const venueHint = canonicalBoardArea(req.body.venueHint) ?? "Around town";
         payload = {
           ...req.body,
           userId: req.session.userId!,
@@ -5335,7 +5361,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       }
 
       const venuePoint = boardPlacement.venuePoint(Number(payload.placeId) || null, Number(payload.eventId) || null);
-      const validatedMapPoint = validateBoardMapLocation(req.body.mapLocation === undefined ? venuePoint : req.body.mapLocation, venuePoint?.venueId);
+      const validatedMapPoint = validateBoardMapLocation(req.body.mapLocation === undefined ? venuePoint : req.body.mapLocation, venuePoint);
       const data = insertMissedConnectionSchema.parse(payload);
       if (data.body.length > 500) return res.status(400).json({ error: "body max is 500 characters" });
       const created = storage.createMissedConnection(data);
@@ -6258,31 +6284,31 @@ export function registerRoutes(httpServer: Server, app: Express) {
   // Contact availability is resolved on the server; never trust a client-supplied recipient ID.
   app.get("/api/events/:id/message-options", requireAuth, (req, res) => {
     const evt = storage.getEvent(Number(req.params.id));
-    if (!evt || evt.status !== "LIVE") return res.status(404).json({ error: "Not found" });
+    if (!evt || !mayReadEventDetail(req, evt)) return res.status(404).json({ error: "Not found" });
     const host = storage.resolveEventMessageRecipient(evt.id, "host");
     const venue = storage.resolveEventMessageRecipient(evt.id, "venue");
     res.json({
       canMessageHost: Boolean(host && host.user.id !== req.session.userId),
       canMessageVenue: Boolean(venue && venue.user.id !== req.session.userId),
-      venueName: venue?.venueName || evt.venueName,
+      venueName: venue?.venueName || mergeMapCoordinates(evt).venueName,
     });
   });
 
   app.post("/api/events/:id/message-host", requireAuth, (req, res) => {
     const evt = storage.getEvent(Number(req.params.id));
-    if (!evt) return res.status(404).json({ error: "Not found" });
+    if (!evt || !mayReadEventDetail(req, evt)) return res.status(404).json({ error: "Not found" });
     const target = req.body.target ?? "auto";
     if (target !== "auto" && target !== "host" && target !== "venue") {
       return res.status(400).json({ error: "Invalid message target" });
     }
     const recipient = storage.resolveEventMessageRecipient(evt.id, target);
     if (!recipient) {
-      const venueWebsite = resolveVenueWebsite(evt.venueName, venueWebsiteIndex());
+      const venueWebsite = isEventLocationWithheld(evt) ? null : resolveVenueWebsite(evt.venueName, venueWebsiteIndex());
       return res.status(400).json({
         error: "NO_CONTACT",
         ticketUrl: evt.ticketUrl || null,
         venueWebsite,
-        venueName: evt.venueName || null,
+        venueName: mergeMapCoordinates(evt).venueName || null,
       });
     }
     const { user: host, recipientType, venueName } = recipient;
@@ -8421,7 +8447,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       await fillEventMapCoordinates(updated.id);
     }
     const fresh = storage.getEvent(Number(req.params.id));
-    res.json(fresh ? enrichEventForMap(fresh) : fresh);
+    res.set("Cache-Control", "private, no-store").vary("Cookie");
+    res.json(fresh && !isEventLocationWithheld(fresh) ? enrichEventForMap(fresh) : fresh);
   });
 
   // Soft-delete: hide from public listings. Restorable via Admin → Events (status LIVE).
@@ -8877,12 +8904,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
   // HAUSING - the Housing board. See docs/HAUS_ENGINEERING_HANDOFF.md
   registerHousingRoutes(app, {
     db: sqlite,
-    boardPlacement: {...boardPlacement, validate: (value:unknown)=>boardPlacement.validate(value,null,true)},
+    boardPlacement,
     requireAuth,
     requireAdmin,
     isPrimaryOwner: (user) => storage.isPrimarySiteOwner(user),
     getUserById: (id) => storage.getUserById(id),
-    uploadPhotos: upload.array("photos", 8),
+    uploadPhotos: boardPhotoUpload.array("photos", 8),
     createModerationRequest: (data) => storage.createModerationRequest(data),
     createOwnerDeskItem: (data) => storage.createOwnerDeskItem(data),
     sendMessage: (from, to, subject, body, opts) => storage.sendMessage(from, to, subject, body, opts),

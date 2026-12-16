@@ -27,14 +27,16 @@ test("legacy shares receive one bounded window, once",()=>{
  initializeBoardMapPlacement(db,start);initializeBoardMapPlacement(db,new Date(+start+20*DAY));
  assert.equal(readPlacement(db,"giftz",1)!.expiresAt,"2026-10-15T12:00:00.000Z");db.close();
 });
-test("placement validates geography, durations and protects existing waypoints while permitting pin overlap",()=>{
- const waypoint={...point,name:"Venue",venueId:4};
- for(const invalid of [{...point,lat:NaN},{...point,lng:Infinity},{...point,lat:0},{...point,days:0},{...point,days:15},{...point,days:1.5}])assert.throws(()=>validatePlacement(invalid));
- assert.throws(()=>validatePlacement(point,[waypoint]),/existing waypoint/);
- assert.throws(()=>validatePlacement({...point,venueId:4},[waypoint],5),/not linked/);
- assert.throws(()=>validatePlacement({...point,lat:45.6,venueId:4},[waypoint],4),/linked venue/);
- assert.equal(validatePlacement({...point,venueId:4},[waypoint],4)?.venueId,4);
- assert.deepEqual(validatePlacement(point,[]),validatePlacement(point,[]));
+test("area and venue choices validate ids and durations and never save a supplied private coordinate", () => {
+ const waypoint = {...point, name:"Venue", venueId:4, kind:"venue" as const};
+ for (const invalid of [{areaId:"unknown"}, {areaId:"pearl",days:0}, {areaId:"pearl",days:15}, {areaId:"pearl",days:1.5}, {areaId:"pearl",venueId:4}]) {
+  assert.throws(() => validatePlacement(invalid, [waypoint], 4));
+ }
+ assert.equal(validatePlacement(point,[waypoint]), null);
+ assert.throws(() => validatePlacement({venueId:4},[waypoint],5),/not linked/);
+ assert.throws(() => validatePlacement({...point,lat:45.6,venueId:4},[waypoint],4),/linked venue/);
+ assert.deepEqual(validatePlacement({...point,lat:45.510004,venueId:4},[waypoint],4), {...point,venueId:4});
+ assert.deepEqual(validatePlacement({...point,areaId:"pearl"}), {lat:0,lng:0,areaId:"pearl",days:14});
  assert.equal(validatePlacement(null),null);
 });
 test("owner endpoints require authentication and never allow another poster or an unknown table",()=>{
@@ -65,7 +67,13 @@ test("moving an active pin preserves its exact expiry without granting extra hou
  const keepUntil=readPlacement(db,"giftz",1)!.expiresAt;
  savePlacement(db,"giftz",1,{...point,lat:45.55,days:4,keepUntil},new Date(+start+1.5*DAY));
  assert.equal(readPlacement(db,"giftz",1)!.expiresAt,keepUntil);
- assert.throws(()=>savePlacement(db,"giftz",1,{...point,days:4,keepUntil:"2026-12-01"},new Date(+start+2*DAY)),/placement changed/);db.close();
+ assert.throws(()=>savePlacement(db,"giftz",1,{...point,days:4,keepUntil:"2026-12-01"},new Date(+start+2*DAY)),/placement changed/);
+ savePlacement(db, "giftz", 2, { ...point, days: 14 }, start);
+ const lastDayExpiry = readPlacement(db, "giftz", 2)!.expiresAt;
+ const catalogEdit = validatePlacement({ areaId: "buckman", keepUntil: lastDayExpiry });
+ savePlacement(db, "giftz", 2, catalogEdit, new Date(+start + 13 * DAY));
+ assert.equal(readPlacement(db, "giftz", 2)!.expiresAt, lastDayExpiry);
+ db.close();
 });
 test("repinning an expired connection renews for 30 days, but rejected and deliberately closed posts stay closed",()=>{
  const db=new Database(":memory:");db.exec(`CREATE TABLE missed_connections(id INTEGER,user_id INTEGER,place_id INTEGER,event_id INTEGER,status TEXT,created_at TEXT,closes_at TEXT);
@@ -77,19 +85,48 @@ test("repinning an expired connection renews for 30 days, but rejected and delib
  savePlacement(db,'mizzed',1,{lat:45.7,lng:-122.9,days:14},new Date('2026-01-01'));
  const put=handlers.get('PUT /api/boards/:board/posts/:id/map-location')![1];
  let status=200,body:any;const res={status:(n:number)=>{status=n;return res;},json:(v:any)=>{body=v;},setHeader:()=>{}};
- put({params:{board:'mizzed',id:'1'},session:{userId:7},body:{mapLocation:{lat:45.7,lng:-122.9,days:5}}},res);
+ put({params:{board:'mizzed',id:'1'},session:{userId:7},body:{mapLocation:{areaId:"pearl",days:5}}},res);
  assert.equal(status,200,JSON.stringify(body));
  const post=db.prepare('SELECT * FROM missed_connections WHERE id=1').get() as any;
  assert.equal(post.status,'ACTIVE');assert.ok(Date.parse(post.closes_at)>Date.parse(readPlacement(db,'mizzed',1)!.expiresAt));
- put({params:{board:'mizzed',id:'2'},session:{userId:7},body:{mapLocation:{lat:45.7,lng:-122.9,days:5}}},res);
+ put({params:{board:'mizzed',id:'2'},session:{userId:7},body:{mapLocation:{areaId:"pearl",days:5}}},res);
  assert.equal(status,400);assert.equal(readPlacement(db,'mizzed',2),undefined);
  status=200;
- put({params:{board:'mizzed',id:'3'},session:{userId:7},body:{mapLocation:{lat:45.7,lng:-122.9,days:5}}},res);
+ put({params:{board:'mizzed',id:'3'},session:{userId:7},body:{mapLocation:{areaId:"pearl",days:5}}},res);
  assert.equal(status,400);assert.equal(readPlacement(db,'mizzed',3),undefined);db.close();
 });
-test("housing retains its established Salem corridor without widening other boards",()=>{
- const salem={lat:44.94,lng:-123.03,days:7};
- assert.throws(()=>validatePlacement(salem),/Portland metro/);
- assert.equal(validatePlacement(salem,[],null,true)?.lat,salem.lat);
- assert.throws(()=>validatePlacement({...salem,lat:44.7},[],null,true),/Salem/);
+test("owners receive the same area projection; unrelated accounts cannot open placement links", () => {
+ const db = new Database(":memory:");
+ try {
+  db.exec("CREATE TABLE gifting_posts(id INTEGER,user_id INTEGER,status TEXT,expires_at TEXT,neighborhood TEXT); INSERT INTO gifting_posts VALUES(9,7,'OPEN',NULL,'Pearl District'); CREATE TABLE missed_connections(id INTEGER,place_id INTEGER,event_id INTEGER,status TEXT,created_at TEXT)");
+  const handlers = new Map<string, any[]>();
+  const app = {get:(path:string,...fns:any[])=>handlers.set("GET "+path,fns),put:(path:string,...fns:any[])=>handlers.set("PUT "+path,fns)};
+  registerBoardPlacement(app as any, db, (()=>{}) as any, {getBusinesses:()=>[],getEvents:()=>[]});
+  savePlacement(db,"giftz",9,{lat:45.5123456,lng:-122.6178542,days:7});
+  const path = "/api/boards/:board/posts/:id/map-location";
+  let status = 200, body: any, cacheControl: string | undefined;
+  const res = {status:(n:number)=>{status=n;return res;},json:(value:unknown)=>{body=value;},setHeader:(key:string,value:string)=>{if(key==="Cache-Control")cacheControl=value;}};
+  const request = (userId: number, value?: unknown) => ({params:{board:"giftz",id:"9"},session:{userId},body:{mapLocation:value}});
+  handlers.get("GET "+path)![1](request(7),res);
+  assert.equal(status,200);
+  assert.equal(body.placement.disclosure,"area-only");
+  assert.equal(body.placement.areaId,"pearl");
+  assert.equal(body.placement.lat,45.531);
+  assert.equal(cacheControl,"private, no-store");
+  handlers.get("GET "+path)![1](request(8),res);
+  assert.equal(status,404);
+  assert.equal(body.placement,undefined);
+  status=200;
+  handlers.get("PUT "+path)![1](request(7,{venueId:4}),res);
+  assert.equal(status,400);
+  assert.equal(readPlacement(db,"giftz",9)?.lat,45.5123456);
+  status=200;
+  handlers.get("PUT "+path)![1](request(7,{areaId:"kenton",days:3}),res);
+  assert.equal(status,200);
+  assert.equal(body.placement.areaId,"kenton");
+  assert.equal(readPlacement(db,"giftz",9)?.lat,0);
+  handlers.get("PUT "+path)![1](request(7,null),res);
+  assert.equal(body.placement,null);
+  assert.equal(readPlacement(db,"giftz",9)?.areaId,"kenton");
+ } finally { db.close(); }
 });

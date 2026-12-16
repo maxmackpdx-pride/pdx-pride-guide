@@ -1,4 +1,5 @@
-import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
+import BoardAreaSelect from "@/components/board/BoardAreaSelect";
+import {BOARD_TEXT_LIMITS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import BoardMotifSetting from "@/components/board/BoardMotifSetting";
 import BoardShader from '@/components/board/BoardShader';
@@ -282,7 +283,7 @@ export default function Gifting() {
           {isLoading ? <BoardFeedSkeleton label="Loading gifts offered" shape="board" count={3} /> : offered.length ? <GiftRail posts={offered} type="GIFT" selected={expandedId} onSelect={select} /> : <div className="gigz-empty pdx-glass-rebind">No gifts offered match right now. {postingOpen && <button type="button" onClick={() => openForm("GIFT")}>Post a gift</button>}</div>}
         </section>}
         {(filter === "ALL" || filter === "GRAB") && <section className="giftz-section giftz-section--grab" aria-labelledby="giftz-grab-title">
-          <div className="giftz-section__head"><div><span className="giftz-section__eyebrow">02 / FIRST COME</span><h2 id="giftz-grab-title">Open grab</h2><p>Free pickups offered to whoever gets there first. Check the listing for the handoff details.</p></div><span className="giftz-section__count">{openGrabs.length} available</span></div>
+          <div className="giftz-section__head"><div><span className="giftz-section__eyebrow">02 / FIRST COME</span><h2 id="giftz-grab-title">Open grab</h2><p>Free pickups offered to whoever gets there first. Open the listing to contact the giver.</p></div><span className="giftz-section__count">{openGrabs.length} available</span></div>
           {isLoading ? <BoardFeedSkeleton label="Loading open grabs" shape="board" count={2} /> : openGrabs.length ? <GiftRail posts={openGrabs} type="GIFT" selected={expandedId} onSelect={select} /> : <div className="gigz-empty pdx-glass-rebind">No open grabs match right now. {postingOpen && <button type="button" onClick={() => openForm("GIFT", "Open Grab")}>Post an open grab</button>}</div>}
         </section>}
         {(filter === "ALL" || filter === "ISO") && <section className="giftz-section giftz-section--iso" aria-labelledby="giftz-iso-title">
@@ -405,13 +406,9 @@ export function GiftComposer({initialType = "GIFT", initialPickupPreference, onC
                 />
               </label>
               <label>
-                Neighborhood / pickup area
-                <input maxLength={BOARD_TEXT_LIMITS.area}
-                  className="board-text-field"
-                  value={form.neighborhood}
-                  onChange={e => setForm({ ...form, neighborhood: e.target.value })}
-                  placeholder="e.g. Inner SE"
-                />
+                Public neighborhood
+                <BoardAreaSelect value={form.neighborhood} onChange={neighborhood => setForm({ ...form, neighborhood })} />
+                <small>Share exact pickup instructions with your chosen recipient in the inbox.</small>
               </label>
               <label>
                 Pickup preference

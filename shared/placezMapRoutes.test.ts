@@ -29,3 +29,8 @@ test('canonical map participates in navigation, retention and safe returns',()=>
 test('standalone guestPlace compatibility survives the canonical redirect',()=>{
  assert.equal(legacyPlacezMapRedirect('/mapz-map/index.html?guestPlace=9&zoom=12#card'),'/placez/map?zoom=12&place=9#card');
 });
+
+test('switching a shared map drawer keeps the active legacy canvas route',()=>{
+ assert.equal(legacyPlacezMapRedirect('/map?mode=mapz&mapRoom=needz&zoom=13'),null);
+ assert.equal(legacyPlacezMapRedirect('/map?mode=mapz&mapRoom=glitz&zoom=13'),null);
+});
