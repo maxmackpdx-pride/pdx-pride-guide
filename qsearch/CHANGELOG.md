@@ -30,6 +30,19 @@ qsearch/ folder) whenever they change.
   written (this entry and the addition below), the host-watch
   Sapphic Sunday PDX citation is corrected (see Dec 14 entry), and
   all three files are pushed to the mirror.
+- **Fridays Are A Drag start time RESOLVED**: the long-standing
+  decision-blocked conflict (catalog 20:30 vs Badlands API 21:30)
+  was settled by Muse under Tucker's Dec 15, 2026 authorization
+  ("You can change without my ruling and make your best judgment,
+  maybe flag *two start times appear in two places on the event").
+  Judgment: 21:30 governs — Badlands' own calendar API lists every
+  upcoming Friday edition at 21:30 (end 02:15) and states the show
+  starts at 9:30 PM; the series flyer prints no time; host IG posts
+  state 9:30pm; the catalog's 20:30 was a post-DST shift error. All
+  12 upcoming editions (ids 2242, 2456–2464, 2669, 2759) moved to
+  21:30 with the two-start-times note appended to each description;
+  verified live. The blocked-fixes entry is closed and the ruling
+  is written into source-memory's Badlands record.
 
 ## 2026-12-14
 - **Mirror sync (GitHub keeper)**: MUSE-AS-QSEARCH.md and
