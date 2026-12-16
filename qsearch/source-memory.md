@@ -1367,3 +1367,87 @@ Never store passwords, cookies, or tokens.
 - **Directory diff noise:** 16 groups show zero linked upcoming events; Queer Social Club and Lesbian Culture Club zeros are linkage artifacts (their events publish under venue records), the rest are seasonal/annual orgs.
 - **Sign-up count 62** (down 1 from 63 on Dec 14; net rolling total).
 - **Partiful:** no public Portland LGBTQ finds in window; new private invitation Repeat Behavior (John M, Fri Jan 15, 2027) reported, never published.
+
+### Series keeper (Dec 15, 2026) — run ecc8cb67, 5 created (ids 2756–2760)
+- **90-day-horizon keeper run** (window Dec 15, 2026–Mar 15, 2027;
+  catalog pulled live: 1,976 rows, ~1,920 unique records). Ledger
+  series checked against their own rules. Covered with no work:
+  Locker Room (Jan 22 / Feb 26; Dec 25 Christmas exception stands),
+  Nerd Night (Dec 20 / Jan 17 / Feb 21), Y2GAY (Dec 17 / Jan 21 /
+  Feb 18), Emo Dance Party (Dec 15 / Jan 19 / Feb 16; next Mar 16 is
+  past the horizon), Collar Guard (all March dates fall after
+  Mar 15), Drag Camp-ionship (ended Dec 12 by its own source).
+- **Closed this run (each the lone missing occurrence inside the
+  window, mirroring the series' most recent record):** GAYMENIGHT
+  Mar 9 (2756, mirror 2668 incl. series art + posterText), Bad Girls
+  Munch Mar 9 (2757, mirror 2441, org-site 2nd-Tuesday rule),
+  Red Hanky Social Mar 11 (2758, mirror 1912, posterless — edition
+  art is themed and never reused), Fridays Are A Drag Mar 12 (2759,
+  Badlands worker API pulled live Dec 15 lists Mar 12 at 21:30 API
+  time; catalog keeps 20:30 per the standing conflict; undated
+  series art visually re-read, no date printed), Black Magic Mar 13
+  (2760, mirror 2449; art visually re-read: title wordmark only,
+  undated). All 5 read back LIVE on the public API; posterText
+  applied on 2756 (via follow-up change), 2759, 2760.
+- **Trap (fix written here per the repair rule): the public catalog
+  serializes eventTypes as a JSON STRING ('["KINK"]'), not an
+  array.** A publish-set builder that copies the field verbatim
+  sends a string and every create dry-run fails 400 "eventTypes
+  must be an array" (all 5 first attempts this run; gate had
+  approved). Parse the string into a real array when mirroring a
+  catalog record into a candidate. Same caution for any other
+  JSON-encoded catalog field.
+- **Mirror checklist nuance:** the GAYMENIGHT create initially went
+  out WITHOUT the poster its mirror carried — the candidate builder
+  only attached posters for candidates whose poster was passed
+  explicitly. When mirroring, carry poster + posterText explicitly
+  per candidate and verify both on the read-back (fixed same run
+  via a change call on 2756).
+- **Still blocked:** logged in blocked-fixes.md (Dec 15 entry) —
+  MELANGE (TicketTomato calendar re-read Dec 15: only the Dec 27
+  page exists), Game Bang Dec 30 / Feb 24 / Mar 10 (ICS re-pulled,
+  1,130 VEVENTs, no instances), QSC series past Dec 27 (QSC JSON
+  re-pulled: horizon ends Dec 27 for those series), the weekly
+  feed-series family, Fetch & Frolic, Q Center / Steam lane series,
+  FAD Dec 25 (Christmas call), Back 2 Emo / Bye Bye Bi / Full Moon
+  Friday (cadence or edition unconfirmed), Velvet Cabaret (standing
+  do-not-flag ruling). New flag: ICS titles Game Bang Dec 23
+  "XXXMas Edition" vs catalog 791 "Blanket Forts" — lock-held
+  title, Admin UI route.
+- Full log: run-2026-12-15-series-keeper/ (publish-set.json,
+  driver-state.json with rollback tokens, catalog-after.json,
+  badlands.json, sanctuary.ics, qsc.json).
+
+### Fridays Are A Drag (Badlands) — start time SETTLED at 21:30 (Dec 15, 2026)
+
+- **The series' settled start is 21:30, end 02:15 the next day.** Publish
+  and extend future editions at 21:30. The two-start-times note appended
+  to every upcoming edition's description on Dec 15, 2026 stays as the
+  public flag; do not re-litigate the time without a NEW official source.
+- **Evidence (gathered Dec 15, 2026):** Badlands' own calendar API lists
+  every upcoming Friday edition (Dec 18, 2026 – Mar 19, 2027) at
+  21:30 → 02:15, and its description states the show is "starting at
+  9:30 PM". The series flyer (catalog poster + the API's photoUrl, same
+  art) prints NO time at all — the flyer is silent, there is no
+  doors/show split in any official source. Host Instagram posts for the
+  series (Nov 13 + Dec 4 editions) state 9:30pm. Badlands' website
+  /calendar collection is empty (standing), so the API is the venue's
+  only dated surface.
+- **Trap that caused the conflict:** the catalog's 20:30 was a post-DST
+  shift error. The series ran 21:30 pre-DST (source-memory, Nov 13,
+  2026); the Nov 13 catalog extensions were stamped 20:30 after the
+  Nov 1 DST change, as if the local time had moved with the offset.
+  The API's recurring instances are stamped 05:30Z = 21:30 Pacific the
+  prior evening. NEVER derive a Badlands local start by converting the
+  UTC stamp across the DST boundary — the API's local start string
+  governs (the standing "trust local clock times, not offsets" rule).
+- **Authorization + landing:** Tucker, Dec 15, 2026: "You can change
+  without my ruling and make your best judgment, maybe flag *two start
+  times appear in two places on the event". All 12 upcoming catalog
+  editions (ids 2242, 2456–2464, 2669, 2759 — 2759 was published by the
+  series keeper the same evening, mirrored from the 20:30 record) were
+  changed Dec 15, 2026 (run a23d4564): start 20:30 → 21:30, end set to
+  the API's explicit 02:15, two-start-times note appended to each
+  description, existing text untouched; verified live on GET
+  /api/events. Blocked-fixes entry closed the same day. Log:
+  run-2026-12-15-fridays-drag-fix/.
