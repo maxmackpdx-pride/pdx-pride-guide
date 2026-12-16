@@ -69,7 +69,7 @@ export default function SuspendedAccountGate() {
           border: "2px solid #ff8c00",
           boxShadow: "0 0 40px rgba(255,140,0,0.25)",
           background: "#0c0c12",
-          color: "#f4f1ea",
+          color: "var(--text-mid)",
           padding: "24px 22px",
         }}
       >

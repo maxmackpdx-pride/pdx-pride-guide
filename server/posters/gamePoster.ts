@@ -4,19 +4,27 @@
  * whitespace, a single accent). Used to give watch-party game listings a clean
  * default poster when the source (Airtable schedule) has no flyer art.
  *
- * Deterministic everywhere: the SVG embeds Archivo (woff2, base64) and is
- * rasterized to PNG with sharp — no system fonts required on Railway.
+ * Deterministic everywhere: the SVG embeds Barlow Condensed (woff2, base64)
+ * and is rasterized to PNG with sharp — no system fonts required on Railway.
+ * Barlow Condensed is the foundations display face
+ * (foundations compliance pass, Dec 2026).
  */
 import sharp from "sharp";
-import { ARCHIVO_500, ARCHIVO_700, ARCHIVO_900 } from "./fontData";
+import {
+  BARLOW_CONDENSED_500,
+  BARLOW_CONDENSED_700,
+  BARLOW_CONDENSED_900,
+} from "./fontData";
 
 function fontFace(weight: number, b64: string): string {
-  return `@font-face{font-family:AR;font-weight:${weight};src:url(data:font/woff2;base64,${b64}) format('woff2');}`;
+  return `@font-face{font-family:BC;font-weight:${weight};src:url(data:font/woff2;base64,${b64}) format('woff2');}`;
 }
 // Fonts are inlined (base64) so there is no file to read at runtime — this
 // survives the production bundle where the server is a single dist/index.cjs.
 const FONTS =
-  fontFace(500, ARCHIVO_500) + fontFace(700, ARCHIVO_700) + fontFace(900, ARCHIVO_900);
+  fontFace(500, BARLOW_CONDENSED_500) +
+  fontFace(700, BARLOW_CONDENSED_700) +
+  fontFace(900, BARLOW_CONDENSED_900);
 
 const PINK = "#E63E82";
 const INK = "#171310";
@@ -49,10 +57,11 @@ const esc = (s: unknown): string =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 
-// Rough cap-width estimate for Archivo Black uppercase — used only to choose
-// where hero lines wrap. Over-estimates slightly so text never overruns.
+// Rough cap-width estimate for Barlow Condensed Black uppercase — used only
+// to choose where hero lines wrap. The font's measured average cap advance is
+// ~0.49 em; 0.55 over-estimates slightly so text never overruns.
 const estWidth = (t: string, size: number, ls: number): number =>
-  t.length * size * 0.63 + Math.max(0, t.length - 1) * ls;
+  t.length * size * 0.55 + Math.max(0, t.length - 1) * ls;
 
 function wrapHero(text: string, size: number, ls: number, maxW: number): string[] {
   const words = text.toUpperCase().split(/\s+/).filter(Boolean);
@@ -109,7 +118,7 @@ export function buildGamePosterSvg(input: GamePosterInput): string {
     .join("");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<defs><style>${FONTS}text{font-family:AR}</style></defs>
+<defs><style>${FONTS}text{font-family:BC}</style></defs>
 <rect width="${W}" height="${H}" fill="${PAPER}"/>
 <circle cx="${W + 60}" cy="960" r="210" fill="${PINK}"/>
 <text x="${ML}" y="128" font-size="30" font-weight="900" fill="${PINK}" letter-spacing="0.6">THE SPORTS BRA®</text>

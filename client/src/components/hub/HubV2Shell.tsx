@@ -39,8 +39,8 @@ const NAV_ACCENTS: Record<string, string> = {
   feed: "var(--panel-cyan, #19e3ff)",
   profile: "var(--panel-magenta, #ff1fa0)",
   events: "var(--panel-lime, #D4FF00)",
-  people: "var(--panel-purple, #a78bfa)",
-  settings: "var(--panel-orange, #ff8a3d)",
+  people: "var(--panel-purple, #b06bff)",
+  settings: "var(--panel-orange, #ff8c00)",
 };
 
 const MEMBER_NAV: NavItem[] = [

@@ -4,7 +4,7 @@
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 0 48px;
-  color: #f4f1ea;
+  color: var(--text-mid);
 }
 
 .ad-mgr__crumb {
@@ -99,7 +99,7 @@
   cursor: pointer;
 }
 .ad-mgr__tab.is-active {
-  color: #f4f1ea;
+  color: var(--text-mid);
 }
 .ad-mgr__tab.is-active::after {
   content: "";
@@ -136,7 +136,7 @@
 }
 
 .ad-mgr__card {
-  background: #0c0c0f;
+  background: var(--panel-card);
   border: 1px solid #1c1c22;
   border-radius: 14px;
   padding: 20px 22px;
@@ -192,7 +192,7 @@
   border-radius: 12px;
   border: 1px solid #24242c;
   background: #0a0a0d;
-  color: #f4f1ea;
+  color: var(--text-mid);
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -257,7 +257,7 @@
   border-radius: 8px;
   border: 1px solid #24242c;
   background: #08080a;
-  color: #f4f1ea;
+  color: var(--text-mid);
   font-size: 0.92rem;
 }
 .ad-mgr__field textarea {
@@ -280,7 +280,7 @@
   padding: 0;
 }
 .ad-mgr__swatch.is-active {
-  box-shadow: 0 0 0 2px #0c0c0f, 0 0 0 4px #D4FF00;
+  box-shadow: 0 0 0 2px var(--panel-card), 0 0 0 4px var(--neon-yellow);
 }
 
 .ad-mgr__toggle-row {
@@ -442,7 +442,7 @@
 }
 .ad-mgr__stat {
   padding: 18px 16px;
-  background: #0c0c0f;
+  background: var(--panel-card);
 }
 .ad-mgr__stat-value {
   font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -450,7 +450,7 @@
   font-size: 2.4rem;
   line-height: 1;
   letter-spacing: 0.02em;
-  color: #f4f1ea;
+  color: var(--text-mid);
   font-variant-numeric: tabular-nums;
 }
 .ad-mgr__stat-label {
@@ -466,7 +466,7 @@
   overflow-x: auto;
   border: 1px solid #1c1c22;
   border-radius: 12px;
-  background: #0c0c0f;
+  background: var(--panel-card);
 }
 .ad-mgr__table {
   width: 100%;

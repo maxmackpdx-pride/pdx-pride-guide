@@ -62,7 +62,7 @@
   min-width: min(280px, 78vw);
   flex: none;
   scroll-snap-align: start;
-  background: var(--panel-card, #0c0c0f);
+  background: var(--panel-card);
   border-radius: 16px;
   padding: 16px 18px;
   display: flex;

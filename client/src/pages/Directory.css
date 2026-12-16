@@ -587,7 +587,7 @@
   margin: 0;
   font-size: clamp(1rem, 2.4vw, 1.2rem);
   line-height: 1.55;
-  color: var(--board-text, #f4f1ea);
+  color: var(--board-text);
   text-wrap: pretty;
 }
 

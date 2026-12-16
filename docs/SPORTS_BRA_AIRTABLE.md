@@ -72,6 +72,6 @@ tune the detection.
 
 `renderGamePosterPng({ league, tag, away, home, dateLabel, timeLabel })` returns
 a PNG. It's served statelessly at `GET /api/game-poster?league=…&away=…&home=…&date=…&time=…`
-(small in-memory cache, 1-day browser cache). Fonts (Archivo woff2) are embedded
+(small in-memory cache, 1-day browser cache). Fonts (Barlow Condensed woff2) are embedded
 in the SVG and rasterized with `sharp`, so it renders identically on Railway with
 no system-font install. Offline tests: `npx tsx script/smoke-sports-bra.ts`.

@@ -221,7 +221,7 @@
   height: 44px;
   border-radius: 50%;
   border: 1px solid #000;
-  background: #0c0c0f;
+  background: var(--panel-card);
   backdrop-filter: blur(10px) saturate(1.02);
   -webkit-backdrop-filter: blur(10px) saturate(1.02);
   color: var(--text-hi, #fff);

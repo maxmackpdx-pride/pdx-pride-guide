@@ -152,7 +152,7 @@
 
 .tbo__going { display: flex; min-width: 0; align-items: center; }
 .tbo__faces { display: flex; align-items: center; }
-.tbo__face { display: inline-flex; margin-right: -10px; border-radius: 50%; box-shadow: 0 0 0 2px #0c0c0f; }
+.tbo__face { display: inline-flex; margin-right: -10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel-card); }
 .tbo__face .user-avatar { display: block; }
 .tbo__going-count {
   margin-left: 16px;

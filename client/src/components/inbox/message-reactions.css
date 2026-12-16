@@ -71,7 +71,7 @@
   align-items: center;
   justify-content: center;
   transition: background 0.12s ease, transform 0.12s ease;
-  color: #f4f1ea;
+  color: var(--text-mid);
 }
 
 .msg-rxn__opt:hover:not(:disabled),
@@ -147,7 +147,7 @@
 .msg-rxn__chip.is-mine {
   border-color: rgba(212, 255, 0, 0.55);
   background: rgba(212, 255, 0, 0.12);
-  color: #f4f1ea;
+  color: var(--text-mid);
 }
 
 .msg-rxn__chip--gay {
