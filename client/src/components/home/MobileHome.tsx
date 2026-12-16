@@ -14,7 +14,6 @@ import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { adjacentMapHref, mapContentQuery } from "../demo-b/fullMap";
 import { useHomeDrawer } from "./useHomeEventz";
 import { useInboxHostRef } from "@/context/InboxSheetContext";
-import DiscoveryLinks from "./DiscoveryLinks";
 import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
 import { roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
 import "./MobileHome.css";
@@ -284,7 +283,6 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
       {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full" || !!preview} />}
-      {!mapRoom && discovery && stop === "peek" && <DiscoveryLinks onHub={() => open("hub")} />}
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
           // Expanding on focus moves the button between touch-down and click.

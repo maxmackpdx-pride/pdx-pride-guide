@@ -100,10 +100,6 @@
 .mobile-home:has(.mobile-home__sheet[data-stop=full]:not([data-dragging])) .mobile-home__stage {
   visibility: hidden;
 }
-.mobile-home[data-discovery]:has(.discovery-links) .mobile-home__stage {
-  bottom: calc(var(--peek) + var(--shortcuts) + var(--rim-gap));
-}
-.mobile-home .discovery-links { bottom: calc(var(--peek) + var(--rim-gap)); }
 .mobile-home__sheet :is(a, img, button, [data-world-control]):not([data-local-gesture] *) {
   -webkit-touch-callout: none;
 }
