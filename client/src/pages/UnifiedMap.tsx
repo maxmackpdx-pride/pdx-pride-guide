@@ -62,7 +62,7 @@ export default function UnifiedMap(){
  // Standalone desktop bookmarks keep the desktop map shell. Every mobile
  // map, including bare bookmarks, has the same single owner as Open map.
  const fromDrawer = window.history.state?.fromDrawer === true || window.history.state?.drawerShell === true;
- const mapRoom=mobile || fromDrawer || (requestedRoom && requestedRoom!=='hub') || entry.room==='eventz' || entry.room==='ridez' || entry.room==='boardz' ? entry.room : null;
+ const mapRoom=mobile || fromDrawer || (requestedRoom && requestedRoom!=='hub') || entry.room==='eventz' || entry.room==='ridez' || entry.room==='boardz' || entry.room==='houz' ? entry.room : null;
  const hostDrawer=!!mapRoom;
  const isNeedz=entry.room==='needz';
  const isRidez=entry.room==='ridez';
@@ -77,7 +77,7 @@ export default function UnifiedMap(){
  const [expandedPlace,setExpandedPlace]=useState(false);
  const [legacyError,setLegacyError]=useState('');
  const [authOpen,setAuthOpen]=useState(()=>['login','register'].includes(params.get('auth')||''));
- usePageSeo(`${({mapz:'PlaceZ',outzide:'OutZide',boardz:'Boardz',afterz:'Afterz',zaydark:'ZayDark'})[mode]} · Zaylist`,'Events, places, outdoor destinations, community boards, Afterz and adult-gated ZayDark.');
+ usePageSeo(`${({mapz:'PlaceZ',outzide:'OutZide',boardz:entry.room==='boardz'?'Glitz':'My Hoüz',afterz:'Afterz',zaydark:'ZayDark'})[mode]} · Zaylist`,'Events, places, outdoor destinations, community boards, Afterz and adult-gated ZayDark.');
  useEffect(()=>{if(['login','register'].includes(new URLSearchParams(search).get('auth')||''))setAuthOpen(true);},[search]);
  const veilRoom=MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]];
  const destinationId=outzDestinationSelection(path,params,mode);

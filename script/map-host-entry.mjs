@@ -47,6 +47,7 @@ export function mapHostEntry(source) {
   // and marker tap. Preserve the parent visit key and prevent a suspended
   // map from handling Esc, navigation and camera events for another drawer.
   const edits = [
+    ['id: "boardz",\n\t\ttitle: "Boardz",\n\t\ttag: "MADE OF COMMUNITY",', 'id: "boardz",\n\t\ttitle: "My Hoüz",\n\t\ttag: "HOUSING & HOUSEHOLDS",'],
     ['return e.mode === "outzide" ? `outzide-${t === "dayuse" ? "day-use" : t === "coastcamp" ? "camp" : t}` : `placez-${t}`;', 'return e.mode === "outzide" ? `outzide-${t === "dayuse" ? "day-use" : t === "coastcamp" ? "camp" : t}` : t === "healthcare" ? "needz-health" : `placez-${t}`;'],
     ['xt(t).map(bt).filter((e) => Tt(e.lat, e.lng) && typeof e.expiresAt', 'xt(t).map(bt).filter((e) => ["public-exact","area-only"].includes(e.disclosure) && Tt(e.lat, e.lng) && typeof e.expiresAt'],
     ['locationLabel: a ? "Placed by poster"', 'locationLabel: a ? (a.disclosure === "area-only" ? "Area only" : "Public venue") + (typeof a.label === "string" && a.label ? " · " + a.label : "")'],

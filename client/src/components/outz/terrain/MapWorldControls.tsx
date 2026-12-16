@@ -7,7 +7,7 @@ import {retainPublicMapCamera} from '@/components/demo-b/fullMap';
 
 const modes=['mapz','outzide','afterz','boardz','zaydark'].map(mode=>{
   const world=WORLDS.find(item=>item.mode===mode)!;
-  return {...world, href:MAPS_NAV.find(item=>item.href.endsWith('mode='+mode))!.href};
+  return {...world, href:MAPS_NAV.find(item=>new URL(item.href, "https://www.zaylist.com").searchParams.get("mode") === mode)!.href};
 });
 
 /** Use the published map switcher's controls, styles and canonical room URLs. */

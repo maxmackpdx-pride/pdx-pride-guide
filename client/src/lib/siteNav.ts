@@ -48,7 +48,7 @@ export const PLACES_NAV: NavLinkItem[] = [
 export const MAPS_NAV: NavLinkItem[] = [
   { href: "/placez/map?mode=mapz", label: "PlaceZ", accent: "magenta" },
   { href: "/map?mode=outzide", label: "OutZide", accent: "orange" },
-  { href: "/map?mode=boardz", label: "Boardz", accent: "cyan" },
+  { href: "/map?mode=boardz&layer=housing&mapRoom=houz", label: "My Hoüz", accent: "cyan" },
   { href: "/map?mode=afterz", label: "Afterz", accent: "lime" },
   { href: "/map?mode=zaydark", label: "ZayDark", accent: "violet" },
 ];

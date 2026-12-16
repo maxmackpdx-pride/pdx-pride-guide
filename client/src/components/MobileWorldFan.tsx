@@ -20,10 +20,10 @@ type World = {
 };
 
 // The fan keeps the Worlds Dial's own arrangement and words: ZayDark and
-// Afterz at the low ends of the arc, Boardz and Outzide mid-arc, Mapz at the
+// Afterz at the low ends of the arc, Haüz and Outzide mid-arc, Mapz at the
 // crown above the MAPZ dock button it is anchored to. Descriptors mirror the
 // maps app's Dial tags verbatim. Node icons follow Tucker's fan rulings:
-// Mapz is the folded map (magenta kept); Boardz is a cyan push pin on the
+// Mapz is the folded map (magenta kept); Haüz is a cyan push pin on the
 // standard black glass disc. The open animation is adapted from the
 // "Radial Menu" pattern by @kanchanasw on 21st.dev
 // (https://21st.dev/@kanchanasw/components/radial-menu) — a semicircular
@@ -31,7 +31,7 @@ type World = {
 // in MobileWorldFan.css with Zaylist tokens and iconography.
 export const WORLDS: World[] = [
   { mode: "zaydark", label: "ZayDark", descriptor: "ON YOUR TERMS", accent: "var(--room-zaydark)", Icon: Moon, x: "9%", y: 0, delay: 84 },
-  { mode: "boardz", label: "Boardz", descriptor: "MADE OF COMMUNITY", accent: "var(--neon-cyan)", Icon: Pin, x: "29.5%", y: 30, delay: 42 },
+  { mode: "boardz", href: "/map?mode=boardz&layer=housing&mapRoom=houz", label: "My Hoüz", descriptor: "HOUSING & HOUSEHOLDS", accent: "var(--neon-cyan)", Icon: Pin, x: "29.5%", y: 30, delay: 42 },
   { mode: "mapz", href: "/placez/map?mode=mapz", label: "PlaceZ", descriptor: "THE CITY AFTER DARK", accent: "var(--neon-cyan)", Icon: Map, x: "50%", y: 54, delay: 0 },
   { mode: "outzide", label: "Outzide", descriptor: "TAKE THE LONG WAY", accent: "var(--neon-orange)", Icon: Mountain, x: "70.5%", y: 30, delay: 42 },
   { mode: "afterz", label: "Afterz", descriptor: "A LIGHT LEFT ON", accent: "var(--day-wed)", Icon: Home, x: "91%", y: 0, delay: 84 },

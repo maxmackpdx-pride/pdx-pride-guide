@@ -101,3 +101,13 @@ test("directory details respect canonical IDs, legacy links and map ownership", 
     assert.equal(directorySelection("/directory", params), null);
   }
 });
+
+
+test("the discontinued bare Board map enters Haüz while Glitz keeps its explicit drawer", () => {
+  const entry = open("/map?mode=boardz&lat=45.52&lng=-122.65&zoom=13");
+  assert.equal(entry.room, "houz");
+  assert.equal(entry.normalized?.get("layer"), "housing");
+  assert.equal(entry.normalized?.get("mapRoom"), "houz");
+  assert.equal(entry.normalized?.get("zoom"), "13");
+  assert.equal(open("/map?mode=boardz&mapRoom=glitz").room, "boardz");
+});

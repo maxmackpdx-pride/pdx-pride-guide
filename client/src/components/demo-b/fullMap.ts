@@ -26,8 +26,11 @@ function mapRoomFor(mode: MapMode, params: URLSearchParams, selectedId?: string)
   const layer = params.get("layer");
   if (mode === "boardz") {
     if (hint === "boardz" || hint === "gigz" || hint === "houz" || hint === "mizzed") return hint;
-    const board = readRoom(params.get("board") ?? layer ?? boardForPin(selectedId) ?? null);
-    return board === "gigz" || board === "houz" || board === "mizzed" ? board : "boardz";
+    const sourceBoard = params.get("board") ?? layer ?? boardForPin(selectedId);
+    if (["giftz", "sellz", "artitz"].includes(sourceBoard ?? "")) return "boardz";
+    const board = readRoom(sourceBoard ?? null);
+    if (board === "boardz") return "boardz";
+    return board === "gigz" || board === "houz" || board === "mizzed" ? board : "houz";
   }
   if (hint === "ridez" || hint === "placez" || hint === "eventz" || hint === "scenez" || hint === "needz") return hint;
   if (layer === "events" || layer === "eventz" || params.has("event")) return "eventz";
@@ -48,6 +51,11 @@ export function resolveMapEntry(path: string, params: URLSearchParams) {
   const source = normalized ?? params;
   const record = mapBookmark(source, mode);
   const room = mapRoomFor(record.mode, source, record.selectedId);
+  if (record.mode === "boardz" && room === "houz" && !source.has("layer") && !source.has("board") && !record.selectedId) {
+    normalized = new URLSearchParams(source);
+    normalized.set("layer", "housing");
+    normalized.set("mapRoom", "houz");
+  }
   const board = boardForPin(record.selectedId);
   if (record.mode === "boardz" && record.selectedId && board &&
     (!source.has("item") || !(source.has("layer") || source.has("board") || source.has("mapRoom")))) {
