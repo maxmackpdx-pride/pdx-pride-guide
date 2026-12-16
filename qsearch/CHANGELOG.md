@@ -6,6 +6,69 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-15
+- **Discovery sweep (run 04b3ff20)**: 34 events published, ids
+  2722 to 2755, 30 with posters + posterText. Source memory gained
+  the Dec 15 sweep section (Sanctuary ICS curl failure again, QSC
+  listing-image/filename traps, QSC body-vs-tag age conflicts,
+  Peacock PDX series return, the FetLife gate receipt for
+  DommeXNation, Badlands Jan horizon, the FB lane, the QSC
+  recurring-class backlog, directory-diff noise, sign-up count 62,
+  Partiful no public finds with the private Repeat Behavior
+  invitation reported, never published).
+- **Poster hunt attach repair**: the Dec 15 poster hunt's attaches
+  failed on evidence-format 400s; re-run in the proven format, 5
+  posters landed (ids 2611, 2568, 2621, 2589, 2613 — 2613 Drag
+  Bingo recovered from the full IG original after the FB-event
+  crawler page served no cover).
+- **Facebook login saved to the vault** for the browser lanes, so
+  the FB lane can sign itself back in on future runs instead of
+  stopping signed-out.
+- **Drift check + repair**: the weekly drift checker flagged
+  source-memory.md and host-watch-list.md ahead of the mirror with
+  no changelog coverage; the entries for Dec 14 and Dec 15 are now
+  written (this entry and the addition below), the host-watch
+  Sapphic Sunday PDX citation is corrected (see Dec 14 entry), and
+  all three files are pushed to the mirror.
+
+## 2026-12-14
+- **Mirror sync (GitHub keeper)**: MUSE-AS-QSEARCH.md and
+  source-memory.md pushed to the GitHub mirror; the entries below
+  cover the Dec 8 to 13 changes, which had no changelog entry until
+  this one.
+- **Host watch list**: Sapphic Sunday PDX (@sapphicsundaypdx) added
+  by the weekly venue hunter — weekly Sapphic Sundays at Awesome
+  Beer Bar, 8600 N Ivanhoe St.
+- **Registry — one verified add with intake**: Awesome Beer Bar
+  (8600 N Ivanhoe St, Portland) added by Muse as a RESIDENCY NOD
+  on the venue hunter's proposal (Sapphic Sunday PDX weekly Sunday
+  residency; never labeled LGBTQ — no queer-ownership evidence for
+  the bar itself). Registry 79 → 80. Evidence: QSC detail pages +
+  Zaylist ids 2718 (Book Club, Dec 13, 2026), 2719 (Queer Holiday
+  Trivia, Dec 20), 2720 (Craft Night, Dec 27) and the hitPDX
+  write-up listing 79 dates. The hunter's proposal wrongly cited
+  catalog id 2289 as Awesome Beer Bar evidence — 2289 is the
+  Sanctuary Club Sapphic Sunday, a different series at a different
+  venue; the citation is corrected in the registry entry, in
+  source memory, and (Dec 15) in the host watch list, and must not
+  be repeated. Finished white logo in the directory-logos slot
+  (awesomebeerbar-white.svg); front-of-location shot outstanding
+  (the bar's own site is graphics-only, its IG has no storefront
+  photo).
+- **Protocol, poster lanes (Dec 11, 2026)**: new step 6a in
+  MUSE-AS-QSEARCH.md makes poster lanes part of the search itself:
+  venue website events page first, host and venue Instagram feeds
+  including day-of posts, carousels and reels as sources, and crops
+  allowed only when the full title and all the art stay intact.
+- **Source memory, Dec 8 to 13**: series keeper Dec 8 (5 created,
+  ids 2668 to 2672); Dec 9 deep digs (TicketTomato exhaustive route,
+  Game Bang as four monthly theme series, Q Center detail-page probe
+  recipe, Velvet Cabaret recurrence unconfirmed, artwork-review
+  value must be exactly "no-official-image"); Dec 9 discovery sweep
+  (ids 2692 to 2695) and poster hunt; Dec 11 event-type taxonomy
+  (the 26 types) and discovery sweep (ids 2696 to 2701); Dec 13
+  discovery sweep (ids 2702 to 2721) with QSC listing-image trap.
+
 ## 2026-12-07
 - **Registry — five verified adds with full intake**: Hypnos Coffee
   (queer-owned café, two Portland locations), J&A (Jan's & Arcade Book
