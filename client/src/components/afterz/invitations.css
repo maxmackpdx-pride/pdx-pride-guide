@@ -52,7 +52,7 @@
 .afterz-night__response { right: 10px; display: grid; gap: 4px; justify-items: end; pointer-events: none; }
 .afterz-night__response > span { padding: 4px 6px; background: var(--z-black); border-radius: 6px; }
 .afterz-night__response > div { display: flex; gap: 5px; pointer-events: auto; }
-.afterz-night__response button { min-width: 45px; min-height: 44px; padding: 4px 8px; border-radius: 100px; border: 1px solid var(--afterz-accent);
+.afterz-night__response button { min-width: 45px; min-height: 44px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--afterz-accent);
   color: var(--afterz-accent); background: var(--z-black); text-transform: uppercase; font: 700 14px/1 var(--font-display); letter-spacing: .09em; }
 .afterz-night__response button[aria-pressed="true"] { color: var(--z-black); background: var(--afterz-accent); }
 .night-consent { position: fixed; inset: auto 0 max(env(safe-area-inset-bottom), 1rem); width: min(92vw, 28rem); margin: auto; padding: 1.25rem;

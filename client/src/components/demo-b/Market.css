@@ -38,7 +38,7 @@
 .mbm-actions a { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 44px; border-radius: 12px; background: var(--mbm-surface); border: 1px solid var(--mbm-line); padding: 10px; font-weight: 600; }
 .mbm-actions svg { color: var(--mbm-acc); }
 .mbm-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 0; }
-.mbm-chips button { border: 1px solid var(--mbm-line); padding: 6px clamp(7px, 2.7cqi, 14px); min-height: 40px; border-radius: 99px; font-weight: 600; font-size: 14px; background: var(--mbm-surface); }
+.mbm-chips button { border: 1px solid var(--mbm-line); padding: 6px clamp(7px, 2.7cqi, 14px); min-height: 40px; border-radius: 999px; font-weight: 600; font-size: 14px; background: var(--mbm-surface); }
 .mbm-chips button[aria-pressed=true] { border-color: var(--mbm-acc); color: var(--mbm-acc); }
 .mbm-tabs { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--mbm-line); margin-bottom: 14px; color: var(--mbm-dim); font-size: 14px; }
 .mbm-tabs > span { display: flex; align-items: center; margin-left: auto; gap: 3px; font-size: 12px; }
@@ -108,7 +108,7 @@
 .mbm-thumbs { display: grid; width: clamp(50px, 18cqi, 65px); grid-auto-rows: 1fr; gap: 8px; }
 .mbm-frame { position: absolute; inset: 0; overflow: hidden; border-radius: 13px; background: linear-gradient(140deg, color-mix(in srgb, var(--mbm-acc) 30%, black), black); }
 .mbm-over { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14px; gap: 5px; color: white; border-radius: 13px; background: linear-gradient(0deg, rgb(0 0 0 / .95), rgb(0 0 0 / .6) 28%, transparent 62%); }
-.mbm-over > span:first-child { align-self: flex-start; display: flex; align-items: center; gap: 4px; margin-bottom: auto; max-width: calc(100% - 46px); border-radius: 100px; padding: 8px 12px; font-size: 12px; border: 1px solid rgb(255 255 255 / .25); background: rgb(0 0 0 / .6); backdrop-filter: blur(12px); }
+.mbm-over > span:first-child { align-self: flex-start; display: flex; align-items: center; gap: 4px; margin-bottom: auto; max-width: calc(100% - 46px); border-radius: 999px; padding: 8px 12px; font-size: 12px; border: 1px solid rgb(255 255 255 / .25); background: rgb(0 0 0 / .6); backdrop-filter: blur(12px); }
 .mbm-over strong { font: 800 clamp(25px, 8cqi, 34px)/1 var(--font-display); text-transform: uppercase; }
 .mbm-products { display: grid; gap: 10px; margin-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mbm-product { position: relative; overflow: hidden; border: 1px solid var(--mbm-line); border-radius: 15px; background: var(--mbm-surface); }

@@ -40,7 +40,7 @@
     /* Follow - cyan glass-btn (§2.13 / §1.5); .on = outlined glass (following) */ .foll.pdx-glass-rebind{
       --c:var(--panel-cyan,#19e3ff);
       cursor:pointer;font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-      padding:7px 15px;border-radius:99px;transition:filter .15s,box-shadow .15s,background .15s,border-color .15s,color .15s,transform .12s;
+      padding:7px 15px;border-radius:999px;transition:filter .15s,box-shadow .15s,background .15s,border-color .15s,color .15s,transform .12s;
       border:var(--glass-btn-border,1px solid rgba(255,255,255,.35));
       background:var(--glass-btn-bg,linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,0) 42%),var(--c));
       color:#fff;font-weight:600;
@@ -96,7 +96,7 @@
     .dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
     .d-mon{background:var(--day-mon)}.d-tue{background:var(--day-tue)}.d-wed{background:var(--day-wed)}
     .d-thu{background:var(--day-thu)}.d-fri{background:var(--day-fri)}.d-sat{background:var(--day-sat)}.d-sun{background:var(--day-sun)}
-    .sw{position:relative;width:42px;height:24px;border-radius:99px;background:#17171e;border:1px solid var(--panel-border-2);cursor:pointer;flex:none;transition:.18s}
+    .sw{position:relative;width:42px;height:24px;border-radius:999px;background:#17171e;border:1px solid var(--panel-border-2);cursor:pointer;flex:none;transition:.18s}
     .sw.on{background:var(--panel-cyan);border-color:var(--panel-cyan)}
     .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#cdcac2;transition:.18s}
     .sw.on .knob{left:20px;background:#000}
@@ -385,7 +385,7 @@
     .hub-people-empty__actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
     .hub-people-empty__cta{text-decoration:none;padding:10px 16px}
     .hub-people-empty__cta--primary{border:1px solid var(--panel-cyan);border-radius:8px;color:var(--panel-cyan)}
-    .hub-people-empty__cta--ghost{border:1px solid var(--panel-border-2);border-radius:99px;color:var(--board-muted)}
+    .hub-people-empty__cta--ghost{border:1px solid var(--panel-border-2);border-radius:999px;color:var(--board-muted)}
     /* Who-to-follow rail - neutral OLED glass (§2.13) */ .hub-people-rail.pdx-glass-rebind{
       --c:var(--glass-neutral-c2,#b8b8c2);
       padding:0;overflow:hidden;
@@ -459,7 +459,7 @@
     .hub-people-row__foll.foll{
       flex:none;
       padding:8px 16px;
-      border-radius:99px;
+      border-radius:999px;
       font-weight:700;
       letter-spacing:.08em;
       color:#fff;
@@ -505,7 +505,7 @@
       letter-spacing:.1em;text-transform:uppercase;color:var(--board-muted);
     }
     .hub-v2-weather__sun{
-      width:28px;height:28px;border-radius:99px;flex:none;margin-top:2px;
+      width:28px;height:28px;border-radius:999px;flex:none;margin-top:2px;
     }
     .hub-v2-weather__hero-icon{
       flex:none;margin-top:2px;display:inline-flex;align-items:center;justify-content:center;
@@ -1212,7 +1212,7 @@
       .hub-v2-drawer__grab:active{cursor:grabbing}
       /* Glowing cyan pill */
       .hub-v2-drawer__grip{
-        display:block;width:48px;height:5px;border-radius:99px;flex:none;
+        display:block;width:48px;height:5px;border-radius:999px;flex:none;
         background:var(--hub-cyan, var(--panel-cyan, #19e3ff));
         box-shadow:
           0 0 10px var(--hub-cyan, var(--panel-cyan, #19e3ff)),

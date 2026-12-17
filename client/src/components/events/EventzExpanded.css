@@ -180,7 +180,7 @@
 .evz-x__starts strong {font:800 36px/1 var(--font-display);text-transform:uppercase;}
 .evz-x__foot {position:relative;margin:0;padding:5px 10px;border-top:1px solid var(--ac);background:var(--z-black);}
 .evz-x__pager {gap:6px;justify-content:flex-start;}
-.evz-going {flex:1;border:1px solid var(--ac);border-radius:99px;text-align:center;min-height:42px;color:var(--text-hi);background:color-mix(in srgb,var(--ac) 14%,var(--z-black));}
+.evz-going {flex:1;border:1px solid var(--ac);border-radius:999px;text-align:center;min-height:42px;color:var(--text-hi);background:color-mix(in srgb,var(--ac) 14%,var(--z-black));}
 .evz-going[aria-pressed="true"] {background:var(--ac);color:var(--z-black);}
 .evz-rsvp-options {position:absolute;inset:auto 8px calc(100% + 2px);z-index:3;background:var(--z-black);border:1px solid var(--ac);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;}
 .evz-rsvp-options p {width:100%;margin:0;}

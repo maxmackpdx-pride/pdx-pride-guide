@@ -171,7 +171,7 @@
   font-family: var(--font-display), sans-serif;
   font-weight: 700;
   font-size: 11px;
-  border-radius: 99px;
+  border-radius: 999px;
   padding: 2px 8px;
   flex: none;
 }
@@ -424,7 +424,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid #333;
-  border-radius: 99px;
+  border-radius: 999px;
   background: transparent;
   color: #ccc;
   cursor: pointer;
@@ -454,7 +454,7 @@
   font-size: 11px;
   color: #000;
   background: var(--hub-pink);
-  border-radius: 99px;
+  border-radius: 999px;
   padding: 0 5px;
   border: 2px solid var(--hub-bg);
   animation: hubNotifyBlink 1.6s ease-in-out infinite;
@@ -513,7 +513,7 @@
 .hub-main__kicker-bar {
   width: 22px;
   height: 3px;
-  border-radius: 99px;
+  border-radius: 999px;
 }
 
 .hub-main__title {
@@ -674,7 +674,7 @@
   width: 42px;
   height: 4px;
   margin-left: -21px;
-  border-radius: 99px;
+  border-radius: 999px;
   flex: none;
   pointer-events: none;
   z-index: 2;
@@ -806,7 +806,7 @@
   font-size: 11px;
   background: var(--hub-pink);
   color: #000;
-  border-radius: 99px;
+  border-radius: 999px;
   padding: 0 6px;
   min-width: 22px;
   height: 22px;
@@ -1256,7 +1256,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 99px;
+  border-radius: 999px;
   background: #ff1fa0;
   color: #fff;
   font: 700 9px/1 var(--font-mono, ui-monospace, monospace);
@@ -1394,7 +1394,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   min-width: 22px;
   height: 22px;
   border: 1px solid var(--neon-orange, #FF7B00);
-  border-radius: 99px;
+  border-radius: 999px;
   background: rgba(255, 123, 0, .15);
   color: var(--neon-orange, #FF7B00);
   font: 700 11px var(--font-mono, ui-monospace, monospace);
@@ -1461,7 +1461,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   left: 50%;
   width: 36px;
   height: 3px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: #2a2a32;
   transform: translateX(-50%);
 }
@@ -1577,7 +1577,7 @@ html.calm-mode .hub-mobile-tab.is-active {
   height: 19px;
   margin-left: auto;
   padding: 0 5px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--panel-cyan, #19e3ff);
   color: #000;
   font: 700 10px var(--font-mono, ui-monospace, monospace);

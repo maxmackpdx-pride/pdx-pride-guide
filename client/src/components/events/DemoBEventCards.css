@@ -129,7 +129,7 @@
 .ezb .ezb-head, .ezb .ezb-kicker { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .ezb .ezb-head h3 { margin:0; font-size: 19px; letter-spacing: .04em; }
 .ezb .ezb-arrows, .ezb .ezb-head > button, .ezb .ezb-inspect {
-  display: flex; align-items: center; justify-content: center; border-radius: 99px; border: 1px solid var(--ezb-line); background: var(--ezb-surface);
+  display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--ezb-line); background: var(--ezb-surface);
 }
 .ezb .ezb-arrows button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .ezb .ezb-arrows button:hover { color: var(--ez-cyan); background: var(--ink-850); }

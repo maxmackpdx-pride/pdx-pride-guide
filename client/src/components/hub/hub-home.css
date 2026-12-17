@@ -365,7 +365,7 @@ html.calm-mode .hub-keys,
 .hub-card__dot {
   width: 9px;
   height: 9px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--neon-cyan, #00ffff);
   box-shadow: 0 0 10px var(--neon-cyan, #00ffff);
   flex: none;
@@ -440,7 +440,7 @@ html.calm-mode .hub-keys,
 .hub-weather__sun {
   width: 30px;
   height: 30px;
-  border-radius: 99px;
+  border-radius: 999px;
   flex: none;
 }
 
@@ -617,13 +617,13 @@ html.calm-mode .hub-keys,
   color: #000;
   background: var(--neon-yellow, #D4FF00);
   padding: 4px 9px;
-  border-radius: 99px;
+  border-radius: 999px;
 }
 
 .hub-pride-live__badge i {
   width: 6px;
   height: 6px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: #000;
   font-style: normal;
   display: inline-block;
@@ -656,7 +656,7 @@ html.calm-mode .hub-keys,
 .hub-pride-live__next span {
   width: 7px;
   height: 7px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: #FFDD00;
   flex: none;
 }
