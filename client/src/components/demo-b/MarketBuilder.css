@@ -1,5 +1,5 @@
 /* Demo B forms inherit the live sheet and its single scroll region. */
-.mbuild {
+.mbuild.pdx-glass-rebind {
   --mb-accent: var(--builder-accent);
   --mb-primary: var(--mb-accent);
   --mb-line: color-mix(in srgb, var(--text-hi) 16%, transparent);

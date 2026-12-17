@@ -110,7 +110,7 @@ function WideCards({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
   "use memo";
   const now = useSyncExternalStore(subscribeClock, second);
   return <div className="ezb-wides">
-    {rows.map(row => <article key={row.key} className="ezb-card ezb-wide" style={tone(row)} data-interest={row.interested || undefined}>
+    {rows.map(row => <article key={row.key} className="ezb-card ezb-wide pdx-glass-rebind" style={tone(row)} data-interest={row.interested || undefined}>
       <button type="button" className="ezb-open" onClick={e => onOpen(row.event, e.currentTarget)}>
         <Art row={row} />
         <span className="ezb-wide-copy">
@@ -135,7 +135,7 @@ function MiniGrid({rows, posters, onOpen}: {rows: Item[]; posters: boolean; onOp
       const deadline = row.minutesLeft && postingTime(row.minutesLeft);
       const name = row.event.title + ", " + when(row) + " at " + row.event.venueName +
         (deadline ? ", " + deadline + " to post in Mizzed" : "");
-      return <article key={row.key} style={tone(row)} className={posters ? "ezb-card ezb-poster" : "ezb-card ezb-mini"}
+      return <article key={row.key} style={tone(row)} className={posters ? "ezb-card ezb-poster pdx-glass-rebind" : "ezb-card ezb-mini pdx-glass-rebind"}
         data-interest={row.interested || undefined} data-active={up || undefined} data-past={row.past || undefined}>
         <button type="button" className="ezb-open" aria-expanded={posters ? undefined : up}
           aria-label={(posters || up ? "Open " : "Preview ") + name} onClick={e => {
@@ -194,7 +194,7 @@ export function EventSpotlight({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
   const row = rows[current] ?? rows[0];
   if (!row) return null;
   const select = (i: number) => {setPaused(true); setCurrent((count + i) % count);};
-  return <section ref={gallery} className="ezb-spot" aria-label="In the spotlight" style={tone(row)}>
+  return <section ref={gallery} className="ezb-spot pdx-glass-rebind" aria-label="In the spotlight" style={tone(row)}>
     <div className="ezb-head">
       <h3>In the spotlight</h3>
       {count > 1 && <div className="ezb-arrows">
@@ -263,7 +263,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
       if ((error as DOMException)?.name !== "AbortError") toast({title:"Could not share this event",variant:"destructive"});
     }
   }
-  return <section className="ez-home ezb ezb-detail" aria-label={event.title} style={tone(row)}
+  return <section className="ez-home ezb ezb-detail pdx-glass-rebind" aria-label={event.title} style={tone(row)}
     onKeyDown={e => {
       if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) {
         e.preventDefault();
@@ -274,7 +274,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
       <button ref={back} type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden/>Back</button>
       <span>Eventz</span>
     </header>
-    <div className="ezb-hero" data-fit={inspect && !missing || undefined}>
+    <div className="ezb-hero pdx-glass-rebind" data-fit={inspect && !missing || undefined}>
       <Art row={row} fit={inspect} onMissing={() => setMissing(true)} />
       {row.poster && !missing && <button className="ezb-inspect" type="button" aria-pressed={inspect} onClick={() => setInspect(!inspect)}>
         {inspect ? <Minimize2 size={15} aria-hidden/> : <Maximize2 size={15} aria-hidden/>}{inspect ? "Fit photo" : "View flyer"}
