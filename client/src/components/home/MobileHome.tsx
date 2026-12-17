@@ -92,10 +92,14 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
   const homeEntry: Stop = pageRoom ? "full" : "half";
   const drawerEntry: Stop = detail ? "full" : mapRoom ? "half" : entry(drawer);
+  function swipeEntry(): Stop | undefined {
+    const swipe = window.history.state?.worldSwipe as { url: string; stop: Stop } | undefined;
+    return swipe?.url === path + (query ? "?" + query : "") ? swipe.stop : undefined;
+  }
   const welcomeSet = useRef(false);
   const [gripHint, setGripHint] = useState(false);
-  const [homeStop, setHomeStop] = useState<Stop>(requested === "hub" ? homeEntry : "peek");
-  const [drawerStop, setDrawerStop] = useState<Stop>(entry(drawer));
+  const [homeStop, setHomeStop] = useState<Stop>(() => requested === "hub" ? swipeEntry() ?? homeEntry : "peek");
+  const [drawerStop, setDrawerStop] = useState<Stop>(() => swipeEntry() ?? drawerEntry);
   const stop = mapRoom && mapDrawerOpen === false ? "peek" : drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
   const [tab, setTab] = useState<Tab>("hub");
@@ -129,14 +133,14 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     body.current?.scrollTo(0, 0);
     if (drawer) {
       setWorld(drawerIndex);
-      setDrawerStop(drawerEntry);
+      setDrawerStop(swipeEntry() ?? drawerEntry);
       // A detail dialog may already have focused itself in a child layout
       // effect. Moving focus back to its drawer would dismiss it on WebKit.
       if (!body.current?.contains(document.activeElement)) body.current?.focus({ preventScroll: true });
     } else if (requested === "hub") {
       setWorld(0);
       setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
-      setHomeStop(homeEntry);
+      setHomeStop(swipeEntry() ?? homeEntry);
     }
   }, [drawerIndex, drawer, requested, initialType, builder, hubTab, drawerEntry, homeEntry]);
 
@@ -151,16 +155,20 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (drawer) setDrawerStop(next);
     else setHomeStop(next);
   }
-  function open(next: Tab, reset = true) {
+  function open(next: Tab, reset = true, swipeStop?: Stop) {
     const params = new URLSearchParams({ tab: next });
-    if (mapRoom) { navigate(roomPath("hub", params), { state: { fromDrawer: true } }); return; }
+    if (mapRoom) {
+      const url = roomPath("hub", params);
+      navigate(url, { state: { fromDrawer: true, worldSwipe: swipeStop ? { url, stop: swipeStop } : undefined } });
+      return;
+    }
     // Leave the collapsed source untouched while opening a new Hub visit.
-    if (!requested) return openRoom("hub", params);
+    if (!requested) return openRoom("hub", params, undefined, swipeStop);
     if (reset) setHubVisit(n => n + 1);
     setWorld(0);
-    openRoom("hub", params);
+    openRoom("hub", params, undefined, swipeStop);
     setTab(next);
-    setHomeStop(homeEntry);
+    setHomeStop(swipeStop ?? homeEntry);
     body.current?.scrollTo(0, 0);
   }
 
@@ -242,16 +250,20 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const touring = guest && !pageRoom && !drawer && stop !== "peek";
   function choose(index: number) {
     if (touring) return selectWorld(index);
-    openWorld(index);
+    openWorld(index, stop === "peek" ? undefined : stop);
   }
   // The dialog and the slide's Open action enter a room, even when its
   // preview is already selected. Only next/previous and swipes browse slides.
-  function openWorld(index: number) {
+  function openWorld(index: number, swipeStop?: Stop) {
     const room = worlds[index][0];
-    if (room === "hub") return open("hub");
+    if (room === "hub") return open("hub", true, swipeStop);
     if (mapRoom) {
       if (mapRoom !== room) {
-        window.history.pushState(window.history.state, "", sharedMapRoomHref(room));
+        const url = sharedMapRoomHref(room);
+        window.history.pushState({
+          ...window.history.state,
+          worldSwipe: swipeStop ? { url, stop: swipeStop } : undefined,
+        }, "", url);
         window.dispatchEvent(new PopStateEvent("popstate", {state:window.history.state}));
       }
       else if (stop === "peek") setStop("half");
@@ -259,7 +271,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     }
     if (room === drawer && !pageRoom) return;
     if (touring) return openRoom(room, undefined, "push");
-    openRoom(room);
+    openRoom(room, undefined, undefined, swipeStop);
   }
   const closeRoom = () => {
     if (mapRoom) return setStop("peek");

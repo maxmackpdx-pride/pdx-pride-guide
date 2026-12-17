@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useLocation, useSearch } from "wouter";
+import type { Stop } from "../demo-b/sheetMotion";
 import { readBuilder, readRoom, roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
 
 import { closeDrawerDestination, drawerFallback, drawerRoute } from "@/lib/drawerRoutes";
@@ -41,10 +42,13 @@ export function useHomeDrawer(pageRoom?: DiscoveryRoom) {
     }
     navigate(url.pathname + url.search + url.hash, { replace: true, state: { drawerShell: true } });
   }
-  function openRoom(room: DiscoveryRoom, values?: URLSearchParams, history: "push" | "replace" = drawer ? "replace" : "push") {
+  function openRoom(room: DiscoveryRoom, values?: URLSearchParams, history: "push" | "replace" = drawer ? "replace" : "push", swipeStop?: Stop) {
     if (!discovery) return;
     const url = destination(room, values);
-    if (url !== path + "?" + query) navigate(url, history === "replace" ? { replace: true } : { state: { fromDrawer: true } });
+    if (url === path + "?" + query) return;
+    const swipe = swipeStop ? { worldSwipe: { url, stop: swipeStop } } : undefined;
+    if (history === "replace") navigate(url, { replace: true, state: swipe });
+    else navigate(url, { state: { fromDrawer: true, ...swipe } });
   }
   return { drawer, discovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query };
 }
