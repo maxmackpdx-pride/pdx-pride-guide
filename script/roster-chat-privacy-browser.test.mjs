@@ -36,6 +36,7 @@ test("mobile roster rechecks membership on open and discards a previous account'
           <QueryClientProvider client={queryClient}><AuthProvider><Fixture/></AuthProvider></QueryClientProvider>
         );`,
     },
+    loader: { ".css": "empty" },
     bundle: true,
     write: false,
     jsx: "automatic",
