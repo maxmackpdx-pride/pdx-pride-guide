@@ -5,7 +5,7 @@
   --ezb-edge: color-mix(in srgb, var(--z-black) 85%, transparent);
   --ezb-ease: cubic-bezier(.2,.8,.2,1);
 }
-.ezb :is(.ezb-card,.ezb-spot,.ezb-hero), .ezb.ezb-detail {
+.ezb :is(.ezb-card,.ezb-spot,.ezb-hero).pdx-glass-rebind, .ezb.ezb-detail.pdx-glass-rebind {
   --ezb-ink: color-mix(in srgb, var(--ezb-color) 66%, var(--text-hi));
   --c: var(--ezb-color);
 }

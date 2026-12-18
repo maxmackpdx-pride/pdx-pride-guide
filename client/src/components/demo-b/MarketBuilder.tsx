@@ -161,7 +161,7 @@ export default function MarketBuilder({ builder, onClose }: Props) {
   if (!user) return <AuthModal defaultTab="register" onClose={reason => {
     if (reason !== "success") onClose();
   }} />;
-  return <section className="mbuild" data-builder={builder}>
+  return <section className="mbuild pdx-glass-rebind" data-builder={builder}>
     <MemberBuilder key={`${user.id}:${builder}:${intent}`} builder={builder}
       intent={intent} displayName={user.displayName} onClose={onClose} />
   </section>;
