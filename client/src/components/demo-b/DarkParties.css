@@ -31,7 +31,7 @@
   color: var(--text-hi);
   padding: 7px 11px;
   border: 1px solid var(--bn-line);
-  border-radius: 99px;
+  border-radius: 999px;
   font: 600 14px/1.18 var(--font-body);
 }
 .b-night :is(.dn-places, .dn-types) [aria-pressed=true] {

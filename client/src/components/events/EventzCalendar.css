@@ -21,7 +21,7 @@
 }
 .ez-modes { position: sticky; top: 0; z-index: 3; padding: 6px 0; background: color-mix(in srgb, var(--z-oled) 94%, transparent); backdrop-filter: blur(14px); }
 .ez-home .ez-modes button, .ez-home .ez-more {
-  min-height: 44px; border-radius: 100px; border: 1px solid color-mix(in srgb, var(--ink-border-strong) 90%, var(--text-hi));
+  min-height: 44px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ink-border-strong) 90%, var(--text-hi));
   text-transform: uppercase; font: 700 16px var(--font-display); letter-spacing: .065em;
 }
 .ez-home .ez-modes [aria-pressed=true] { border: 2px solid var(--ez-cyan); box-shadow: 0 0 13px -6px var(--ez-cyan), inset 0 0 10px -7px var(--ez-cyan); }
@@ -44,7 +44,7 @@
 .ez-tools select { display: block; width: 100%; padding-inline: 8px; text-overflow: ellipsis; }
 .ez-tags { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; padding-block: 8px; }
 .ez-home .ez-tags button {
-  flex: none; min-height: 44px; padding-inline: 12px; border: 1px solid var(--ez-line); border-radius: 100px;
+  flex: none; min-height: 44px; padding-inline: 12px; border: 1px solid var(--ez-line); border-radius: 999px;
   font: 700 13px var(--font-display); letter-spacing: .04em; white-space: nowrap;
 }
 .ez-month { font: 600 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ez-mid); }

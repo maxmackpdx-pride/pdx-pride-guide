@@ -109,7 +109,7 @@
 .admin-stats__live-dot {
   width: 7px;
   height: 7px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--cyan, #00ffff);
   animation: adminStatsBlink 1.6s ease-in-out infinite;
 }
@@ -424,13 +424,13 @@
 .admin-stats__bar-track {
   height: 8px;
   background: var(--ink-850, #111);
-  border-radius: 99px;
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .admin-stats__bar-fill {
   height: 100%;
-  border-radius: 99px;
+  border-radius: 999px;
   transform-origin: left;
   animation: adminStatsBar 0.7s var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
 }

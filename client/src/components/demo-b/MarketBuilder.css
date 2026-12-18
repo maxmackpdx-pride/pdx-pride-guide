@@ -116,7 +116,7 @@
 .mbuild .mbuild-message a {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 50px; max-width: none; width: 100%; margin-top: 20px; padding: 12px 20px;
-  border-radius: 99px; border: 0; color: var(--z-oled);
+  border-radius: 999px; border: 0; color: var(--z-oled);
   background: var(--mb-primary);
   font: 700 17px/1.15 var(--font-body); text-decoration: none; cursor: pointer;
   box-shadow: 0 6px 22px -13px var(--mb-accent);

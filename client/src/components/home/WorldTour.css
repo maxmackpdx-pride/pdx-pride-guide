@@ -116,7 +116,7 @@
   color: var(--z-oled);
   background: var(--tour-color);
   border: 0;
-  border-radius: 99px;
+  border-radius: 999px;
   width: 100%;
   min-height: clamp(46px, 6.2dvh, 56px);
   font: 800 19px/1 var(--font-display);
