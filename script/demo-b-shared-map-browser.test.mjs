@@ -175,3 +175,42 @@ test("standalone desktop OutZide keeps its public camera when switching to Place
   sameCamera(await page.evaluate(view));
   assert.equal(new URL(page.url()).searchParams.has("tab"),false);
 });
+
+test("Placez bottom world slider follows the finger and commits on release", options, async t => {
+  const page = await previewPage(t);
+  const touch = await page.context().newCDPSession(page);
+  const title = page.locator(".mobile-world-dock__title");
+  const sheet = page.locator(".mobile-home__sheet");
+  const drag = async (distance, destination, hold = false) => {
+    const box = await title.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const start = page.url();
+    await touch.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x,y}]});
+    if (hold) await page.waitForTimeout(360); // Past the shell’s hold-to-scrub threshold.
+    for (const fraction of [0.3, 0.5, 0.8, 1]) {
+      await touch.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x + distance * fraction,y}]});
+    }
+    assert.equal(await page.locator(".mobile-home[data-scrubbing]").count(), 0);
+    await page.locator(".mobile-world-dock[data-dragging]").waitFor({timeout:3000});
+    await page.waitForFunction(name => document.querySelector(".mobile-world-dock__title")?.textContent === name, destination, {timeout:3000});
+    assert.equal(page.url(), start);
+    await touch.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+    await page.locator('.mobile-home[data-room="' + destination.toLowerCase() + '"]').waitFor();
+    assert.equal(await sheet.getAttribute("data-stop"), "half");
+    assert.equal(await page.locator(".world-picker[open]").count(), 0);
+  };
+  await page.goto("/b?drawer=placez", {waitUntil:"domcontentloaded"});
+  await title.waitFor();
+  await drag(-64, "Outzide", true);
+  await drag(64, "Placez");
+  const grip = await page.locator(".mobile-home__grip").boundingBox();
+  const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2;
+  await touch.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x,y}]});
+  for (const dy of [30, 100, 260]) {
+    await touch.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x,y:y + dy}]});
+  }
+  await touch.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.locator('.mobile-home__sheet[data-stop="peek"]').waitFor();
+  await title.tap();
+  await page.getByRole("dialog", {name:"All worlds"}).waitFor();
+});

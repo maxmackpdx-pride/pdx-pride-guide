@@ -88,7 +88,8 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
 
   return (
     <>
-      <nav className="mobile-world-dock" aria-label="Worlds" data-world-control
+      {/* The dock owns its drag. Opting into the shell swipe handler steals pointer capture. */}
+      <nav className="mobile-world-dock" aria-label="Worlds"
         data-dragging={turn !== 0 || undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
         onClickCapture={event => {
