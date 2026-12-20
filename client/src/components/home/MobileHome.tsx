@@ -325,7 +325,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
           <span>{scrub !== selected ? "Release to switch" : previewState?.moved ? "Release to stay" : "Slide to choose"}</span>
         </div>}
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
-          <button className="mobile-home__grip" data-ui-cue={gripHint && guestTour && stop === "half" ? "grip" : undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
+          <button className="mobile-home__grip" data-grip-lift={gripHint && guestTour && stop === "half" || undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
             aria-label={stop === "peek" && mapRoom ? "Open " + (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
             onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek"); }}

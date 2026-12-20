@@ -50,6 +50,7 @@ These used to be “the rules.” They are **retired** as defaults. Agents must 
 | Cardifying ordinary prose, headings, or document metadata because content needs visual separation | **Editorial composition first** - related writing stays in one continuous document bundle; use type, rules, spacing, and chapter bands. A card exists only when the content is an independent object |
 | Map outer neon bloom / thick glow frame | **Debossed map well** - thin black rim + inward hole (`--map-frame-shadow`); no outer bloom |
 | Sitewide cyan “pull” above bottom nav | **Removed**; hub drawer grip only |
+| Box around the mobile drawer drag bars | **Bare bars and DRAG label.** Keep the guest cue on the bars and underline the label for keyboard focus. |
 | Claim chip = yellow rim + magenta offset brutal sticker | **Claim this event** = pure `#00FFFF` fill, dark type `#050506`, soft cyan offset `3px 3px 0 rgba(0,255,255,.35)` (no yellow border) |
 | “Event details →” dead text on grid cards | **Omit**; card click expands in place |
 | Board “past” = missed-connection 7-day window | **Past** = scheduled `dateEnd` passed (`isEventSchedulePast` / `getEventScheduleTiming`) |

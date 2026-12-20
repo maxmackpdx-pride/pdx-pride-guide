@@ -48,7 +48,6 @@
 }
 .mobile-home[data-discovery] .mobile-home__globe { pointer-events: auto; }
 .mobile-home[data-discovery] .b-map ~ .mobile-home__stage { visibility: hidden; }
-.mobile-home[data-discovery] .mobile-home__grip:focus-visible,
 .mobile-home[data-discovery] .mobile-lip__control:focus-visible {
   outline: 2px solid var(--world-ink);
   outline-offset: -3px;

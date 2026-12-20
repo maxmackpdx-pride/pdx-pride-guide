@@ -212,6 +212,11 @@
   -webkit-user-select: none;
   touch-action: none;
 }
+.mobile-home__grip:focus-visible {
+  outline: none;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
 .mobile-home__grip span {
   width: 28px;
   height: 4px;

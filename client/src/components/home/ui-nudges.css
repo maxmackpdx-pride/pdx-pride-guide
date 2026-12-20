@@ -17,10 +17,10 @@
 .afterz-list-jumps button { position: relative; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.calm-mode) [data-ui-cue="grip"] > span {
+  :root:not(.calm-mode) .mobile-home__grip[data-grip-lift] > span {
     animation: ui-grip-lift .75s ease-out both;
   }
-  :root:not(.calm-mode) [data-ui-cue]:not([data-ui-cue="grip"]),
+  :root:not(.calm-mode) [data-ui-cue],
   :root:not(.calm-mode) .ui-request-cue {
     animation: ui-cue-ring .8s ease-out both;
   }
