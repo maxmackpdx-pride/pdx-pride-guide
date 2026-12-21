@@ -12,6 +12,7 @@ import {placePath} from "@shared/placeSlug";
 import type {CommunitySummary} from "@shared/community";
 import AuthModal from "@/components/AuthModal";
 import PlaceModal from "@/components/PlaceModal";
+import PlacezBoardFeed from "@/components/places/PlacezBoardFeed";
 import {useAuth} from "@/context/AuthContext";
 import {useToast} from "@/hooks/use-toast";
 import {apiRequest} from "@/lib/queryClient";
@@ -128,6 +129,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const [limit, setLimit] = useState(pageSize);
   const [expanded, setExpanded] = useState(false);
   const [auth, setAuth] = useState(false);
+  const [view, setView] = useState<"discover" | "posts">("discover");
   const tabBar = useRef<HTMLDivElement>(null);
   const key = ["/api/directory", "browse", user?.id];
   const result = useQuery<Business[]>({
@@ -227,6 +229,13 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
         <Plus size={18} aria-hidden="true"/>Add<span> a place</span>
       </Link>
     </div>
+    <div className="pzr-tabs" role="group" aria-label="PLACEZ content">
+      <button type="button" className={view === "discover" ? "on" : ""} aria-pressed={view === "discover"}
+        onClick={() => setView("discover")}>Discover</button>
+      <button type="button" className={view === "posts" ? "on" : ""} aria-pressed={view === "posts"}
+        onClick={() => setView("posts")}>Posts</button>
+    </div>
+    {view === "posts" ? <PlacezBoardFeed onRequireAuth={() => setAuth(true)} /> : <>
     <div className="pzr-tabs" ref={tabBar} role="tablist" aria-label="Place categories">
       {tabs.map((tab, index) => <button type="button" role="tab" key={tab} data-pzr-cat={tab}
         id={"pzr-tab-" + tab} aria-controls="pzrPanel" aria-selected={tab === filters.category}
@@ -286,11 +295,14 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
       </div>
       {count > limit && <button type="button" className="pzr-next" onClick={() => setLimit(limit + pageSize)}>
         Show {Math.min(pageSize, count - limit)} more</button>}
-      <nav className="pzr-links" aria-label="More Placez"><Link href="/directory/a-z" state={{fromDrawer:true}}>A–Z directory</Link>
-        <Link href={fullMapHref("placez")} state={{fromDrawer:true}}>Mapz</Link>
-        <Link href="/b?drawer=glitz" state={{fromDrawer:true}}>Glitz</Link>
-        <Link href="/b?drawer=needz" state={{fromDrawer:true}}>Needz</Link></nav>
     </div>
+    </>}
+    <nav className="pzr-links" aria-label="More Placez">
+      <Link href="/directory/a-z" state={{fromDrawer:true}}>A–Z directory</Link>
+      <Link href={fullMapHref("placez")} state={{fromDrawer:true}}>Mapz</Link>
+      <Link href="/b?drawer=glitz" state={{fromDrawer:true}}>Glitz</Link>
+      <Link href="/b?drawer=needz" state={{fromDrawer:true}}>Needz</Link>
+    </nav>
     {current && active && (expanded ? <PlaceModal place={active.place} onClose={close} onRequireAuth={() => setAuth(true)}/>
       : <PlaceDetail key={active.place.id} item={active} items={items} onSelect={id => {
             const related = items.find(item => item.place.id === id);

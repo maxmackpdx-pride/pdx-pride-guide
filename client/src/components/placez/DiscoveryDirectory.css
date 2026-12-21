@@ -18,6 +18,8 @@
 #pzr .pzr-tabs::-webkit-scrollbar{display:none}
 #pzr .pzr-tabs button{flex:none;border:0;border-bottom:2px solid transparent;padding:0;min-height:44px;color:var(--evz-gray-c6c6cf);background:none;font:700 clamp(16px,5.4cqi,19px)/1 var(--pzr-d);text-transform:uppercase;letter-spacing:.015em}
 #pzr .pzr-tabs button.on{color:var(--text-hi);border-bottom-color:var(--ice)}
+#pzr .pl-board-choices { flex-wrap: wrap; }
+#pzr .pl-board-grid > * { min-width: 0; max-width: 100%; }
 #pzr .pzr-tab-n{color:var(--ice);font:700 11px/1 var(--pzr-m);vertical-align:2px}
 #pzr .pzr-query{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}
 #pzr .pzr-search{min-width:0;display:flex;align-items:center;gap:8px;margin:0;border-radius:12px;border-color:var(--ink-border-strong);background:var(--fbx-chip-bg)}

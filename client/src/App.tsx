@@ -18,7 +18,7 @@ import InvitePopupHost from "./components/invites/InvitePopupHost";
 import Nav from "./components/Nav";
 import DrawerHistory, { ActiveDrawer, navigateDrawer } from "./components/home/DrawerHistory";
 import { closeDrawerDestination, drawerRoute } from "./lib/drawerRoutes";
-import { readRoom, type DiscoveryRoom } from "@shared/discoveryRooms";
+import type { DiscoveryRoom } from "@shared/discoveryRooms";
 import MobileBottomNav from "./components/MobileBottomNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { routeBoundaryKey } from "./lib/routeBoundaryKey";
@@ -191,12 +191,15 @@ function AppLayout() {
   const search = useSearch();
   const alias = worldDoorTarget(routePath, search ? "?" + search : "", active ? window.location.hash : "");
   if (alias) return <Redirect replace to={alias} state={window.history.state} />;
-  // An explicit drawer link still belongs to its room when the viewport widens.
-  // Keep the desktop discovery pages available for their own standalone tools.
+  if (routePath === "/help") {
+    const suffix = (search ? "?" + search : "") + (active ? window.location.hash : "");
+    return <Redirect replace to={"/hub/help" + suffix} state={window.history.state} />;
+  }
+  // Home, Placez and their public entry points use the drawer at every width.
   const params = new URLSearchParams(search);
   const inDrawer = mobile || window.history.state?.drawerShell === true || window.history.state?.fromDrawer === true ||
     window.history.state?.eventFromBrowse === true || window.history.state?.builderFromBrowse === true ||
-    (routePath === "/" && !!readRoom(params.get("drawer"))) ||
+    ["/", "/directory", "/directory/a-z", "/directory/new", "/hub/help"].includes(routePath) ||
     routePath === "/flyer-wall" || routePath === "/inbox" ||
     routePath === "/submit" || routePath.startsWith("/submit/") ||
     (["/needz", "/resources", "/rezources"].includes(routePath) &&

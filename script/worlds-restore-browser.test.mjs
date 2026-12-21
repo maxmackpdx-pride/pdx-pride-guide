@@ -16,7 +16,7 @@ async function phone(t, width = 390) {
   });
   t.after(() => browser.close());
   const page = await browser.newPage({
-    baseURL: preview, viewport: { width, height: 844 }, isMobile: true, hasTouch: true,
+    baseURL: preview, viewport: { width, height: 844 }, isMobile: width < 960, hasTouch: width < 960,
     reducedMotion: "reduce", serviceWorkers: "block",
   });
   page.setDefaultTimeout(15000);
@@ -87,6 +87,43 @@ test("Scenez tabs preserve room, board post, active membership and old chat link
   await page.locator('[aria-label="Scene board"] button[aria-pressed=true]').filter({hasText:"Following"}).waitFor();
 });
 
+test("Desktop Home, PLACEZ Posts, A–Z and Help use the 2.0 shell", options, async t => {
+  const page = await phone(t, 1440);
+  await page.setViewportSize({width:1440,height:900});
+  await page.route("**/map-assets/**", route => route.abort());
+  await open(page, "/");
+  await page.getByRole("heading", {name:"Portland, in person."}).waitFor();
+  assert.equal(await page.locator(".home-stat-strip").count(), 0);
+
+  const now = new Date().toISOString();
+  const gig = {id:91201, title:"Fixture lighting gig", description:"A local production shift",
+    status:"LIVE", postType:"HIRING", createdAt:now};
+  const mizzed = {id:91202, title:"Fixture connection", body:"We met at a show", status:"ACTIVE", createdAt:now};
+  await page.route("**/api/gigs", route => route.fulfill({json:[gig]}));
+  await page.route("**/api/missed-connections", route => route.fulfill({json:[mizzed]}));
+  await open(page, "/directory");
+  const switcher = page.getByRole("group", {name:"PLACEZ content"});
+  const posts = switcher.getByRole("button", {name:"Posts",exact:true});
+  assert.equal(await posts.evaluate(el => getComputedStyle(el).textTransform), "uppercase");
+  await posts.click();
+  await page.getByRole("button",{name:"Open " + gig.title,exact:true}).waitFor();
+  await page.getByRole("button", {name:"MIZZED CONNECTION",exact:true}).click();
+  await page.getByRole("button",{name:"Open " + mizzed.title,exact:true}).waitFor();
+  await switcher.getByRole("button", {name:"Discover",exact:true}).click();
+  await page.getByRole("tablist",{name:"Place categories"}).waitFor();
+
+  await open(page, "/directory/a-z");
+  await page.getByRole("heading",{name:"Every place, A–Z"}).waitFor();
+  const redirect = await page.request.get("/help?source=bookmark", {maxRedirects:0});
+  assert.equal(redirect.status(),301);
+  assert.equal(redirect.headers().location,"/hub/help?source=bookmark");
+  await open(page, "/help?source=bookmark#guide");
+  assert.equal(new URL(page.url()).pathname,"/hub/help");
+  assert.equal(new URL(page.url()).search,"?source=bookmark");
+  assert.equal(new URL(page.url()).hash,"#guide");
+  await page.getByRole("link",{name:"Back to Hub"}).waitFor();
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
   test("Signed-out Home opens a half drawer with its welcome at " + width, options, async t => {
     const page = await phone(t, width);
@@ -94,7 +131,7 @@ for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
     await open(page, "/");
     const sheet = page.locator(".mobile-home__sheet");
     const grip = sheet.locator(".mobile-home__grip");
-    const labels = page.locator(".mobile-world-dock__ribbon > :not(.mobile-world-dock__dots)");
+    const labels = page.locator(".mobile-world-dock__title, .mobile-world-dock__drum span[data-side]");
     await sheet.getByRole("heading", {name:"Portland, in person."}).waitFor();
     assert.equal(await sheet.getAttribute("data-stop"), "half");
     const globeLogo = page.locator('.mobile-home__globe img[alt="Zaylist"]');
@@ -112,9 +149,11 @@ for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
     await checkGlobeBrand();
     assert.deepEqual(
       await labels.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).textTransform)),
-      Array(5).fill("uppercase"),
+      Array(2).fill("uppercase"),
     );
-    assert.equal(await grip.getAttribute("data-ui-cue"), "grip");
+    assert.equal(await grip.getAttribute("data-grip-lift"), "true");
+    assert.equal(await grip.getAttribute("data-ui-cue"), null);
+    assert.equal(await grip.evaluate(el => getComputedStyle(el).outlineStyle), "none");
     assert.equal(await grip.locator("span").evaluate(el=>getComputedStyle(el).animationName), "none");
     await grip.press("ArrowUp");
     assert.equal(await sheet.getAttribute("data-stop"), "full");
