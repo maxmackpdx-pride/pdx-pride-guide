@@ -193,3 +193,7 @@ directly — that's the gap this list closes.
 
 ## Added Dec 14, 2026 (venue hunter — weekly run)
 - **Sapphic Sunday PDX** — @sapphicsundaypdx — weekly Sapphic Sundays at Awesome Beer Bar, 8600 N Ivanhoe St, St. Johns (Sundays, 4pm–close; rotating Book Club / Trivia / Craft Night editions). Evidence: QSC detail pages + Zaylist ids 2718 (Book Club, Dec 13, 2026), 2719 (Queer Holiday Trivia, Dec 20), 2720 (Craft Night, Dec 27), all at Awesome Beer Bar, 8600 N Ivanhoe St. TRAP: TWO series share the name Sapphic Sunday — the Sanctuary Club series (catalog ids 1439, 1692, 2289, 2635) is a DIFFERENT series at a different venue; id 2289 is Sanctuary's, NOT Awesome Beer Bar evidence (the venue hunter's proposal and an earlier draft of this entry cited it wrongly; corrected Dec 15, 2026). Coverage: NEW. Its venue, Awesome Beer Bar, was added to the registry by Muse on Dec 14, 2026 as a RESIDENCY NOD — never label the venue LGBTQ on this evidence.
+
+## Added Dec 17, 2026 (discovery sweep)
+- **SWANA Rose** — @swanarosepdx — organizer of the SWANA Rose bazaar series at Q Center (Winter Bazaar Dec 18, 2026 published id 2778 from the @qcenter Instagram flyer). Recurring seasonal bazaars; sweep @swanarosepdx and @qcenter each run for new editions.
+- **Watch signal (not yet a host):** **Odd Fox & Fern** — @oddfoxandfern — one sighting (Visible Mending Workshop at Q Center, Dec 20, 2026, published id 2779). Add as a full host only on a second dated edition.

@@ -6,6 +6,25 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-21
+- **Mirror sync (GitHub keeper)**: source-memory.md, host-watch-list.md
+  and this changelog pushed to the GitHub mirror; the entries below
+  cover the Dec 16 to 21 changes, which had no changelog entry until
+  this one.
+- **Source memory, Dec 16 to 21**: Dec 16 poster diagnosis update
+  (pdxsanctuary.com VM block lifted, block is intermittent); Dec 17
+  discovery sweep and poster hunt (Partiful signed out, Dojo
+  cancellations hidden, Freaky Friday edition title, Hawks Senior
+  Social flyer found in a Nov 25 post, sign-up count 61); Dec 19
+  discovery sweep and health check (Partiful signed out again,
+  Badlands Industry Night lapse closed, sign-up count 60); Dec 21
+  discovery sweep and poster hunt (Partiful signed out a fourth time,
+  Eagle Christmas and series lapses closed, ids 2787 to 2796,
+  sign-up count 61).
+- **Host watch list**: SWANA Rose (@swanarosepdx) added Dec 17, 2026
+  by the discovery sweep, with Odd Fox & Fern (@oddfoxandfern) noted
+  as a watch signal only, not yet a host.
+
 ## 2026-12-15
 - **Discovery sweep (run 04b3ff20)**: 34 events published, ids
   2722 to 2755, 30 with posters + posterText. Source memory gained
