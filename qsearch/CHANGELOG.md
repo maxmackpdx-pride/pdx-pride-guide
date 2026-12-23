@@ -6,6 +6,15 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-22
+- **Venue hunter (Dec 21, 2026)**: weekly run appended its section to
+  source-memory.md — 3 shop proposals for Muse verification (Grand
+  Gesture Books, Endless Wonders Books, Midslumber Media), 0 adds by
+  the hunter, held items carried (Mellow Peril, Limelight Salon, Two
+  Rivers), Partiful signed-out noted. This entry was missing when the
+  Dec 22 drift check flagged the source-memory diff; added by Muse
+  the same day so the diff is explained and the file can sync.
+
 ## 2026-12-21
 - **Mirror sync (GitHub keeper)**: source-memory.md, host-watch-list.md
   and this changelog pushed to the GitHub mirror; the entries below
