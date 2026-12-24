@@ -90,8 +90,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.pdxsanctuary.com/ — site calendar + Sugar Calendar ICS https://pdxsanctuary.com/events/calendar/sanctuary/ics/ ; detail-page route: each event's own page at pdxsanctuary.com/events/<slug>/ (ICS URL field gives the slug)
 - Search recipe: Sanctuary ICS first — curl -L https://pdxsanctuary.com/events/calendar/sanctuary/ics/ (Sugar Calendar; the VEVENT DESCRIPTION field carries the full text and the URL field gives the detail slug) — then each event's detail page at pdxsanctuary.com/events/<slug>/ (base slug is the reliable route; dated /<date>/ URLs redirect for some events), then Instagram @pdxsanctuary, then the FetLife lane, which catches real Sanctuary events absent from both the ICS and the site calendar. Detail-page route: the detail page is an INFO pass, not just a poster pass — description, doors and cover come from the page or the ICS description. Traps: og:image on Pickup Play Mixer / Sensation Play pages is only the Sanctuary logo, Get Clowny's og is a meme chart, Kandy Coated Karaoke's og is dated September, Sapphic Sunday's og is the generic banner — read the printed date on every og flyer and never attach a logo; FetLife-only events may have no detail page at all; all Sanctuary events are 21+ and sex-positive by standing rule.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Directory record lists queerOwned=False — identity rests on its LGBTQ+-centered programming and trusted-venue designation in MUSE-AS-QSEARCH.md, not an ownership claim. Detail pages are the source of record, not the calendar list alone.
 
 ### Eagle Portland
@@ -101,8 +101,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.eagleportland.com/ — detail-page route: per-event pages /events/<slug>?date=… carry doors/until, About text, dress code and prices; index cards alone are not enough (detail-page audit, Nov 23, 2026)
 - Search recipe: Rendered browser first (curl hits a Vercel checkpoint) — eagleportland.com/events index is DISCOVERY only, then each event's per-event detail page /events/<slug>?date=… for doors/until times, structured start/end, About text, dress code and price, then Instagram @eagleportland, then host lanes (Red Hanky Social, Locker Room and GAYMENIGHT are NOT all on the venue calendar). Detail-page route: /events/<slug>?date=… — never publish or pattern-extend from the index alone. Traps: Naked Pool's catalog 14:00 was the bar's business opening hour scraped as an event time — its detail page says 21:00–00:00; index cards print price lines the sweeps must capture on the detail page.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED via second route — curl still hits the known Vercel checkpoint, but Dec 2026 event listings show the bar open and running events (Christmas night disco Dec 25, leather/gear night Dec 26, weekly Gayme Night and karaoke) at 835 N Lombard.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Hosts Red Hanky Social (2nd Thursdays), Locker Room (4th Fridays), GAYMENIGHT and other series that are NOT all on the venue calendar — host lanes matter.
 
 ### Badlands
@@ -112,8 +112,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.badlandsportland.com/ ; events feed: https://badlands-events.badlandsportland.workers.dev/api/calendar?from=&to= — no per-event detail pages exist; flyer text is the rich source
 - Search recipe: Worker API first — https://badlands-events.badlandsportland.workers.dev/api/calendar?from=&to= pulled to the API's full ~7-week horizon, never a 14-day window — then the flyer text (each event's photoUrl, visually read: prices and times live on the flyers), then Instagram @badlandspdx. Detail-page route: NONE — there are no per-event pages; the API is the ceiling and the website /calendar collection is empty. Traps: photoUrl can be crossed between events (ManCandy / Honeypot shared one file) — verify every flyer visually; API Friday silence is intermittent — check Fridays on every pull and never invent a Friday occurrence from pattern alone; UTC offsets are inconsistent across the Nov 1 DST change — trust local clock times.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: API is silent on some Fridays in some pulls — never invent Friday occurrences from pattern alone.
 
 ### The Sports Bra
@@ -123,8 +123,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://thesportsbraofficial.com and @thesportsbrapdx (Instagram)
 - Search recipe: Official site thesportsbraofficial.com first, then its Facebook events/posts, then Instagram @thesportsbrapdx, then ticket pages for dated events. Detail-page route: none found — /events serves generic Shopify/blog content with no per-event pages, so a dated Facebook Event or ticket page is the detail level. Traps: the retired direct scraper stays disabled — never research it that way; never downgraded; all-ages until 10pm unless an event says otherwise; zero upcoming events in the directory is a watch item, not proof of no programming.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Its retired direct scraper stays disabled — research via official site / Facebook / Instagram / ticket pages.
 
 ### Q Center
@@ -134,8 +134,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.pdxqcenter.org/events — detail-page route: every event has its own follow-up/detail page carrying the fuller 'About this event' info; never publish from the index alone (Tucker, Nov 23, 2026)
 - Search recipe: Rendered browser only (the site is Wix/JS-rendered; text fetch returns no dated listings) — pdxqcenter.org/events index for discovery, then EACH event's own detail page at /events-1/<slug>-<date>-<time> for the fuller About this event text, date/time and room detail, sweeping a full month out every run, then Instagram @qcenter. Detail-page route: the detail page — never publish or update from the index alone. External-link pattern: Sereni-Tea has no Q Center detail page and routes to an Eventbrite collection (eventbrite.com/cc/all-upcoming-events-4839929) and Boxing routes to its Acuity page (goredita.as.me/Fatfists) — read those as the detail pages for those series. Traps: December coverage lapses silently; candidate keys must be slugified to [a-z0-9-] or the gate rejects them.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: December coverage lapses silently — sweep a full month out every run, opening detail pages.
 
 ### Steam Portland
@@ -145,8 +145,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.steamportland.com/events and /the-grid — detail-page route: per-series flyers at steamportland.com/s/<NAME> (KINKWEEK, BLACKOUT, MORNING-WOOD, etc.). Use www host — apex has a certificate error
 - Search recipe: www.steamportland.com/events first (use the www host — the apex has a certificate error) — the flyer images ARE the listings — then the per-series flyers at steamportland.com/s/<NAME> (KINKWEEK, BLACKOUT, MORNING-WOOD, THIRST-QUENCHER, RADICAL-RUBDOWN, HUMP-DAY, SIN-CITY, AFTERGLOW, FETCH-FROLIC, CUMUNION; Squarespace file URLs via curl -L), then /the-grid for the weekly schedule, then Instagram @steamportland. Detail-page route: no text detail pages — the flyer is the detail level. Traps: check the homepage for closure notices before materializing any occurrence; the Morning Wood flyer prints Mon–Thu while The Grid says Mon–Fri and the catalog follows The Grid — flag, do not silently change; site-wide 18+, government ID, $10 minimum day pass.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Site-wide 18+, government ID, $10 minimum day pass per source-memory (Oct 28, 2026). Check homepage for closure notices before materializing occurrences.
 
 ### Camp Bar PDX
@@ -156,8 +156,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://campbarpdx.com/ and @campbarpdx (Instagram)
 - Search recipe: campbarpdx.com single-page weekly schedule first (it carries start AND end times and IS the detail level — there are no per-event pages and the page states no prices), then Instagram @campbarpdx, then host lanes for dated specials the venue feed misses: Drag Camp-ionship via @angelica_dvil and Game On via @2025th's monthly schedule graphic. Detail-page route: none — single-page listing is the detail level. Traps: admission UNKNOWN on Camp records is a source limitation, not a missed read; Drag Camp-ionship's official dates are Nov 7 / 14 / 21, Dec 5, Dec 12 — Nov 28 is NOT a series date, never materialize it.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Home to Drag Camp-ionship (Saturdays, host @angelica_dvil) and Game On (Tuesdays, host @2025th) — host schedule graphics catch editions the venue feed misses.
 
 ### Darcelle XV Showplace
@@ -167,8 +167,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://darcellexv.com/events — detail-page route: dated pages /event/<slug>/<date>/ carry doors, cover, 21+ and exact times; do not trust Tribe REST Saturday 08:00 stamps
 - Search recipe: darcellexv.com/events index for discovery, then the dated detail page /event/<slug>/<date>/ for doors, cover, 21+ and the exact time range — publish from the dated detail page only — then Instagram @darcellexvshowplace. Detail-page route: /event/<slug>/<date>/. Traps: never trust Tribe REST Saturday 08:00 stamps (a systematic artifact for 20:00 shows) without checking the dated page; index-built records are stubs whose ticketUrl points at the index, not the event.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Family-run since Darcelle's passing; resident emcee Poison Waters.
 
 ### CC Slaughters
@@ -178,8 +178,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://ccslaughterspdx.com/ — single-page listings ARE the detail level for this venue (detail-page audit, Nov 23, 2026); @slaughterspdx (Instagram)
 - Search recipe: ccslaughterspdx.com single-page listings first — that page IS the detail level (no per-event pages; it carries description, host, No Cover and 21+; it prints start times only, so missing end times are a source limitation) — then Instagram @slaughterspdx, then host lanes (QT PDX Events, PDX Collar Guard and other resident hosts name editions the venue feed misses). Detail-page route: none — single-page listing is the detail level. Traps: curl gets a 406 Mod_Security block on this domain — use the browser/crawl lane, not curl; both early QSearch gaps at this venue came from the host QT PDX Events, not the venue feed.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Home to QT PDX Events' QTBIPOC parties (BADDIES NIGHT, Fluid), PDX Collar Guard's Gear Night / RUFF, Trans-UHH-Licious, Black Magic, Velvet Cabaret and Keyed Up Karaoke.
 
 ### Hawks PDX
@@ -189,8 +189,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://hawkspdx.com/ and @hawkspdx (Instagram) — Squarespace JSON has been stale since Oct 2026; coverage runs through IG + host lanes + catalog pattern
 - Search recipe: Instagram @hawkspdx first (the working lane), then host lanes — OMEN (omenpdx.org) for OMEN Wednesdays and host @kinkucation_wildside for Nerd Night — then the catalog pattern (Hawks runs much the same programming every week by default, per Tucker's Nov 13, 2026 ruling). Detail-page route: none usable — the Squarespace JSON has been stale since Sep 7, 2026 and is never treated as source-verified. Traps: a host's own stated recurrence governs its series over the venue's schedule graphic — Nerd Night is every 3rd Sunday, 18:00 per its host, so the Hawks graphic's extra date does not create an occurrence.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Hawks by default runs much the same programming every week (Tucker, Nov 13, 2026). Nerd Night is the host's series: every 3rd Sunday, 18:00, host @kinkucation_wildside.
 
 ### Scandals East
@@ -200,8 +200,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://scandalspdx.com/ and @scandals_pdx (Instagram)
 - Search recipe: scandalspdx.com first, then Instagram @scandals_pdx (the Scandals account, now operating as Scandals East — there is no separate East handle). Detail-page route: no per-event detail pages known — the site's and IG's dated posts are the detail level. Traps: ONLY the 827 NE Alberta St location counts — the old downtown / Harvey Milk location is blocked and never searched as this venue.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: All ages in the restaurant until 8pm per press (PDX Monthly); bar 21+. Shares the Alberta building with Carioca Bowls.
 
 ### The Imperial Sovereign Rose Court of Oregon
@@ -211,8 +211,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://rosecourt.org ; Instagram @rosecourtpdx
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: rosecourt.org first; handle @rosecourtpdx returned 0 posts via the connector in the Nov 12, 2026 sweep (blind spot — check the site and Facebook as well); annual pageant cycle plus fundraisers, so a monthly glance suffices between cycles.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Pink Ponies
@@ -222,8 +222,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://events.humanitix.com/host/pink-ponies ; Instagram @pinkponiespdx
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: the Humanitix host page events.humanitix.com/host/pink-ponies is the FIRST surface (this host is Humanitix-native and that platform is a thin lane — check it directly); handle @pinkponiespdx returned 0 posts in the Nov 12, 2026 sweep; catalog copy also credits @burningmanpinkponies.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Bearracuda
@@ -233,8 +233,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://bearracuda.com ; Instagram @bearracudapdx
 - Search recipe: bearracuda.com first (curl with a browser user-agent — text fetch hits a bot-check page) — per-edition pages at bearracuda.com/events/<slug>/, whose og:image is the edition flyer — then producer JP Hardy's Instagram @j.p.hardyofficial. Detail-page route: the per-edition page on bearracuda.com. Traps: @bearracuda's own Instagram was suspended by Meta (per the producer's Oct 22, 2026 post), so the site plus the producer's account are the working lanes; Portland editions only in scope, plus Treasure Trail at Sanctuary; the catalog poster field is posterImageUrl, not imageUrl — reading the wrong field makes filled posters look missing.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### PDX PAH - Portland Pets & Handlers
@@ -244,8 +244,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.pdxpah.com ; Instagram @pdxpah
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: pdxpah.com first; sweep BOTH handles — @pdxpahofficial is the active lane that returns posts (verified Nov 21, 2026) while @pdxpah returned 0 posts (blind spot); its GAYMENIGHT series sits at Eagle Portland, so Eagle's per-event detail pages are a cross-check surface.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Oregon State Leather Contest
@@ -255,8 +255,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.instagram.com/oregonstateleather/ ; Instagram @oregonstateleather
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: sweep BOTH handles — @oslcontest is the active account that returns posts while @oregonstateleather returned 0 posts (blind spot); annual contest cycle with titleholder events between.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Portland Leather Alliance
@@ -266,8 +266,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: http://www.portlandleather.org
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: portlandleather.org first (its class listings); its classes often sit at Sanctuary Club or Q Center, so that venue's detail page (Sanctuary /events/<slug>/ or the Q Center detail page) is the detail route for those editions, and a Sanctuary-published PLA event still needs the detail-page poster pass in the same run.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Bad Girls PDX
@@ -277,8 +277,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: http://www.pdxbadgirls.net ; Instagram @pdxbadgirls
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: pdxbadgirls.net/events first — it states the series rules (Bad Girls Munch, 2nd Tuesdays at Escape Bar & Grill; Full Moon Friday) — then @pdxbadgirls (returns posts). Trap: founder ruling Oct 30, 2026 — Bad Girls IS queer; organizer identity establishes relevance even when a single listing carries no explicit framing.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Black & Beyond the Binary Collective
@@ -288,8 +288,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.blackbeyondthebinarycollective.org/ ; Instagram @blackandbeyondthebinary
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: blackbeyondthebinarycollective.org first; handle @blackandbeyondthebinary returned 0 posts in the Nov 12, 2026 sweep (blind spot — lean on the site and Facebook).
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Brown Girl Rise
@@ -299,8 +299,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://browngirlriseportland.org ; Instagram @browngirlrise
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: browngirlriseportland.org first, then @browngirlrise; programming is camps and youth workshops — check the site's program pages for dated editions before treating anything as an event.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### TranzGuys PDX
@@ -310,8 +310,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.instagram.com/tranzguyspdx/ ; Instagram @tranzguyspdx
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: the only recorded surface is Instagram @tranzguyspdx, which returned 0 posts in the Nov 12, 2026 sweep (blind spot); it meets 3rd Sundays, 18:00–20:00 at Q Center, so Q Center detail pages are the cross-check. Trap: DISTINCT from Trans Guys Gather PDX, a separate entry in this registry — never merge them.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED via second route — the IG handle could not be read through the connector (recorded blind spot), but the Westside Queer Resource Center December 2026 calendar lists its peer-led social support group on Sun Dec 20, 2026. Caveat noted: Q Center's current support-groups page no longer lists Trans Guyz by name, so the 'meets at Q Center' detail may be stale; the group itself is active.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Portland Frontrunners
@@ -319,10 +319,10 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Why on Zaylist: Running/walking club for LGBTQIA+ and friends. Weekly runs + annual Portland Pride Run & Walk and Bridge to Bridge.
 - How we know: Zaylist directory record id 82 (GET https://www.zaylist.com/api/directory, accessed 2026-11-23) — directory lists queerOwned=True, queerFriendly=True; corroborated in ~/workspace/qsearch-new/source-memory.md and MUSE-AS-QSEARCH.md trusted-venue / lane records through Nov 23, 2026
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
-- Verify at: https://www.meetup.com/Portland-Frontrunners/ ; Instagram @portlandfrontrunners
+- Verify at: https://pdxfrontrunners.com/events ; Instagram @portlandfrontrunners — NOTE 2026-12-23: the Meetup group page formerly on file (meetup.com/Portland-Frontrunners) is gone ('Group not found'); the club's own site is now the verify surface.
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: the Meetup page meetup.com/Portland-Frontrunners is the FIRST surface (dated runs live there), then @portlandfrontrunners.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED via second route — the Meetup group page on file is gone ('Group not found'); the club is active on its own site, pdxfrontrunners.com/events (weekly Tue/Sat/Sun runs, next run Sat Dec 26, 2026). Verify-at pointer updated from Meetup to the club's own site.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Lavender League
@@ -332,8 +332,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.instagram.com/lavenderleaguepdx/ ; Instagram @lavenderleaguepdx
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: the only recorded surface is Instagram @lavenderleaguepdx; seasonal league socials — a monthly glance suffices outside the season.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED — Instagram bio matches the entry (queer league centering queer women, non-binary and trans players, est. 2024) with registration links live and latest post Nov 1, 2026; the bio states a break until Spring 2027, a stated hiatus with a return date, not an ending.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### PDX Gaymers
@@ -343,8 +343,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.meetup.com/PDX-Gaymers/ ; Instagram @pdxgaymers
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: the Meetup page meetup.com/PDX-Gaymers is the FIRST surface, then @pdxgaymers.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Sankofa Collective
@@ -354,8 +354,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Zaylist directory record (GET https://www.zaylist.com/api/directory)
 - Search recipe: Directory record first (GET https://www.zaylist.com/api/directory — no official site or handle is recorded for this entry yet), then a web search for the collective's own current presence, then Q Center / PFLAG-adjacent listings naming it. Detail-page route: none recorded. Trap: this recipe is incomplete beyond the directory until an official site or handle is found and recorded here — a re-verification run should hunt for that surface first, and a directory listing alone never publishes an event.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification FAILED, status set to needs verification: no current official surface exists to check — web search found only 2016-2017 material and third-party resource listings (an OHA June 5, 2026 list names it with no official link), and its only official surface found, sankofanw.wordpress.com, is the 2016 relaunch page with no recent activity. Entry stays listed per registry rules.
+- Last verified: 2026-11-23 · Status: needs verification
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Yes Coach Productions
@@ -363,10 +363,10 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Why on Zaylist: Portland athletic-fetish and gear-party collective run by Tucker Max (Tucker_PDmaX). Yes Coach nights, collabs (Stank, Pink Ponies), and community play at Sanctuary and partner venues. Consent-forward. Not a leather…
 - How we know: Zaylist directory record id 93 (GET https://www.zaylist.com/api/directory, accessed 2026-11-23) — directory lists queerOwned=True, queerFriendly=True; corroborated in ~/workspace/qsearch-new/source-memory.md and MUSE-AS-QSEARCH.md trusted-venue / lane records through Nov 23, 2026
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
-- Verify at: https://yescoachparty.com ; Instagram @Tucker_PDmaX
+- Verify at: Instagram @Tucker_PDmaX first, then Eagle Portland listings for Locker Room editions; https://yescoachparty.com (returned 'Squarespace - Website Expired' at the 2026-12-23 re-verification — stale pointer, kept here for the record)
 - Search recipe: yescoachparty.com first, then Instagram @Tucker_PDmaX, then the host venue's detail page for the event. The 3-Year Anniversary (Sanctuary Club, Nov 29, 2026) is a ONE-TIME event — no recurrence, no series to extend. Host relationship: The Locker Room at Eagle Portland is HOSTED BY the Yes Coach party collective — same host, different event. The anniversary is one-time at Sanctuary; The Locker Room is monthly at the Eagle under its own recurrence rule in source-memory.md. Never extend the anniversary as a series, and never move Locker Room editions off their own rule (Tucker, Nov 24, 2026). DJ Bro Hoe often DJs both.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-11-24 — corrected by Tucker: the anniversary is a one-time event, distinct from The Locker Room; the Locker Room recurrence rule the backfill had folded into this recipe was removed. 2026-11-24 — Tucker clarified: both events are his, DJ Bro Hoe often DJs both; different venues (Sanctuary vs Eagle Portland), different events; The Locker Room is monthly. 2026-11-24 — Tucker: The Locker Room is hosted by the Yes Coach party collective at the Eagle — same host, different events; recipe note rewritten to say so. 2026-11-24 — Tucker: "I'm the promoter" — roles recorded on this entry (collective hosts, Tucker promotes, DJs are talent). 2026-11-24 — Tucker corrected it himself: "I'm the owner" — his role is OWNER; the ROLES note rewritten. 2026-11-24 — Tucker: "People can be more than one" — roles are not exclusive; Tucker is owner AND promoter; the ROLES note and the registry rules now say so.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-11-24 — corrected by Tucker: the anniversary is a one-time event, distinct from The Locker Room; the Locker Room recurrence rule the backfill had folded into this recipe was removed. 2026-11-24 — Tucker clarified: both events are his, DJ Bro Hoe often DJs both; different venues (Sanctuary vs Eagle Portland), different events; The Locker Room is monthly. 2026-11-24 — Tucker: The Locker Room is hosted by the Yes Coach party collective at the Eagle — same host, different events; recipe note rewritten to say so. 2026-11-24 — Tucker: "I'm the promoter" — roles recorded on this entry (collective hosts, Tucker promotes, DJs are talent). 2026-11-24 — Tucker corrected it himself: "I'm the owner" — his role is OWNER; the ROLES note rewritten. 2026-11-24 — Tucker: "People can be more than one" — roles are not exclusive; Tucker is owner AND promoter; the ROLES note and the registry rules now say so. 2026-12-23 — monthly re-verification: CONFIRMED via second route — yescoachparty.com returned 'Squarespace - Website Expired' on this date (stale pointer, noted; the collective did not end), while Eagle Portland listings show the Yes Coach Locker Room night running as a recurring last-Fridays event hosted by Tucker Max, presented by Yes Coach. Verify-at reordered to Instagram @Tucker_PDmaX first until the site is restored.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
   ROLES (Tucker, Nov 24, 2026): people can hold more than one role — Tucker is BOTH the OWNER of the collective (the directory record's ownerId is his account) AND its PROMOTER. The collective HOSTS its events; the DJs are TALENT. Record every role a person actually holds; never flatten anyone to one label.
 
@@ -377,8 +377,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://fertilegroundpdx.org
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: fertilegroundpdx.org first; a seasonal festival — its dated festival schedule pages are the detail route during the festival window.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### PDXBackstage
@@ -386,10 +386,10 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Why on Zaylist: Portland theatre community listserv for opportunities and discussion.
 - How we know: Zaylist directory record id 110 (GET https://www.zaylist.com/api/directory, accessed 2026-11-23) — directory lists queerOwned=False, queerFriendly=True; corroborated in ~/workspace/qsearch-new/source-memory.md and MUSE-AS-QSEARCH.md trusted-venue / lane records through Nov 23, 2026
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
-- Verify at: https://groups.io
+- Verify at: https://groups.io/g/pdxbackstage
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: this is a theatre listserv on groups.io, not an event host — the list's own posts are the surface; there are no per-event detail pages, and a list post is discovery only until the producing org's own page confirms a dated event.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED — the listserv is live with Portland theatre posts Dec 20-22, 2026. Verify-at pointer fixed from the generic groups.io homepage to the actual group, groups.io/g/pdxbackstage.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Portland Area Theatre Alliance
@@ -399,8 +399,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://portlandtheatre.com
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: portlandtheatre.com first — its audition and event listings are the surface; a listing there is discovery until the producing theatre's own dated page confirms the event.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Lesbian Culture Club
@@ -410,8 +410,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://lesbiancultureclub.com
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: lesbiancultureclub.com first, then Queer Social Club listings naming it — a QSC /events-portland/<slug> detail page is the detail route for those editions.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Queer Social Club
@@ -421,8 +421,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://queersocialclub.com
 - Search recipe: Queer Social Club's Portland feed first via its Squarespace JSON — queersocialclub.com/events-portland?format=json (the upcoming array carries title, venue address, body copy and detail slug in one pull) — then EACH listing's own detail page at /events-portland/<slug> for its 21+ tags, ticket link, doors-versus-show split and full description. Detail-page route: /events-portland/<slug> — never publish a QSC find from the calendar index or the JSON alone. Traps: QSC mirrors other organizations' own calendars (Degenderettes is the standing example) — a QSC listing is the same source as that org's calendar, not a second source; a QSC listing page's image can be a generic venue interior photo, not event art — visually read it before attaching.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Radical Faerie Arts Fest
@@ -432,8 +432,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.radfaf.org
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: radfaf.org first; market/festival editions are seasonal — its dated festival pages are the detail route.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### Oregon Pride in Business
@@ -443,8 +443,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.orpib.com
 - Search recipe: Pattern IG-ORG (directory group, IG-first): official site (if any) first, then the IG handle by direct read, then Facebook / QSC / ticket-platform listings naming the group, then a catalog diff for programming with no upcoming events. Detail-page route: the dated event page on whichever platform lists the edition (Eventbrite / Humanitix / TicketTomato / Facebook Event) — the group itself has no per-event pages unless noted below. Trap: an IG connector return of 0 posts is a blind spot, never a clean negative. Differences: orpib.com first — its event and Certified Spotlight pages are the surface (Queer Nourish's spotlight ran there); networking events read on their dated orpib.com pages.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Seeded from the directory's group records in the first hunter run, per Tucker's Nov 23, 2026 seeding instruction.
 
 ### QT PDX Events
@@ -454,8 +454,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @qtpdxevents
 - Search recipe: Instagram @qtpdxevents first (handle resolved Nov 1, 2026 from a @slaughterspdx collab post by @lytablunt), then @slaughterspdx collab and tagged posts, then the CC Slaughters single-page listings. Detail-page route: no host detail pages — the venue's single-page listing plus the host's dated post together are the detail level, and a dated Eventbrite/ticket page when one exists. Trap: this host's editions (BADDIES NIGHT, Fluid) are exactly what the venue feed missed — never treat a quiet venue feed as a quiet host. Host is Lyta Blunt.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Host is Lyta Blunt. Recurring host — stays on host-watch-list.md.
 
 ### Sapphic Singles PDX
@@ -465,8 +465,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Eventbrite organizer 'Sapphic Singles PDX'
 - Search recipe: Eventbrite event pages first — find them from a live dated event page (for example the 40+ Sapphic Singles at Escape Bar & Grill registration page); the organizer-page URL was UNVERIFIED at watch-list build, so enter through a live event page, not a guessed organizer URL. Detail-page route: the dated Eventbrite page — capture its age highlight and ticket tiers in the same read as its poster (per the detail-page audit). Trap: venues rotate (Escape Bar & Grill, JUNE Beaverton, NYE mixer) — one mixer at a venue is not a residency and earns no nod by itself.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md. Organizer-page URL was UNVERIFIED at watch-list build; verify on a live event page.
 
 ### Repeat Behavior
@@ -476,8 +476,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://sickening.events and Instagram @repeatbehaviorparty ; Partiful public event pages
 - Search recipe: sickening.events first, then Instagram @repeatbehaviorparty, then its public Partiful event pages, then Resident Advisor. Detail-page route: the dated sickening.events event page. Traps: the venue is deliberately secret and drops late by design — the founder venue fact is NOT met until the host itself drops the venue, and a zip code or neighborhood alone never publishes; re-check sickening.events and Partiful close to the date, when secret venues surface to ticket holders.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md. Kevin Aviance edition moved to Dec 18, 2026, 525 SE Pine St, per the host's Nov 13 announcement.
 
 ### Stomptown
@@ -487,8 +487,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://stomptown.org/dances and Instagram @stomptownlgbtqcountry
 - Search recipe: stomptown.org/dances first (the reliable feed), then Instagram @stomptownlgbtqcountry, then Queer Social Club listings. Detail-page route: the host's dances page is the detail route for every residency — Norse Hall (second/third Saturdays) and Escape Bar & Grill (first Fridays) have no per-event pages of their own for these dances.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md. Its regular dates are the basis for the Norse Hall and Escape residency nods in this registry.
 
 ### PDX Collar Guard
@@ -498,8 +498,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://www.pdxcollarguard.org/events?tab=nextup (rendered browser only — text fetch sees only the Angular shell) and Instagram @pdxcollarguard
 - Search recipe: Rendered browser ONLY — pdxcollarguard.org/events?tab=nextup (text fetch sees only the Angular shell), opening/expanding each card fully because capture is uneven between cards — then Instagram @pdxcollarguard, plus its Telegram (t.me/pdxCGEvents) from the watch list. Detail-page route: the rendered events page itself; whether cards expand into a fuller detail view is still an open browser-lane confirmation (Nov 23, 2026 audit). Traps: the site's default.jpg is the org's logo shield, never event art; its series sit at other venues (Gear Night and RUFF at CC Slaughters, Fetch & Frolic at Steam Portland), so the host page leads and the venue lane cross-checks — for Fetch & Frolic the organizer's stated time governs over the Steam flyer's printed time, and the flyer is still posted as-is.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md. Its site's default.jpg is the org's logo shield, never event art.
 
 ### Red Hanky Social
@@ -509,8 +509,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @redhankysocial and its dated Partiful editions
 - Search recipe: Instagram @redhankysocial first (its bio states the recurrence and the next date), then its dated Partiful event pages, read on each event's own page in the live signed-in browser lane for end time, cost and host notes. Detail-page route: the dated Partiful event page. Traps: it is NOT on Eagle Portland's venue calendar — a venue sweep will never see it, which is the blind spot that created the Coverage safeguard; verify each month's theme and date against the host IG before materializing (every 2nd Thursday, 19:30, Eagle Portland); always compute the ordinal weekday — December 2026's 2nd Thursday is Dec 10, not Dec 11.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md. Verify each month's theme/date against the host IG before materializing.
 
 ### BETTY (Queer Artists Fund)
@@ -520,8 +520,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @betty_pdx
 - Search recipe: Instagram @betty_pdx first, then Holocene's dated event pages. Detail-page route: the dated holocene.org event page for each edition. Trap: editions sell out — a sold-out dated page still verifies the edition; do not drop it for that reason.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### Rogue Apostles Entertainment (RAE Presents)
@@ -531,8 +531,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Eventbrite organizer 'Rogue Apostles Entertainment'; Facebook as RAE Presents
 - Search recipe: Eventbrite organizer listings first — its Eventbrite pages always carry the venue — then Facebook under its presenting name RAE Presents (Supernova weekly, Portland's Pettiest Drag Competition). Detail-page route: the dated Eventbrite event page (age highlight, ticket tiers and full description captured in the same read as the poster). Traps: skip Facebook for the venue fact — its Facebook pages omit venue; an edition's venue must be date-confirmed on Eventbrite — the Pettiest series' Escape Bar & Grill history does not confirm a later edition's venue.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md. For its events, skip Facebook for venue — its Eventbrite pages carry the venue.
 
 ### PDX Queer Professionals Network (Stephan Rabimov)
@@ -542,8 +542,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Partiful profile partiful.com/u/nPaTACVoYldFIPPVowqjrhRJxP22 and his public socials
 - Search recipe: Partiful profile first — partiful.com/u/nPaTACVoYldFIPPVowqjrhRJxP22, in the live signed-in browser lane (his events are sometimes invite-gated; note the access state per event) — then his public socials. Detail-page route: the dated Partiful event page for public events. Traps: private/invite-only Partiful events are reported to Tucker, never published; watch priority is HIGH by Tucker's Nov 1, 2026 designation.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification FAILED, status set to needs verification: the Partiful profile on file loads as Stephan Rabimov's personal bio with no events and no network name in the fetched text, and web searches for the exact name found no Nov-Dec 2026 activity (only an undated-year June 18 HRC Pride Celebration listing and a 'Board Member since 2026' bio line). Entry stays listed per registry rules.
+- Last verified: 2026-11-23 · Status: needs verification
 - Notes: Watch priority HIGH. He offered a joint-venture intro if Zaylist hits 1,000 sign-ups in a rolling 90 days.
 
 ### Yes Sir
@@ -553,8 +553,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @yes.sir.portland and @yes.sir.party
 - Search recipe: Instagram @yes.sir.portland first, then the main brand account @yes.sir.party. Detail-page route: the dated ticket/event page for the Portland edition when one exists. Trap: Portland dates ONLY (Tucker, Oct 30, 2026) — touring dates in other cities are out of scope and never entered.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Portland dates ONLY (Tucker, Oct 30, 2026).
 
 ### BRÜT
@@ -564,8 +564,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @brutparty
 - Search recipe: Instagram @brutparty first, then the brand's dated ticket pages for any Portland edition. Detail-page route: the dated ticket page for the Portland edition. Trap: Portland dates ONLY (Tucker, Oct 30, 2026) — the brand's Chicago/DC and other touring dates are out of scope.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Portland dates ONLY (Tucker, Oct 30, 2026).
 
 ### Klip Klop Productions
@@ -575,8 +575,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @klipklopproductions
 - Search recipe: Instagram @klipklopproductions first, then dated ticket pages for its productions (teased editions include Dec 31 and Mar 31). Detail-page route: the dated ticket/event page for each production. Trap: a bio teaser is not a dated event — wait for a dated page before treating a production as listable.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### Camp Nonsense
@@ -586,8 +586,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://campnonsense.com
 - Search recipe: campnonsense.com first — its own event pages embed the event flyer (Jingle All The Gay's poster was filled from its campnonsense.com event page) — then the host venue's surfaces (Peacock PDX, Camp Bar PDX). Detail-page route: the dated campnonsense.com event page for each show.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### OMEN (Oregon Men Enjoying Naturism)
@@ -597,8 +597,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://omenpdx.org
 - Search recipe: omenpdx.org first, then the Hawks PDX lane (OMEN Wednesdays and socials sit at Hawks — see the Hawks PDX recipe). Detail-page route: omenpdx.org's dated pages where they exist; Hawks has no usable detail layer, so the org's own page leads.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### CumUnion
@@ -608,8 +608,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: https://cumunion.com
 - Search recipe: cumunion.com first, then the Steam Portland flyer lane (the Portland edition sits at Steam — its /s/CUMUNION series flyer cross-checks the edition; 2nd Saturdays per the Steam recipe). Detail-page route: cumunion.com's dated Portland edition page.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### Queer Movement Collective
@@ -619,8 +619,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Eventbrite organizer 'Queer Movement Collective'
 - Search recipe: Eventbrite organizer listings first — enter through a live dated event page, because the organizer page was UNVERIFIED at watch-list build. Detail-page route: the dated Eventbrite event page. Trap: verify the recurrence wording on the organizer's own description before materializing any occurrence — its own copy says MONTHLY / First Fridays at The Peoples Yoga, not weekly; a weekly pattern invented a Nov 13 occurrence that never existed.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Verify recurrence wording on the organizer page before materializing — its own description says MONTHLY / 'First Fridays', not weekly (source-memory, Oct 30, 2026).
 
 ### Lighthouse Community Yoga PDX
@@ -630,8 +630,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Facebook public events for Lighthouse Community Yoga PDX
 - Search recipe: Facebook public events first (this organizer has no Instagram lane) — its Queer + Trans Community Yoga and Rainbow Resonance events read on their Facebook Event detail pages (events details carries description, venue/address, start/end and ticket URL) — then a catalog check that the weekly Friday series has not lapsed. Detail-page route: the Facebook Event page. Traps: the Friday yoga series lapses silently — check it every run, the same failure family as Q Center; DISTINCT from Bhakti Yoga Movement Center's Queer + Trans Yoga residency, a separate entry in this registry.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Weekly Friday yoga series lapses silently — check every run (source-memory, Nov 21, 2026).
 
 ### Trans Guys Gather PDX
@@ -641,8 +641,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @transguysgatherpdx
 - Search recipe: Instagram @transguysgatherpdx first, then the pages of events it co-sponsors (Trans Giving, Nov 26, 2026). Detail-page route: the dated event page of the co-sponsored event. Trap: DISTINCT from TranzGuys PDX, a separate entry in this registry — never merge the two.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### FUNGEON
@@ -652,8 +652,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @fungeonpdx
 - Search recipe: Instagram @fungeonpdx first, then Sanctuary Club detail pages for its monthly night (see the Sanctuary Club recipe). Detail-page route: the Sanctuary detail page for each edition.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### Gallery Girls / Jennifer Fabos
@@ -663,8 +663,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Instagram @gallerygirlspdx and @jenniferfabos
 - Search recipe: Instagram @gallerygirlspdx and @jenniferfabos first, then Sanctuary Club detail pages (Bound to Draw / Gallery Girls, 4th Mondays at Sanctuary). Detail-page route: the Sanctuary detail page for each edition. Trap: the Sanctuary ICS start for this series (18:30) is doors, not the event start (19:00 per the host's IG) — read the detail page before setting times.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### Spectrum Art Market
@@ -674,8 +674,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (first-run seed)
 - Verify at: Facebook events under Spectrum Art Market
 - Search recipe: Facebook events under Spectrum Art Market first (its 2SLGBTQIA+ artist markets, for example A Little Gay Krampus Market Crawl, Dec 5, 2026), read on their Facebook Event detail pages. Detail-page route: the Facebook Event page for each market.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Recurring host — stays on host-watch-list.md.
 
 ### Peacock PDX
@@ -685,8 +685,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://peacockpdx.com and Instagram @peacock.pdx
 - Search recipe: peacockpdx.com first, then Instagram @peacock.pdx, then dated ticket pages (Eventbrite is a real yield lane for this venue). Detail-page route: NONE established yet — before any first publish sourced from a new Peacock lane, record whether peacockpdx.com's events/calendar has per-event pages and read events there; until then the IG posts plus the dated ticket page are the detail level (recorded in source-memory Nov 23, 2026). Traps: host lanes carry much of its programming — Nu-Glitter (Wednesdays), Trans Mixer Happy Hour (Mondays 16:00) and Queeraoke with Sam Cole (Sundays 19:00) surface via Queer Social Club detail pages, not the venue feed; the directory's upcomingEvents join undercounts this venue (1 shown vs 6+ in the catalog) — cross-check against catalog venue counts.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Found by: weekly hunter (first hunt, Nov 23, 2026). Already in the Zaylist directory as a venue, but not a trusted-venue seed — entered here as a hunt find. Detail-page route for its events: record in source-memory before any first publish from a new Peacock source lane.
 
 ### TPK Brewing Co.
@@ -696,8 +696,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://tpkbrewing.com (official site — verify ownership / About there on re-check)
 - Search recipe: tpkbrewing.com first — its own events page — then the host's dated event page for any hosted night. Detail-page route: no per-event detail pages known; the venue's events page or the host's dated page is the detail level. Trap: never publish from a guide listing (Lavender Atlas / Travel Portland) alone — a guide is discovery only (recorded in source-memory Nov 23, 2026).
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Found by: weekly hunter (first hunt, Nov 23, 2026). Not in the Zaylist directory at seeding. Detail-page route: no per-event detail pages known — events, if any, would be read on tpkbrewing.com's own events page before any publish; recorded in source-memory this run.
 
 ### Always Here Bookstore
@@ -705,10 +705,10 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Why on Zaylist: Queer and trans worker-owned bookstore in Portland (4555 N Williams Ave per Autostraddle) — queer books for all ages, mutual-aid lockers with free binders / gender-affirming gear, community gatherings and book swaps. Co-owners Rafael and John Hart.
 - How we know: Press: Publishers Weekly — 'John Hart, who opened Always Here in 2025', 'being a queer bookstore is about more than the books we curate'; PW profile — married co-owners Rafael and John Hart, both they/he; Travel Oregon listing — 'a queer and trans worker-owned bookstore'. Searched Nov 23, 2026
 - Found: 2026-11-23 · Found by: weekly hunter
-- Verify at: Official store site / socials via https://bookshop.org/shop/ listings and Travel Oregon — re-verify storefront address and hours on the store's own channels on re-check
+- Verify at: https://www.alwaysherebooks.com/ (store's own site — address and hours re-verified there 2026-12-23); Travel Oregon listing as a second route
 - Search recipe: The store's own site and socials first, then partner organizations (Pride Northwest, SMYRC) naming its events, then guide listings (Bookshop.org shop listings, Travel Oregon) for re-verification of address and hours only. Detail-page route: the store's own dated event page or post for each event — a bookstore guide listing is discovery only (recorded in source-memory Nov 23, 2026). Trap: sources disagree on the storefront start (pop-ups from 2023; storefront dated Jan 2024 in one account and 2025 in another) — note the discrepancy, do not resolve it from a guide.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED — still operating at 4555 N Williams Ave with current Wed-Sun hours, listed as trans, queer, Latine, disabled, neurodivergent and worker-owned. Verify-at pointer fixed from the incomplete bookshop.org/shop/ stub to the store's own site, alwaysherebooks.com.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Found by: weekly hunter (first hunt, Nov 23, 2026). Not in the Zaylist directory at seeding. Began as pop-ups (2023), storefront from Jan 2024 / 2025 per PW's two accounts — the discrepancy is noted, not resolved.
 
 ### Bombshell Transformations
@@ -718,8 +718,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://www.bombshelltransformations.org/ — About / team page
 - Search recipe: bombshelltransformations.org first — its About / Meet the Team page is both the verify-at source and the search surface (the team members' own stated identities are the registry evidence). Detail-page route: none — this is a service provider, not an event venue, so no event detail-page route applies (recorded in source-memory Nov 23, 2026). Trap: re-verify against the collective's OWN About/team wording on every re-check; a third-party directory description does not meet the provider standard.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Found by: weekly hunter (first hunt, Nov 23, 2026). Not in the Zaylist directory at seeding. Its nonprofit arm is The T House (thethouse.org), which helps pay for services for trans clients.
 
 ### Escape Bar & Grill
@@ -729,8 +729,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: Host pages: https://stomptown.org/dances , http://www.pdxbadgirls.net/events , and Eventbrite host pages for dated editions — Escape has no known per-event detail pages of its own; the host's event page is the detail route
 - Search recipe: Pattern RESIDENCY-HOST-DETAIL (residency nod): the venue has no per-event detail pages of its own, so the HOST's dated event page is the detail route, in this order — stomptown.org/dances (Stomptown, first Fridays), pdxbadgirls.net/events (Bad Girls Munch, 2nd Tuesdays), then Eventbrite host pages (Sapphic Singles mixers, drag competitions). Trap: a single Taimi blog post calling Escape 'lesbian-owned' is held unverified and does NOT meet the standard — the venue stays a residency nod unless its own About or a credible write-up confirms community ownership.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: A Taimi blog post calls Escape 'lesbian-owned' — that single weak source does NOT meet the verification standard and is held unverified; the venue stays a residency nod unless its own About / a credible write-up confirms community ownership.
 
 ### Norse Hall
@@ -740,8 +740,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://stomptown.org/dances — the host's dances page is the detail route; Norse Hall has no known per-event detail pages for these dances
 - Search recipe: Pattern RESIDENCY-HOST-DETAIL (residency nod): stomptown.org/dances is the only route — it is the detail route for the Stomptown residency (second/third Saturdays, lessons 19:00, social 20:00–23:00). Norse Hall has no known per-event detail pages for these dances. Trap: never labeled LGBTQ — residency nod only; a non-Stomptown event at Norse Hall is not covered by this entry.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only.
 
 ### Clinton Street Theater
@@ -751,8 +751,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://www.tickettomato.com/ — the dated TicketTomato event page is the detail route for each MELANGE edition
 - Search recipe: Pattern RESIDENCY-HOST-DETAIL (residency nod): the dated TicketTomato event page for each MELANGE edition is the detail route — TicketTomato pages carry title, venue and street address, times, price, age and poster in one read. Trap: never materialize a new edition (last Sundays, hosted by Chakra Stone) without a dated TicketTomato page for that edition.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only. Do not materialize a new edition without a dated TicketTomato page.
 
 ### Holocene
@@ -762,8 +762,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://holocene.org calendar — its dated event pages are the detail route for Holocene-hosted editions
 - Search recipe: Pattern RESIDENCY-HOST-DETAIL (residency nod): holocene.org's calendar first — its dated event pages are the detail route for BETTY (Queer Artists Fund) editions and Spend the Night co-presentations — then the host accounts (@betty_pdx). Trap: never labeled LGBTQ — directory lists queerOwned=false; a Holocene listing without a community host or framing is not covered by this nod.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only.
 
 ### Workers Tap
@@ -773,8 +773,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter
 - Verify at: https://queersocialclub.com — QSC's /events-portland/<slug> detail page is the detail route for T4T Social editions
 - Search recipe: Pattern RESIDENCY-HOST-DETAIL (residency nod): Queer Social Club's /events-portland/<slug> detail page for each T4T Social edition is the detail route (Fridays, 19:00; QSC detail pages carry the age tags, ticket link and doors split the index misses). Trap: QSC listed no December dates for T4T Social at the Nov 19, 2026 sweep — pattern-only holds are not published, and a quiet QSC feed does not end the series.
-- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added in the first weekly hunter run (see Found line); 2026-11-23 — search recipe backfilled in the recipe backfill pass, drawn from source-memory.md and the Nov 23, 2026 detail-page audit. 2026-12-23 — monthly re-verification: CONFIRMED via second route — the QSC Portland index carried no current T4T Social listing this run, but WERQ's Workers Tap resource page (crawled Dec 22, 2026) still describes T4T Social every Friday night at the Tap, and the venue's own site is live and current.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only. QSC listed no December dates for T4T Social at the Nov 19 sweep — pattern-only holds are not published.
 
 ### Westside Queer Resource Center (WQRC)
@@ -784,8 +784,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — QSC direct sweep)
 - Verify at: https://www.westsideqrc.org/ and https://www.westsideqrc.org/calendar
 - Search recipe: westsideqrc.org/calendar monthly programming pages first, then its QSC listings (/events-portland/<slug> detail pages). Trap: Hillsboro/Washington County, not Portland proper — metro scope is intentional.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Metro-area (Washington County), not Portland proper — in scope as the westside's queer resource center, the counterpart to Q Center. Detail-page route: its own calendar at westsideqrc.org/calendar (monthly programming pages) — recorded in source-memory this run.
 
 ### Portland Sage Singers
@@ -795,8 +795,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — QSC direct sweep)
 - Verify at: https://portlandsagesingers.org/about/ and https://portlandsagesingers.org/
 - Search recipe: portlandsagesingers.org concert listings first, then QSC detail pages for dated editions. Trap: do not confuse with Sage Singers of Denver (sagesingers.org), its inspiration — different org.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Artistic Director Dr. Tim Seelig. Rehearsals Sundays at Grant Park Church; concerts at the Reser Center, Beaverton. Recurring host — added to host-watch-list.md this run.
 
 ### Degenderettes
@@ -806,8 +806,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — QSC direct sweep)
 - Verify at: https://degenderettes.org/ and its calendar https://degenderettes.org/calendar ; Instagram @degenderettes
 - Search recipe: degenderettes.org/calendar first (full class calendar), then QSC listings at 1628 N Columbia Blvd, then @degenderettes. Trap: QSC mirrors its calendar — a QSC listing alone is the same source, not a second one.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Black and Indigenous trans-fems train free; Friday self-defense classes always free. Recurring host — added to host-watch-list.md this run. Detail-page route: degenderettes.org/calendar — recorded in source-memory this run.
 
 ### Our Dance Studio PDX
@@ -817,8 +817,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — QSC direct sweep)
 - Verify at: https://www.ourdancestudiopdx.com/ and Instagram @ourdancestudio_pdx
 - Search recipe: ourdancestudiopdx.com first, then QSC detail pages for Queer Salsa Tuesdays / Bachata editions, then @ourdancestudio_pdx. Trap: classes sit at Portland Dance Studio (232 SE Oak) — location is not a venue identity claim.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Classes are held at Portland Dance Studio, 232 SE Oak St — that building is a class location, not a venue identity claim for the studio.
 
 ### PDX Queer Book Club
@@ -828,8 +828,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — Partiful live signed-in sweep)
 - Verify at: https://linktr.ee/pdxqueerbooks and its Partiful host / event pages
 - Search recipe: its Partiful event pages first (Partiful Community host profile), then linktr.ee/pdxqueerbooks for the month's confirmed location. Trap: meeting location rotates — never publish or nod a venue from pattern.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Meeting location is confirmed month by month per its Linktree — Lucky Lab SE is the Jan 14 location, NOT a confirmed fixed residency, so Lucky Lab gets no residency nod from this. A QSC listing "Moby Dyke: PDX Queer Book Club" also appears in the QSC feed. Recurring host — added to host-watch-list.md this run.
 
 ### Queer Nourish
@@ -839,8 +839,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — Partiful live signed-in sweep)
 - Verify at: https://www.queernourish.com/ and Instagram @queernourish
 - Search recipe: queernourish.com first, then its TicketTailor event pages, then @queernourish and Partiful mutual pages. Trap: no fixed venue — events land at already-registered venues (Peacock).
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Previously carried on host-watch-list.md (added Nov 15, 2026) as an UNVERIFIED Partiful mutual — this run verifies it against its own site; watch-list entry updated. No fixed venue or residency found.
 
 ### Puddletown
@@ -850,8 +850,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — QSC direct sweep)
 - Verify at: https://queersocialclub.com/events-portland — QSC's /events-portland/<slug> detail page for Queer Board Game Night is the detail route for each edition
 - Search recipe: QSC /events-portland/<slug> detail page for Queer Board Game Night (the residency pattern — QSC detail page is the detail route), RSVP via Partiful. Venue has no known per-event pages of its own.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only.
 
 ### Bhakti Yoga Movement Center
@@ -861,8 +861,8 @@ at Tucker's direction. Mirrored to GitHub with the rest of the QSearch process.
 - Found: 2026-11-23 · Found by: weekly hunter (gap run — QSC direct sweep)
 - Verify at: https://queersocialclub.com/events-portland — QSC's /events-portland/<slug> detail page for Queer + Trans Yoga is the detail route; Bhakti's own schedule on re-check
 - Search recipe: QSC /events-portland/<slug> detail page for Queer + Trans Yoga (the residency pattern), then Bhakti's own schedule. Trap: distinct from Lighthouse Community Yoga PDX's Queer + Trans Community Yoga series.
-- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day.
-- Last verified: 2026-11-23 · Status: verified
+- Change log: 2026-11-23 — added by the weekly hunter gap run (Partiful + QSC direct sweeps), verified same day. 2026-12-23 — monthly re-verification pass: confirmed at its verify-at source; Last verified updated.
+- Last verified: 2026-12-23 · Status: verified
 - Notes: Never labeled LGBTQ — residency nod only. Distinct from Lighthouse Community Yoga PDX's Queer + Trans Community Yoga series, already in this registry.
 
 ### Swan Dive
