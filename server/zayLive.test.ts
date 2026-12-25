@@ -21,6 +21,7 @@ async function room() {
   const db = new Database(":memory:");
   db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, status TEXT DEFAULT 'active', shadow_banned INTEGER DEFAULT 0); INSERT INTO users(id) VALUES(1),(2),(3)");
   registerZayLive(app,{getUserById:id=>users[id-1],isMemberInteractionBlocked:()=>blocked},db,()=>now);
+  db.exec("INSERT INTO zaydark_aliases(user_id,alias) SELECT id,'@Fox'||id FROM users");
   app.post("/api/auth/logout", (req,res)=>req.session.destroy(()=>res.json({})));
   const server=app.listen(0,"127.0.0.1");
   await new Promise<void>(r=>server.once("listening",r));
@@ -33,7 +34,7 @@ async function room() {
       const logout=action==="logout";
       const res=await fetch(origin+(logout?"/api/auth/logout":"/api/maps/v1/zaydark/live"),{
         method:"POST",headers:{cookie,origin:site,"Content-Type":"application/json"},
-        body:JSON.stringify({action,token,shareDisplayName:true,name:"Name"+id,account:id,...extra}),
+        body:JSON.stringify({action,token,shareAlias:true,name:"@Fox"+id,account:id,...extra}),
       });
       if(!logout)assert.equal(res.headers.get("cache-control"),"private, no-store");
       return {status:res.status,...await res.json()};
@@ -49,7 +50,7 @@ test("Live requires same-origin, active account, session consent, current name a
   assert.equal((await (await r.login(1,false))("start")).status,403);
   const a=await r.login(1);
   assert.equal((await a("start",{},"https://other.example")).status,403);
-  assert.equal((await a("start",{shareDisplayName:false})).status,403);
+  assert.equal((await a("start",{shareAlias:false})).status,403);
   assert.equal((await a("start",{name:"old"})).status,403);
   assert.equal((await a("pulse")).status,410);
   r.users[0].status="suspended";
@@ -82,7 +83,7 @@ test("Live expires on stop, logout, suspended peer, missed heartbeat and 6am Pac
   const a=await r.login(1), b=await r.login(2);
   await a("start");await b("start");
   await (await r.login(1))("logout");
-  assert.equal((await b("pulse")).next.name,"Name1");
+  assert.equal((await b("pulse")).next.name,"@Fox1");
   await a("logout");
   assert.equal((await b("pulse")).next,null);
   const c=await r.login(3);

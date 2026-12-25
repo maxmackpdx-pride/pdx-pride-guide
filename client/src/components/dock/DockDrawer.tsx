@@ -103,6 +103,7 @@ export default function DockDrawer({
   }
   useEffect(() => onTouchAbort(cancelGrip), []);
   const swipe = useWorldSwipe({
+    count: discoveryRooms.length,
     index: room ? discoveryRooms.indexOf(room) : 0,
     cancelGrip,
     page: onPageSwipe,

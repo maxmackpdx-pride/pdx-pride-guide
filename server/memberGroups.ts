@@ -2,20 +2,22 @@ import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Express, Request, RequestHandler } from "express";
 import { moderateFields, moderationMessage } from "@shared/contentModeration";
-import { groupKind, smallGroupLimit, type GroupWorld, type GroupSummary } from "@shared/memberGroups";
+import { groupKind, smallGroupLimit, type GroupWorld, type GroupSummary, type GroupHistory } from "@shared/memberGroups";
+import { ensureDarkAliases, darkAlias } from "./zaydarkAlias";
 import { pacificTodayDate } from "@shared/riverBrats";
 import type { InsertModerationRequest } from "@shared/schema";
 import { chatRooms, chatRestriction, leaveChatModeration, recordChatActivity, registerChatModeration } from "./chatModeration";
 import { hasDarkConsent, sameOrigin } from "./mapSocialRoutes";
 
 type DB = Database.Database;
-type Group = { id: string; world: GroupWorld; title: string; founder: number | null };
+type Group = { id: string; world: GroupWorld; title: string; founder: number | null; history: GroupHistory };
 type Message = { id: number; user_id: number; body: string; displayName: string; createdAt: number };
 type Reporting = (entry: InsertModerationRequest) => unknown;
 
 // Independent member-created groups only. No club, event, City or party row can be
 // looked up as a founder-owned group. Never assign founder rights from a page role.
 function ensureMemberGroups(db: DB) {
+  ensureDarkAliases(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS member_chat_groups (
       id TEXT PRIMARY KEY, world TEXT NOT NULL CHECK(world IN ('scenez','zaydark')),
@@ -47,6 +49,16 @@ function ensureMemberGroups(db: DB) {
       PRIMARY KEY(message_id,reporter)
     );
   `);
+  // Preserve existing groups' published history policy. New groups must
+  // choose explicitly. The join boundary is separate from read receipts.
+  const has = (table:string, column:string) =>
+    (db.prepare("PRAGMA table_info("+table+")").all() as {name:string}[]).some(row=>row.name===column);
+  if (!has("member_chat_groups","history"))
+    db.exec("ALTER TABLE member_chat_groups ADD COLUMN history TEXT NOT NULL DEFAULT 'all' CHECK(history IN ('all','from_join'))");
+  if (!has("member_group_people","joined_after_id"))
+    db.exec("ALTER TABLE member_group_people ADD COLUMN joined_after_id INTEGER NOT NULL DEFAULT 0");
+  if (!has("member_group_messages","alias"))
+    db.exec("ALTER TABLE member_group_messages ADD COLUMN alias TEXT");
 }
 
 function credits(db: DB, user: number, day: string) {
@@ -69,12 +81,14 @@ const count = (db: DB, id: string) =>
   (db.prepare("SELECT COUNT(*) AS n FROM member_group_people WHERE group_id=?").get(id) as {n:number}).n;
 function summary(db: DB, group: Group, viewer: number): GroupSummary {
   const joined = belongs(db, group.id, viewer);
-  return { id: group.id, title: group.title, members: count(db, group.id), joined, founder: joined && group.founder===viewer };
+  return { id: group.id, title: group.title, history: group.history, members: count(db, group.id), joined, founder: joined && group.founder===viewer };
 }
 
 // The Inbox count, timeline, reporting and read receipt use the same visible set.
 const visibleMessages = `FROM member_group_messages m JOIN users u ON m.user_id=u.id
+  JOIN member_group_people reader ON reader.group_id=m.group_id AND reader.user_id=@viewer
   WHERE m.group_id=@room AND u.status='active' AND TRIM(u.display_name)<>'' AND COALESCE(u.shadow_banned,0)=0
+  AND m.id>reader.joined_after_id
   AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room='group:'||m.group_id AND h.message=m.id)
   AND NOT EXISTS (SELECT 1 FROM member_blocks b WHERE
     (b.blocker_user_id=@viewer AND b.blocked_user_id=m.user_id) OR
@@ -88,7 +102,7 @@ export function memberGroupInbox(db: DB, req: Request, now = Date.now()) {
     WHERE p.user_id=? AND (g.world='scenez' OR ?=1)
     AND NOT EXISTS (SELECT 1 FROM chat_mod_restrictions r WHERE r.room='group:'||p.group_id
       AND r.member=p.user_id AND r.action='remove')`)
-    .all(viewer, Number(hasDarkConsent(req, now))) as (Group & {last_read_id:number;muted:number})[];
+    .all(viewer, Number(hasDarkConsent(req, now) && !!darkAlias(db,viewer))) as (Group & {last_read_id:number;muted:number})[];
   const unread = db.prepare(`SELECT COUNT(*) AS n ${visibleMessages} AND m.id>@last AND m.user_id<>@viewer`);
   return rows.map(row => ({
     id: row.id, kind: groupKind(row.world), title: row.title, state: "OPEN",
@@ -134,6 +148,10 @@ export function registerMemberGroups(
     if (req.params.world!=="scenez" && req.params.world!=="zaydark") return res.sendStatus(404);
     if (!accountReady(db, req.session.userId!) || (req.params.world==="zaydark" && !hasDarkConsent(req, now())))
       return res.status(403).json({error:"Enter this world with an active account and display name."});
+    if (req.params.world==="zaydark") {
+      res.locals.alias = darkAlias(db,req.session.userId!);
+      if (!res.locals.alias) return res.status(403).json({error:"Choose your ZayDark alias first."});
+    }
     if (req.method!=="GET" && (!sameOrigin(req) || !req.is("application/json"))) return res.sendStatus(403);
     next();
   });
@@ -143,7 +161,7 @@ export function registerMemberGroups(
     const groups = db.prepare(`SELECT * FROM member_chat_groups g WHERE world=?
       AND NOT EXISTS (SELECT 1 FROM chat_mod_restrictions r WHERE r.room='group:'||g.id AND r.member=? AND r.action='remove')
       ORDER BY title`).all(req.params.world,viewer) as Group[];
-    res.json({...credits(db,viewer,pacificTodayDate(now())), groups: groups.map(group=>summary(db,group,viewer))});
+    res.json({...credits(db,viewer,pacificTodayDate(now())), alias:res.locals.alias, groups: groups.map(group=>summary(db,group,viewer))});
   });
 
   app.post(path, (req,res) => {
@@ -151,14 +169,17 @@ export function registerMemberGroups(
     const title = typeof req.body?.title==="string" ? req.body.title.trim().replace(/\s+/g," ") : "";
     const error = validationError(title,64);
     if (error) return res.status(400).json({error});
+    const history = req.body?.history;
+    if (history !== "all" && history !== "from_join")
+      return res.status(400).json({error:"Choose what new members can read."});
     const created = db.transaction(()=>{
       const day = pacificTodayDate(now());
       const budget = credits(db,viewer,day);
       if (!budget.yearlyRemaining) return {error:"You’ve used this year’s three creations."};
       if (!budget.monthlyAvailable) return {error:"You’ve already started a group this month."};
-      const group:Group = { id: randomUUID(), world:req.params.world as GroupWorld, title, founder:viewer };
-      if (!db.prepare("INSERT INTO member_chat_groups VALUES(?,?,?,?) ON CONFLICT(world,title) DO NOTHING")
-        .run(group.id,group.world,title,viewer).changes) return {error:"This group name is already taken."};
+      const group:Group = { id: randomUUID(), world:req.params.world as GroupWorld, title, history, founder:viewer };
+      if (!db.prepare("INSERT INTO member_chat_groups(id,world,title,founder,history) VALUES(?,?,?,?,?) ON CONFLICT(world,title) DO NOTHING")
+        .run(group.id,group.world,title,viewer,history).changes) return {error:"This group name is already taken."};
       db.prepare("INSERT INTO member_group_credits(id,creator,created_day) VALUES(?,?,?)").run(group.id,viewer,day);
       db.prepare("INSERT INTO member_group_people(group_id,user_id) VALUES(?,?)").run(group.id,viewer);
       return summary(db,group,viewer);
@@ -178,25 +199,31 @@ export function registerMemberGroups(
   registerChatModeration(app,db,detail,[],req=>{
     const group = current(req);
     return group ? {room:chatRooms.group(group.id), blocked,
+      alias: group.world==="zaydark" ? id=>darkAlias(db,id) : undefined,
+      visible: id=>!!db.prepare(`SELECT 1 ${visibleMessages} AND m.id=@id`)
+        .get({viewer:req.session.userId!,room:group.id,id}),
       member:id=>belongs(db,group.id,id) && accountReady(db,id)} : null;
   });
 
   app.post(detail+"/join", (req,res) => {
     const viewer = req.session.userId!;
     const group = current(req)!;
-    db.prepare(`INSERT OR IGNORE INTO member_group_people(group_id,user_id,last_read_id)
-      VALUES(?,?,COALESCE((SELECT MAX(id) FROM member_group_messages WHERE group_id=?),0))`).run(group.id,viewer,group.id);
+    db.prepare(`INSERT OR IGNORE INTO member_group_people(group_id,user_id,last_read_id,joined_after_id)
+      SELECT @room,@viewer,COALESCE(MAX(id),0),
+        CASE WHEN @history='from_join' THEN COALESCE(MAX(id),0) ELSE 0 END
+      FROM member_group_messages WHERE group_id=@room`).run({room:group.id,viewer,history:group.history});
     res.json(summary(db,group,viewer));
   });
 
   app.get(detail, (req,res) => {
     const group = current(req)!;
     const viewer = req.session.userId!;
-    const messages = db.prepare(`SELECT m.id,m.body,m.user_id,m.created_at AS createdAt,u.display_name AS displayName
-      ${visibleMessages} ORDER BY m.id DESC LIMIT 100`).all({viewer,room:group.id}) as Message[];
+    const messages = db.prepare(`SELECT m.id,m.body,m.user_id,m.created_at AS createdAt,
+      CASE WHEN @dark=1 THEN COALESCE(m.alias,'Former member') ELSE u.display_name END AS displayName
+      ${visibleMessages} ORDER BY m.id DESC LIMIT 100`).all({viewer,room:group.id,dark:Number(group.world==="zaydark")}) as Message[];
     const prefs = db.prepare("SELECT muted FROM member_group_people WHERE group_id=? AND user_id=?")
       .get(group.id,viewer) as {muted:number};
-    res.json({...summary(db,group,viewer),muted:!!prefs.muted,
+    res.json({...summary(db,group,viewer),alias:res.locals.alias,muted:!!prefs.muted,
       messages:messages.reverse().map(({user_id,...m})=>({...m,isMine:user_id===viewer}))});
   });
 
@@ -213,8 +240,8 @@ export function registerMemberGroups(
     const recent = db.prepare("SELECT COUNT(*) AS n FROM member_group_messages WHERE user_id=? AND created_at>?")
       .get(viewer,now()-60000) as {n:number};
     if (recent.n>=20) return res.status(429).json({error:"Please wait before sending another message."});
-    const inserted = db.prepare(`INSERT INTO member_group_messages(group_id,user_id,body,created_at,request_id)
-      VALUES(?,?,?,?,?) ON CONFLICT(user_id,request_id) DO NOTHING`).run(group.id,viewer,body,now(),key);
+    const inserted = db.prepare(`INSERT INTO member_group_messages(group_id,user_id,body,created_at,request_id,alias)
+      VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,request_id) DO NOTHING`).run(group.id,viewer,body,now(),key,res.locals.alias ?? null);
     if (inserted.changes) recordChatActivity(db,room,viewer,now());
     res.json({ok:true});
   });

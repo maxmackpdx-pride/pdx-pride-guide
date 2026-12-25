@@ -191,16 +191,18 @@ test("private gathering, mailbox, receipt and device flows use the current accou
         room = path + "/" + id;
       assert.equal((await (await call(path, 1, "POST", create)).json()).id, id);
       const preview = await (await call(room)).json();
+      assert.equal(preview.neighborhood, "");
       assert.deepEqual(Object.keys(preview).sort(), [
         "closesAt",
         "hostName",
         "id",
+        "neighborhood",
         "role",
         "title",
       ]);
       assert.deepEqual(await (await call(path, 3)).json(), []);
       assert.equal(
-        (await call(room + "/request", 2, "POST", { confirmed18: true }))
+        (await call(room + "/request", 2, "POST", { confirmed18: true, profileConsent: "zaylist" }))
           .status,
         200,
       );
@@ -241,6 +243,9 @@ test("private gathering, mailbox, receipt and device flows use the current accou
         (await call(privateLocation + "/directions", 3)).status,
         403,
       );
+      assert.equal((await (await call(privateLocation, 2)).json()).location, null);
+      assert.equal((await call(privateLocation + "/directions", 2)).status, 403);
+      assert.equal((await call(room + "/confirm", 2, "POST", {})).status, 200);
       assert.equal(
         (await (await call(privateLocation, 2)).json()).location.address,
         address.address,
@@ -271,7 +276,7 @@ test("private gathering, mailbox, receipt and device flows use the current accou
       await call(room + "/chat", 2, "POST", chat);
       await call(room + "/chat", 2, "POST", chat);
       assert.equal((await (await call(room + "/chat", 1)).json()).length, 1);
-      await call(room + "/request", 3, "POST", { confirmed18: true });
+      await call(room + "/request", 3, "POST", { confirmed18: true, profileConsent: "zaylist" });
       await call(room + "/guests/3", 1, "POST", { status: "accepted" });
       db.prepare("INSERT INTO member_blocks VALUES(2,3)").run();
       assert.deepEqual(await (await call(room + "/chat", 3)).json(), []);

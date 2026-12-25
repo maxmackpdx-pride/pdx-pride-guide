@@ -166,6 +166,18 @@ apply to every agent. This does not change any platform's permissions.
 - A side comment during a task: `.claude/skills/stay-on-the-ask/SKILL.md`. Answer it. Do not recheck CI, Railway, or git.
 - Job logs: `.claude/skills/failure-logs-only/SKILL.md`. Open logs only for a failed required check, or when Tucker asks why.
 
+## V9 design review
+
+For Zaylist V9 UI, mockups, flows and catalog work, assign one independent
+`v9_design_qa` reviewer alongside the builders. Use
+`.codex/agents/v9_design_qa.toml` for the brief. If named roles are unavailable,
+give a helper the same brief. The reviewer should not spawn another reviewer.
+Share each affected world, current decisions and representative states as work
+progresses. The builder addresses confirmed drift within the authorized scope.
+Have the reviewer recheck corrections and report what remains unverified with
+that world's handoff. If helpers are unavailable, run the same review directly
+and identify the limitation. This review grants no deployment or product authority.
+
 ## Verification
 
 Verification must be proportional to the change:

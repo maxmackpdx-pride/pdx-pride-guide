@@ -1,4 +1,5 @@
 import type { DestinationCardProps } from '@/components/outz/MapDestinationCommunity';
+import TaborPanorama from "@/components/outz/TaborPanorama";
 import BuddyHosting,{UpcomingOutdoorEvents} from "@/components/outz/BuddyHosting";
 import {usePageSeo} from '@/hooks/usePageSeo';
 import RoomBackground from "@/components/RoomBackground";
@@ -101,10 +102,20 @@ function Expanded({place,entry,initial,draft,initialBuddyFilter,wallPostId,onClo
          <button type="button" className="outz-native-close" aria-label="Close card" onClick={requestClose}>×</button>
        </div>
        <div className="outz-expanded-scroll">
-         <header className="outz-native-expanded-hero">
+         {place.id === "mount-tabor" ? <TaborPanorama entry={entry}
+           reading={weather.data?.stale || !stamp || Date.now()-Date.parse(stamp)>20*60_000 ? undefined : reading}
+           onTrip={node => {
+             trigger.current = node;
+             choose("Outzide");
+             requestAnimationFrame(() => {
+               panelRef.current?.scrollIntoView({block:"start"});
+               panelRef.current?.focus({preventScroll:true});
+             });
+           }} /> : <header className="outz-native-expanded-hero">
            <OutzHero entry={entry}/><CampWaypoint entry={entry}/>
            <div className="outz-expanded-identity"><h1>{entry.name}</h1>{entry.location.toLowerCase()!==entry.name.toLowerCase()&&<small>{entry.location}</small>}<p>{entry.kind}</p></div>
-         </header><div className="outz-expanded-readings" aria-label="Destination snapshot"><div><b>Weather</b><span>{reading?.airTempF!=null?`${Math.round(reading.airTempF)}°F`:'Unavailable'}</span></div><div><b>Wind</b><span>{reading?.wind||'Unavailable'}</span></div><div><b>Access</b><span>{place.sourceStatus||'Check official source'}</span></div></div><div className="outz-expanded-freshness" role="status">{weather.isPending?'Loading conditions…':weather.isError?<><span>Could not refresh conditions. </span><button onClick={()=>weather.refetch()}>Try again</button></>:null}{reading&&stamp?<p>{weather.data?.stale||Date.now()-Date.parse(stamp)>20*60_000?'Last known snapshot':'Snapshot updated'} <time dateTime={stamp}>{new Date(stamp).toLocaleString()}</time>. Check the official source before travel.</p>:weather.isSuccess?<p>No conditions available for this destination. Check the official source before travel.</p>:null}{place.officialUrl&&<a href={place.officialUrl} target="_blank" rel="noopener noreferrer">Official destination information ↗</a>}</div>
+         </header>}
+         <div className="outz-expanded-readings" aria-label="Destination snapshot"><div><b>Weather</b><span>{reading?.airTempF!=null?`${Math.round(reading.airTempF)}°F`:'Unavailable'}</span></div><div><b>Wind</b><span>{reading?.wind||'Unavailable'}</span></div><div><b>Access</b><span>{place.sourceStatus||'Check official source'}</span></div></div><div className="outz-expanded-freshness" role="status">{weather.isPending?'Loading conditions…':weather.isError?<><span>Could not refresh conditions. </span><button onClick={()=>weather.refetch()}>Try again</button></>:null}{reading&&stamp?<p>{weather.data?.stale||Date.now()-Date.parse(stamp)>20*60_000?'Last known snapshot':'Snapshot updated'} <time dateTime={stamp}>{new Date(stamp).toLocaleString()}</time>. Check the official source before travel.</p>:weather.isSuccess?<p>No conditions available for this destination. Check the official source before travel.</p>:null}{place.officialUrl&&<a href={place.officialUrl} target="_blank" rel="noopener noreferrer">Official destination information ↗</a>}</div>
          <OutzPlace initialBuddyFilter={initialBuddyFilter} initialPostBody={draft} wallPostId={wallPostId} placeSlug={place.slug} embedded boardIntent={boardIntent}
            renderSections={({conditions,trip,directions:locator,wall})=><>
              <OutzDestinationAccess placeId={place.id} officialUrl={place.officialUrl}>
@@ -117,7 +128,7 @@ function Expanded({place,entry,initial,draft,initialBuddyFilter,wallPostId,onClo
                  <span><Icon size={20}/></span>{name}
                </button>)}
              </div>
-             {panel&&<section ref={panelRef} id={panelId} className="outz-action-panel outz-native-sections" aria-label={panel}>
+             {panel&&<section ref={panelRef} tabIndex={-1} id={panelId} className="outz-action-panel outz-native-sections" aria-label={panel}>
                <button type="button" className="outz-panel-close" aria-label={`Close ${panel}`}
                  onClick={()=>{choose(null);trigger.current?.focus();}}><X size={17}/></button>
                <h2 className="outz-panel-heading">{panel==='Outzide'?'Your trip':panel}</h2>

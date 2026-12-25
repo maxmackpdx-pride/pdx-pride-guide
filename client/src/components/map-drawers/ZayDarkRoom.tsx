@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { roomPath } from "@shared/discoveryRooms";
 import { MAP_DRAWER_ROOMS } from "./config";
 import { MapDrawerState, MapDrawerShell, type DrawerSubPage } from "./MapDrawerShell";
+import ZayDarkGate from "./ZayDarkGate";
 import ZayLive from "./ZayLive";
 import CityChat from "./CityChat";
 import { useDrawerDirectory } from "./hooks";
@@ -60,7 +61,7 @@ export default function ZayDarkRoom() {
             {loading ? <p role="status">Opening ZayDark…</p> : !user ? (
               <>
                 <h2><Radio aria-hidden /> City Chat</h2>
-                <p>Join City Chat or go live in Portland with your Zaylist display name. 18+ only.</p>
+                <p>Join City Chat or go live in Portland with your ZayDark alias. 18+ only.</p>
                 <div className="zd-tools">
                   <button type="button" className="zd-button zd-primary" onClick={() => setAuth("register")}>Sign up</button>
                   <button type="button" className="zd-button" onClick={() => setAuth("login")}>Sign in</button>
@@ -70,11 +71,11 @@ export default function ZayDarkRoom() {
             ) : !name ? (
               <>
                 <h2><UserRound aria-hidden /> Choose a display name</h2>
-                <p>City Chat shows this name with every message.</p>
+                <p>Complete your public profile first. City Chat will only show your private alias.</p>
                 <a className="zd-button zd-primary" href="/dashboard?edit=profile">Edit profile <ArrowUpRight size={18} aria-hidden /></a>
               </>
             ) : (
-              <>
+              <ZayDarkGate userId={user.id} key={user.id}>{alias=><>
                 <div className="zd-tools" role="group" aria-label="ZayDark tools">
                   <button type="button" className="zd-button" onClick={e => openSheet({ view: "inbox", account: "personal" }, e.currentTarget)}>
                     <Inbox size={17} aria-hidden /> Inbox
@@ -84,9 +85,9 @@ export default function ZayDarkRoom() {
                   </button>
                   <button type="button" className="zd-button" onClick={() => setNeedz(true)}>Needz</button>
                 </div>
-                {drawer?.open && !inboxOpen && !needz && <ZayLive key={user.id + ":" + name} account={user.id} name={name} />}
-                <CityChat key={user.id} userId={user.id} displayName={name} />
-              </>
+                {drawer?.open && !inboxOpen && !needz && <ZayLive key={user.id} account={user.id} name={alias} />}
+                <CityChat key={user.id} userId={user.id} alias={alias} />
+              </>}</ZayDarkGate>
             )}
           </section>
         ),

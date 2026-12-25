@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { X } from "lucide-react";
 import { worlds } from "./WorldSlider2";
 import "./MobileWorldDock.css";
@@ -14,7 +14,6 @@ type Props = {
 // the dots squeeze and fade toward the edges, and the drum stops at Hub and Eventz.
 const RADIUS = 180;
 const DEG = 9;
-const NAME_DEG = 48;
 const STEP_PX = 32;
 const count = worlds.length;
 const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
@@ -84,7 +83,6 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
   const before = index > 0 ? index - 1 : null;
   const after = index < count - 1 ? index + 1 : null;
   const at = (deg: number, r = RADIUS) => `calc(50% + ${(r * Math.sin(rad(deg))).toFixed(1)}px)`;
-  const nameX = ((RADIUS + 8) * Math.sin(rad(NAME_DEG))).toFixed(1);
 
   return (
     <>
@@ -96,7 +94,7 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
           // A drag ends on whatever sits under the thumb. It is not a tap.
           if (dragged.current) { event.stopPropagation(); event.preventDefault(); dragged.current = false; }
         }}>
-        <div className="mobile-world-dock__drum" aria-hidden style={{ "--name-x": nameX + "px" } as CSSProperties}>
+        <div className="mobile-world-dock__drum" aria-hidden>
           {worlds.map(([id], i) => {
             const a = (i - index) * DEG - turn;
             if (Math.abs(a) >= 88) return null;
@@ -112,8 +110,6 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
               : null;
           })}
           <s />
-          {before !== null && turn === 0 && <span data-side="before">{name(before)}</span>}
-          {after !== null && turn === 0 && <span data-side="after">{name(after)}</span>}
         </div>
         <button type="button" className="mobile-world-dock__title"
           aria-haspopup="dialog" aria-label={name(index) + ", all worlds"}
@@ -122,11 +118,11 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
         </button>
         {before !== null && (
           <button type="button" className="mobile-world-dock__step" data-side="before"
-            onClick={() => choose(before)} aria-label={"Previous world, " + name(before)} />
+            onClick={() => choose(before)} aria-label={"Previous world, " + name(before)}>{turn === 0 && name(before)}</button>
         )}
         {after !== null && (
           <button type="button" className="mobile-world-dock__step" data-side="after"
-            onClick={() => choose(after)} aria-label={"Next world, " + name(after)} />
+            onClick={() => choose(after)} aria-label={"Next world, " + name(after)}>{turn === 0 && name(after)}</button>
         )}
       </nav>
       <dialog className="world-picker" ref={picker} aria-label="All worlds"

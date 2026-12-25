@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import "./AuthModal.css";
+import { DesktopLogin } from "./DeviceLogin";
 import { ArrowLeft, ArrowRight, AtSign, Lock, Mail, User, X } from "lucide-react";
 import { EyeToggleIcon } from "@/components/ui/animated-state-icons";
 import { MultiStepProgress } from "@/components/ui/multistep-form";
@@ -54,7 +55,7 @@ function Field({
       </span>
       <input
         {...input}
-        className="h-11 w-full rounded-xl border-2 bg-white/[0.04] pl-10 pr-10 text-[0.95rem] text-white outline-none transition-all duration-300 placeholder:text-white/30 focus:bg-white/[0.07]"
+        className="h-11 w-full rounded-xl border-2 bg-white/[0.04] pl-10 pr-10 text-base text-white outline-none transition-all duration-300 placeholder:text-white/65 focus:bg-white/[0.07]"
         style={{
           borderColor: focused ? accent : "rgba(255,255,255,.09)",
           boxShadow: focused
@@ -252,12 +253,12 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                 Portland · All year
               </p>
               <h2
-                className="m-0 mt-2 text-[1.9rem] uppercase leading-none text-white"
-                style={{ fontFamily: "var(--font-display)", fontWeight: 900, letterSpacing: "0.01em" }}
+                className="m-0 mt-2 text-[24px] uppercase leading-[1.05] text-white"
+                style={{ fontFamily: "'Barlow Semi Condensed', sans-serif", fontWeight: 900, letterSpacing: "0.015em" }}
               >
                 {forgotPassword ? "Reset your password" : tab === "login" ? "Welcome back" : "Join Zaylist"}
               </h2>
-              <p className="mx-auto mt-2 max-w-[34ch] text-[0.82rem] leading-relaxed text-white/55">
+              <p className="mx-auto mt-2 max-w-[34ch] text-[0.82rem] leading-relaxed text-white/75">
                 {forgotPassword
                   ? "Enter the email on your Zaylist account. We will send a one-time link if it matches."
                   : tab === "login"
@@ -280,9 +281,9 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                       aria-pressed={on}
                       className="zay-auth-tab pdx-glass-rebind flex-1 rounded-full border-2 bg-transparent px-4 py-[10px] text-[0.78rem] uppercase transition-all duration-200"
                       style={{
-                        fontFamily: "var(--font-display)",
+                        fontFamily: "'Barlow Semi Condensed', sans-serif",
                         fontWeight: 700,
-                        letterSpacing: "0.05em",
+                        letterSpacing: "0.06em",
                         borderColor: on ? accent : "#333",
                         color: on ? accent : "var(--text-body, #e6e2d9)",
                         boxShadow: on ? "var(--btn-glow-shadow)" : "none",
@@ -351,7 +352,7 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                     window.location.assign(destination);
                   }}
                   className="zay-action pdx-glass-rebind flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] text-[0.82rem] uppercase text-white/80 no-underline transition-all duration-200 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
-                  style={{ fontFamily: "var(--font-display)", fontWeight: 700, letterSpacing: "0.05em" }}
+                  style={{ fontFamily: "'Barlow Semi Condensed', sans-serif", fontWeight: 700, letterSpacing: "0.06em" }}
                 >
                   <span aria-hidden className="text-[0.95rem] font-bold">G</span>
                   {tab === "login" ? "Continue with Google" : "Join with Google"}
@@ -360,7 +361,7 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                 <div className="my-5 flex items-center gap-3">
                   <span className="h-px flex-1 bg-white/10" />
                   <span
-                    className="text-[10px] uppercase tracking-[0.16em] text-white/35"
+                    className="text-[10px] uppercase tracking-[0.2em] text-white/75"
                     style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)" }}
                   >
                     or
@@ -368,6 +369,7 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                   <span className="h-px flex-1 bg-white/10" />
                 </div>
 
+                {tab === "login" && <DesktopLogin onSuccess={() => onClose("success")} />}
                 {tab === "login" ? (
                   <form onSubmit={handleLogin} className="space-y-3">
                     <Field
@@ -399,7 +401,7 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                       <button
                         type="button"
                         onClick={() => { setForgotPassword(true); setResetRequested(false); setError(""); }}
-                        className="border-0 bg-transparent p-0 text-[0.78rem] text-white/55 transition-colors duration-200 hover:text-white"
+                        className="border-0 bg-transparent p-0 text-[0.78rem] text-white/75 transition-colors duration-200 hover:text-white"
                       >
                         Forgot password?
                       </button>
@@ -420,14 +422,14 @@ export default function AuthModal({ onClose, defaultTab = "login", portalTargetS
                     <div className="relative h-28 overflow-hidden rounded-xl border border-white/10 sm:h-32">
                       <img src="/home/festival-posters-wall.jpg" alt="Portland community event posters" className="h-full w-full object-cover" />
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
-                      <span className="absolute bottom-3 left-4 text-xs font-bold uppercase tracking-[.15em] text-white" style={{ fontFamily: "var(--font-display)" }}>Your place in the mix</span>
+                      <span className="absolute bottom-3 left-4 text-[17px] font-black uppercase tracking-[.015em] leading-[1.05] text-white" style={{ fontFamily: "'Barlow Semi Condensed', sans-serif" }}>Your place in the mix</span>
                       <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]" style={{ background: `linear-gradient(90deg, ${BEAM.join(", ")})` }} aria-hidden />
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="text-lg font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
+                      <h3 className="text-[21px] font-black uppercase tracking-[.015em] leading-[1.05] text-white" style={{ fontFamily: "'Barlow Semi Condensed', sans-serif" }}>
                         {registerStep === 0 ? "Your account" : registerStep === 1 ? "Set your password" : "Community standards"}
                       </h3>
-                      <span className="rounded-full border border-[#D4FF00]/40 bg-[#D4FF00]/10 px-2.5 py-1 text-xs text-[#D4FF00]" style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)" }}>{registerStep + 1} / {COMMUNITY_STANDARDS_GATE_ENABLED ? 3 : 2}</span>
+                      <span className="rounded-full border border-[#D4FF00]/40 bg-[#D4FF00]/10 px-2.5 py-1 text-xs text-[#D4FF00]" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: ".1em" }}>{registerStep + 1} / {COMMUNITY_STANDARDS_GATE_ENABLED ? 3 : 2}</span>
                     </div>
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.div
@@ -562,7 +564,7 @@ function TextButton({ children, onClick }: { children: ReactNode; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className="zay-text-action mx-auto block min-h-[44px] border-0 bg-transparent px-3 text-[0.82rem] text-white/55 transition-colors duration-200 hover:text-white"
+      className="zay-text-action mx-auto block min-h-[44px] border-0 bg-transparent px-3 text-[0.82rem] text-white/75 transition-colors duration-200 hover:text-white"
     >
       {children}
     </button>
@@ -576,7 +578,7 @@ function SwapNote({
   onClick,
 }: { question: string; action: string; accent: string; onClick: () => void }) {
   return (
-    <p className="mt-4 text-center text-[0.8rem] text-white/55">
+    <p className="mt-4 text-center text-[0.8rem] text-white/75">
       {question}{" "}
       <button
         type="button"

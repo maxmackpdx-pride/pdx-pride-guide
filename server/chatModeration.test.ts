@@ -114,6 +114,7 @@ test("City uses the same account, consent and origin gates, honors mute, removal
   app.use(express.json());
   app.use((req,res,next)=>{req.session={userId:Number(req.get("member"))} as typeof req.session;next();});
   registerCityChat(app,db,async req=>!!req.session.userId && req.get("consent")==="yes",req=>req.get("origin")==="http://local.test");
+  db.exec("INSERT INTO zaydark_aliases(user_id,alias) SELECT id,'@Fox'||id FROM users");
   const server=app.listen(0,"127.0.0.1");
   await new Promise<void>(resolve=>server.once("listening",resolve));
   t.after(()=>server.close());
@@ -131,7 +132,11 @@ test("City uses the same account, consent and origin gates, honors mute, removal
   const posted=await call(6,"",send);
   assert.equal(posted.status,201);
   const {id}=await posted.json();
-  assert.deepEqual(await (await call(7,"")).json(),[{id,name:"Test 6",body:send.body}]);
+  const feed = await (await call(7,"")).json();
+  assert.equal(feed.length,1);
+  assert.equal(feed[0].name,"@Fox6");
+  assert.equal(feed[0].id,id);
+  assert.equal(feed[0].body,send.body);
   assert.equal((await call(first,mod,{action:"mute",message:id})).status,200);
   assert.equal((await call(6,"",send)).status,403);
   assert.equal((await call(6,"")).status,200);

@@ -1,0 +1,230 @@
+/* Afterz U22, U60, U144–145 and AF4. Leave Ridez and ZayDark untouched. */
+.b-night[data-night="afterz"] { --bn-gold: var(--room-afterz, var(--yellow)); }
+.b-night[data-night="afterz"]:has(.az-catalog) > .bn-brand { display: none; }
+.b-night .az-catalog {
+  --az-display: var(--catalog-display, "Barlow Semi Condensed", sans-serif);
+  --afterz-accent: var(--room-afterz, var(--yellow));
+  --az-line: var(--evz-line-2c2c35);
+  font: 400 16px/1.55 var(--font-body);
+  min-width: 0;
+}
+.b-night .az-catalog .bn-tabs {
+  border-color: var(--az-line);
+  gap: 0;
+  margin: 0 0 20px;
+}
+.b-night .az-catalog .bn-tabs button {
+  font: 700 15px/1 var(--catalog-hero, "Barlow Condensed", sans-serif);
+  letter-spacing: .015em;
+}
+.b-night .az-catalog :is(h2,h3,.az-invite-preview strong,.bn-rail strong) {
+  font: 900 24px/1.05 var(--az-display);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  color: var(--text-hi);
+}
+.b-night .az-catalog :is(h3,.bn-rail strong) { font-size: 21px; }
+.b-night .az-catalog .az-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 0 4px;
+  font: 400 10px/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  color: var(--room-afterz, var(--yellow));
+}
+.b-night .az-catalog .az-kicker svg { flex: none; }
+.b-night .az-catalog :is(.bn-btn, .bn-row, .bn-rail span) {
+  font: 700 16px/1.12 var(--az-display);
+  text-transform: uppercase;
+  text-decoration: none;
+  letter-spacing: .06em;
+}
+.b-night .az-catalog .bn-row { min-height: 64px; }
+.b-night .az-catalog .bn-row > svg:last-child { color: var(--room-afterz, var(--yellow)); }
+.b-night .az-catalog .bn-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-color: var(--room-afterz, var(--yellow));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--room-afterz, var(--yellow));
+}
+.b-night .az-catalog .bn-btn.bn-primary {
+  background: var(--room-afterz, var(--yellow));
+  color: var(--z-oled);
+}
+.b-night .az-catalog .bn-btn .az-door-label { text-transform: inherit; letter-spacing: inherit; }
+.b-night .az-catalog .bn-btn:focus-visible { outline-offset: 2px; }
+.b-night .az-catalog .bn-plan { gap: 12px; }
+.b-night .az-catalog .bn-plan > button {
+  flex: 0 0 44px;
+  padding: 0;
+  min-height: 44px;
+  background: var(--fbx-chip-bg);
+  border-color: var(--evz-dot-3a3a44);
+}
+.b-night .az-catalog .bn-plan > button svg { color: var(--text-hi); }
+.b-night .az-catalog.bn-host, .b-night .az-catalog.bn-host form {
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.b-night .az-catalog.bn-host :is(input:not([type=checkbox],[type=range]), select, textarea) {
+  border-color: color-mix(in srgb, var(--text-lo) 65%, var(--ink-border-strong));
+}
+.b-night .az-catalog.bn-host form > small,
+.b-night .az-catalog .bn-row small {
+  color: var(--evz-mist-aeb7c4);
+  font: 400 16px/1.55 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.b-night .az-catalog.bn-host textarea,
+.b-night .az-catalog.bn-host .az-door-summary {
+  font: 400 16px/1.55 var(--font-body);
+}
+.b-night .az-catalog.bn-host .az-host-door summary {
+  font: 700 16px/1.25 var(--az-display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.b-night .az-catalog .az-start fieldset {
+  border: 0;
+  margin: 8px 0 24px;
+  padding: 0;
+  min-width: 0;
+}
+.az-start legend { color: var(--text-body); padding: 0; }
+.az-places {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  margin-top: 16px;
+  gap: 8px;
+}
+.az-places button {
+  min-height: 80px;
+  padding: 12px 0;
+  border: 1px solid var(--evz-dot-3a3a44);
+  border-radius: 16px;
+  background: var(--fbx-chip-bg);
+  color: var(--text-hi);
+  font: 700 16px/1.1 var(--az-display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.az-places button[aria-pressed="true"] {
+  color: var(--room-afterz, var(--yellow));
+  border-color: currentColor;
+  background: color-mix(in srgb,var(--room-afterz, var(--yellow)) 8%,var(--z-oled));
+}
+.az-places strong {
+  display: block;
+  font: 900 clamp(15px, 4.5vw, 20px)/1.05 var(--az-display);
+  letter-spacing: .015em;
+}
+.az-places span {
+  display: block;
+  margin-top: 8px;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--evz-mist-aeb7c4);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.az-invite-card { margin-block: 16px; }
+.az-invite-preview {
+  display: grid;
+  grid-template-columns: minmax(92px,39%) minmax(0,1fr);
+  gap: 12px;
+  align-items: center;
+  color: var(--text-hi);
+  width: 100%;
+  padding: 12px 0 20px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.az-invite-preview > img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.az-invite-preview > img.az-catalog-door { object-position: right center; }
+.az-invite-preview > span {
+  display: grid;
+  gap: 8px;
+  color: var(--text-body);
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.az-invite-time { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.az-invite-time svg, .az-invite-status { color: var(--room-afterz, var(--yellow)); }
+.az-invite-status { font: 700 13.6px/1.25 var(--font-body); letter-spacing: .06em; }
+.az-invite-tools { display: flex; flex-wrap: wrap; margin-top: 8px; }
+.b-night .az-catalog .az-invite-tools .bn-btn {
+  flex: 1 0 auto;
+  width: auto;
+  padding: 8px;
+  border: 0;
+  color: var(--text-hi);
+}
+.az-entrance-guide > div:not(.az-kicker), .az-public-entrance > button {
+  display: grid;
+  grid-template-columns: 48px minmax(0,1fr);
+  gap: 12px;
+  padding-block: 16px;
+  align-items: center;
+  border-bottom: 1px solid var(--az-line);
+}
+.az-event-waypoint, .az-entrance-guide > div > svg { justify-self: center; color: var(--room-afterz, var(--yellow)); }
+.b-night .az-catalog .az-entrance-guide h3, .b-night .az-catalog .az-public-entrance h3 { margin: 0; }
+.b-night .az-catalog .az-entrance-guide p { margin: 4px 0 0; }
+.b-night .az-catalog .az-entrance-guide .bn-btn { margin-block: 24px; }
+.az-public-entrance { overflow-wrap: anywhere; }
+.az-public-entrance > button {
+  grid-template-columns: 48px minmax(0,1fr) 20px;
+  padding: 12px 0;
+  width: 100%;
+  text-align: left;
+  color: var(--text-hi);
+  background: transparent;
+  font: 700 16px/1.15 var(--az-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.az-public-entrance > button small {
+  display: block;
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-body);
+}
+.az-public-entrance > button > svg { color: var(--room-afterz, var(--yellow)); }
+.az-public-entrance > button[aria-expanded=true] > svg { transform: rotate(90deg); }
+.az-public-entrance > div { padding: 16px 0; }
+.az-copy-rules { display: grid; gap: 16px; }
+.az-copy-rules dl, .az-review-header, .az-account {
+  background: var(--fbx-chip-bg);
+  border: 1px solid var(--evz-dot-3a3a44);
+  border-radius: 16px;
+  margin: 0;
+  padding: 16px;
+  min-width: 0;
+}
+.az-copy-rules dl, .az-review-header {
+  border-color: var(--afterz-accent);
+  background: color-mix(in srgb, var(--afterz-accent) 6%, var(--z-oled));
+}
+.az-copy-rules dl div { display: flex; align-items: baseline; gap: 12px; padding-block: 12px; }
+.az-copy-rules dl div + div { border-top: 1px solid var(--az-line); }
+.az-copy-rules dt { min-width: 84px; color: var(--text-body); }
+.az-copy-rules dd { flex: 1; text-align: right; margin: 0; white-space: pre-wrap; }
+.b-night .az-catalog .az-account h3 { margin: 0 0 8px; font-size: 17px; }
+.b-night .az-catalog .az-account p { margin: 0; white-space: pre-wrap; }
+.b-night .az-catalog .az-empty h2 { font-size: 30px; }
+.az-empty { margin: 24px 0 12px; }
+.az-empty .az-account { margin: 16px 0 24px; }
+.az-catalog .catalog-row[aria-expanded=true] > svg { transform: rotate(90deg); }

@@ -1,0 +1,278 @@
+.v9-manage,
+.v9-activity {
+  --v9-type: "Barlow Semi Condensed", var(--font-body);
+  --v9-edge: color-mix(in srgb, var(--neon-cyan) 23%, var(--zg-5, var(--z-black)));
+  --v9-secondary: var(--zg-11, var(--text-body));
+  --v9-surface: var(--zg-2, var(--z-black));
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  color-scheme: dark;
+}
+.v9-activity {
+  margin-bottom: 8px;
+}
+.v9-manage h2,
+.v9-manage h3,
+.v9-manage summary,
+.v9-activity summary,
+.v9-row strong {
+  margin: 0;
+  text-transform: uppercase;
+  font: 900 21px/1.05 var(--v9-type);
+  letter-spacing: 0.015em;
+}
+.v9-manage h2 {
+  font-size: 24px;
+  outline: 0;
+}
+.v9-manage h3,
+.v9-manage summary,
+.v9-activity summary {
+  font-size: 17px;
+}
+.v9-manage :where(p, dl),
+.v9-activity p {
+  margin: 0;
+  color: var(--v9-secondary);
+}
+.v9-manage p:empty {
+  display: none;
+}
+.v9-manage [role="status"] {
+  color: var(--neon-cyan);
+}
+.v9-manage [role="alert"],
+.v9-activity [role="alert"] {
+  color: color-mix(in srgb, var(--neon-coral) 62%, white);
+}
+.v9-manage :is(button, .v9-back),
+.v9-activity button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--v9-edge);
+  border-radius: 24px;
+  color: var(--neon-cyan);
+  background: var(--z-oled);
+  font: 700 16px/1.1 var(--v9-type);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.v9-manage .v9-back {
+  justify-self: start;
+  padding: 0 4px;
+  border: 0;
+}
+.v9-manage button.primary {
+  background: var(--neon-cyan);
+  color: var(--z-black);
+}
+.v9-manage :is(button, input, textarea, summary, a):focus-visible,
+.v9-activity :is(button, summary):focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
+}
+.v9-manage button:disabled {
+  opacity: 0.62;
+  cursor: progress;
+}
+.v9-manage .v9-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  place-items: center start;
+  padding: 16px;
+  gap: 16px;
+  text-align: left;
+  color: var(--text-hi);
+  background: linear-gradient(165deg, var(--zg-3) 0%, var(--z-oled) 92%);
+  border: 1px solid var(--v9-edge);
+  border-radius: 16px;
+  box-shadow: inset 0 1px color-mix(in srgb, white 12%, transparent);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.v9-row span {
+  display: grid;
+  gap: 4px;
+}
+.v9-row svg,
+.v9-activity strong {
+  color: var(--neon-cyan);
+}
+.v9-row small,
+.v9-manage summary small,
+.v9-activity small {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--v9-secondary);
+  font: 400 15px/1.4 var(--font-body);
+}
+.v9-manage :is(.v9-content, form, fieldset) {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  gap: 16px;
+}
+.v9-manage .v9-content {
+  padding: 0 16px 16px;
+}
+.v9-manage details,
+.v9-activity details {
+  min-width: 0;
+  border-block-start: 1px solid var(--v9-edge);
+}
+.v9-manage details.v9-record {
+  background: var(--v9-surface);
+  border: 1px solid var(--v9-edge);
+  border-radius: 16px;
+  scroll-margin: 12px;
+}
+.v9-manage summary,
+.v9-activity summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  cursor: pointer;
+  padding: 12px 4px;
+  min-height: 48px;
+  color: var(--text-hi);
+  list-style: none;
+}
+.v9-manage summary::after,
+.v9-activity summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--neon-cyan);
+}
+.v9-manage details[open] > summary::after,
+.v9-activity details[open] > summary::after {
+  content: "−";
+}
+.v9-record > summary {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 1fr 24px;
+}
+.v9-record > summary small {
+  grid-row: 2;
+}
+.v9-record > summary::after {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.v9-manage summary::-webkit-details-marker,
+.v9-activity summary::-webkit-details-marker {
+  display: none;
+}
+.v9-manage label {
+  display: grid;
+  gap: 4px;
+  font: 600 16px/1.4 var(--font-body);
+  color: var(--text-hi);
+}
+.v9-manage :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 12px;
+  min-height: 48px;
+  border: 1px solid var(--zg-6);
+  border-radius: 12px;
+  background: var(--z-oled);
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+}
+.v9-manage textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.v9-manage label.v9-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 400;
+}
+.v9-manage input[type="checkbox"] {
+  width: 24px;
+  min-height: 24px;
+  flex: none;
+  accent-color: var(--neon-cyan);
+}
+.v9-manage .v9-actions,
+.v9-manage dl > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.v9-manage dd {
+  margin: 0;
+  color: var(--text-hi);
+}
+.v9-actions button {
+  flex: auto;
+}
+.v9-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.v9-activity summary span {
+  font:
+    700 16px/1 "Barlow Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--neon-cyan);
+  margin-left: 8px;
+}
+.v9-activity details > button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 8px;
+  border-radius: 0;
+  background: none;
+  border-width: 1px 0 0;
+  font: 600 16px/1.4 var(--font-body);
+  color: var(--text-hi);
+}
+.v9-activity button > span {
+  font: 700 16px/1.1 var(--v9-type);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.v9-activity small {
+  flex-shrink: 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (max-width: 360px) {
+  .v9-manage .v9-row {
+    gap: 12px;
+    padding: 12px;
+  }
+  .v9-pair {
+    grid-template-columns: 1fr;
+  }
+}
+.v9-manage.v9-delivery {
+  margin: 24px 0;
+  padding: 16px;
+  background: var(--v9-surface);
+  border-radius: 16px;
+}

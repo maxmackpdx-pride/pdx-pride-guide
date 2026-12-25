@@ -59,6 +59,7 @@ export function registerNightRides(
   scope: RequestHandler,
   path: string,
   notify?: RideNotice,
+  onPickupTick?: () => void,
 ) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS night_ride_plans(offer_id INTEGER PRIMARY KEY REFERENCES event_ride_offers(id) ON DELETE CASCADE,
@@ -273,6 +274,7 @@ export function registerNightRides(
       try {
         watches();
         announce();
+        onPickupTick?.();
       } catch (err) {
         console.error("[night] ride notification check failed", err);
       }

@@ -1,3 +1,4 @@
+import Exchanges from "../glitz/Exchanges";
 import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import BoardMotifSetting from "./BoardMotifSetting";
 import {BOARD_TEXT_LIMITS} from "@shared/boardCardPresentation";
@@ -139,7 +140,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
           <summary>Manage your listing</summary>
           <div className="gifting-owner-actions">
             <button onClick={() => setEditing(value => !value)}>{editing ? "Cancel edit" : "Edit listing"}</button>
-            {post.status === "ACTIVE" ? <button onClick={() => act(`/api/sellz/${post.id}/reserve`)}>Reserve</button> : <button onClick={() => act(`/api/sellz/${post.id}/reopen`)}>Reopen</button>}
+            {post.status === "ACTIVE" ? !post.interests?.some(i=>i.status==="INTERESTED") && <button onClick={() => act(`/api/sellz/${post.id}/reserve`)}>Reserve</button> : <button onClick={() => act(`/api/sellz/${post.id}/reopen`)}>Reopen</button>}
             <button onClick={() => act(`/api/sellz/${post.id}/sold`)}>Mark sold</button>
             <button onClick={() => act(`/api/sellz/${post.id}/renew`)}>Renew 30 days</button>
             <button onClick={() => { if (confirm(`Delete ${post.title}?`)) act(`/api/sellz/${post.id}`, undefined, "DELETE"); }}>Delete</button>
@@ -154,7 +155,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
             <label><input type="checkbox" checked={edit.negotiable} onChange={e => setEdit({ ...edit, negotiable: e.target.checked })} /> Open to offers</label>
             <button onClick={() => { act(`/api/sellz/${post.id}`, edit, "PUT"); setEditing(false); }}>Save changes</button>
           </div> : null}
-          {post.interests?.map(interest => <div className="gifting-interest" key={interest.id}><span><strong>@{interest.username}</strong> {interest.offerCents ? `offered ${money(interest.offerCents)}` : "asked"}: {interest.note}</span>{interest.status === "SELECTED" && <span>Selected</span>}{(interest.status === "INTERESTED" || (interest.status === "SELECTED" && post.pickupNoticePending)) && <button onClick={() => act(`/api/sellz/${post.id}/interests/${interest.id}/choose`)}>{interest.status === "SELECTED" ? "Retry pickup message" : "Choose buyer"}</button>}</div>)}
+          {post.interests?.map(interest => <div className="gifting-interest" key={interest.id}><span><strong>@{interest.username}</strong> {interest.offerCents ? `offered ${money(interest.offerCents)}` : "asked"}: {interest.note}</span>{interest.status === "SELECTED" && <span>Selected</span>}{interest.status==="INTERESTED" && post.status==="ACTIVE" && <Exchanges board="sellz" interestId={interest.id}/>}{interest.status === "SELECTED" && post.pickupNoticePending && <button onClick={() => act(`/api/sellz/${post.id}/interests/${interest.id}/choose`)}>Retry pickup message</button>}</div>)}
         </details> : <details className="gifting-report"><summary><ShieldAlert size={14} /> Report listing</summary><textarea aria-label="Reason for reporting this listing" value={report} onChange={e => setReport(e.target.value)} /><button onClick={() => act(`/api/sellz/${post.id}/report`, { reason: report })}>Send report</button></details>}
       </div> : null}
     </article>

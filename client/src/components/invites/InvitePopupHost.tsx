@@ -23,6 +23,7 @@ import InvitePopup from "./InvitePopup";
  */
 
 type HousingPost = {
+  type: string;
   id: number;
   displayName: string;
   headline: string;
@@ -88,12 +89,12 @@ export default function InvitePopupHost() {
     staleTime: 30_000,
   });
   const posts = useMemo(
-    () => (housingMine.data?.posts ?? []).filter((p) => p.status === "ACTIVE").slice(0, 10),
+    () => (housingMine.data?.posts ?? []).filter((p) => p.status === "ACTIVE" && p.type !== "MANAGED").slice(0, 10),
     [housingMine.data],
   );
   const housingReqs = useQueries({
     queries: posts.map((post) => ({
-      queryKey: ["/api/housing/requests", post.id],
+      queryKey: ["/api/housing/requests", post.id, user?.id],
       queryFn: () =>
         read<{ requests: HousingRequest[] }>(`/api/housing/${post.id}/requests`),
       enabled: !!user,

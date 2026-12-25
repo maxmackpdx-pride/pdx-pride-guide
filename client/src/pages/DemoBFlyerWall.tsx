@@ -1,3 +1,4 @@
+import FlyerConnections, {useFlyerConnections} from "@/components/events/FlyerConnections";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -16,15 +17,18 @@ import { hasPublicEventFlags } from "@shared/publicEventVisibility";
 import "./DemoBFlyerWall.css";
 
 const PAGE_SIZE = 24;
-const dateFilters = ["All dates", "Today", "This weekend"] as const;
+const dateFilters = ["All dates", "Today", "This weekend", "Next 7 days"] as const;
 const tags = ["Sex positive", "Nudity OK", "Free", "Ticketed", "Door fee", "21+", "All ages", "Public", "House party"];
 const pacific = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric",
   hour: "numeric", minute: "2-digit",
 });
+const flagDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles", weekday: "short",
+});
 const paints = ["#f78328", "#b31c34", "#3d9bff", "#f1c447", "#3ddc74", "#6937a8"];
 
-function Sheet({ item, index }: { item: EventListing; index: number }) {
+function Sheet({ item, index, posts }: { item: EventListing; index: number; posts?: ReturnType<typeof useFlyerConnections>["data"] }) {
   const src = listingPosterUrl(item);
   const [failed, setFailed] = useState(false);
   const date = parsePacificDateTime(item.dateStart);
@@ -32,7 +36,7 @@ function Sheet({ item, index }: { item: EventListing; index: number }) {
   const paint = /^#[\da-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : paints[index % paints.length];
   const href = eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart));
   return <article className="dbfw-sheet" data-event-id={item.id} style={{ "--dbfw-paper": paint } as CSSProperties}>
-    <Link className="dbfw-art" href={href} state={{ eventFromBrowse: true }} aria-label={"Open " + item.title}>
+    <Link className="dbfw-art" href={href} state={{ eventFromBrowse: true }} aria-label={["Open " + item.title, date != null && pacific.format(date), item.venueName].filter(Boolean).join(", ")}>
       <span className="dbfw-print">
         {art ? <img src={src} alt="" loading={index < 6 ? "eager" : "lazy"} decoding="async"
           onError={() => setFailed(true)} /> : <strong>{item.title}</strong>}
@@ -43,6 +47,7 @@ function Sheet({ item, index }: { item: EventListing; index: number }) {
         <span>{item.venueName}</span>
       </span>
     </Link>
+    {posts && <FlyerConnections event={item} posts={posts}/>}
     <EventFrontHeart listing={item} className="dbfw-heart" />
   </article>;
 }
@@ -56,6 +61,7 @@ function Wall({ search }: { search: string }) {
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
   const archived = params.get("past") === "1";
+  const notes=useFlyerConnections(archived);
   const scroller = useRef<HTMLDivElement>(null);
   const [visit] = useState(() => window.history.state?.flyerView);
   const [limit, setLimit] = useState<number>(visit?.limit ?? PAGE_SIZE);
@@ -106,6 +112,7 @@ function Wall({ search }: { search: string }) {
   function matchesDate(value?: string | null) {
     if (dateFilter === "All dates") return true;
     const day = dateIndex(pacificCalendarDate(value));
+    if (dateFilter === "Next 7 days") return day >= todayIndex && day < todayIndex + 7;
     return dateFilter === "Today" ? day === todayIndex : day === saturday || day === saturday + 1;
   }
   const visible = events.filter(event => {
@@ -140,31 +147,61 @@ function Wall({ search }: { search: string }) {
     window.scrollTo(0, 0);
   }
 
+  // Group only adjacent occurrences. An explicit title sort must never be
+  // reordered, and neither gigs nor creation shortcuts belong under an event date.
+  const groups: {day: string | null; offset: number; events: EventListing[]}[] = [];
+  for (const [index, event] of visible.slice(0, limit).entries()) {
+    const day = pacificCalendarDate(event.dateStart);
+    const last = groups.at(-1);
+    if (last && last.day === day) last.events.push(event);
+    else groups.push({ day, offset: index, events: [event] });
+  }
+  const showActions = !archived && !isPending && !isError;
+  const shownJobs = jobs.slice(0, Math.ceil(limit / 6));
   const cards: React.ReactNode[] = [];
   let nextGig = 0;
-  for (const [index, event] of visible.slice(0, limit).entries()) {
-    cards.push(<Sheet key={listingKey(event)} item={event} index={index} />);
-    if (index % 6 === 1 && nextGig < jobs.length) addGig(jobs[nextGig++]);
+  function addExtras(until: number, withActions: boolean) {
+    const posts = shownJobs.slice(nextGig, until);
+    nextGig += posts.length;
+    if (!posts.length && !withActions) return;
+    cards.push(<div className="dbfw-extras" key={"extras-" + cards.length}>
+      {posts.map(gig => <Link key={gig.key} className="dbfw-gig" href={`/boardz?board=gigz&post=${gig.id}`}
+        state={{ fromDrawer: true }} aria-label={"Open gig: " + gig.title}>
+        <img src="/brand/family/gigz.svg" alt="Gigz" />
+        <strong>{gig.title}</strong><small>{gig.value || gig.area}</small>
+      </Link>)}
+      {withActions && <>
+        <Link href={builderHref("eventz")} state={{ builderFromBrowse: true }} className="dbfw-slot"
+          aria-label="Submit an event"><span aria-hidden="true">+</span>Post your event</Link>
+        <Link href={builderHref("gigz")} state={{ builderFromBrowse: true }} className="dbfw-slot">
+          <span aria-hidden="true">+</span>Post a gig</Link>
+      </>}
+    </div>);
   }
-  for (const gig of jobs.slice(nextGig, Math.max(nextGig, Math.ceil(limit / 6)))) addGig(gig);
-  function addGig(gig: (typeof jobs)[number]) {
-    cards.push(<Link key={gig.key} className="dbfw-gig" href={`/boardz?board=gigz&post=${gig.id}`}
-      state={{ fromDrawer: true }} aria-label={"Open gig: " + gig.title}>
-      <img src="/brand/family/gigz.svg" alt="Gigz" />
-      <strong>{gig.title}</strong><small>{gig.value || gig.area}</small>
-    </Link>);
+  const colors = ["var(--neon-green)", "var(--neon-orange)", "var(--neon-cyan)"];
+  const days = new Map<string | null, string>();
+  for (const [index, group] of groups.entries()) {
+    const {day, events, offset} = group;
+    if (!days.has(day)) days.set(day, colors[days.size % colors.length]);
+    const start = parsePacificDateTime(events[0].dateStart);
+    const label = start == null || !day ? "Date TBD" : flagDate.format(start) + " " + Number(day.slice(-2));
+    cards.push(<section className="dbfw-day" key={listingKey(events[0])}
+      style={{ "--dbfw-flag": days.get(day) } as CSSProperties} aria-label={day || "Date to be announced"}>
+      <h2 className="dbfw-flag"><time dateTime={day ?? undefined}>{label}</time></h2>
+      <div className="dbfw-posters">{events.map((item,i) =>
+        <Sheet key={listingKey(item)} item={item} index={offset+i} posts={archived && !notes.isError ? notes.data : undefined} />)}</div>
+    </section>);
+    addExtras(Math.ceil((offset + events.length) / 6), index === 0 && showActions);
   }
-  if (!archived && !isPending && !isError) {
-    cards.splice(Math.min(5, cards.length), 0, <Link key="post-event" href={builderHref("eventz")}
-      state={{ builderFromBrowse: true }} className="dbfw-slot" aria-label="Submit an event"><span aria-hidden="true">+</span>Post your event</Link>);
-    cards.splice(Math.min(13, cards.length), 0, <Link key="post-gig" href={builderHref("gigz")}
-      state={{ builderFromBrowse: true }} className="dbfw-slot"><span aria-hidden="true">+</span>Post a gig</Link>);
-  }
+  addExtras(shownJobs.length, !groups.length && showActions);
 
   return <section className="dbfw" aria-label="Flyer Wall">
-    <h1 className="sr-only">Flyer Wall</h1>
     <div className="dbfw-scroll" ref={scroller} data-no-pull-to-refresh
       onClickCapture={e => { if ((e.target as Element).closest(".dbfw-art,.dbfw-slot,.dbfw-gig,.dbfw-mizzed")) rememberWall(); }}>
+      <div className="dbfw-title">
+        <h1>{archived ? "The Pile" : "Flyer Wall"}</h1>
+        <span>Portland / {archived ? "Past 7 days" : dateFilter}</span>
+      </div>
       {!archived && <header className="dbfw-edition">
         {!isPending && !isError && <span>{visible.length} events · {jobs.length} gigs</span>}
         <details>
@@ -180,11 +217,11 @@ function Wall({ search }: { search: string }) {
           </div>
         </details>
       </header>}
-      {archived && <h2>The Pile · Past 7 Days</h2>}
       {isPending && <p className="dbfw-status" role="status">Loading the wall…</p>}
       {isError && <p className="dbfw-status" role="alert">Flyers couldn’t load. <button onClick={() => void refetch()}>Retry</button></p>}
       {!archived && gigs.isError && <p role="alert">Gigs couldn’t load. <button onClick={() => void gigs.refetch()}>Retry</button></p>}
       {!isPending && !isError && !visible.length && !jobs.length && <p className="dbfw-status">{archived ? "No pulled flyers from the last seven days." : "No postings match these filters."}</p>}
+      {archived && notes.isError && <p role="alert">Mizzed posts unavailable. <button type="button" onClick={()=>void notes.refetch()}>Retry</button></p>}
       <div className="dbfw-grid" aria-label="Flyers">{cards}</div>
       <div className="dbfw-actions">
         {!isPending && !isError && (limit < visible.length || Math.ceil(limit / 6) < jobs.length) &&

@@ -1,7 +1,8 @@
+import "./MemberGroupChat.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, ChevronLeft, Flag, LogOut, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { groupsPath, smallGroupLimit, type GroupConversation, type GroupWorld } from "@shared/memberGroups";
+import { groupsPath, historyLabel, smallGroupLimit, type GroupConversation, type GroupWorld } from "@shared/memberGroups";
 import { useChatModeration } from "@/components/ChatModeration";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
@@ -78,6 +79,9 @@ export default function MemberGroupChat({world,id,onBack}:{world:GroupWorld;id:s
           onClick={exit}>{canDelete?<Trash2 size={18}/>:<LogOut size={18}/>}</button>
       </>}
     </header>
+    {chat && <div className="inbox-group-chat__policy">
+      {historyLabel(chat.history)} {world==="zaydark" && <>Posting as <strong>{chat.alias}</strong>.</>}
+    </div>}
     {desk.panel}
     <div className="inbox-group-chat__messages" ref={list}>
       {query.isError ? <p role="alert">This chat is unavailable. <button type="button" onClick={()=>void query.refetch()}>Retry</button></p>

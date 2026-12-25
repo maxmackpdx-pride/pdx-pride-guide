@@ -1,3 +1,5 @@
+import { artworkPattern as artwork } from "@shared/glitzExchanges";
+import Exchanges from "../glitz/Exchanges";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { MizzedRenewButton } from "../MizzedRenewButton";
@@ -22,8 +24,6 @@ const market = {
 type Section = keyof typeof market;
 
 // Artitz is a discovery view over real Sellz inventory. It has no separate production API.
-const artwork = /\b(arts?|artwork|paintings?|sculptures?|ceramics?|drawings?|illustrations?|prints?|photography|linocuts?|murals?|collage|watercolou?rs?|pottery|mixed media)\b/i;
-
 function Artists({ posts, saves }: { posts: Listing[]; saves: Saves }) {
   const groups = new Map<string, Listing[]>();
   for (const post of posts) {
@@ -59,6 +59,10 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
   useEffect(() => {
     document.dispatchEvent(new CustomEvent("glitz:metal", { detail: section }));
   }, [section]);
+  useEffect(() => () => {
+    // Back navigation can restore the same wheel position without a slider change.
+    document.dispatchEvent(new CustomEvent("glitz:metal", { detail: null }));
+  }, []);
   const [intent, setIntent] = useState<string>(boardIntentForSelection(params.get("intent"), "giftz"));
   const [view, setView] = useState<"browse" | "saved" | "artists">(params.get("saved") === "1" ? "saved" : "browse");
   const savedOnly = view === "saved";
@@ -108,6 +112,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
         <Plus size={16} />{gift && intent === "iso" ? "Ask for an item" : action}
       </Link>}
     </header>
+    <Exchanges market={mine ? undefined : tab}/>
     {gift && !status.isPending && !status.data?.postingOpen && <p className="mbm-notice">
       {status.data?.message || "Giftz posting availability couldn’t load."}
       {status.isError && <button type="button" onClick={() => void status.refetch()}>Retry</button>}
@@ -119,7 +124,7 @@ export function Glitz({ params, posts, saves, mine, setMine, forMember, ready }:
       <span><MapPin size={13} /> Portland</span>
     </div>}
     <div className="mbm-tools">
-      <SearchBox label={"Search " + name} hint={art ? "Find local art" : "Search listings"} value={query} onChange={setQuery} />
+      <SearchBox label={"Search " + name} hint={art ? "Find local art" : "Find an item"} value={query} onChange={setQuery} />
       {(byCategory || categories.length > 0 || category) && <select aria-label="Listing category"
         value={category} onChange={e => setCategory(e.target.value)}>
         <option value="">All categories</option>

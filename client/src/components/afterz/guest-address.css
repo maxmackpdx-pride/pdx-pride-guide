@@ -1,0 +1,159 @@
+/* Concept 05: keep the drawer and the room actions still as the address opens. */
+.az-guest-meeting {
+  min-width: 0;
+  container: guest-meeting / inline-size;
+  --az-guest-display: "Barlow Semi Condensed", var(--font-display);
+}
+.az-guest-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.afterz-room .az-guest-meeting .az-guest-area h4,
+.afterz-room .az-guest-meeting h4.az-guest-street {
+  margin: 0;
+  font: 900 21px/1.05 var(--az-guest-display);
+  color: var(--text-hi);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  overflow-wrap: anywhere;
+}
+.afterz-room .az-guest-meeting h4.az-guest-street { font-size: 24px }
+.az-guest-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--afterz-accent);
+  font: 400 10px/1.4 var(--font-mono);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+.az-guest-area .az-guest-kicker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+  margin-right: 16px;
+}
+.az-guest-address {
+  --ring: color-mix(in srgb, var(--afterz-accent) 10%, transparent);
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  min-height: 140px;
+  gap: 16px;
+  padding: 16px;
+  margin: 0 0 4px;
+  border: 1px solid var(--afterz-accent);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0%, transparent 43px,
+      var(--ring) 43px 44px, transparent 44px 63px,
+      var(--ring) 63px 64px, transparent 64px 83px,
+      var(--ring) 83px 84px, transparent 84px 103px,
+      var(--ring) 103px 104px, transparent 104px 123px,
+      var(--ring) 123px 124px, transparent 124px),
+    color-mix(in srgb, var(--afterz-accent) 5%, var(--z-black));
+}
+.afterz-room .az-guest-address > p {
+  margin: 0;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--text-mid);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.az-release-clock {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  align-items: end;
+  gap: 16px;
+}
+.az-release-digits {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--afterz-accent);
+  font: 700 52px/1 "Barlow Condensed", var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.az-release-digits > span { position: relative; flex: 1 }
+.az-release-digits > span + span::before {
+  content: ":";
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: .8em;
+  line-height: 1.2;
+}
+.az-release-digits small {
+  display: block;
+  margin-top: 4px;
+  font: 700 13.6px/1.15 "Barlow Condensed", var(--font-display);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-mid);
+}
+.az-release-date {
+  display: grid;
+  gap: 8px;
+  border-left: 1px solid var(--ring);
+  padding-left: 16px;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--text-mid);
+}
+.az-release-date time {
+  font: 900 21px/1.05 var(--az-guest-display);
+  color: var(--text-hi);
+  letter-spacing: .015em;
+  text-transform: uppercase;
+}
+.afterz-drawer .afterz-room .az-guest-meeting .az-guest-directions {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  color: var(--z-black);
+  background: var(--afterz-accent);
+  border: 0;
+  border-radius: 999px;
+  font: 700 16px/1.15 var(--az-guest-display);
+  letter-spacing: .06em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.afterz-room .az-guest-meeting .az-guest-directions:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.az-guest-meeting .az-guest-directions:focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 4px;
+}
+@container guest-meeting (max-width: 355px) {
+  .az-guest-address { min-height: 164px }
+  .az-guest-area .az-guest-kicker::before { margin-right: 0 }
+  .az-guest-area { column-gap: 8px }
+  .az-release-clock { grid-template-columns: 1fr; gap: 12px }
+  .az-release-digits { font-size: 44px }
+  .az-release-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    border: 0;
+  }
+  .az-release-date time { font-size: 17px }
+}

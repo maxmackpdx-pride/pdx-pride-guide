@@ -101,14 +101,17 @@ export function parseDoor(input: Record<string,unknown>, now: number,
     return { error: "Check the neighborhood, audience, rules and door instructions." } as const;
   // Preserve the historical expiry for old clients that do not specify a party type.
   const legacyLink = linked && input.placeType === undefined;
-  const latest = legacyLink ? linked.end + 1_800_000 : afterzClosesAt(linked?.end ?? now);
   const startsAt = input.startsAt === undefined ? Math.max(now, linked?.end ?? now) : input.startsAt;
+  if (typeof startsAt !== "number" || !Number.isSafeInteger(startsAt) || startsAt < (linked?.start ?? now - 60_000)
+      || startsAt >= Date.UTC(9999, 0, 1)) return { error: "Choose a valid start time." } as const;
+  // A private link made in advance closes the morning of the scheduled night.
+  const latest = legacyLink ? linked.end + 1_800_000 : afterzClosesAt(linked?.end ?? startsAt);
   const endsAt = input.endsAt === undefined ? latest : input.endsAt;
   const { arriveFrom = startsAt, entryCutoff = null, arriveBy = entryCutoff ?? endsAt } = input;
-  if (typeof startsAt !== "number" || typeof endsAt !== "number" ||
+  if (typeof endsAt !== "number" ||
       typeof arriveFrom !== "number" || typeof arriveBy !== "number" ||
       (entryCutoff !== null && typeof entryCutoff !== "number") ||
-      startsAt < (linked?.start ?? now - 60_000) || endsAt > latest || endsAt <= now ||
+      endsAt > latest || endsAt <= now ||
       arriveBy <= now || !validArrivalWindow({ startsAt, endsAt, arriveFrom, arriveBy, entryCutoff }))
     return { error: "Check your Pacific times. Keep arrivals between the start and cutoff, and finish by 6 AM." } as const;
   const area = findLocationArea(neighborhood);
@@ -124,13 +127,37 @@ export function agreed(db: Db, id: string, user: number) {
   return !!db.prepare("SELECT 1 FROM afterz_rules_agreed WHERE gathering_id=? AND user_id=?").get(id,user);
 }
 
-export function afterzLocationAccess(db: Db, id: string, user: number, now: number) {
+/** A shared plan gets one timestamp. Never give it a room ID, title, URL or position. */
+export function afterzPrivateStopTime(db: Db, userId: number, gatheringId: string, now = Date.now()): number | null {
+  const row = db.prepare(`
+    SELECT d.starts_at AS time
+    FROM afterz_gatherings g JOIN afterz_doors d ON d.gathering_id=g.id
+    JOIN users h ON h.id=g.host_id AND h.status='active'
+    JOIN users u ON u.id=@userId AND u.status='active'
+    WHERE g.id=@gatheringId AND g.closes_at>@now
+      AND (g.host_id=@userId OR (
+        EXISTS(SELECT 1 FROM afterz_guests WHERE gathering_id=g.id AND user_id=@userId AND status='accepted')
+        AND (d.rules='' OR EXISTS(SELECT 1 FROM afterz_rules_agreed WHERE gathering_id=g.id AND user_id=@userId))
+        AND NOT EXISTS(SELECT 1 FROM member_blocks WHERE
+          (blocker_user_id=g.host_id AND blocked_user_id=@userId)
+          OR (blocked_user_id=g.host_id AND blocker_user_id=@userId))
+      ))
+  `).get({userId,gatheringId,now}) as { time: number } | undefined;
+  return row?.time ?? null;
+}
+
+export function addressReleaseAt(startsAt: number | undefined): number | null {
+  return typeof startsAt === "number" && Number.isSafeInteger(startsAt)
+    ? startsAt - 24 * 60 * 60 * 1000 : null;
+}
+
+function activeDoorMember(db: Db, id: string, user: number, now: number) {
   const row = db.prepare(`
     SELECT g.host_id AS hostId,g.closes_at AS closesAt,d.starts_at AS startsAt,
       d.event_starts_at AS eventStartsAt,d.cutoff_at AS entryCutoff,
       CASE WHEN g.host_id=@user THEN 'host' WHEN d.cohost_id=@user THEN 'cohost' ELSE 'guest' END AS role,
       f.confirmed_at AS confirmedAt, CASE WHEN g.host_id=@user THEN 'host' ELSE m.member_key END AS memberKey,
-      CASE WHEN g.host_id<>@user AND json_extract(p.plan,'$.guestProfile')='zaydark'
+      CASE WHEN g.host_id<>@user AND (c.alias IS NOT NULL OR json_extract(p.plan,'$.guestProfile')='zaydark')
         THEN c.alias ELSE COALESCE(NULLIF(u.display_name,''),u.username) END AS sharedName
     FROM afterz_doors d JOIN afterz_gatherings g ON g.id=d.gathering_id
     JOIN users h ON h.id=g.host_id AND h.status='active'
@@ -152,7 +179,23 @@ export function afterzLocationAccess(db: Db, id: string, user: number, now: numb
     hostId:number; role:"host"|"guest"|"cohost"; startsAt:number; closesAt:number;
     eventStartsAt:number|null; entryCutoff:number|null; confirmedAt:number|null; sharedName:string; memberKey:string;
   } | undefined;
-  return row?.sharedName && row.memberKey ? row : undefined;
+  if (!row?.sharedName || !row.memberKey) return;
+  return row;
+}
+
+// The two check-in prompts are available before confirmation. Do not return
+// access credentials or any location data to the reminder job.
+export function afterzReminderHost(db: Db, id: string, user: number, now: number) {
+  const row = activeDoorMember(db,id,user,now);
+  return row?.role === "guest" ? row.hostId : undefined;
+}
+
+export function afterzLocationAccess(db: Db, id: string, user: number, now: number) {
+  const row = activeDoorMember(db,id,user,now);
+  if (!row || (row.role !== "host" && row.confirmedAt == null)) return;
+  const release = addressReleaseAt(row.startsAt);
+  if (row.role !== "host" && (release === null || now < release)) return;
+  return row;
 }
 
 // Reports are copied at submission, not when the private room expires. Only the

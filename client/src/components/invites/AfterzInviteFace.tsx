@@ -1,4 +1,4 @@
-import { DoorLabel, PlanChips, useGuestConsent } from "@/components/afterz/AfterzPlan";
+import { DoorLabel, GuestRequestStatus, PlanChips, useGuestConsent } from "@/components/afterz/AfterzPlan";
 import { ArrivalAlerts } from "@/components/GatheringLocation";
 import ReminderButton from "@/components/afterz/ReminderButton";
 import { useState } from "react";
@@ -30,7 +30,7 @@ type Details = Gathering & {
  * (guest / passed / pending / waitlisted / declined / revoked / accepted).
  * Hosts and accepted guests who open the room get GatheringRoom as before.
  * Every action is the room's own endpoint:
- *   I want to come -> POST /api/afterz/gatherings/:id/request {confirmed18}
+ *   I want to come -> POST /api/afterz/gatherings/:id/request with age, identity and rules
  *   Pass           -> POST /api/afterz/gatherings/:id/leave {pass:true}
  *   Withdraw/Leave -> POST /api/afterz/gatherings/:id/leave {}
  *   Second please  -> POST /api/afterz/gatherings/:id/second {}
@@ -40,10 +40,12 @@ export default function AfterzInviteFace({
   id,
   onOpenRoom,
   onChanged,
+  onBackToInvites,
 }: {
   id: string;
   onOpenRoom: () => void;
   onChanged: () => void;
+  onBackToInvites: () => void;
 }) {
   const { user } = useAuth();
   const client = useQueryClient();
@@ -54,7 +56,7 @@ export default function AfterzInviteFace({
     refetchInterval: 6_000,
     retry: false,
   });
-  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username, room.data?.houseRules);
+  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username, room.data?.houseRules, room.data?.hostName);
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -124,7 +126,9 @@ export default function AfterzInviteFace({
         title={details.title}
         imageUrl={details.night?.poster}
         fromLine={fromLine}
-        hook="Meeting point is shared in the room."
+        hook={details.attendanceConfirmed
+          ? "You’re going. The address opens in the room 24 hours before the night."
+          : "Confirm attendance in the room to see the address starting 24 hours before the night."}
       >
         {notes}
         <div className="inv-pop-actions">
@@ -135,17 +139,16 @@ export default function AfterzInviteFace({
       </InvitePopup>
     );
   }
-  if (role === "pending") {
+  if (role === "pending" || role === "declined" || role === "revoked") {
     return (
-      <InvitePopup variant="afterz" title={details.title} imageUrl={details.night?.poster} fromLine={fromLine} hook="Your request is waiting for the host.">
+      <InvitePopup variant="afterz" title={details.title} imageUrl={details.night?.poster} fromLine={fromLine}
+        kicker={role === "pending" ? "Request sent" : role === "declined" ? "Request declined" : "Access ended"}>
         {notes}
-        {!details.entryClosed && <ArrivalAlerts/>}
-        <div className="inv-pop-actions">
+        <GuestRequestStatus role={role} onBackToInvites={onBackToInvites}
+          working={working} withdraw={() => void act("/leave", {})}>
           {remindButton}
-          <button type="button" className="inv-pop-btn inv-pop-btn-ghost" disabled={working} onClick={() => void act("/leave", {})}>
-            Withdraw request
-          </button>
-        </div>
+          {!details.entryClosed && <ArrivalAlerts/>}
+        </GuestRequestStatus>
       </InvitePopup>
     );
   }
@@ -169,18 +172,6 @@ export default function AfterzInviteFace({
       </InvitePopup>
     );
   }
-  if (role === "declined" || role === "revoked") {
-    return (
-      <InvitePopup variant="afterz" title={details.title} imageUrl={details.night?.poster} fromLine={fromLine}>
-        {notes}
-        <p className="inv-pop-note" role="status">
-          {role === "declined"
-            ? "The host declined your request."
-            : "Your access to this gathering has ended."}
-        </p>
-      </InvitePopup>
-    );
-  }
   // guest or passed: the ask state, with the design's three Yes states in
   // reach — Remind me, I want to come, and (after the host says yes) You're in.
   return (
@@ -189,7 +180,7 @@ export default function AfterzInviteFace({
       title={details.title}
       imageUrl={details.night?.poster}
       fromLine={fromLine}
-      hook="Meeting point shared once you're in."
+      hook="Once approved, confirm attendance to see the address starting 24 hours before the night."
     >
       {role === "passed" ? <p className="inv-pop-note">You passed on this one. You can still ask.</p> : null}
       {notes}

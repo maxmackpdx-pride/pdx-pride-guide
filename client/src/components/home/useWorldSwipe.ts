@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, type DragEvent, type MouseEvent, type PointerEvent } from "react";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
-import { discoveryRooms } from "@shared/discoveryRooms";
 
 type Contact = {
   id: number; index: number; x: number; y: number; at: number; horizontal: boolean;
@@ -9,6 +8,7 @@ type Contact = {
 };
 type Actions = {
   index: number;
+  count: number;
   select: (index: number) => void;
   preview?: (offset: number | null) => void;
   cancelGrip?: () => void;
@@ -35,10 +35,9 @@ function localGesture(target: Element, root: HTMLElement) {
 
 // Capture on the shell so links, artwork and the handle all have one owner.
 // Leave taps alone until horizontal intent wins. A swipe commits only on lift.
-export function useWorldSwipe({index, select, preview, cancelGrip, page, hold, worldControls, onScrub}: Actions) {
+export function useWorldSwipe({index, count, select, preview, cancelGrip, page, hold, worldControls, onScrub}: Actions) {
   const contact = useRef<Contact | null>(null);
   const suppressUntil = useRef(0);
-  const count = discoveryRooms.length;
 
   // Keep the gesture alive through preview rerenders, but never across a
   // committed world change, drawer close or unmount.

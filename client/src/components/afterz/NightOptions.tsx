@@ -135,11 +135,11 @@ export default function NightOptions({
       {sexPositive && <>
         <label>Guest profiles
           <select value={options.guestProfile} onChange={e => onChange({ ...options, guestProfile: e.target.value as GuestProfile })}>
-            <option value="zaylist">Zaylist</option>
-            <option value="zaydark">ZayDark</option>
+            <option value="zaylist">Alias or Zaylist profile</option>
+            <option value="zaydark">Alias or ZayDark card</option>
           </select>
         </label>
-        <small>{options.guestProfile === "zaydark" ? "Your host name stays public. Guests make a private card for this room. Chat shows their ZayDark name. Ridez won’t link to this gathering." : "Guests use their Zaylist name in requests and chat."}</small>
+        <small>{options.guestProfile === "zaydark" ? "Your host name stays public. Guests can share a private card for this room. Ridez won’t link to this gathering." : "Guests can share their profile or enter an alias."}</small>
       </>}
       <label>
         <input type="checkbox" checked={options.nudityOk} onChange={e => onChange({ ...options, nudityOk: e.target.checked })} />

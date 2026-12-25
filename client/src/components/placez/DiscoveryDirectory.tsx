@@ -126,6 +126,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const [filters, setFilters] = useState(() => ({
     ...initialFilters(initialType || params.get("type") || ""), query: params.get("q") || "",
   }));
+  const [size, setSize] = useState<"wide" | "small">("wide");
   const [limit, setLimit] = useState(pageSize);
   const [expanded, setExpanded] = useState(false);
   const [auth, setAuth] = useState(false);
@@ -276,7 +277,11 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
             : <button type="button" className="pzr-btn" onClick={() => change(defaultFilters)}>Browse all places</button>}
         </>}
       </div>}
-      <div className="pzr-grid" id="pzrList">
+      {count > 0 && <div className="pzr-sizes" role="group" aria-label="Place card size">
+        {(["wide","small"] as const).map(mode => <button key={mode} type="button" aria-pressed={mode===size}
+          aria-controls="pzrList" onClick={()=>setSize(mode)}>{mode} cards</button>)}
+      </div>}
+      <div className="pzr-grid" id="pzrList" data-size={size}>
         {shown.slice(0, limit).map(item => <article className="pzr-card" key={item.place.id} data-pzr-id={item.place.id}
           style={accent(filters.category === "community" ? "community" : item.category)}>
           <button type="button" className="pzr-card-open" aria-label={"View details for " + item.place.name}

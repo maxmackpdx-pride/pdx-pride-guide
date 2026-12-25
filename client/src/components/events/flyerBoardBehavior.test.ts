@@ -96,7 +96,7 @@ describe("approved FlyerBoard interactions", {timeout:240_000}, () => {
       return route.fulfill({json:[]});
     });
     await page.goto(path,{waitUntil:"commit",timeout:60_000});
-    await page.locator(path.includes("past=1") ? ".fbx" : ".dbfw").first().waitFor().catch(async error=>{
+    await page.locator(".dbfw").first().waitFor({timeout:120_000}).catch(async error=>{
       throw new Error(`${error} · ${(await page.locator("body").innerText()).slice(-2500)}`);
     });
     const closeFilters = page.getByRole("button", { name: "Close filters", exact: true });

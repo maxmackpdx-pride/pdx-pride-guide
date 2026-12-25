@@ -3,10 +3,18 @@
    mode and retunes reach every room without their own overrides. */
 :root {
   --room-zlists: var(--neon-violet);
+  --room-afterz: var(--yellow);
   --room-eventz: var(--neon-cyan, #00ffff);
+  --placez-label: var(--neon-cyan);
   --room-placez: var(--panel-cyan, #00FFFF);
   --room-hauz: var(--neon-cyan, #00ffff);
-  --room-giftz: var(--board-gifting, #D4FF00);
+  /* Glitz has one world identity. Each market retains its own metal. */
+  --room-glitz: #D4AF37;
+  --room-artitz: #E5B5A5;
+  --room-giftz: var(--board-gifting, #FFDA68);
+  --glitz-silver: #D3D9DF;
+  --glitz-sellz-action: #E0E5EC;
+  --room-hub: #FCFCFD;
   --room-gigz: var(--board-gigs, #7b00ff);
   --room-sellz: var(--green-acid, #2BFF00);
   --room-outz: var(--neon-orange, #FF7B00);
@@ -15,4 +23,16 @@
   --room-zaydark: #FF2400;
   /* Gigz purple is too dark for label ink; text lifts to a tint of it. */
   --room-gigz-ink: #b06bff;
+}
+
+/* ThemeContext sets calm-mode directly on the document root. */
+html.calm-mode {
+  --world-active: var(--calm-accent-active, #E5E5E5);
+  --placez-label: var(--world-active);
+  --room-glitz: var(--world-active);
+  --room-artitz: var(--world-active);
+  --glitz-silver: var(--world-active);
+  --glitz-sellz-action: var(--world-active);
+  --board-gifting: var(--world-active);
+  --room-afterz: var(--world-active);
 }

@@ -131,3 +131,26 @@ export function schedulePushForMessage(message: Message): void {
     console.warn("[push] dispatch failed", error);
   });
 }
+
+// Work alerts never put names, addresses, message text or offer terms on a lock screen.
+export async function pushWorkUpdate(userId:number,scope:import("@shared/workInbox").DeliveryScope,digest:boolean):Promise<boolean> {
+  if(!isPushConfigured())return false;
+  const user=storage.getUserById(userId);
+  if(!user || user.status!=="active" || user.calmMode)return false;
+  if(scope==="administration" && !storage.isPrimarySiteOwner(user))return false;
+  if(!storage.getNotificationPrefs(userId)[scope==="administration"?"admin":"account"])return false;
+  const devices=storage.getActivePushSubscriptions(userId);
+  if(!devices.length || !withinRateLimit(userId))return false;
+  const payload=buildDeclarativePayload({
+    title:digest?"Your daily Hub summary":"A Hub update is ready",
+    body:"Open Manage to check your updates.",navigate:"/b?drawer=hub&tab=manage",
+    tag:"hub-"+scope+"-"+Date.now()
+  });
+  const results=await Promise.allSettled(devices.map(async sub=>{
+    const result=await sendPushToSubscription(sub,payload);
+    if(result.ok)storage.touchPushSubscription(sub.id);
+    else if(result.gone)storage.deactivatePushSubscription(sub.id);
+    return result.ok;
+  }));
+  return results.some(r=>r.status==="fulfilled" && r.value);
+}

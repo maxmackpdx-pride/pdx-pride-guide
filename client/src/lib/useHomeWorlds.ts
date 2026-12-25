@@ -81,7 +81,7 @@ const TODAY_ACCENTS = [
   "var(--board-gigs, #7b00ff)",
   "var(--neon-green, #2BFF00)",
   "var(--board-spotted, #FF1FA0)",
-  "var(--board-gifting, #D4FF00)",
+  "var(--neon-yellow)",
 ];
 
 function newestFirst<T>(rows: T[], at: (row: T) => string | null | undefined): T[] {

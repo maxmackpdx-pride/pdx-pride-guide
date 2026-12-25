@@ -24,7 +24,7 @@ export function PartyChatButton({ room, compact = false }: { room: Gathering; co
     }, e.currentTarget)}>
     <MessageCircle aria-hidden />
     {compact ? "Party chat" : <>
-      <span>{room.title}<small>{room.role === "host" ? "Hosting" : "Going"} · Open party chat</small></span>
+      <span>{room.title}<small>{room.role === "host" ? "Hosting" : room.attendanceConfirmed ? "Going" : "Approved"} · Open party chat</small></span>
       <ChevronRight aria-hidden />
     </>}
   </button>;

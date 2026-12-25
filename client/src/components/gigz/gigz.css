@@ -1,0 +1,27 @@
+.gz-desk,
+.gz-desk > section,
+.gz-terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.gz-desk,
+.gz-reply {
+  --neon-cyan: var(--room-gigz-ink);
+  --v9-edge: color-mix(in srgb, var(--room-gigz-ink) 44%, var(--zg-5));
+}
+.gz-desk .gz-terms {
+  border-inline-start: 2px solid var(--room-gigz-ink);
+  padding: 4px 12px;
+  gap: 4px;
+}
+.gz-desk .gz-terms p {
+  white-space: pre-wrap;
+}
+.gz-reply .v9-record > summary {
+  color: var(--room-gigz-ink);
+}
+.gz-reply input,
+.gz-reply textarea {
+  font: 400 16px/1.55 var(--font-body);
+}

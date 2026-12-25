@@ -106,6 +106,10 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     toggle: post => forMember(() => save.mutate(post)),
   };
   const current = posts.find(p => p.category === selection?.category && p.id === selection.id);
+  // Detail replaces the tab panel, so it needs its own market accent.
+  const marketSection = current?.category === "sellz"
+    ? (params.get("art") === "1" ? "artitz" : "sellz")
+    : current?.category === "giftz" ? "giftz" : undefined;
   const restricted = mine || savedOnly;
   const heading = mine ? "My posts" : "Saved";
   return <ListingNavigation.Provider value={open}>
@@ -128,7 +132,7 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     {loading && <p className="mbm-empty" role="status">Loading posts…</p>}
     </>}
     {selection && (current
-      ? <ListingDetail key={current.key} post={current} posts={posts} section={params.get("art") === "1" ? "artitz" : undefined}
+      ? <ListingDetail key={current.key} post={current} posts={posts} section={marketSection}
           saves={saves} forMember={forMember} close={close} />
       : loading ? <p className="mbm-empty" role="status">Loading post…</p>
       : selection.category === "mizzed" ? <BoardDrawerPost params={params} {...selection} />

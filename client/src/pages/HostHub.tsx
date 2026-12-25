@@ -67,7 +67,7 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
   // Keep invite redemption and specific staff tools on their original routes.
   // A plain Hub bookmark opens the same drawer as the wheel and avatar menu.
   if (!invited && !window.location.hash && !params.has("tool") && !params.has("event") &&
-      !params.has("from") && ["", "hub", "deck", "updates", "notifications", "admin", "work"].includes(params.get("tab") ?? "")) {
+      !params.has("from") && ["", "hub", "deck", "updates", "notifications", "admin", "work", "manage"].includes(params.get("tab") ?? "")) {
     if (params.get("tab") === "notifications") params.set("tab", "updates");
     return <Redirect replace to={roomPath("hub", params)} />;
   }

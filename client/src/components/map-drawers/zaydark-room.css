@@ -44,3 +44,28 @@
   .zd-live-room .zd-tools .zd-button { padding-inline: 4px; }
   .zd-live-room .zd-tools svg { display: none; }
 }
+.zd-live-room .zd-entry, .zd-live-room .zd-forum, .zd-forum > article {
+  display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); min-width: 0;
+  color-scheme: dark; font: 400 16px/1.55 "Barlow",sans-serif; overflow-wrap: anywhere;
+}
+.zd-live-room .zd-entry, .zd-forum > article {
+  border: 1px solid var(--zd-line); padding: 16px; border-radius: 16px; background: var(--zd-surface);
+}
+.zd-live-room .zd-forum { gap: 12px; }
+.zd-forum article p { white-space: pre-wrap; }
+.zd-forum .zd-reply { margin-inline-start: 16px; }
+.zd-live-room :is(.zd-forum,.zd-entry) small { color: var(--text-mid); }
+.zd-entry label { display: grid; gap: 8px; min-width: 0; }
+.zd-live-room .zd-entry :is(input,textarea) {
+  width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px;
+  font: 400 16px/1.55 "Barlow",sans-serif; background: var(--z-black); color: var(--text-hi);
+  border: 1px solid var(--zd-line); border-radius: 12px; padding: 8px 12px;
+}
+.zd-live-room h2,.zd-live-room .zd-forum article>strong {
+  font: 900 21px/1.05 "Barlow Semi Condensed",sans-serif; text-transform: uppercase; letter-spacing: .015em;
+}
+.zd-live-room .zd-forum article>strong { font-size: 17px; color: var(--zd-signal); }
+.b-night .zd-live-room .zd-button.zd-primary, .zd-live-room .zd-button, .zd-live-room .zd-forum button {
+  text-transform: uppercase; letter-spacing: .06em; min-height: 44px;
+  font: 700 16px/1.1 "Barlow Semi Condensed",sans-serif;
+}

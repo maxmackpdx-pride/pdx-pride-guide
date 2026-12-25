@@ -6,6 +6,7 @@ import { afterzClosesAt } from "../shared/afterzWindow";
 import { pacificTodayDate } from "../shared/missedConnections";
 import type Database from "better-sqlite3";
 import { isActiveCityModerator } from "./chatModeration";
+import { ensureDarkAliases, darkAlias } from "./zaydarkAlias";
 
 type Member = {
   id: number; status: string; username: string;
@@ -25,6 +26,7 @@ const path = "/api/maps/v1/zaydark/live";
 
 /** A single Portland room. This process never receives a location or saves a match. */
 export function registerZayLive(app: Express, storage: Directory, db: Database.Database, now = Date.now) {
+  ensureDarkAliases(db);
   // Keep only an account's current-day total. Never save targets, choices or matches.
   db.exec(`CREATE TABLE IF NOT EXISTS zaydark_daily_swipes (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -89,9 +91,10 @@ export function registerZayLive(app: Express, storage: Directory, db: Database.D
         if (me?.sid === req.sessionID) leave(id);
         return deny(403);
       }
-      const name = user.displayName!.trim();
+      const name = darkAlias(db, id);
+      if (!name) { leave(id); return deny(403); }
       if (action === "start") {
-        if (req.body.shareDisplayName !== true || req.body.name !== name ||
+        if (req.body.shareAlias !== true || req.body.name !== name ||
             req.body.account !== id || stopped.has(key)) return deny(403);
         if (!owns) {
           leave(id);
@@ -119,7 +122,7 @@ export function registerZayLive(app: Express, storage: Directory, db: Database.D
       for (const [uid, peer] of room) {
         if (uid === id) continue;
         const other = member(uid);
-        if (!other || other.displayName!.trim() !== peer.name) {
+        if (!other || darkAlias(db, uid) !== peer.name) {
           leave(uid);
           continue;
         }

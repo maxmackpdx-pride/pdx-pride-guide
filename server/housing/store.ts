@@ -1,3 +1,4 @@
+import { expireManagedVacancies } from "./vacancy";
 import { withoutArchivedPosts } from "../boardArchive";
 /**
  * HAUSING data access.
@@ -328,6 +329,10 @@ export function shapePosts(db: Database, rows: PostRow[], opts: ShapeOpts = {}):
     for (const p of pmRows) managers.set(p.id, p);
   }
 
+  const unitFacts = managedIds.length && db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='housing_pm_units'").get()
+    ? new Map((db.prepare(`SELECT post_id,fees,vacancy_until FROM housing_pm_units WHERE post_id IN (${managedIds.map(()=>"?").join(",")})`)
+      .all(...managedIds) as {post_id:number;fees:string|null;vacancy_until:string|null}[]).map(u=>[u.post_id,u]))
+    : null;
   const mapPlacements = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'board_map_locations'").get()
     ? db.prepare(`SELECT lat, lng, venue_id AS venueId, area_id AS areaId FROM board_map_locations
         WHERE board = 'houz' AND post_id = ? AND datetime(expires_at) > datetime('now')`)
@@ -441,6 +446,11 @@ export function shapePosts(db: Database, rows: PostRow[], opts: ShapeOpts = {}):
       view.sourceDomain = r.source_domain;
       view.badges = parseJsonArray(r.badges) as AffordabilityBadge[];
       view.lastSeenAt = r.last_seen_at;
+      const facts = unitFacts?.get(r.id);
+      if (facts) Object.assign(view, {
+        fees: facts.fees,
+        vacancyConfirmedUntil: facts.vacancy_until && Date.parse(facts.vacancy_until)>Date.now() ? facts.vacancy_until : null,
+      });
       view.gone = !!r.gone;
       view.interestGroups = interestGroups.get(r.id) || [];
       view.trust = { ...trustBase, propertyManagerVerified: !!pm };
@@ -474,6 +484,7 @@ export type ListOpts = {
  * compatibility ordering here, and there must never be one.
  */
 export function listHousingPosts(db: Database, opts: ListOpts = {}): HousingPostView[] {
+  expireManagedVacancies(db);
   const where: string[] = ["p.status IN ('ACTIVE','FILLED')"];
   const args: any[] = [];
   if (!opts.includeHidden) where.push("p.hidden = 0");
@@ -551,6 +562,7 @@ export function listHousingPosts(db: Database, opts: ListOpts = {}): HousingPost
 }
 
 export function getHousingPost(db: Database, id: number, viewerId?: number | null, publicOnly = false): HousingPostView | null {
+  expireManagedVacancies(db);
   const row = db.prepare(`SELECT * FROM housing_posts WHERE id = ?`).get(id) as PostRow | undefined;
   if (!row) return null;
   if (publicOnly && (row.hidden || row.gone || !["ACTIVE", "FILLED"].includes(row.status))) return null;
@@ -559,6 +571,7 @@ export function getHousingPost(db: Database, id: number, viewerId?: number | nul
 }
 
 export function getHousingPostsByUser(db: Database, userId: number, viewerId?: number | null): HousingPostView[] {
+  expireManagedVacancies(db);
   const rows = db
     .prepare(`SELECT * FROM housing_posts WHERE user_id = ? AND status != 'REMOVED' ORDER BY created_at DESC`)
     .all(userId) as PostRow[];
@@ -566,6 +579,7 @@ export function getHousingPostsByUser(db: Database, userId: number, viewerId?: n
 }
 
 export function getHousingStats(db: Database): HousingBoardStats {
+  expireManagedVacancies(db);
   const one = (sql: string) => (db.prepare(sql).get() as { n: number } | undefined)?.n ?? 0;
   return {
     activePosts: one(`SELECT COUNT(*) AS n FROM housing_posts WHERE status = 'ACTIVE' AND hidden = 0 AND gone = 0`),
@@ -791,6 +805,7 @@ export function getHousingPostOwner(db: Database, id: number): number | null {
 // --- saves ------------------------------------------------------------------
 
 export function toggleHousingSave(db: Database, postId: number, userId: number): boolean {
+  expireManagedVacancies(db);
   const existing = db
     .prepare(`SELECT id FROM housing_saves WHERE post_id = ? AND user_id = ?`)
     .get(postId, userId) as { id: number } | undefined;
@@ -798,13 +813,12 @@ export function toggleHousingSave(db: Database, postId: number, userId: number):
     db.prepare(`DELETE FROM housing_saves WHERE id = ?`).run(existing.id);
     return false;
   }
-  db.prepare(`INSERT INTO housing_saves (post_id, user_id, seen_updated_at, created_at) VALUES (?, ?, ?, ?)`).run(
-    postId,
-    userId,
-    nowIso(),
-    nowIso(),
-  );
-  return true;
+  // A stale card can still remove a private bookmark, never add a hidden listing.
+  const stamp = nowIso();
+  return db.prepare(`INSERT INTO housing_saves (post_id, user_id, seen_updated_at, created_at)
+    SELECT id, ?, ?, ? FROM housing_posts
+    WHERE id=? AND status IN ('ACTIVE','FILLED') AND hidden=0 AND gone=0`)
+    .run(userId, stamp, stamp, postId).changes === 1;
 }
 
 /** Mark a saved post's update as seen so the "what changed" chip clears for this viewer. */
@@ -868,7 +882,8 @@ export function isHousingLead(db: Database, postId: number, userId: number): boo
     .prepare(`SELECT id FROM housing_members WHERE post_id = ? AND user_id = ? AND role IN ('LEAD','COLEAD')`)
     .get(postId, userId) as { id: number } | undefined;
   if (row) return true;
-  return getHousingPostOwner(db, postId) === userId;
+  // A managed unit is never a household. Its author may have lost building access.
+  return !!db.prepare("SELECT 1 FROM housing_posts WHERE id=? AND user_id=? AND type!='MANAGED'").get(postId,userId);
 }
 
 // --- reports ----------------------------------------------------------------
@@ -1435,8 +1450,13 @@ export function rejectPmApplication(db: Database, applicationId: number, notes?:
  */
 export function setPmMembership(db: Database, propertyManagerId: number, status: "trialing" | "active" | "lapsed"): void {
   db.prepare(`UPDATE property_managers SET membership_status = ? WHERE id = ?`).run(status, propertyManagerId);
+  // Only unscoped legacy posts follow account membership. Scoped units remain
+  // in their existing building, and resuming membership cannot republish them.
+  if (!db.prepare("SELECT 1 FROM property_managers WHERE id=? AND status='active'").get(propertyManagerId)) return;
   const hidden = status === "lapsed" ? 1 : 0;
-  db.prepare(`UPDATE housing_posts SET hidden = ?, updated_at = ? WHERE property_manager_id = ?`).run(
+  db.prepare(`UPDATE housing_posts SET hidden = ?, updated_at = ? WHERE property_manager_id = ?
+    AND (hidden_by_user_id IS NULL OR hidden = 0)
+    AND NOT EXISTS (SELECT 1 FROM housing_pm_units WHERE post_id = housing_posts.id)`).run(
     hidden,
     nowIso(),
     propertyManagerId,
@@ -1446,7 +1466,8 @@ export function setPmMembership(db: Database, propertyManagerId: number, status:
 /** Owner-only removal of a property manager. Their listings unpublish with them. */
 export function removePropertyManager(db: Database, propertyManagerId: number): void {
   db.prepare(`UPDATE property_managers SET status = 'suspended' WHERE id = ?`).run(propertyManagerId);
-  db.prepare(`UPDATE housing_posts SET hidden = 1, updated_at = ? WHERE property_manager_id = ?`).run(
+  db.prepare(`UPDATE housing_posts SET hidden = 1, updated_at = ? WHERE property_manager_id = ?
+    AND NOT EXISTS (SELECT 1 FROM housing_pm_units WHERE post_id = housing_posts.id)`).run(
     nowIso(),
     propertyManagerId,
   );

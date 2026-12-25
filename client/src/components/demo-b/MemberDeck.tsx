@@ -127,7 +127,7 @@ export function MemberDeck({deck,passes,filter,setFilter}:{
       <summary><Ticket size={22} aria-hidden/>Guest passes<small>{passes}</small></summary>
       <Suspense fallback={<p role="status">Loading passes…</p>}><GuestSpots/></Suspense>
     </details>
-    <header><h2>Your deck</h2><span>{cards.length} saved</span></header>
+    <header><h2>Hearted</h2><span>{cards.length} saved</span></header>
     {failed && <p role="alert">Some saves couldn’t load. <button type="button" onClick={retry}>Retry</button></p>}
     {loading ? <p role="status">Loading saves…</p> : !failed && !cards.length &&
       <p>Heart a card to save it here. <Link href="/b?drawer=eventz" state={{fromDrawer:true}}>Browse Eventz</Link></p>}

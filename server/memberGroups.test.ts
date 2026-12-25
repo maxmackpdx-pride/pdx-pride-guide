@@ -10,7 +10,7 @@ import type { InsertModerationRequest } from "@shared/schema";
 
 const scene = groupsPath("scenez");
 const dark = groupsPath("zaydark");
-const name = {title:"Neighborhood walk"};
+const name = {title:"Neighborhood walk",history:"all"};
 const claim = {action:"claim"};
 const step = {action:"step-down"};
 const close = {action:"delete"};
@@ -34,6 +34,7 @@ async function setup(t:TestContext) {
     next();
   });
   registerMemberGroups(app,db,(_req,_res,next)=>next(),entry=>reports.push(entry),()=>now);
+  db.exec("INSERT INTO zaydark_aliases(user_id,alias) SELECT id,'@Fox'||id FROM users");
   app.get("/mine",(req,res)=>res.json(memberGroupInbox(db,req,now)));
   const server = app.listen(0,"127.0.0.1");
   await new Promise<void>(resolve=>server.once("listening",resolve));
@@ -48,7 +49,7 @@ async function setup(t:TestContext) {
     return {status:response.status,body,cache:response.headers.get("cache-control")};
   };
   const create = async (world=scene, id=1, title=name.title)=>{
-    const result = await call(world,id,{title});
+    const result = await call(world,id,{title,history:"all"});
     assert.equal(result.status,201);
     return world+"/"+result.body.id;
   };
@@ -110,7 +111,7 @@ test("15 members: founder-only deletion removes the chat, preserves report evide
     assert.deepEqual(db.prepare("SELECT * FROM "+table).all(),[]);
   }
   assert.match(reports[0].proof,/hello/);
-  assert.deepEqual((await call(dark,1)).body,{groups:[],monthlyAvailable:true,yearlyRemaining:2});
+  assert.deepEqual((await call(dark,1)).body,{alias:"@Fox1",groups:[],monthlyAvailable:true,yearlyRemaining:2});
   const replacement=await create(dark);
   assert.notEqual(url.split("/").at(-1), replacement.split("/").at(-1));
   assert.equal((await call(replacement,2)).status,403);
@@ -154,7 +155,7 @@ test("Shared Pacific month and year budgets survive concurrent creation, deletio
   assert.equal((await call(third+"/exit",1,close)).status,204);
   assert.equal((await call(scene,1)).body.yearlyRemaining,0);
   time("2026-12-31T23:59:59-08:00");
-  assert.equal((await call(scene,1,{title:"Friends"})).status,409);
+  assert.equal((await call(scene,1,{title:"Friends",history:"all"})).status,409);
   time("2027-01-01T00:00:00-08:00");
   assert.equal((await call(dark,1)).body.yearlyRemaining,3);
   await create(scene,1,"Friends");
@@ -221,4 +222,54 @@ test("Expired moderators cannot bypass cooldown by leaving and immediately rejoi
   const result = await call(room+"/moderation",2);
   assert.equal(result.body.cooldown,expired+30*86400000);
   assert.equal((await call(room+"/moderation",2,claim)).status,403);
+});
+
+test("From joining protects old messages on every surface, including pins and rejoining",async t=>{
+  const {call,db,send,join}=await setup(t);
+  assert.equal((await call(dark,1,{title:"Walk"})).status,400);
+  assert.equal((await call(dark,1,{title:"Walk",history:"other"})).status,400);
+  const created=await call(dark,1,{title:"Walk",history:"from_join"});
+  assert.equal(created.status,201);
+  const url=dark+"/"+created.body.id;
+  assert.equal((await call(dark,2)).body.groups[0].history,"from_join");
+  await send(url,1,"Before you joined");
+  const old=(await call(url,1)).body.messages[0].id;
+  await call(url+"/moderation",1,claim);
+  assert.equal((await call(url+"/moderation",1,{action:"pin",message:old})).status,200);
+  await join(url,2);
+  assert.deepEqual((await call(url,2)).body.messages,[]);
+  const mod=(await call(url+"/moderation",2,claim)).body;
+  assert.equal(mod.pinned,null);
+  assert.equal(mod.seats[0].name,"@Fox1");
+  assert.equal((await call(url+"/moderation",2,{action:"delete",message:old})).status,404);
+  assert.equal((await call(url+"/report",2,{message:old})).status,404);
+  assert.equal((await call(url+"/read",2,{lastReadId:old},"PUT")).status,400);
+  assert.equal((await call("/mine",2)).body[0].unreadCount,0);
+  await send(url,1,"After you joined");
+  await join(url,2);
+  const chat=(await call(url,2)).body;
+  assert.equal(chat.history,"from_join");
+  assert.equal(chat.alias,"@Fox2");
+  assert.equal(chat.messages.length,1);
+  assert.equal(chat.messages[0].displayName,"@Fox1");
+  assert.equal((await call("/mine",2)).body[0].unreadCount,1);
+  await call(url+"/exit",2,{action:"leave"});
+  await join(url,2);
+  assert.deepEqual((await call(url,2)).body.messages,[]);
+  db.exec("DELETE FROM zaydark_aliases WHERE user_id=2");
+  assert.equal((await call(url,2)).status,403);
+  assert.equal((await send(url,2)).status,403);
+  assert.deepEqual((await call("/mine",2)).body,[]);
+});
+
+test("All conversations includes past messages but never exposes legacy public profile names",async t=>{
+  const {call,db,create,send,join}=await setup(t);
+  const url=await create(dark);
+  await send(url,1);
+  db.exec("UPDATE member_group_messages SET alias=NULL");
+  await join(url,2);
+  const chat=(await call(url,2)).body;
+  assert.equal(chat.history,"all");
+  assert.equal(chat.messages[0].displayName,"Former member");
+  assert.ok(!JSON.stringify(chat).includes("Member 1"));
 });

@@ -1,15 +1,21 @@
 import type { AfterzPlan, GuestProfile } from "@shared/afterzPlans";
-import { DoorLabel, PlanChips, useGuestConsent } from "./AfterzPlan";
+import { DoorLabel, GuestRequestStatus, PlanChips, useGuestConsent } from "./AfterzPlan";
 import AfterzTextInvite from "./AfterzTextInvite";
+import { VipSummary } from "./VipOptions";
 import { useInboxSheet } from "@/context/InboxSheetContext";
-import AfterzPrivateLocation from "./AfterzPrivateLocation";
+import AfterzPrivateLocation, { showRelease } from "./AfterzPrivateLocation";
+import { AddPrivateStop } from "@/components/plans/FriendPlans";
 import { EditCapacity } from "./AfterzDoor";
 import { ArrivalAlerts, GatheringLocation } from "@/components/GatheringLocation";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
 import "./invitations.css";
+import { CatalogRow } from "@/components/catalog/CatalogRow";
+import { ChevronLeft, LogOut, MessageCircle } from "lucide-react";
+import "./room.css";
 
 import NightOptions, { defaultOptions, useEligibleAfterzEvents, type EligibleAfterzEvent } from "./NightOptions";
 import AroundInvitePopup from "@/components/invites/AroundInvitePopup";
@@ -23,7 +29,7 @@ export type Role =
   | "accepted"
   | "declined"
   | "revoked";
-export type Gathering = { neighborhood?:string; houseRules?:string; entryClosed?:boolean; plan?: AfterzPlan; guestProfile?: GuestProfile; hostName: string; id: string; title: string; closesAt: number; reminded?: boolean; role: Role };
+export type Gathering = { attendanceConfirmed?: boolean; neighborhood?:string; houseRules?:string; entryClosed?:boolean; plan?: AfterzPlan; guestProfile?: GuestProfile; hostName: string; id: string; title: string; closesAt: number; reminded?: boolean; role: Role };
 type Details = Gathering & {
   hostName: string;
   capacity?: number;
@@ -32,6 +38,8 @@ type Details = Gathering & {
   nominated?: boolean;
   stillComing?: boolean;
   canConfirm?: boolean;
+  addressReady?: boolean;
+  addressReleaseAt?: number | null;
   admitted?: boolean;
   doorList?: Guest[];
   night?: {
@@ -51,13 +59,45 @@ type Guest = {
     nominated?: boolean;
     cohost?: boolean;
     userId: number | string;
+    profileShared: boolean;
+    username?: string;
     name: string;
     interests?: string;
     bio?: string;
     status: "pending" | "accepted" | "waitlisted";
     renewed?: number;
 };
-type ChatMessage = { id: number; name: string; body: string };
+type ChatMessage = { id: number; name: string; body: string; createdAt?: number };
+
+const messageTime = new Intl.DateTimeFormat("en-US", {
+  timeZone:"America/Los_Angeles", weekday:"short", day:"numeric", month:"short",
+  hour:"numeric", minute:"2-digit",
+});
+
+function AddressTiming({ id, account }: { id: string; account: number }) {
+  const [open,setOpen] = useState(false);
+  const path = base + "/" + encodeURIComponent(id);
+  const release = useQuery({
+    queryKey:[path, account, "address-timing"],
+    enabled:open, retry:false, gcTime:0, staleTime:0,
+    queryFn:async ({signal}) => {
+      const {addressReleaseAt, entryClosed} = await privateRead<Details>(path,signal);
+      return {addressReleaseAt, entryClosed};
+    },
+  });
+  const stamp = release.data?.addressReleaseAt;
+  return <div className="az-chat-timing">
+    <button type="button" className="az-action" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? "Hide address timing" : "Check address timing"}
+    </button>
+    {open && <p role="status">{release.isFetching ? "Checking timing…" :
+      release.isError ? "Timing unavailable. Try again." :
+      release.data?.entryClosed ? "Entry is closed." :
+      stamp ? <>Approved guests who confirm attendance can see the address in their room from <time
+        dateTime={new Date(stamp).toISOString()}>{showRelease.format(stamp)}</time>.</> :
+      "The host hasn’t set a release time."}</p>}
+  </div>;
+}
 export const base = "/api/afterz/gatherings";
 export const readableStatus: Record<Role, string> = {
   host: "Hosting",
@@ -181,11 +221,15 @@ function PartyChat({id,userId,zaydark}:{id:string;userId:number;zaydark:boolean}
   if(chat.isError)return <p role="alert">Chat unavailable. Only the host and accepted guests can enter an open gathering. <button type="button" onClick={()=>void chat.refetch()}>Retry</button></p>;
   if(chat.isPending || !chat.isFetchedAfterMount)return <p role="status">Opening party chat…</p>;
   return <section className="az-inbox-party" aria-label={zaydark ? "ZayDark party chat" : "Afterz group chat"}>
+    {!zaydark && <AddressTiming id={id} account={userId}/>}
     {chat.data.length ? <ol ref={log} className="afterz-chat" aria-label="Messages" onScroll={event => {
         const el = event.currentTarget;
         follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
       }}>
-      {chat.data.map(m=><li key={m.id}><strong>{m.name}</strong> {m.body}
+      {chat.data.map(m=><li key={m.id}><strong>{m.name}</strong>
+        {!zaydark && !!m.createdAt && <time dateTime={new Date(m.createdAt).toISOString()}>
+          {messageTime.format(m.createdAt)}
+        </time>}{" "}{m.body}
         <div className="az-chat-report"><GatheringReport id={id} zaydark={zaydark} chat messageId={m.id}/></div>
       </li>)}
     </ol> : <p>No messages yet.</p>}
@@ -219,11 +263,15 @@ export function GatheringRoom({
   id,
   signIn,
   done,
+  onBackToInvites = done,
+  showBack = true,
   sharePath = "/map",
 }: {
   id: string;
   signIn: (tab: "register" | "login") => void;
   done: () => void;
+  onBackToInvites?: () => void;
+  showBack?: boolean;
   sharePath?: string;
 }) {
   const { user } = useAuth(),
@@ -241,7 +289,7 @@ export function GatheringRoom({
   });
   const role = room.data?.role;
   const inside = !!user && !room.isError && (role === "accepted" || role === "host");
-  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username, room.data?.houseRules);
+  const consent = useGuestConsent(room.data?.guestProfile, user?.displayName || user?.username, room.data?.houseRules, room.data?.hostName);
   const [working, setWorking] = useState(false),
     [failure, setFailure] = useState(""),
     [confirmClose, setConfirmClose] = useState(false),
@@ -271,25 +319,60 @@ export function GatheringRoom({
     }
     setWorking(false);
   };
-  if (room.isPending) return <p role="status">Opening invitation…</p>;
+  const roomRef = useRef<HTMLElement>(null);
+  const attending = inside && role === "accepted" && !!room.data?.attendanceConfirmed;
+  useEffect(() => {
+    // An addressed invitation is its own reading surface. The release timer never resets it.
+    const drawer = roomRef.current?.closest(".mobile-home__body");
+    if (drawer) drawer.scrollTop = 0;
+  }, [attending, id, room.isPending]);
+  const back = showBack && <button type="button" className="az-room-back" aria-label="Back to Afterz" onClick={done}>
+    <ChevronLeft size={20} aria-hidden/>
+  </button>;
+  if (room.isPending) return <div className="az-opening">{back}<p role="status">Opening invitation…</p></div>;
   if (room.isError || !room.data)
     return (
-      <p role="alert">
-        {room.error?.message || "Gathering unavailable."}{" "}
-        <button onClick={() => void room.refetch()}>Retry</button>
-      </p>
+      <div className="az-opening">{back}
+        <p role="alert">{room.error?.message || "Gathering unavailable."}{" "}
+          <button type="button" onClick={() => void room.refetch()}>Retry</button>
+        </p>
+      </div>
     );
   const details = room.data;
   const canEnter = !details.entryClosed || role==="host" || details.greeter;
   const admit = (guest:Guest) => guest.admittedAt ? <small>Admitted</small>
     : details.plan?.door && !details.entryClosed && Date.now()>=details.plan.door.startsAt
       ? <button disabled={working} onClick={()=>void action("/admit",{guest:guest.userId})}>Mark admitted</button> : null;
+  const guestView = attending && canEnter;
+  const roomActions = inside && <div className="az-room-actions">
+    <CatalogRow icon={MessageCircle} title="Party chat" detail="Room members only"
+      aria-label="Party chat in Inbox" onClick={(event) => openSheet({
+        view:"chats", account:"personal", group:{kind:"AFTERZ",id,title:details.title},
+      }, event.currentTarget)}/>
+    {canEnter && details.plan?.door && <AddPrivateStop gatheringId={id}/>}
+    {role === "accepted" && <button type="button" className="az-room-leave"
+      disabled={working} onClick={() => void action("/leave", {})}>
+      <LogOut aria-hidden size={20}/> Leave gathering
+    </button>}
+  </div>;
   return (
-    <section className="afterz-room">
+    <section className="afterz-room" ref={roomRef} data-role={role} data-going={guestView || undefined}>
+      <header className="az-room-heading">
+        {back}
+        <div>
+          <span>{attending ? "Going" : role === "host" ? "Hosting" : role === "guest" ? "Invitation" : readableStatus[details.role]}  /  Private room</span>
+          <h3 className="az-room-title">{details.title}</h3>
+        </div>
+      </header>
+      {guestView && <AfterzPrivateLocation path={path} host={false} userId={user!.id}
+        neighborhood={details.plan?.door?.neighborhood || details.neighborhood}
+        instructions={details.instructions}>
+        {roomActions}
+      </AfterzPrivateLocation>}
+      {guestView && <h4 className="az-room-further">Room details</h4>}
       {details.night?.poster && (
         <img className="afterz-room-poster" src={details.night.poster} alt="" />
       )}
-      <h3 className="az-room-title">{details.title}</h3>
       <PlanChips plan={details.plan}/>
       {!details.plan?.door && details.neighborhood && <p>{details.neighborhood}</p>}
       {details.entryClosed && <p role="status">Entry is closed.</p>}
@@ -342,26 +425,16 @@ export function GatheringRoom({
           </form>
         ) : (
           <div className="az-guest-entry">
-            <p>Request a spot after joining. The host approves access to chat and directions.</p>
+            <p>Request a spot. Once approved, confirm attendance to see the address starting 24 hours before the night.</p>
             <button className="az-action az-primary" type="button" onClick={()=>signIn("register")}>Join Zaylist</button>
             <button className="az-action" type="button" onClick={()=>signIn("login")}>Sign in</button>
           </div>
         ))}
-      {role === "pending" && (
-        <><p role="status">
-          Your request is waiting for the host.{" "}
-          <button disabled={working} onClick={() => void action("/leave", {})}>
-            Withdraw request
-          </button>
-        </p>
-        {!details.entryClosed && <ArrivalAlerts/>}</>
-      )}
-      {(role === "declined" || role === "revoked") && (
-        <p role="status">
-          {role === "declined"
-            ? "The host declined your request."
-            : "Your access to this gathering has ended."}
-        </p>
+      {(role === "pending" || role === "declined" || role === "revoked") && (
+        <GuestRequestStatus role={role} onBackToInvites={onBackToInvites}
+          working={working} withdraw={() => void action("/leave", {})}>
+          {!details.entryClosed && <ArrivalAlerts/>}
+        </GuestRequestStatus>
       )}
       {role === "host" && (
         <>
@@ -375,7 +448,7 @@ export function GatheringRoom({
           {details.capacity !== undefined && <EditCapacity key={details.capacity} capacity={details.capacity}
             placeType={details.plan?.door?.placeType??"house"} working={working} save={capacity=>void action("/capacity",{capacity})}/>}
           {details.requests?.some(g=>g.status==="accepted") && <p>
-            {details.requests.filter(g=>g.confirmedAt).length} still coming · {details.requests.filter(g=>g.admittedAt).length} admitted
+            {details.requests.filter(g=>g.confirmedAt).length} confirmed · {details.requests.filter(g=>g.admittedAt).length} admitted
           </p>}
           <nav className="afterz-list-jumps" aria-label="Guest list sections">
             {(["pending", "accepted", "waitlisted"] as const).map((state, index) => {
@@ -400,7 +473,11 @@ export function GatheringRoom({
               {group.map((guest) => (
               <div className="afterz-guest" key={guest.userId}>
                 <span>
-                  {guest.name}
+                  {guest.profileShared && guest.username
+                    ? <Link href={"/u/" + encodeURIComponent(guest.username)}>{guest.name}</Link>
+                    : guest.name}
+                  <small> · {guest.profileShared ? "Profile shared" : guest.bio || guest.interests ? "ZayDark card" :
+                    typeof guest.userId === "string" ? "Alias only" : "Name only"}</small>
                   {guest.interests && <small> · {guest.interests}</small>}
                   {guest.bio && <small> · {guest.bio}</small>}
                   {guest.renewed ? " · Second please" : ""}
@@ -450,9 +527,10 @@ export function GatheringRoom({
       {inside && (
         <>
           {role==="accepted" && details.canConfirm && <section className="az-host-door">
-            <h4>Still coming?</h4>
+            <h4>{!details.attendanceConfirmed ? "Confirm attendance" : details.stillComing ? "You’re going" : "Still coming?"}</h4>
+            {!details.attendanceConfirmed && <p>You’re approved. Confirm to see the address starting 24 hours before the night.</p>}
             <button type="button" className="az-action az-primary" disabled={working || details.stillComing}
-              onClick={()=>void action("/confirm",{})}>{details.stillComing?"Confirmed":"Yes, I’m coming"}</button>
+              onClick={()=>void action("/confirm",{})}>{details.stillComing?"Confirmed":details.attendanceConfirmed?"Yes, I’m coming":"I’m going"}</button>
           </section>}
           {role==="accepted" && details.nominated && !details.entryClosed && <section className="az-host-door">
             <h4>Help at the door?</h4>
@@ -468,22 +546,13 @@ export function GatheringRoom({
             </div>)}
             <button disabled={working} onClick={()=>void action("/cohost",{action:"remove"})}>Step down as greeter</button>
           </section>}
-          {details.plan?.door && !details.entryClosed && (!details.admitted || details.greeter) &&
+          {details.addressReady && details.plan?.door && !details.entryClosed && (!details.admitted || details.greeter) &&
             <GatheringLocation kind="afterz" roomId={details.id} viewer={role==="host" || details.greeter ? "host" : "guest"}/>}
-          <h4>Inside the room</h4>
-          <button type="button" className="az-action az-primary" onClick={(event)=>openSheet({
-            view:"chats",account:"personal",group:{kind:"AFTERZ",id,title:details.title},
-          }, event.currentTarget)}>Party chat in Inbox</button>
-          {canEnter && details.instructions && <div className="az-host-door"><strong>Door instructions</strong><p>{details.instructions}</p></div>}
-          {canEnter && <AfterzPrivateLocation path={path} host={role==="host"} userId={user!.id}/>}
-          {role === "accepted" && (
-            <button
-              disabled={working}
-              onClick={() => void action("/leave", {})}
-            >
-              Leave gathering
-            </button>
-          )}
+          {role === "host" && <AfterzPrivateLocation path={path} host userId={user!.id}
+            neighborhood={details.plan?.door?.neighborhood || details.neighborhood}
+            instructions={details.instructions} entryClosed={details.entryClosed}/>}
+          {role === "host" && details.instructions && <div className="az-host-door"><h4>Door instructions</h4><p>{details.instructions}</p></div>}
+          {!guestView && roomActions}
           {role === "host" &&
             (confirmClose ? (
               <div>
@@ -578,6 +647,7 @@ function GatheringForm({ select, event }: { select: (id: string) => void; event?
             onChange={setOptions}
             onUploading={setUploading}
           />
+          <VipSummary/>
           {!options.eventId && (
             <p>
               The link shows your name and title. Keep the address private. Closes by 6 AM Pacific.

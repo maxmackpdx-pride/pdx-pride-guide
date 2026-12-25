@@ -37,6 +37,7 @@
   "dependencies": {
     "@fontsource/barlow": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.2.8",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@google-analytics/data": "^6.1.0",

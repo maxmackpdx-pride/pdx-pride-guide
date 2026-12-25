@@ -1,33 +1,107 @@
 .zd-live-room .zl, .zd-live-room .zl-matches {
   display: grid;
   grid-template-columns: minmax(0,1fr);
-  gap: 10px;
+  gap: 12px;
   overflow-wrap: anywhere;
 }
 .zd-live-room .zl {
   overflow: hidden;
-  padding: 14px;
+  padding: 16px;
   background: radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--md-accent) 17%,transparent),transparent 74%),var(--zd-surface);
   border: 1px solid var(--zd-line);
   border-radius: 16px;
 }
-.zl .zl-head {display:flex;align-items:center;justify-content:space-between;gap:6px}
-.zl .zl-head button {flex-shrink:0; padding-inline:14px}
-.zl .zl-card {
-  display:grid;
-  justify-items:center;
-  align-content:center;
-  text-align:center;
-  gap:10px;
-  min-height:128px;
-  padding:14px;
-  background:linear-gradient(145deg,var(--zd-surface),var(--z-black));
-  border:1px solid var(--zd-line);
-  border-radius:14px;
-  touch-action:pan-y;
-  user-select:none;
-  cursor:grab;
+.zl .zl-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.zl .zl-head button {flex-shrink:0;padding-inline:12px}
+.zd-live-room .zl .zl-head h2, .zl .zl-matches > b {
+  font:900 21px/1.05 "Barlow Semi Condensed",sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.015em;
 }
-.zl .zl-card strong {font:700 32px/1.06 var(--font-display);max-width:100%}
-.zl small {color:var(--text-mid);font:500 14px/1.3 var(--font-body)}
+.zl .zl-swipez[open] {
+  position:fixed;
+  inset:0;
+  margin:0;
+  box-sizing:border-box;
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+    max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:0;
+  background:var(--z-oled);
+  color:var(--text-hi);
+  font:400 16px/1.55 var(--font-body);
+  text-align:left;
+}
+.zl-swipez::backdrop {background:var(--z-oled)}
+.zl .zl-swipez > * {width:min(100%,560px);flex-shrink:0}
+.zl .zl-swipez .zl-head {position:sticky;top:0;z-index:1;background:var(--z-oled)}
+.zl .zl-swipez .zl-count {
+  font:700 16px/1.2 "Barlow Condensed",sans-serif;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--zd-signal);
+}
+.zl .zl-swipez[open] .zl-card, .zl .zl-swipez .zl-empty {
+  box-sizing:border-box;
+  display:flex;
+  flex:1 0 auto;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  gap:16px;
+  width:min(100%,560px);
+  aspect-ratio:auto;
+  min-height:180px;
+  margin:0;
+  padding:16px;
+  background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--room-zaydark) 24%,var(--zd-surface)),var(--zd-surface) 72%);
+  border:1px solid var(--zd-signal);
+  border-radius:16px;
+}
+.zl .zl-swipez .zl-card::before {content:none}
+.zl .zl-swipez .zl-card {touch-action:pan-y;user-select:none;cursor:grab}
+.zl .zl-swipez .zl-card:active {cursor:grabbing}
+.zl .zl-swipez .zl-avatar {
+  box-sizing:border-box;
+  width:clamp(72px,18dvh,148px);
+  height:auto;
+  padding:16px;
+  color:var(--text-hi);
+  border:2px solid var(--room-zaydark);
+  border-radius:50%;
+  box-shadow:0 0 24px -8px var(--room-zaydark);
+}
+.zl .zl-card strong {
+  font:800 clamp(40px,10vw,56px)/1.05 "Barlow Condensed",sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.015em;
+  max-width:100%;
+}
+.zl .zl-swipez small {color:var(--text-mid);font:400 16px/1.55 var(--font-body);text-align:center}
+.zl .zl-swipez .zd-button {
+  min-height:44px;
+  min-width:44px;
+  text-transform:uppercase;
+  font:700 16px/1.2 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.06em;
+}
+.zl .zl-swipez .zl-matches {max-height:32dvh;overflow-y:auto;padding:4px;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.zl .zl-card{transform:none!important}}
+.zd-live-room .zl .zl-swipez .zl-head h2 {font-size:21px}
+.zd-live-room .zl .zd-button {
+  text-transform:uppercase; letter-spacing:.06em;
+  font:700 16px/1.2 "Barlow Semi Condensed",sans-serif;
+}

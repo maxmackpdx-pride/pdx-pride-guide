@@ -121,7 +121,7 @@ test("event Afterz enforce time, host capacity, one renewed request and opt-in r
   assert.equal(hidden.lng, null);
   evt.venueName = "Public theater";
   for (const who of [2, 3])
-    await call(room + "/request", who, "POST", { confirmed18: true });
+    await call(room + "/request", who, "POST", { confirmed18: true, profileConsent: "zaylist" });
   await call(room + "/guests/2", 1, "POST", { status: "accepted" });
   assert.equal((await (await call(room, 3)).json()).role, "waitlisted");
   for (let i = 0; i < 2; i++)

@@ -4,6 +4,9 @@ import type { AfterzDoor } from "@shared/afterzPlans";
 import { afterzClosesAt } from "@shared/afterzWindow";
 import { capHint, placeMax, placeTypes, validArrivalWindow, type PlaceType } from "@shared/partyDoor";
 import { parsePacificDateTime } from "@shared/missedConnections";
+import { X } from "lucide-react";
+import { houseRuleTools, ruleLength, tagLimit } from "./hostSettings";
+import "./host-catalog.css";
 
 const localTime = new Intl.DateTimeFormat("en-US", {
   weekday:"short",hour:"numeric",minute:"2-digit",timeZone:"America/Los_Angeles",
@@ -24,8 +27,8 @@ type DoorFields = {
 
 export function previewDoor(options: DoorFields, event?: { startsAt?: number; endsAt?: number }) {
   const now = Date.now();
-  const latest = afterzClosesAt(event?.endsAt ?? now);
   const startsAt = options.startsAt ?? Math.max(now,event?.endsAt ?? now);
+  const latest = afterzClosesAt(event?.endsAt ?? startsAt);
   const endsAt = options.endsAt ?? latest;
   const arriveBy = options.arriveBy ?? options.entryCutoff ?? endsAt;
   const door = {
@@ -64,6 +67,38 @@ const timeFields = [
 
 export type { DoorFields };
 
+function RuleTools({ value, change }: { value: string; change: (rules: string) => void }) {
+  const [tag, setTag] = useState("");
+  const rules = houseRuleTools(value);
+  const candidate = rules.addTag(tag);
+  const add = () => {
+    if (candidate === null) return;
+    change(candidate);
+    setTag("");
+  };
+  return <fieldset className="az-rules">
+    <legend>At this gathering</legend>
+    {rules.controls.map(({label, checked, specified, next}) => (
+      <button key={label} type="button" role="switch" aria-label={label} aria-checked={checked}
+        disabled={next.length > ruleLength} onClick={() => change(next)}>
+        {label}<span>{checked ? "Yes" : specified ? "No" : "Not set"}</span>
+      </button>
+    ))}
+    <strong>{rules.tags.length} of {tagLimit} custom tags</strong>
+    {!!rules.tags.length && <div className="az-custom-tags">
+      {rules.tags.map((item,i) => <button type="button" key={i} aria-label={"Remove " + item.slice(2)}
+        onClick={() => change(rules.removeTag(item))}>{item.slice(2)} <X size={16} aria-hidden /></button>)}
+    </div>}
+    {rules.tags.length < tagLimit && <div className="az-new-tag">
+      <input aria-label="Custom house rule" value={tag} placeholder="No photos" maxLength={40}
+        onChange={e => setTag(e.target.value)}
+        onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+      <button type="button" disabled={candidate === null} onClick={add}>Add tag</button>
+    </div>}
+    <small>Guests agree to the rules below before they request a spot.</small>
+  </fieldset>;
+}
+
 export function DoorFieldsEditor({options, patch, event}: {
   options: DoorFields & {capacity:number};
   patch: (value:Partial<DoorFields & {capacity:number}>)=>void;
@@ -82,7 +117,8 @@ export function DoorFieldsEditor({options, patch, event}: {
       <input type="number" inputMode="numeric" min={1} max={placeMax(options.placeType)} required
         value={options.capacity||""} onChange={e=>patch({capacity:Number(e.target.value)})}/>
     </label>
-    <small>Up to {placeMax(options.placeType)} guests. Everyone else goes on your private waitlist. You approve each spot.</small>
+    <small>Up to {placeMax(options.placeType)} guests. Everyone else goes on your private waitlist.</small>
+    {options.capacity > placeMax(options.placeType) && <p role="alert">Lower the guest limit or choose another place type.</p>}
     {hint && <p role="status">{hint}</p>}
     <label>Neighborhood
       <select aria-label="Neighborhood" value={findLocationArea(options.neighborhood)?.label ?? ""} onChange={e=>patch({neighborhood:e.target.value})}>
@@ -108,12 +144,13 @@ export function DoorFieldsEditor({options, patch, event}: {
       {invalid && <p role="alert">{invalid}</p>}
     </details>
     {preview ? <DoorSummary door={preview}/> : <p role="alert">Check your Pacific times. Arrive after the start and before the cutoff. Finish by 6 AM.</p>}
+    <RuleTools value={options.houseRules ?? ""} change={houseRules => patch({houseRules})} />
     <label>House rules
-      <textarea maxLength={800} rows={2} placeholder="Guests must agree before requesting a spot"
+      <textarea maxLength={ruleLength} rows={3} placeholder="Write any other house rules here"
         value={options.houseRules??""} onChange={e=>patch({houseRules:e.target.value})}/>
     </label>
     <label>Door instructions
-      <textarea maxLength={500} rows={2} placeholder="Only approved guests can see these"
+      <textarea maxLength={500} rows={2} placeholder="Shown with the address to confirmed guests"
         value={options.instructions??""} onChange={e=>patch({instructions:e.target.value})}/>
     </label>
   </>;

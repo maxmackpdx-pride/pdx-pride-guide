@@ -8,12 +8,12 @@ import { chromium } from 'playwright';
 // No synthetic responses. The member case registers a local account.
 const base = process.env.ZAYLIST_LOCAL_PREVIEW;
 const rooms = [
-  'hub', 'placez', 'afterz', 'outzide', 'zaydark', 'mizzed', 'ridez',
+  'hub', 'placez', 'afterz', 'outzide', 'zaydark', 'ridez',
   'houz', 'needz', 'gigz', 'boardz', 'scenez', 'eventz',
 ];
 const tabs = {
   afterz: /^Invites$/i, outzide: /^Trail Mate$/i, zaydark: /^Nights$/i,
-  mizzed: /^7 days$/i, houz: /^Rooms$/i, gigz: /^Find work$/i,
+  houz: /^Rooms$/i, gigz: /^Find work$/i,
   boardz: /^Sellz$/i, scenez: /^Chats$/i, eventz: /^This weekend/i,
 };
 const legacy = 'header.site-header, nav.z-mobile-dock, [aria-label="Site mobile navigation"], .site-hub-mobile-bar, .production-chrome';
@@ -52,7 +52,7 @@ async function localMember(context) {
 }
 
 for (const member of [false, true]) {
-  test('phone journeys through all 13 worlds as ' + (member ? 'member' : 'guest'), {
+  test('phone journeys through all 12 wheel destinations as ' + (member ? 'member' : 'guest'), {
     timeout: 360_000, skip: !base && 'Set ZAYLIST_LOCAL_PREVIEW to an isolated local build',
   }, async t => {
     assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));

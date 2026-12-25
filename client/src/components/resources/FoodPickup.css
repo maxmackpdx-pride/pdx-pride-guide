@@ -1,0 +1,85 @@
+.needz-pickup {
+  color-scheme: dark;
+  background: var(--ink-850, var(--z-black));
+  color: var(--text-hi, white);
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  border: 1px solid var(--bdis-edge, var(--ink-border-strong));
+  border-radius: 20px;
+  padding: 0;
+  margin: auto;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.needz-pickup::backdrop {
+  background: rgb(0 0 0 / 0.78);
+}
+.needz-pickup .needz-pickup__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 20px;
+  overflow-wrap: anywhere;
+  gap: 16px;
+}
+.needz-pickup .needz-pickup__body :is(h3, h4),
+.bdis .bdis-food .bdis-food-stop h3 {
+  font:
+    900 21px/1.05 "Barlow Semi Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+  margin: 0;
+}
+.needz-pickup .needz-pickup__body h4 {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.needz-pickup .needz-pickup__body :is(p, li),
+.needz-prep :is(p, li) {
+  white-space: pre-line;
+  font:
+    400 16px/1.55 "Barlow",
+    sans-serif;
+  color: var(--text-hi, white);
+  margin: 0;
+}
+.needz-pickup .needz-pickup__body ul,
+.needz-prep ul {
+  display: grid;
+  margin: 0;
+  gap: 12px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+.bdis .bdis-food .needz-visit,
+.nf .needz-visit,
+.needz-pickup .needz-visit,
+.needz-prep summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid currentColor;
+  background: var(--z-black, black);
+  color: var(--bdis-accent, var(--neon-cyan, white));
+  border-radius: 16px;
+}
+.bdis .bdis-food :is(button, .bdis-contacts a, .needz-visit),
+.nf .needz-visit,
+.needz-pickup .needz-visit,
+.needz-prep summary {
+  font-family: "Barlow Semi Condensed", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.needz-prep {
+  margin: 12px 0;
+}
+.needz-prep > p {
+  padding-block: 12px;
+}

@@ -144,9 +144,9 @@ export function conversations(threads:Thread[],archived=false) {
 }
 
 const worldInk: Record<string,string> = {
-  Afterz: "--yellow", Eventz: "--room-eventz", Gigz: "--room-gigz-ink", Glitz: "--yellow",
-  Hub: "--text-hi", Mizzed: "--room-mizzed", Needz: "--green-acid", Outzide: "--neon-orange",
-  "Our Haüz": "--room-hauz", Placez: "--room-placez", Ridez: "--neon-orange",
+  Afterz: "--room-afterz", Eventz: "--room-eventz", Gigz: "--room-gigz-ink", Glitz: "--room-glitz",
+  Hub: "--room-hub", Mizzed: "--room-mizzed", Needz: "--green-acid", Outzide: "--neon-orange",
+  "Our Haüz": "--room-hauz", Placez: "--placez-label", Ridez: "--neon-orange",
   Scenez: "--neon-blue", ZayDark: "--room-zaydark",
 };
 function rowInk(world:string) {

@@ -1,17 +1,26 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { VipSummary } from "@/components/afterz/VipOptions";
 import { previewDoor } from "@/components/afterz/AfterzDoor";
 import { PlanChips } from "@/components/afterz/AfterzPlan";
 import { base } from "@/components/afterz/AfterzInvitations";
 import NightOptions, { defaultOptions, useEligibleAfterzEvents, type EligibleAfterzEvent } from "@/components/afterz/NightOptions";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
+import type { PlaceType } from "@shared/partyDoor";
+import type { ReusableSettings } from "@/components/afterz/hostSettings";
 
-type Props = { start: "now" | "later" | EligibleAfterzEvent; back: () => void; open: (id: string) => void };
+type Props = {
+  start: "now" | "later" | EligibleAfterzEvent;
+  placeType: PlaceType;
+  draft: ReusableSettings | null;
+  back: () => void;
+  open: (id: string) => void;
+};
 
 // The production service supports private links and event-linked gatherings.
 // The room owns location sharing and guest approval. Neither belongs in the invite.
-export default function NightHostBuilder({ start, back, open }: Props) {
+export default function NightHostBuilder({ start, back, open, placeType, draft }: Props) {
   "use memo";
   const events = useEligibleAfterzEvents();
   const cache = useQueryClient();
@@ -19,9 +28,10 @@ export default function NightHostBuilder({ start, back, open }: Props) {
   const [step, setStep] = useState<"event" | "details" | "review">(start === "later" ? "event" : "details");
   const [title, setTitle] = useState("");
   const [search, setSearch] = useState("");
-  const [options, setOptions] = useState<typeof defaultOptions>(() => typeof start === "object"
-    ? { ...defaultOptions, eventId: start.id, occurrence: start.date }
-    : defaultOptions);
+  const [options, setOptions] = useState<typeof defaultOptions>(() => ({
+    ...defaultOptions, placeType, ...draft,
+    ...(typeof start === "object" && { eventId: start.id, occurrence: start.date }),
+  }));
   const [uploading, setUploading] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [requestId] = useState(() => crypto.randomUUID());
@@ -62,10 +72,13 @@ export default function NightHostBuilder({ start, back, open }: Props) {
     else if (step === "event" && (start === "now" || options.eventId)) setStep("details");
     else back();
   }
-  return <div className="bn-host">
+  return <div className="bn-host az-catalog">
     <div className="bn-plan">
       <button className="bn-btn" type="button" aria-label="Back" disabled={uploading || create.isPending} onClick={previous}><ChevronLeft aria-hidden /></button>
-      <h2 tabIndex={-1} ref={heading}>{step === "event" ? "Host after an event" : step === "review" ? "Review invite" : "Host an Afterz"}</h2>
+      <div>
+        <div className="az-kicker">Host / {options.placeType} / {options.eventId ? "Event" : "Private"}</div>
+        <h2 tabIndex={-1} ref={heading}>{step === "event" ? "Host after an event" : step === "review" ? "Review invite" : draft ? "New gathering" : "Host a gathering"}</h2>
+      </div>
     </div>
     {step === "event" ? <>
       <label>Find an event<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Event name or date" autoComplete="off"/></label>
@@ -79,6 +92,10 @@ export default function NightHostBuilder({ start, back, open }: Props) {
         </button>)}
     </> : <>
       {unavailable && <p role="alert">We couldn’t verify this event. Pick another event or switch to a private link.</p>}
+      {draft && step === "details" && <section className="az-account">
+        <h3>Rules and limits copied</h3>
+        <p>Check your guest limit and last entry. This draft starts without an address, guest list or prior access.</p>
+      </section>}
       {step === "details" ? <form className="afterz-drawer" onSubmit={e => {
         e.preventDefault();
         if (title.trim() && !uploading && !unavailable && preview) setStep("review");
@@ -95,25 +112,25 @@ export default function NightHostBuilder({ start, back, open }: Props) {
         e.preventDefault();
         if (confirmed && !create.isPending && !unavailable) create.mutate();
       }}>
-        <section className="bn-orbit-card">
-          <i className="bn-orbit" aria-hidden />
-          <small>{options.eventId ? "After an event" : "Private link"} · 18+</small>
+        <section className="az-review-header">
+          <div className="az-kicker">{options.eventId ? "After an event" : "Private link"} · 18+</div>
           <h2>{title.trim()}</h2>
           {event && <p>{event.title} · {event.date}</p>}
           {preview && <p>Ends {new Date(preview.endsAt).toLocaleString("en-US",{timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"})} PT</p>}
         </section>
         <PlanChips plan={{...options,door:preview}}/>
-        {options.houseRules?.trim() && <p>House rules · {options.houseRules}</p>}
-        {options.instructions?.trim() && <p>Approved guests only · {options.instructions}</p>}
+        {options.houseRules?.trim() && <section className="az-account"><h3>House rules</h3><p>{options.houseRules}</p></section>}
+        {options.instructions?.trim() && <p>Confirmed guests only · {options.instructions}</p>}
         <p>Max Spots · {options.capacity} · Automatic waitlist
           {(options.sexPositive || options.theme === "sex party") && " · Sex positive"}{options.nudityOk && " · Nudity OK"}</p>
         {options.eventId && <>
           {options.poster && <img className="afterz-room-poster" src={options.poster} alt="Invite card preview" />}
           <p>{options.vibe === "party" ? "The party continues" : options.vibe === "chill" ? "Chill / relax" : "Hang out"}
             {(options.sexPositive || options.theme === "sex party" || options.glow) && " · Waypoint glow"}</p>
-          <p>Eligible event guests can discover your invite. You approve each request.</p>
+          <p>Eligible event guests can discover your invite.</p>
         </>}
-        <p>After you create the room, you can text the invite and share a private location with approved guests.</p>
+        <VipSummary/>
+        <p>Save the address in the room after you create it. Approved guests who confirm attendance can see it starting 24 hours before the night.</p>
         <label><input type="checkbox" required checked={confirmed} disabled={create.isPending} onChange={e => setConfirmed(e.target.checked)} />I’m 18 or older.</label>
         {create.isError && <p role="alert">{parseApiError(create.error, "Couldn’t create your room. Try again.")}</p>}
         <button className="bn-btn bn-primary" disabled={!confirmed || unavailable || create.isPending}>{create.isPending ? "Creating…" : "Create Afterz & invite"}</button>

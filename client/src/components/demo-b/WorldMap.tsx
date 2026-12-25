@@ -108,6 +108,9 @@ export default function WorldMap({ world }: { world: World }) {
     if (ready && publicVenues) handle.current?.updateWaypoints(pins && directory.data ? locations(directory.data, world) : []);
   }, [ready, pins, publicVenues, directory.data, world]);
   return <div className="b-map" role="region" aria-label="Map preview">
+    {world === "afterz" && <Link className="catalog-afterz-cover" href={fullMapHref(world)} aria-label="Open Afterz map">
+      <img src="/brand/tour/rev4/afterz.webp" alt="" draggable={false}/>
+    </Link>}
     {flat ? <PortlandPreview view={city} move={setCity}
       points={publicVenues && pins && directory.data ? locations(directory.data, world) : []} />
       : <div className="b-map__surface" ref={node} style={{visibility:ready ? "visible" : "hidden"}} />}

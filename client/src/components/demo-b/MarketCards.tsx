@@ -1,3 +1,5 @@
+import Exchanges from "../glitz/Exchanges";
+import { GigReply } from "../gigz/GigReply";
 import { listingHref } from "@/lib/boardRoom";
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -295,6 +297,10 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
       }
     },
   });
+  if (!post.noticePending && (sell || gift && post.intent!=="iso") && (send.isSuccess || post.interested || post.chosen))
+    return <><p role="status">{post.chosen ? "Reserved. Check your private pickup." : gift ? "Your request is in." : "Message sent."}</p>
+      <Exchanges board={sell?"sellz":"giftz"} market={art ? "artitz" : undefined} postId={post.id}/></>;
+  if (gift && post.status==="PICKUP_PENDING") return <p role="status">Reserved for pickup.</p>;
   if (post.chosen) return <p role="status">{post.noticePending ? "Pickup message pending." : "You were selected. Check your inbox for pickup."}</p>;
   if (send.isSuccess || post.interested) return <p role="status">{gift
     ? (post.intent === "iso" ? "Offer sent." : "Your request is in.")
@@ -363,6 +369,7 @@ function ListingActions({ post, endpoint, art, forMember }: MessageProps) {
   return <>
     {post.category === "mizzed" && post.status === "EXPIRED" &&
       <>{post.isMine ? <MizzedRenewButton postId={post.id} /> : <p role="status">Expired. New replies are closed.</p>}</>}
+    {post.category==="gigz" && active && user && <GigReply key={user.id+":"+post.id} gigId={post.id} talent={post.intent==="available"} mine={post.isMine} recipient={post.seller}/>}
     {post.isMine && post.intent === "available" && active && user &&
       <TalentFlyerTools gigId={post.id} accountId={user.id} />}
     {!post.isMine && active && (post.category === "housing"

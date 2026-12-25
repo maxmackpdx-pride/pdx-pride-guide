@@ -71,6 +71,10 @@ export function createBoardArchive(db: Database.Database) {
  const archive = db.transaction((board: ArchiveBoard, postId: number, userId: number, now = new Date()): BoardArchiveEntry => {
   if (!ARCHIVE_BOARDS.includes(board) || !Number.isSafeInteger(postId) || postId <= 0 || !Number.isSafeInteger(userId) || userId <= 0) throw new Error("Post not found.");
   if (!Number.isFinite(+now)) throw new Error("Invalid archive date.");
+  // Building inventory belongs to its active grant, never an old author session.
+  if (board==="housing" && hasTable(db,"housing_pm_units") &&
+      db.prepare("SELECT 1 FROM housing_pm_units WHERE post_id=?").get(postId))
+    throw new Error("Use Manage to pause this unit.");
   const prior = existing(board,postId);
   if (prior) { if (prior.owner_id !== userId) throw new Error("Post not found."); return entry(prior); }
   const table = sources[board];

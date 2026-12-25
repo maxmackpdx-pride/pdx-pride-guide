@@ -12,3 +12,26 @@
 }
 :is(html.calm-mode, :root[data-calm="true"]) .pdx-auth-panel { --auth-bloom: 0 0 8px -3px color-mix(in srgb, var(--c) 30%, transparent); }
 @media (prefers-reduced-motion: reduce) { .pdx-auth-panel { transition: none; } }
+
+html:root .pdx-auth-panel :is(button, .zay-action, .zay-text-action) {
+  min-width:44px;
+  min-height:44px;
+  font:700 16px/1.15 "Barlow Semi Condensed",sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.pdx-auth-panel p:not(.uppercase), .pdx-auth-panel [role="alert"] {
+  font:400 16px/1.55 var(--font-body);
+  letter-spacing:normal;
+  text-transform:none;
+}
+.pdx-auth-panel .zay-auth-tab { padding:12px; }
+.pdx-auth-panel button:focus-visible, .pdx-auth-panel a:focus-visible {
+  outline:2px solid var(--text-hi); outline-offset:2px;
+}
+@media (max-width:359px) {
+  .pdx-auth-panel.pdx-glass-rebind { padding:20px 16px; }
+}
+@media (max-width:375px) {
+  .pdx-auth-panel h2 { padding-inline:48px; }
+}

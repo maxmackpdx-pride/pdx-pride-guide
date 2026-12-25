@@ -1,3 +1,4 @@
+import { expireManagedVacancies } from "./housing/vacancy";
 import { isBoardArchived } from "./boardArchive";
 import type Database from "better-sqlite3";
 
@@ -37,6 +38,7 @@ export function createBoardSaves(db: Database.Database) {
       return rows.map((row) => `${row.board}:${row.post_id}`);
     },
     isPublic(board: SavedBoard, id: number): boolean {
+      if (board === "housing") expireManagedVacancies(db);
       return !isBoardArchived(db,board,id) && !!db.prepare(visibleSql[board]).get(id);
     },
     save(userId: number, board: SavedBoard, id: number) {

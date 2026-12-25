@@ -1,3 +1,4 @@
+import { registerRidePickups } from "./ridePickups";
 import { publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
 import { registerRidePreference, rideMatch } from "./rideAudience";
 import type { DecisionNotice } from "./decisionInbox";
@@ -276,7 +277,9 @@ export function registerEventPlanning(
     scope,
     path,
     notifyRiders,
+    () => pickups.remind(),
   );
+  const pickups = registerRidePickups(app, db, requireAuth, occurrence, inbox);
   const rideNeedStore = createRideNeeds(db, storage);
   /** Public venue coordinates only (house parties / registration-only stay unlocated). */
   const venueAt = (event: Event) => {
@@ -569,17 +572,40 @@ export function registerEventPlanning(
     res.locals.ride = ride;
     next();
   };
+  // Read confirmed seats before removal, while the private audience and both
+  // sides of the block still apply. Dispatch only after the write commits.
+  function confirmedRiders(ride: NonNullable<ReturnType<typeof night.offer>>, rider?: number) {
+    if (!inbox) return [];
+    const plan = night.plan(ride.id);
+    const rows = db.prepare(`SELECT r.rider_id AS id FROM event_ride_requests r
+      JOIN users u ON u.id=r.rider_id AND u.status='active'
+      JOIN users d ON d.id=@driver AND d.status='active'
+      WHERE r.offer_id=@offer AND r.accepted=1 AND r.rider_id<>@driver
+        AND (@rider IS NULL OR r.rider_id=@rider)
+        AND NOT EXISTS (SELECT 1 FROM member_blocks WHERE
+          (blocker_user_id=@driver AND blocked_user_id=u.id)
+          OR (blocker_user_id=u.id AND blocked_user_id=@driver))`)
+      .all({driver:ride.driver_id,offer:ride.id,rider:rider ?? null}) as {id:number}[];
+    return rows.filter(row => night.visible(ride,plan,row.id));
+  }
   app.delete(ridePath, requireAuth, scope, rideScope, (req, res) => {
-    if (
-      !db.transaction(() => {
-        if (!store.cancel(res.locals.ride, req.session.userId!)) return false;
-        night.erase(res.locals.ride);
-        return true;
-      })()
-    ) {
+    const recipients = db.transaction(() => {
+      const ride = night.offer(res.locals.ride);
+      if (!ride || ride.driver_id !== req.session.userId ||
+          ride.event_id !== res.locals.event.id || ride.occurrence !== res.locals.date) return null;
+      const riders = confirmedRiders(ride);
+      if (!store.cancel(ride.id,ride.driver_id)) return null;
+      night.erase(ride.id);
+      return riders;
+    }).immediate();
+    if (!recipients) {
       res.status(403).json({ error: "Only the driver can remove this offer" });
       return;
     }
+    for (const {id:to} of recipients) inbox?.({
+      to, context:"RIDE_SEAT_STATUS", thread:seatThread(res.locals.event.id,res.locals.date,to),
+      subject:"Ride cancelled", body:"Your driver cancelled the ride. Open Ridez to find another seat.",
+    });
     res.json({ ok: true });
   });
   app.post(
@@ -611,9 +637,18 @@ export function registerEventPlanning(
       // The rider can always withdraw their own request, even when a new
       // preference or block hides this offer. Do not confirm its existence.
       const id=Number(req.params.ride);
-      const offer=night.offer(id);
-      if (offer && offer.event_id===res.locals.event.id && offer.occurrence===res.locals.date)
-        store.withdraw(id, req.session.userId!);
+      const to = db.transaction(() => {
+        const offer = night.offer(id);
+        if (!offer || offer.event_id!==res.locals.event.id || offer.occurrence!==res.locals.date) return;
+        const rider = req.session.userId!;
+        const confirmed = confirmedRiders(offer,rider).length > 0;
+        store.withdraw(id,rider);
+        return confirmed ? offer.driver_id : undefined;
+      }).immediate();
+      if (to) inbox?.({
+        to, context:"RIDE_SEAT_STATUS", thread:seatThread(res.locals.event.id,res.locals.date,to),
+        subject:"Seat released", body:"A confirmed rider gave up their seat. Open Ridez to check your ride.",
+      });
       res.json({ ok: true });
     },
   );
@@ -705,6 +740,7 @@ export function registerEventPlanning(
   return {
     store,
     night,
+    pickups,
     occurrence,
     acceptsPlanning: (event: Event) =>
       (parsePacificDateTime(event.dateEnd || event.dateStart) ?? 0) >=

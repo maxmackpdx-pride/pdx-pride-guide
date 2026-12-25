@@ -85,6 +85,11 @@ type Access = {
   // Called again for every mutation. A seat never grants access to the room itself.
   member: (id: number) => boolean;
   blocked: (first: number, second: number) => boolean;
+  // Privacy-sensitive rooms apply the same identity and visibility rules to
+  // moderator seats, pinned messages and direct moderation actions.
+  alias?: (id: number) => string | undefined;
+  visible?: (messageId: number) => boolean;
+  onRestrict?: (id: number) => void;
 };
 type Seat = { id:number; member:number; expires:number };
 
@@ -132,6 +137,7 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
     if (id === viewer) return "You";
     const user = profile(id);
     if (!user || blocked(viewer,id) || user.shadow_banned || user.status !== "active") return "Member";
+    if (access.alias) return access.alias(id) || "Member";
     if (room.table === "beach_chat_messages" && db.prepare(
       "SELECT 1 FROM beach_chat_messages WHERE beach_id=? AND user_id=? AND is_anonymous=1 LIMIT 1")
       .get(room.args[0],id)) return "Anonymous";
@@ -143,6 +149,7 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
     return user.display_name || user.username || "Member";
   };
   const message = (id: number) => {
+    if (access.visible && !access.visible(id)) return;
     const row = db.prepare(`SELECT m.id,m.user_id AS author,m.body FROM ${room.table} m
       WHERE m.id=? AND ${room.where}
       AND NOT EXISTS (SELECT 1 FROM chat_mod_hidden h WHERE h.room=? AND h.message=m.id)`)
@@ -208,6 +215,7 @@ export function moderateChat(db: DB, access: Access, viewer: number, command?: C
               ON CONFLICT(room,member) DO UPDATE SET action=excluded.action
                 WHERE action='mute' AND excluded.action='remove'`).run(key,row.author,action);
             if (!changed.changes) throw new Refused(409,"This sender is already restricted. Restore access first.");
+            access.onRestrict?.(row.author);
           } else throw new Refused(400,"Unknown chat action.");
         }
         recordChatActivity(db,room,viewer,now);

@@ -1,0 +1,167 @@
+/* Afterz U23–U31. Use the room's own accent and the shared V9 actions. */
+.afterz-drawer .afterz-invite-sheet {
+  --afterz-accent: var(--room-afterz, var(--yellow));
+  --az-display: "Barlow Semi Condensed", var(--font-body);
+  min-width: 0;
+  font: 400 16px/1.55 var(--font-body);
+  overflow-wrap: anywhere;
+  color: var(--text-hi);
+}
+.afterz-drawer .az-opening, .afterz-drawer .az-room-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-block: 8px;
+  margin: 0 0 12px;
+}
+.afterz-drawer .az-room-heading > div { min-width: 0; }
+.afterz-drawer .az-room-heading span {
+  display: block;
+  font: 400 10px/1.2 var(--font-mono);
+  letter-spacing: .2em;
+  white-space: pre-wrap;
+  text-transform: uppercase;
+  color: var(--afterz-accent);
+}
+.afterz-drawer .afterz-room .az-room-heading h3.az-room-title {
+  font: 900 30px/1.05 var(--az-display);
+  letter-spacing: .015em;
+  color: var(--text-hi);
+  text-transform: uppercase;
+  max-width: none;
+  margin: 0;
+  text-wrap: balance;
+}
+.afterz-drawer .afterz-invite-sheet .az-room-back {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--evz-dot-3a3a44);
+  border-radius: 50%;
+  padding: 0;
+  color: var(--text-hi);
+  background: var(--fbx-chip-bg);
+}
+.afterz-drawer .afterz-room .az-room-actions {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 4px 0 8px;
+  min-width: 0;
+}
+.afterz-drawer .afterz-room button.az-room-leave {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 52px;
+  padding: 0 12px;
+  margin: 0;
+  background: transparent;
+  border: none;
+  color: var(--evz-mist-c5d2dc);
+  text-decoration: none;
+  text-align: left;
+  font: 700 16px/1.15 var(--az-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.afterz-drawer .afterz-room .az-room-further {
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top: var(--az-rule);
+  font: 900 24px/1.05 var(--az-display);
+}
+.afterz-drawer .afterz-invite-sheet .az-room-actions .catalog-row { text-decoration: none; }
+.afterz-drawer .afterz-invite-sheet .az-action { font-size: 16px; border-radius: 999px; min-height: 52px; }
+.afterz-drawer .afterz-invite-sheet button:not(.catalog-row) { text-decoration: none; }
+.afterz-drawer .afterz-room .afterz-list-jumps {
+  flex-wrap: nowrap;
+  gap: 4px;
+  border-bottom: var(--az-rule);
+}
+.afterz-drawer .afterz-room .afterz-list-jumps .az-action {
+  flex: 1; min-width: 0; padding: 8px 2px; border: 0; background: none;
+  font: 700 13.6px/1.15 var(--az-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.afterz-drawer .afterz-room .afterz-guest-section { margin-block: 20px; }
+.afterz-drawer .afterz-room .afterz-guest-section h4 { font-size: 21px; }
+.afterz-drawer .afterz-guest-section .afterz-guest { gap: 12px; padding-block: 16px; }
+.afterz-drawer .afterz-guest-section .afterz-guest > span {
+  flex: 1 1 100%;
+  font: 900 17px/1.05 var(--az-display);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+}
+.afterz-drawer .afterz-guest-section .afterz-guest small {
+  display: inline;
+  font: 400 16px/1.55 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.afterz-drawer .afterz-guest-section .afterz-guest button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  color: var(--text-hi);
+  border-radius: 999px;
+  background: var(--ink-750);
+}
+.afterz-drawer .afterz-guest-section[aria-label="Guest requests"] .afterz-guest button:first-of-type {
+  background: var(--afterz-accent);color: var(--z-black);
+}
+@media (max-width: 369px) {
+  .afterz-drawer .afterz-room button.az-room-leave { gap: 24px; }
+}
+.afterz-room .az-host-release {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+  border-block: var(--az-rule);
+}
+.afterz-room .az-host-release > h4 { margin: 0; }
+.afterz-room .az-private-meeting :is(summary, a) { text-decoration: none; }
+.az-inbox-party:has(.az-chat-timing) {
+  --afterz-accent: var(--room-afterz, var(--yellow));
+  font: 400 16px/1.55 var(--font-body);
+}
+.inbox-group-chat[data-room="afterz"] .inbox-group-chat__title {
+  font: 900 21px/1.05 "Barlow Semi Condensed", var(--font-body);
+  letter-spacing: .015em;
+  text-transform: uppercase;
+}
+.inbox-group-chat[data-room="afterz"] .inbox-group-chat__messages button:not(.inbox-exp-icon-btn) {
+  font: 700 16px/1.15 "Barlow Semi Condensed", var(--font-body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  min-height: 44px;
+}
+.az-inbox-party:has(.az-chat-timing) .az-action {
+  font: 700 16px/1.15 "Barlow Semi Condensed", var(--font-body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  min-height: 48px;
+}
+.az-inbox-party:has(.az-chat-timing) .afterz-chat li > strong {
+  display: block;
+  font: 900 17px/1.05 "Barlow Semi Condensed", var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+}
+.az-inbox-party .afterz-chat li > time {
+  display: block;
+  margin-block: 8px;
+  font: 400 10px/1.4 var(--font-mono);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--evz-mist-c5d2dc);
+}
+/* Keep the host's real address, editor and door notes outside the guest preview.
+   The form stays mounted so switching views retains unsaved edits. */
+.afterz-room .az-private-meeting:has(.az-host-release [aria-expanded="true"]) > :not(.az-host-release),
+.afterz-room .az-private-meeting:has(.az-host-release [aria-expanded="true"]) + .az-host-door {
+  display: none;
+}

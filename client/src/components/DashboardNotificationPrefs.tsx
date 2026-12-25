@@ -1,3 +1,4 @@
+import WorkDelivery from "./hub/WorkDelivery";
 import {useAuth} from "@/context/AuthContext";
 import DeviceAlertStatus from "./DeviceAlertStatus";
 import { useCallback, useEffect, useState } from "react";
@@ -173,6 +174,7 @@ export default function DashboardNotificationPrefs({
       </p>
 
       <DeviceAlertStatus supported={supported} active={pushActive}/>
+      <WorkDelivery/>
       {showEnableAsk && (
         <div className={embedded ? "hub-settings-prefs__enable-row" : undefined} style={embedded ? undefined : { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
           <button

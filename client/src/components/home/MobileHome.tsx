@@ -18,6 +18,7 @@ import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
 import { roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
 import "./MobileHome.css";
 import "../demo-b/WorldShell.css";
+import "../catalog/catalog-shell.css";
 
 const EventzDrawer = lazy(() => import("../events/GuestEventzDrawer"));
 const PlacezDrawer = lazy(() => import("@/pages/PlacezBrowse"));
@@ -27,9 +28,9 @@ const BuilderHost = lazy(() => import("../demo-b/BuilderHost"));
 const WorldBody = lazy(() => import("../demo-b/WorldBody"));
 const WorldMap = lazy(() => import("../demo-b/WorldMap"));
 const colors: Record<DiscoveryRoom, string> = {
-  hub: "--text-hi", placez: "--room-placez", afterz: "--yellow", outzide: "--room-outz",
+  hub: "--room-hub", placez: "--placez-label", afterz: "--room-afterz", outzide: "--room-outz",
   zaydark: "--room-zaydark", mizzed: "--room-mizzed", ridez: "--neon-orange", houz: "--room-hauz",
-  needz: "--green-acid", gigz: "--room-gigz-ink", boardz: "--b-glitz", scenez: "--neon-cyan", eventz: "--room-eventz",
+  needz: "--green-acid", gigz: "--room-gigz-ink", boardz: "--room-glitz", scenez: "--neon-cyan", eventz: "--room-eventz",
 };
 function lipStyle(index: number) {
   const tint = (step: number) => "var(" + colors[worlds[(index + step + worlds.length) % worlds.length][0]] + ")";
@@ -38,7 +39,7 @@ function lipStyle(index: number) {
 function entry(room: DiscoveryRoom | null): Stop {
   return room === "boardz" ? "full" : "half";
 }
-type Tab = "hub" | "deck" | "updates";
+type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage";
 
 function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
@@ -79,18 +80,20 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const { drawer: homeDrawer, discovery: homeDiscovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer(pageRoom);
   const discovery = homeDiscovery || !!mapRoom;
   const requested = mapRoom ?? homeDrawer;
-  const drawer = requested === "hub" ? null : requested;
-  const hubTab = requested === "hub" ? new URLSearchParams(query).get("tab") : null;
+  // Keep old Mizzed post and builder URLs working, including guest and map links.
+  const memberMizzed = requested === "mizzed" && user && !mapRoom;
+  const drawer = requested === "hub" || memberMizzed ? null : requested;
+  const hubTab = memberMizzed ? "mizzed" : requested === "hub" ? new URLSearchParams(query).get("tab") : null;
   const detail = pageRoom || path.startsWith("/directory/") || path.startsWith("/events/") ||
     (!mapRoom && (new URLSearchParams(query).has("place") || new URLSearchParams(query).has("event")));
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
   if (drawer === "needz") {
     for (const key of ["door", "resource", "resourcePin", "community", "find"]) content.delete(key);
   }
-  const drawerIndex = worlds.findIndex(([id]) => id === drawer);
+  const drawerIndex = drawer === "mizzed" ? 0 : worlds.findIndex(([id]) => id === drawer);
   const guest = !loading && !user;
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
-  const homeEntry: Stop = pageRoom ? "full" : "half";
+  const homeEntry: Stop = pageRoom || hubTab==="manage" || hubTab==="mizzed" ? "full" : "half";
   const drawerEntry: Stop = detail ? "full" : mapRoom ? "half" : entry(drawer);
   function swipeEntry(): Stop | undefined {
     const swipe = window.history.state?.worldSwipe as { url: string; stop: Stop } | undefined;
@@ -137,12 +140,14 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       // A detail dialog may already have focused itself in a child layout
       // effect. Moving focus back to its drawer would dismiss it on WebKit.
       if (!body.current?.contains(document.activeElement)) body.current?.focus({ preventScroll: true });
-    } else if (requested === "hub") {
+    } else if (requested === "hub" || memberMizzed) {
       setWorld(0);
-      setTab(hubTab === "deck" || hubTab === "updates" ? hubTab : "hub");
+      setTab(hubTab === "deck" || hubTab === "updates" || hubTab === "manage" || hubTab === "mizzed" ? hubTab : "hub");
+      // The router can remount the drawer between tabs. Use its per-entry
+      // height when present, leaving cold links on their normal landing.
       setHomeStop(swipeEntry() ?? homeEntry);
     }
-  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, drawerEntry, homeEntry]);
+  }, [drawerIndex, drawer, requested, initialType, builder, hubTab, drawerEntry, homeEntry, mapRoom, pageRoom]);
 
   function setStop(next: Stop) {
     setGripHint(false);
@@ -168,7 +173,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     setWorld(0);
     openRoom("hub", params, undefined, swipeStop);
     setTab(next);
-    setHomeStop(swipeStop ?? homeEntry);
+    if (swipeStop || drawer || stop === "peek") setHomeStop(swipeStop ?? homeEntry);
     body.current?.scrollTo(0, 0);
   }
 
@@ -279,6 +284,8 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     closeDrawer();
   };
   const swipe = useWorldSwipe({
+    // Mizzed has a route, but lives inside Hub and has no wheel position.
+    count: worlds.length,
     index: selected, select: choose, cancelGrip,
     worldControls: true, hold: stop !== "peek",
     onScrub: (index, origin) => setPreviewState(prev => index === null ? null : {
@@ -301,7 +308,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
       {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full" || !!preview} />}
-      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
+      <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer === "mizzed" ? "Mizzed" : drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
           // Expanding on focus moves the button between touch-down and click.
           if (drawer === "placez" && e.target instanceof Element && e.target.closest("#pzrFilter")) setDrawerStop("full");
@@ -333,18 +340,18 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");
             }}>
-            <span />Drag
+            <span />{guestTour && "Drag"}
           </button>
         </MobileLip>
         <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>
-          {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {(discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1])}…</p>}>
+          {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {drawer === "mizzed" ? "Mizzed" : (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1])}…</p>}>
             {drawer === "eventz" ? <EventzDrawer demoB={discovery} />
               : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
               : <WorldBody key={drawer + content.toString()} room={drawer} collapsed={stop === "header"} />}
           </Suspense> : (pulling || stop !== "peek") && (guest
             ? <WorldTour discovery={discovery} index={world} showHubLogo={stop === "full"} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
-                <MobileHubBody key={hubVisit} tab={tab} onTab={(next: Tab) => open(next, false)} />
+                <MobileHubBody key={hubVisit} tab={tab} onTab={(next: Tab) => open(next, false, stop === "peek" ? undefined : stop)} />
               </Suspense>)}
         </div>
       </section>

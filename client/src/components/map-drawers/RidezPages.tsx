@@ -1,3 +1,4 @@
+import RidePickups from "@/components/plans/RidePickups";
 import { findLocationArea, locationAreas } from "@shared/locationDisclosure";
 import { DriverPickup, PickupLocation, RideMatchControls, type DriverResponse } from "../RideMatchControls";
 import AuthModal from "@/components/AuthModal";
@@ -453,6 +454,7 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
           {intent&&timing&&choice?.scope!=="outzide"&&<RideMatchControls intent={intent} key={intent}/>}
           {intent&&timing&&<StartRide key={intent+timing+(choice?.home?"home":"")+(choice?.scope??"")} home={choice?.home} scope={choice?.scope} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
           {user&&!detailOpen&&<MyResponses account={user.id}/>}
+          {user && !detailOpen && <RidePickups/>}
           {user&&<MyPickup mine={mine}/>}
         </div>
         <div className="md-ridez__panels">

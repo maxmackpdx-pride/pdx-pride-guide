@@ -1,0 +1,8 @@
+.inbox-group-chat__policy {
+  padding: 8px 16px;
+  color: var(--text-mid);
+  font:
+    400 16px/1.55 "Barlow",
+    sans-serif;
+  overflow-wrap: anywhere;
+}

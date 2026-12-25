@@ -1,0 +1,75 @@
+/* Product release only. The source library and the map renderer keep their own tokens. */
+.mobile-home[data-discovery] {
+  --catalog-display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --catalog-hero: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+.mobile-home[data-discovery] .mobile-home__body { --font-display: var(--catalog-display); }
+.mobile-home[data-discovery]:not([data-tour]) .mobile-home__grip {
+  width: clamp(44px, 100vw - 276px, 88px);
+}
+.mobile-home[data-discovery]:not([data-tour]) .mobile-home__grip > span {
+  color: var(--evz-mist-9aa7b0);
+  background: currentColor;
+  box-shadow: 0 6px currentColor;
+  height: 3px;
+  width: 30px;
+  margin-bottom: 6px;
+}
+.mobile-home[data-discovery] .mobile-lip__side { gap: clamp(0px, (100vw - 320px) / 10, 8px); }
+.mobile-home[data-discovery] .mobile-lip { padding-inline: clamp(4px, (100vw - 308px) / 6, 16px); }
+.mobile-home[data-discovery] .mobile-lip__badge {
+  min-width: 9px;
+  width: 9px;
+  height: 9px;
+  top: 6px;
+  right: 6px;
+  font-size: 0;
+  background: var(--world-ink);
+  box-shadow: 0 0 0 1px var(--z-black);
+}
+/* Only a room detail uses the illustrated cover (catalog U30). It has no pin or private coordinates.
+   The full map remains reachable from it; leaving the detail restores the same map instance. */
+.catalog-afterz-cover { display: none; }
+.mobile-home[data-room="afterz"]:not([data-full-map]) {
+  --az-room-top: clamp(112px, calc(100% - var(--dock) - 632px), 30%);
+}
+.mobile-home[data-room="afterz"]:not([data-full-map]) .mobile-home__sheet[data-stop="half"]:has(.afterz-invite-sheet) {
+  top: var(--az-room-top);
+}
+.mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .b-map {
+  bottom: auto;
+  height: calc(var(--az-room-top) + 28px);
+}
+.mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .b-map > :not(.catalog-afterz-cover) {
+  visibility: hidden;
+}
+.mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .catalog-afterz-cover {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-items: center;
+  isolation: isolate;
+  background:
+    linear-gradient(color-mix(in srgb,var(--z-black) 54%,transparent),color-mix(in srgb,var(--z-black) 74%,transparent)),
+    url("../afterz/room-skyline.jpg") center 36% / cover;
+}
+.catalog-afterz-cover img {
+  position: relative;
+  width: min(65%, 258px, 145cqh);
+  height: auto;
+  margin-bottom: 44px;
+  mix-blend-mode: screen;
+}
+.mobile-home[data-room="afterz"] .b-night[data-night="afterz"] {
+  padding-inline: clamp(12px, 4.5vw, 20px);
+}
+.mobile-home[data-room="afterz"] .b-night[data-night="afterz"]:has(.afterz-invite-sheet) > .bn-brand { display: none; }
+.mobile-home[data-room="afterz"] .mobile-home__sheet[data-stop="half"]:has(.afterz-invite-sheet) .mobile-lip { height: 64px; }
+.mobile-home[data-room="afterz"] .mobile-home__body:has(.afterz-invite-sheet) { overflow-anchor: none; }
+/* An initial stands in for the profile photo on the drawer button. */
+.mobile-home[data-discovery] .mobile-lip__control .user-avatar__fallback {
+  font: 700 13.6px/1 var(--catalog-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}

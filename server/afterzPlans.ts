@@ -67,6 +67,34 @@ export function prepareAfterzPlans(db: Database.Database) {
       guest_key TEXT NOT NULL UNIQUE, alias TEXT NOT NULL, interests TEXT NOT NULL, bio TEXT NOT NULL,
       after_message INTEGER NOT NULL, PRIMARY KEY(gathering_id,user_id)
     );
+    -- An alias in a mixed room must never revert to an account name when a
+    -- guest leaves, is revoked, or later rejoins with a different identity.
+    CREATE TABLE IF NOT EXISTS afterz_chat_aliases (
+      message_id INTEGER PRIMARY KEY REFERENCES afterz_chat(id) ON DELETE CASCADE,
+      guest_key TEXT NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS afterz_record_chat_alias AFTER INSERT ON afterz_chat BEGIN
+      INSERT INTO afterz_chat_aliases(message_id,guest_key)
+        SELECT NEW.id,guest_key FROM afterz_guest_cards
+        WHERE user_id=NEW.sender_id AND gathering_id=NEW.gathering_id;
+    END;
+    CREATE TRIGGER IF NOT EXISTS afterz_clear_chat_alias AFTER DELETE ON afterz_chat BEGIN
+      DELETE FROM afterz_chat_aliases WHERE message_id=OLD.id;
+    END;
+    -- Earlier guests agreed to show a name only. Require a new explicit
+    -- grant before giving the host a link to their profile.
+    CREATE TABLE IF NOT EXISTS afterz_shared_profiles (
+      gathering_id TEXT NOT NULL, user_id INTEGER NOT NULL,
+      PRIMARY KEY(gathering_id,user_id),
+      FOREIGN KEY(gathering_id,user_id) REFERENCES afterz_guests(gathering_id,user_id) ON DELETE CASCADE
+    );
+    CREATE TRIGGER IF NOT EXISTS afterz_clear_profile AFTER DELETE ON afterz_guests BEGIN
+      DELETE FROM afterz_shared_profiles WHERE gathering_id=OLD.gathering_id AND user_id=OLD.user_id;
+    END;
+    CREATE TRIGGER IF NOT EXISTS afterz_revoke_profile AFTER UPDATE OF status ON afterz_guests
+      WHEN NEW.status IN ('declined','passed','revoked') BEGIN
+      DELETE FROM afterz_shared_profiles WHERE gathering_id=NEW.gathering_id AND user_id=NEW.user_id;
+    END;
     CREATE TRIGGER IF NOT EXISTS afterz_forget_card AFTER DELETE ON afterz_guests BEGIN
       DELETE FROM afterz_guest_cards WHERE gathering_id=OLD.gathering_id AND user_id=OLD.user_id;
       DELETE FROM afterz_seconds WHERE gathering_id=OLD.gathering_id AND user_id=OLD.user_id;

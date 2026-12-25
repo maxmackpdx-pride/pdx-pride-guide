@@ -1,0 +1,163 @@
+.tabor-walk {
+  --tabor-type: "Barlow Semi Condensed", var(--font-body);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 64px 16px 12px;
+  background: var(--z-black);
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+}
+.tabor-walk .tabor-meta {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  font: 500 11px/1.55 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.tabor-meta span:first-child {
+  color: var(--oz-accent);
+  flex: none;
+}
+.tabor-meta span + span {
+  text-align: right;
+}
+.tabor-walk h1,
+.tabor-walk strong {
+  margin: 0;
+  font: 900 24px/1.05 var(--tabor-type);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+.tabor-walk strong {
+  display: block;
+  font-size: 21px;
+  margin-bottom: 4px;
+}
+.tabor-view {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-inline: -16px;
+  touch-action: pan-y pinch-zoom;
+}
+.tabor-view .oz-family-hero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.tabor-frames {
+  --rail: clamp(44px, 14%, 100px);
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  min-height: clamp(160px, 22dvh, 216px);
+  gap: 12px;
+}
+.tabor-view[data-stop="0"] .tabor-frames {
+  grid-template-columns: minmax(0, 1fr) var(--rail) var(--rail);
+}
+.tabor-view[data-stop="2"] .tabor-frames {
+  grid-template-columns: var(--rail) var(--rail) minmax(0, 1fr);
+}
+.tabor-walk button {
+  font: 700 16px/1.1 var(--tabor-type);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tabor-walk .tabor-frames button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: column;
+  padding: 12px 4px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.64);
+  box-shadow: 0 0 0 12px var(--z-black);
+  min-width: 0;
+}
+.tabor-walk .tabor-frames [aria-current] {
+  text-align: left;
+  align-items: start;
+  padding: 12px;
+  border: 2px solid var(--oz-accent);
+  background: linear-gradient(transparent 12%, rgb(0 0 0 / 0.85));
+}
+.tabor-walk .tabor-frames [aria-current] span > span {
+  display: block;
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.tabor-frames svg {
+  margin-bottom: 24px;
+}
+.tabor-number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  background: var(--z-black);
+  font:
+    700 20px/1 "Barlow Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[aria-current] > .tabor-number {
+  color: var(--z-black);
+  background: var(--oz-accent);
+  border-color: var(--oz-accent);
+}
+.tabor-labels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tabor-walk .tabor-labels button {
+  border-top: 2px solid rgb(255 255 255 / 0.26);
+  padding: 4px 0;
+  font-size: 14px;
+}
+.tabor-walk .tabor-labels [aria-pressed="true"],
+.tabor-sequence [aria-current] {
+  color: var(--oz-accent);
+  border-color: currentColor;
+}
+.tabor-walk .tabor-trip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 32px;
+  background: var(--oz-accent);
+  color: var(--z-black);
+}
+.tabor-walk .tabor-credit {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tabor-sequence ol {
+  padding-inline-start: 24px;
+  list-style: decimal;
+}
+.tabor-walk button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tabor-frames {
+    transition: grid-template-columns 180ms ease-out;
+  }
+}

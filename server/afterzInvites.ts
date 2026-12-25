@@ -6,7 +6,7 @@ import { moderateFields, moderationMessage } from "@shared/contentModeration";
 
 import { defaultCapacity } from "@shared/afterzPlans";
 import { placeMax } from "@shared/partyDoor";
-import { agreed, doorFor, parseDoor, prepareDoors } from "./afterzDoors";
+import { addressReleaseAt, agreed, doorFor, parseDoor, prepareDoors } from "./afterzDoors";
 import { prepareAfterzPlans, readGuestCard, readPlan } from "./afterzPlans";
 import { afterzNights, type NightCatalog } from "./afterzNights";
 import { decisionThreadId } from "@shared/decisionInbox";
@@ -48,6 +48,27 @@ export function registerAfterzInvites(
       title TEXT NOT NULL, closes_at INTEGER NOT NULL, request_key TEXT NOT NULL, UNIQUE(host_id, request_key)
     );
     CREATE INDEX IF NOT EXISTS idx_afterz_closes ON afterz_gatherings(closes_at);
+    CREATE TABLE IF NOT EXISTS afterz_vip_choices (
+      owner_id INTEGER NOT NULL, member_id INTEGER NOT NULL,
+      auto_invite INTEGER NOT NULL DEFAULT 0 CHECK(auto_invite IN (0,1)),
+      auto_approve INTEGER NOT NULL DEFAULT 0 CHECK(auto_approve IN (0,1)),
+      PRIMARY KEY(owner_id,member_id),
+      FOREIGN KEY(owner_id,member_id) REFERENCES afterz_vips(owner_id,member_id) ON DELETE CASCADE
+    );
+    -- An offer is visible only in Invites, never a guest entry, RSVP or message.
+    CREATE TABLE IF NOT EXISTS afterz_vip_offers (
+      gathering_id TEXT NOT NULL REFERENCES afterz_gatherings(id) ON DELETE CASCADE,
+      member_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY(gathering_id,member_id)
+    );
+    CREATE TRIGGER IF NOT EXISTS afterz_vip_cleanup AFTER DELETE ON afterz_vips BEGIN
+      DELETE FROM afterz_vip_choices WHERE owner_id=OLD.owner_id AND member_id=OLD.member_id;
+      DELETE FROM afterz_vip_offers WHERE member_id=OLD.member_id
+        AND gathering_id IN (SELECT id FROM afterz_gatherings WHERE host_id=OLD.owner_id);
+    END;
+    CREATE TRIGGER IF NOT EXISTS afterz_clear_vip_offers AFTER DELETE ON afterz_gatherings BEGIN
+      DELETE FROM afterz_vip_offers WHERE gathering_id=OLD.id;
+    END;
     CREATE TABLE IF NOT EXISTS afterz_guests (
       gathering_id TEXT NOT NULL REFERENCES afterz_gatherings(id) ON DELETE CASCADE,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, status TEXT NOT NULL,
@@ -155,11 +176,16 @@ export function registerAfterzInvites(
          OR (b.blocked_user_id=@owner AND b.blocker_user_id=u.id))`;
   app.get(vip, (_req, res) => {
     const members = db.prepare(`SELECT u.id,u.username,
-      COALESCE(NULLIF(u.display_name,''),u.username) AS displayName
+      COALESCE(NULLIF(u.display_name,''),u.username) AS displayName,
+      c.auto_invite AS autoInvite, c.auto_approve AS autoApprove
       FROM afterz_vips v JOIN users u ON u.id=v.member_id
+      LEFT JOIN afterz_vip_choices c ON c.owner_id=v.owner_id AND c.member_id=v.member_id
       WHERE v.owner_id=@owner AND ${availableMember}
       ORDER BY displayName COLLATE NOCASE,u.id`).all({ owner: res.locals.vipOwner });
-    res.json({ members });
+    res.json({ members: members.map(row => {
+      const {autoInvite, autoApprove, ...person} = row as {autoInvite:number|null;autoApprove:number|null};
+      return {...person, autoInvite:autoInvite ? true : undefined, autoApprove:autoApprove ? true : undefined};
+    }) });
   });
   const changeVip: RequestHandler = (req, res) => {
     const owner = res.locals.vipOwner;
@@ -171,17 +197,50 @@ export function registerAfterzInvites(
       db.prepare("DELETE FROM afterz_vips WHERE owner_id=? AND member_id=?").run(owner, member);
       return res.json({ vip: false });
     }
+    const patch = req.method === "PATCH";
+    const {autoInvite, autoApprove} = req.body ?? {};
+    if (patch && ((autoInvite === undefined && autoApprove === undefined)
+      || (autoInvite !== undefined && typeof autoInvite !== "boolean")
+      || (autoApprove !== undefined && typeof autoApprove !== "boolean")
+      || Object.keys(req.body).some(key => !["autoInvite","autoApprove"].includes(key))))
+      return res.status(400).json({error:"Choose a VIP setting to turn on or off."});
     const added = db.transaction(() => {
       if (!db.prepare(`SELECT 1 FROM users u WHERE u.id=@member AND ${availableMember}`)
           .get({ owner, member })) return false;
-      db.prepare("INSERT OR IGNORE INTO afterz_vips(owner_id,member_id) VALUES(?,?)").run(owner, member);
+      if (!patch) {
+        db.prepare("INSERT OR IGNORE INTO afterz_vips(owner_id,member_id) VALUES(?,?)").run(owner, member);
+        return true;
+      }
+      // Stale control changes cannot re-add a removed VIP or overwrite the other switch.
+      if (!db.prepare("SELECT 1 FROM afterz_vips WHERE owner_id=? AND member_id=?").get(owner,member)) return false;
+      db.prepare("INSERT OR IGNORE INTO afterz_vip_choices(owner_id,member_id) VALUES(?,?)").run(owner,member);
+      db.prepare(`UPDATE afterz_vip_choices SET auto_invite=COALESCE(?,auto_invite),
+        auto_approve=COALESCE(?,auto_approve) WHERE owner_id=? AND member_id=?`)
+        .run(autoInvite === undefined ? null : Number(autoInvite),
+          autoApprove === undefined ? null : Number(autoApprove), owner, member);
+      if (autoInvite === false) db.prepare(`DELETE FROM afterz_vip_offers WHERE member_id=?
+        AND gathering_id IN (SELECT id FROM afterz_gatherings WHERE host_id=?)`).run(member,owner);
       return true;
     }).immediate();
     if (!added) return res.status(404).json({ error: "Member unavailable." });
     res.json({ vip: true });
   };
   app.put(vip + "/:userId", changeVip);
+  app.patch(vip + "/:userId", changeVip);
   app.delete(vip + "/:userId", changeVip);
+
+  function inviteVips(owner: number, id: string) {
+    if (!db.prepare("SELECT 1 FROM afterz_vip_choices WHERE owner_id=? AND auto_invite=1").get(owner)) return;
+    db.prepare(`INSERT INTO afterz_vip_offers(gathering_id,member_id)
+      SELECT @id,v.member_id FROM afterz_vips v JOIN afterz_vip_choices c USING(owner_id,member_id)
+      JOIN users u ON u.id=v.member_id
+      WHERE v.owner_id=@owner AND c.auto_invite=1 AND ${availableMember}`).run({owner,id});
+  }
+  function autoApproves(owner: number, member: number) {
+    return !!db.prepare(`SELECT 1 FROM afterz_vips v JOIN afterz_vip_choices c USING(owner_id,member_id)
+        WHERE v.owner_id=? AND v.member_id=? AND c.auto_approve=1`).get(owner,member)
+      && !!db.prepare(`SELECT 1 FROM users u WHERE u.id=@member AND ${availableMember}`).get({owner,member});
+  }
 
   app.get(route, auth, (req, res) => {
     const userId = liveUser(req.session.userId);
@@ -191,9 +250,15 @@ export function registerAfterzInvites(
       .prepare(
         projection +
           ` LEFT JOIN afterz_guests a ON a.gathering_id=g.id AND a.user_id=?
-      WHERE (g.host_id=? OR a.user_id IS NOT NULL OR EXISTS(SELECT 1 FROM afterz_reminder_choices c WHERE c.gathering_id=g.id AND c.user_id=?)) AND g.closes_at>? AND u.status='active' ORDER BY g.closes_at,g.title`,
+      WHERE (g.host_id=? OR a.user_id IS NOT NULL
+        OR EXISTS(SELECT 1 FROM afterz_reminder_choices c WHERE c.gathering_id=g.id AND c.user_id=?)
+        OR EXISTS(SELECT 1 FROM afterz_vip_offers o JOIN afterz_adult_members m ON m.user_id=o.member_id
+          WHERE o.gathering_id=g.id AND o.member_id=?
+          AND NOT EXISTS(SELECT 1 FROM afterz_nights n JOIN afterz_consent c ON c.event_id=n.event_id
+            WHERE n.gathering_id=g.id AND c.user_id=o.member_id AND c.enabled=0)))
+        AND g.closes_at>? AND u.status='active' ORDER BY g.closes_at,g.title`,
       )
-      .all(userId, userId, userId, now()) as Gathering[];
+      .all(userId, userId, userId, userId, now()) as Gathering[];
     res.json(
       rows
         .filter((g) => {
@@ -206,6 +271,7 @@ export function registerAfterzInvites(
           hostName: g.hostName,
           closesAt: g.closesAt,
           role: g.hostId === userId ? "host" : status(g.id, userId) ?? "guest",
+          attendanceConfirmed: hasConfirmed(g.id,userId),
           reminded: nights.reminded(g.id,userId),
           plan: nights.adult(userId) ? preferences(g.id).plan : undefined,
         })),
@@ -278,9 +344,14 @@ export function registerAfterzInvites(
         VALUES(?,?,?,?,?,?)`).run(id, door.startsAt, linked?.start ?? null, door.entryCutoff, rules, instructions);
       if (eventId != null) nights.save(id, eventId, date, { ...req.body, sexPositive: plan.sexPositive });
       nights.confirm(userId);
+      inviteVips(userId,id);
     })();
     res.status(201).json({ id });
   });
+  function hasConfirmed(id: string, user: number, since = 0) {
+    return !!db.prepare("SELECT 1 FROM afterz_confirmations WHERE gathering_id=? AND user_id=? AND confirmed_at>=?")
+      .get(id,user,since);
+  }
   const find: RequestHandler = (req, res, next) => {
     const g = room(String(req.params.id));
     const actor = liveUser(req.session?.userId);
@@ -299,6 +370,12 @@ export function registerAfterzInvites(
     res.locals.dark = plan?.guestProfile === "zaydark";
     const door = doorFor(db, g.id);
     res.locals.door = door;
+    const release = addressReleaseAt(door?.starts_at);
+    res.locals.addressReleaseAt = release;
+    // Membership and house rules are checked separately for every private read.
+    res.locals.attendanceConfirmed = !!actor && hasConfirmed(g.id,actor);
+    res.locals.addressReady = actor === g.hostId ||
+      (res.locals.attendanceConfirmed && release !== null && now() >= release);
     res.locals.entryClosed = door?.cutoff_at != null && now() >= door.cutoff_at;
     res.locals.greeter = !!actor && door?.cohost_id === actor && status(g.id,actor) === "accepted";
     res.locals.room = g;
@@ -330,35 +407,44 @@ export function registerAfterzInvites(
           ? (status(g.id, who) ?? "guest")
           : "guest";
     const { door, greeter, entryClosed } = res.locals;
+    if (!who) return res.json({
+      id: g.id, title: g.title, hostName: g.hostName, closesAt: g.closesAt, role,
+      neighborhood: res.locals.plan?.door?.neighborhood,
+    });
     const inside = role === "host" || (role === "accepted" && (!door?.rules || agreed(db,g.id,who)));
     const roster = inside && (role === "host" || greeter) ? (db.prepare(`
-      SELECT a.user_id AS userId,COALESCE(NULLIF(u.display_name,''),u.username) AS name,a.status,
+      SELECT a.user_id AS userId,COALESCE(NULLIF(u.display_name,''),u.username) AS name,
+        CASE WHEN share.user_id IS NOT NULL THEN u.username END AS username,a.status,
         c.guest_key AS guestKey,c.alias,c.bio,c.interests,
         f.confirmed_at AS confirmedAt, i.admitted_at AS admittedAt,
         EXISTS(SELECT 1 FROM afterz_seconds s WHERE s.gathering_id=a.gathering_id AND s.user_id=a.user_id) AS renewed
       FROM afterz_guests a JOIN users u ON u.id=a.user_id
       LEFT JOIN afterz_guest_cards c ON c.user_id=a.user_id AND c.gathering_id=a.gathering_id
+      LEFT JOIN afterz_shared_profiles share ON share.user_id=a.user_id AND share.gathering_id=a.gathering_id
       LEFT JOIN afterz_confirmations f ON f.user_id=a.user_id AND f.gathering_id=a.gathering_id
       LEFT JOIN afterz_admitted i ON i.user_id=a.user_id AND i.gathering_id=a.gathering_id
       WHERE a.gathering_id=? AND a.status IN ('waitlisted','pending','accepted') AND u.status='active'
       ORDER BY a.rowid`).all(g.id) as {
-        userId: number; name: string; status: State; guestKey: string | null;
+        userId: number; name: string; username: string | null; status: State; guestKey: string | null;
         alias: string | null; bio: string | null; interests: string | null; renewed: number;
         confirmedAt: number|null; admittedAt: number|null;
       }[]).filter(row => !blocked(g.hostId,row.userId) && (!res.locals.dark || row.guestKey)
         && (!greeter || (row.status==="accepted" && !blocked(who,row.userId))))
-        .map(({ userId,name,status,guestKey,alias,bio,interests,renewed,confirmedAt,admittedAt }) => ({
-          userId: res.locals.dark ? guestKey : userId,
-          name: res.locals.dark ? alias : name,
+        .map(({ userId,name,username,status,guestKey,alias,bio,interests,renewed,confirmedAt,admittedAt }) => ({
+          userId: guestKey ?? userId,
+          name: guestKey ? alias : name,
+          profileShared: !!username && !guestKey && !greeter,
+          username: !guestKey && !greeter ? username : undefined,
           ...(res.locals.dark && !greeter ? {bio,interests} : {}),
           status, renewed, confirmedAt, admittedAt,
           cohost: door?.cohost_id===userId, nominated: door?.invited_id===userId,
         })) : undefined;
     const admitted = role === "accepted" && !!db.prepare(
       "SELECT 1 FROM afterz_admitted WHERE gathering_id=? AND user_id=?").get(g.id,who);
-    const canConfirm = role === "accepted" && door && !entryClosed && !admitted && now()>=door.starts_at-1_800_000;
+    const canConfirm = inside && role === "accepted" && door && !entryClosed && !admitted;
     // The second prompt asks for a fresh response after the party has begun.
-    const confirmationSince = door && now()>=door.starts_at+1_800_000 ? door.starts_at+1_800_000 : 0;
+    const confirmationSince = door && now()>=door.starts_at+1_800_000 ? door.starts_at+1_800_000
+      : door && now()>=door.starts_at-1_800_000 ? door.starts_at-1_800_000 : 0;
     const isAdult = who && nights.adult(who);
     const identity = res.locals.plan?.guestProfile;
     const night = isAdult ? nights.get(g.id) : undefined;
@@ -374,11 +460,12 @@ export function registerAfterzInvites(
       greeter, nominated: role==="accepted" && door?.invited_id===who,
       neighborhood: res.locals.plan?.door?.neighborhood,
       houseRules: who && !["declined","revoked"].includes(role) ? door?.rules : undefined,
-      instructions: inside && (!entryClosed || role==="host" || greeter) ? door?.instructions : undefined,
+      instructions: inside && res.locals.addressReady && (!entryClosed || role==="host" || greeter) ? door?.instructions : undefined,
+      addressReleaseAt: inside ? res.locals.addressReleaseAt : undefined,
       entryClosed, admitted, canConfirm: !!canConfirm,
-      stillComing: role==="accepted" && !!db.prepare(
-        "SELECT 1 FROM afterz_confirmations WHERE gathering_id=? AND user_id=? AND confirmed_at>=?"
-      ).get(g.id,who,confirmationSince),
+      attendanceConfirmed: role==="accepted" && res.locals.attendanceConfirmed,
+      addressReady: !!inside && res.locals.addressReady && (!entryClosed || role==="host" || greeter),
+      stillComing: role==="accepted" && hasConfirmed(g.id,who,confirmationSince),
       capacity: role === "host" ? night?.capacity ?? res.locals.privateCapacity : undefined,
       // The guest must know the identity requested before consenting.
       // Do not show adult content or private fields in an unsigned preview.
@@ -419,12 +506,17 @@ export function registerAfterzInvites(
     if (previous && previous !== "passed") return res.json({ status: previous });
     if (res.locals.door?.rules && req.body.agreeRules !== true)
       return res.status(400).json({error:"Agree to the house rules before requesting a spot."});
-    const identity = res.locals.plan?.guestProfile;
-    if (identity && req.body.profileConsent !== identity)
-      return res.status(400).json({ error: "Check the guest profile for this gathering and confirm sharing." });
-    const card = res.locals.dark ? readGuestCard(req.body.privateCard) : null;
-    if (res.locals.dark && !card)
-      return res.status(400).json({ error: "Check your ZayDark name and private card." });
+    // An age check alone is never permission to expose a profile. Existing
+    // ZayDark rooms continue to keep public account data out of the room.
+    const consent = req.body.profileConsent;
+    const shareProfile = consent === "zaylist" && !res.locals.dark;
+    const shareCard = consent === "zaydark" && res.locals.dark;
+    if (!shareProfile && !shareCard && consent !== "alias")
+      return res.status(400).json({ error: "Choose an alias or confirm what you want to share." });
+    const card = shareProfile ? null : readGuestCard(shareCard
+      ? req.body.privateCard : { alias: req.body.privateCard?.alias });
+    if (!shareProfile && !card)
+      return res.status(400).json({ error: "Enter an alias of up to 40 characters to request a spot." });
     let requestStored = false;
     const state = db.transaction(() => {
       nights.confirm(who);
@@ -434,30 +526,41 @@ export function registerAfterzInvites(
          ON CONFLICT(gathering_id,user_id) DO UPDATE SET status=excluded.status WHERE afterz_guests.status='passed'`,
       ).run(g.id, who, next).changes > 0;
       if (res.locals.door?.rules) db.prepare("INSERT OR REPLACE INTO afterz_rules_agreed VALUES(?,?,?)").run(g.id,who,now());
+      if (requestStored && shareProfile)
+        db.prepare("INSERT INTO afterz_shared_profiles VALUES(?,?)").run(g.id,who);
       // Never copy a private invitation issued to a different recipient.
       // Rejoining with another alias must not relabel earlier messages.
-      if (card) db.prepare(`INSERT INTO afterz_guest_cards
+      if (requestStored && card) db.prepare(`INSERT INTO afterz_guest_cards
         (gathering_id,user_id,guest_key,alias,interests,bio,after_message)
         VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(id),0) FROM afterz_chat WHERE gathering_id=?))`)
         .run(g.id, who, randomUUID(), card.alias, card.interests, card.bio, g.id);
+      // Run the same admission trigger as a manual approval. No confirmation,
+      // shared profile, location consent, or calendar RSVP is implied by VIP status.
+      if (requestStored && next === "pending" && autoApproves(g.hostId,who)) {
+        db.prepare("UPDATE afterz_guests SET status='accepted' WHERE gathering_id=? AND user_id=?").run(g.id,who);
+        syncWaitlist(g.id);
+        return "accepted";
+      }
       return next;
     }).immediate();
     // Every decision reaches the Inbox (Dec 14): the host hears about the request,
     // the guest gets a receipt. Name-free, so no profile leaks through the Inbox.
     if (requestStored) {
-      const dark = !!res.locals.dark, kind = dark ? "afterzdark" : "afterz";
+      const dark = !!res.locals.dark || !!card, kind = res.locals.dark ? "afterzdark" : "afterz";
       const room = dark ? "your private night" : g.title;
       catalog?.inbox?.({
         to: g.hostId, context: "AFTERZ_REQUEST", thread: decisionThreadId(kind, g.id, g.hostId), label: dark ? null : g.title,
-        subject: state === "waitlisted" ? "New Afterz waitlist request" : "New Afterz request",
-        body: state === "waitlisted"
+        subject: state === "accepted" ? "Afterz request approved" : state === "waitlisted" ? "New Afterz waitlist request" : "New Afterz request",
+        body: state === "accepted" ? `A request for ${room} was approved. The guest still needs to confirm attendance.`
+          : state === "waitlisted"
           ? `Someone joined the waitlist for ${room}. Open Requests to review.`
           : `Someone asked for a spot at ${room}. Open Requests to accept or decline.`,
       });
       catalog?.inbox?.({
         to: who, context: "AFTERZ_STATUS", thread: decisionThreadId(kind, g.id, who), label: dark ? null : g.title,
-        subject: state === "waitlisted" ? "Afterz: waitlisted" : "Afterz: requested",
-        body: state === "waitlisted"
+        subject: state === "accepted" ? "Afterz: you're in" : state === "waitlisted" ? "Afterz: waitlisted" : "Afterz: requested",
+        body: state === "accepted" ? `You’re approved for ${room}. Confirm attendance to see the address starting 24 hours before the night.`
+          : state === "waitlisted"
           ? `The room is full, so you're on the waitlist for ${room}. You'll hear here if a spot opens.`
           : `Your request for ${room} is in. You'll hear here when the host decides.`,
       });
@@ -505,14 +608,16 @@ export function registerAfterzInvites(
     res.json({ capacity });
   });
   const guestId = (id: string, value: unknown, dark: boolean) => {
-    if (dark && typeof value === "string") return (db.prepare(
+    if (typeof value === "string" && requestKey(value)) return (db.prepare(
       "SELECT user_id FROM afterz_guest_cards WHERE gathering_id=? AND guest_key=?")
       .get(id,value) as {user_id:number} | undefined)?.user_id;
-    if (!dark && /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value))) return Number(value);
+    if (!dark && /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value)) &&
+        !db.prepare("SELECT 1 FROM afterz_guest_cards WHERE gathering_id=? AND user_id=?").get(id,Number(value)))
+      return Number(value);
   };
   app.post(route + "/:id/confirm", auth, find, participant, (_req,res) => {
     const {actor,door,room:g,entryClosed} = res.locals;
-    if (!door || g.hostId===actor || entryClosed || now()<door.starts_at-1_800_000
+    if (!door || g.hostId===actor || entryClosed
         || db.prepare("SELECT 1 FROM afterz_admitted WHERE gathering_id=? AND user_id=?").get(g.id,actor))
       return res.status(409).json({error:"Confirmation is not available right now."});
     db.prepare("INSERT OR REPLACE INTO afterz_confirmations VALUES(?,?,?)").run(g.id,actor,now());
@@ -589,12 +694,12 @@ export function registerAfterzInvites(
     if (result === "changed")
       return res.status(409).json({ error: "Guest status changed. Refresh the gathering." });
     {
-      const g = res.locals.room as Gathering, dark = !!res.locals.dark;
+      const g = res.locals.room as Gathering, dark = !!res.locals.dark || requestKey(req.params.userId);
       const room = dark ? "the private night" : g.title;
       catalog?.inbox?.({
-        to: who, context: "AFTERZ_STATUS", thread: decisionThreadId(dark ? "afterzdark" : "afterz", id, who), label: dark ? null : g.title,
+        to: who, context: "AFTERZ_STATUS", thread: decisionThreadId(res.locals.dark ? "afterzdark" : "afterz", id, who), label: dark ? null : g.title,
         subject: next === "accepted" ? "Afterz: you're in" : next === "declined" ? "Afterz: request declined" : "Afterz: spot removed",
-        body: next === "accepted" ? `The host accepted your request for ${room}. Open the room for the address and chat.`
+        body: next === "accepted" ? `The host accepted your request for ${room}. Chat is open. Confirm attendance to see the address starting 24 hours before the night.`
           : next === "declined" ? `The host passed on your request for ${room}.`
           : `The host removed your spot for ${room}.`,
       });
@@ -621,7 +726,22 @@ export function registerAfterzInvites(
     res.json({ left: true });
   });
   app.post(route + "/:id/close", auth, find, host, (_req, res) => {
-    erase(res.locals.room.id);
+    const {room:g,door} = res.locals;
+    const recipients = db.transaction(() => {
+      const guests = db.prepare(`SELECT a.user_id AS id FROM afterz_guests a
+        JOIN users u ON u.id=a.user_id AND u.status='active'
+        WHERE a.gathering_id=? AND a.status='accepted' AND a.user_id<>?`)
+        .all(g.id,g.hostId) as {id:number}[];
+      const eligible = guests.filter(({id}) => !blocked(g.hostId,id) && (!door?.rules || agreed(db,g.id,id)));
+      erase(g.id);
+      return eligible;
+    }).immediate();
+    // The room no longer exists. Use an Inbox thread without the room key so
+    // opening this notice never links to an expired private invitation.
+    for (const {id:to} of recipients) catalog?.inbox?.({
+      to, context:"AFTERZ_STATUS", thread:"closed-invites-u"+to,
+      subject:"Gathering closed", body:"The host closed a gathering you were approved for. Your spot is no longer active.",
+    });
     res.json({ closed: true });
   });
   const privatePin = route + "/:id/chat/location";
@@ -643,12 +763,19 @@ export function registerAfterzInvites(
     next();
   };
   app.get(privatePin, auth, find, participant, directions, (_req, res) => {
+    if (!res.locals.addressReady && res.locals.addressReleaseAt == null)
+      return res.status(403).json({error:"Address timing is unavailable."});
     res.type("json").send(JSON.stringify({
-      location: readLocation(res.locals.room.id) ?? null,
+      location: res.locals.addressReady ? readLocation(res.locals.room.id) : null,
+      locked: !res.locals.addressReady,
+      unlocksAt: res.locals.addressReleaseAt,
+      serverTime: now(),
       expiresAt: res.locals.room.closesAt,
     }));
   });
   app.get(privatePin + "/directions", auth, find, participant, directions, (_req, res) => {
+    if (!res.locals.addressReady)
+      return res.status(403).json({ error: "Confirm attendance to see directions starting 24 hours before the night." });
     const location = readLocation(res.locals.room.id);
     if (!location) return res.sendStatus(404);
     const url = new URL("https://maps.apple.com/");
@@ -695,9 +822,12 @@ export function registerAfterzInvites(
     const rows = db
       .prepare(
         `SELECT m.id,m.body,m.created_at AS createdAt,
-        CASE WHEN ? AND m.sender_id<>? THEN COALESCE(c.alias,'Former guest')
+        CASE WHEN k.guest_key IS NOT NULL THEN
+          CASE WHEN k.guest_key=c.guest_key THEN c.alias ELSE 'Former guest' END
+        WHEN ? AND m.sender_id<>? THEN COALESCE(c.alias,'Former guest')
         ELSE COALESCE(NULLIF(u.display_name,''),u.username) END AS name
       FROM afterz_chat m JOIN users u ON u.id=m.sender_id
+      LEFT JOIN afterz_chat_aliases k ON k.message_id=m.id
       LEFT JOIN afterz_guest_cards c ON c.user_id=m.sender_id AND c.gathering_id=m.gathering_id AND m.id>c.after_message
       WHERE m.gathering_id=? AND NOT EXISTS
       (SELECT 1 FROM member_blocks b WHERE (b.blocker_user_id=? AND b.blocked_user_id=m.sender_id)

@@ -15,16 +15,16 @@
 }
 .mbuild, .mbuild * { box-sizing: border-box; }
 .mbuild[data-builder=giftz] {
-  --mb-accent: rgb(242 221 160);
-  --mb-primary: linear-gradient(115deg, rgb(156 120 46), var(--mb-accent) 40%, rgb(212 175 55) 66%, var(--mb-accent));
+  --mb-accent: var(--room-giftz);
+  --mb-primary: linear-gradient(115deg, rgb(156 120 46), rgb(242 221 160) 40%, var(--room-glitz) 66%, rgb(242 221 160));
 }
 .mbuild[data-builder=sellz] {
-  --mb-accent: rgb(211 217 223);
+  --mb-accent: var(--glitz-silver);
   --mb-primary: linear-gradient(115deg, rgb(146 156 165), rgb(238 243 247) 40%, rgb(172 183 194) 66%, rgb(237 242 245));
 }
 .mbuild[data-builder=artitz] {
-  --mb-accent: rgb(245 213 197);
-  --mb-primary: linear-gradient(115deg, rgb(156 108 96), var(--mb-accent) 40%, rgb(198 144 123) 66%, var(--mb-accent));
+  --mb-accent: var(--room-artitz);
+  --mb-primary: linear-gradient(115deg, rgb(156 108 96), rgb(245 213 197) 40%, rgb(198 144 123) 66%, rgb(245 213 197));
 }
 .mbuild[data-builder=gigz] {
   --mb-accent: rgb(196 162 255);

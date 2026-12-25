@@ -228,7 +228,7 @@ export default function AroundInvitePopup({
           </div>
           <p className="inv-pop-note">
             {mode === "ask"
-              ? "Share the event with people you follow. You still approve each Afterz request."
+              ? "Share the event with people you follow. Your Afterz VIP settings still apply."
               : "They go straight onto the event's list. Their spot waits for them to accept."}
           </p>
           {mode === "ask" ? (

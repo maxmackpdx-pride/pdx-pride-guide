@@ -1,7 +1,7 @@
 .afterz-wordmark { display: block; position: relative; width: 136px; max-width: 100%; aspect-ratio: 4 / 1; overflow: hidden; }
 .afterz-wordmark > img { position: absolute; inset: 50% auto auto 0; display: block; width: 100%; height: auto; max-height: none; transform: translateY(-50%); }
 .afterz-drawer > .afterz-wordmark, .night-consent > .afterz-wordmark { margin: 0 auto 12px; }
-.afterz-drawer, .night-consent { --afterz-accent: var(--day-wed); }
+.afterz-drawer, .night-consent, .az-inbox-party { --afterz-accent: var(--room-afterz, var(--yellow)); }
 .afterz-drawer { min-width: 0; color: var(--text-hi); font-family: var(--font-body); }
 .afterz-drawer button:focus-visible, .afterz-drawer input:focus-visible, .afterz-drawer select:focus-visible,
 .afterz-drawer textarea:focus-visible { outline: 2px solid var(--afterz-accent); outline-offset: 2px; }
@@ -70,7 +70,6 @@
 /* Afterz has one public invite surface. Private chat stays in Inbox. */
 .az-inbox-party,.afterz-drawer{
   --az-rule:1px solid color-mix(in srgb,var(--text-hi) 16%,transparent);
-  --afterz-accent:var(--day-wed);
 }
 .az-night-cover {
   margin:0 0 14px;
@@ -140,7 +139,7 @@
    on both dark and yellow buttons. */
 .az-door-label { text-transform: none; letter-spacing: normal; }
 .az-door-label b { text-shadow: 0 0 2px var(--z-black), 0 1px 1px var(--z-black); }
-.bn-invite > span > .az-door-label { display: block; margin-top: 8px; color: var(--yellow); }
+.bn-invite > span > .az-door-label { display: block; margin-top: 8px; color: var(--room-afterz, var(--yellow)); }
 .afterz-invite-sheet .inv-pop-btn-primary { color: var(--z-black); text-decoration: none; }
 .az-plan-line { display: block; margin-top: 6px; font-size: 14px; color: var(--text-hi); }
 .az-bring, .az-bring-editor > div {
@@ -153,8 +152,8 @@
   border-radius: 15px; border: 1px solid var(--ink-border); text-decoration: none;
   background: var(--ink-750); color: var(--text-hi);
 }
-.az-bring > span { border-color: var(--yellow); }
-.afterz-drawer .az-bring-editor button[aria-pressed="true"] { background: var(--yellow); color: var(--z-black); }
+.az-bring > span { border-color: var(--room-afterz, var(--yellow)); }
+.afterz-drawer .az-bring-editor button[aria-pressed="true"] { background: var(--room-afterz, var(--yellow)); color: var(--z-black); }
 .az-bring-editor > div:last-child { flex-wrap: nowrap; }
 .az-bring-editor input { flex: 1; min-width: 0; }
 .az-private-card { min-width: 0; }
@@ -174,15 +173,20 @@
 .az-night-group .afterz-night__response > div { flex-wrap: wrap; }
 .az-night-group .afterz-night__response button { letter-spacing: normal; }
 
+.afterz-drawer .az-host-door, .afterz-drawer .az-house-rules {
+  gap:16px; padding:16px; border-radius:16px;
+  font:400 16px/1.55 var(--font-body);
+}
+.afterz-drawer .az-host-door :is(h4,p) { margin:0; }
 .az-door-summary, .az-host-door, .az-house-rules {
   display: grid; gap: 5px; min-width: 0; margin-block: 8px;
   font: 500 14px/1.4 var(--font-body); color: var(--text-hi); overflow-wrap: anywhere;
 }
 .az-host-door, .az-house-rules {
-  padding: 12px; border: 1px solid color-mix(in srgb, var(--day-wed) 24%, transparent);
+  padding: 12px; border: 1px solid var(--afterz-accent);
   border-radius: 14px; background: var(--ink-850);
 }
-.az-host-door summary { min-height: 44px; padding-block: 11px; cursor: pointer; color: var(--day-wed); }
+.az-host-door summary { min-height: 44px; padding-block: 11px; cursor: pointer; color: var(--afterz-accent); }
 .az-host-door :is(input,label) { max-width: 100%; min-width: 0; }
 .az-host-door p, .az-house-rules p { white-space: pre-line; }
 .b-night .bn-host textarea {
@@ -203,3 +207,50 @@
   background: var(--z-oled, Canvas);
 }
 .afterz-guest-section { scroll-margin-block-start: 5rem; }
+
+/* Afterz V9. The identity choice belongs to this request. */
+.afterz-drawer .az-private-card, .afterz-drawer .az-release {
+  display:grid; gap:12px; min-width:0; margin:16px 0; padding:16px;
+  border:1px solid var(--afterz-accent);
+  background:var(--ink-850); color:var(--text-hi); border-radius:16px;
+  font:400 16px/1.55 var(--font-body); overflow-wrap:anywhere;
+}
+.afterz-drawer .az-private-card legend,.afterz-drawer .afterz-invite-sheet :is(h3,h4) {
+  font:900 17px/1.05 "Barlow Semi Condensed",var(--font-display);
+  text-transform:uppercase; letter-spacing:.015em;
+}
+.afterz-drawer .az-private-card :is(label,p),.afterz-drawer .az-release :is(h4,p) {margin:0}
+.afterz-drawer .az-profile-options {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px;
+  background:var(--z-black); border-radius:16px; padding:4px;
+}
+.afterz-drawer :is(.afterz-invite-sheet,.afterz-host-form) button,
+.afterz-drawer .az-action,.afterz-drawer .az-door-label {
+  font-family:"Barlow Semi Condensed",var(--font-display); font-weight:700;
+  text-transform:uppercase; letter-spacing:.06em;
+}
+.afterz-drawer .az-profile-options button {
+  min-height:44px; min-width:0; padding:8px; font-size:16px; line-height:1.1;
+  border-radius:12px; background:transparent; text-decoration:none; color:var(--text-hi);
+}
+.afterz-drawer .az-profile-options button[aria-pressed=true] {background:var(--afterz-accent);color:var(--z-black)}
+.afterz-drawer .az-countdown {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+  font:700 40px/1 "Barlow Condensed",var(--font-display);
+  font-variant-numeric:tabular-nums; text-align:center; color:var(--afterz-accent);
+}
+.afterz-drawer .az-countdown small {
+  display:block; margin-top:4px; text-transform:uppercase; font-size:14px;
+  color:var(--text-mid); letter-spacing:.1em;
+}
+.afterz-room .afterz-guest a {display:inline-flex; min-height:44px; align-items:center; text-decoration:underline}
+.afterz-room .az-private-meeting > a,
+.afterz-room .az-private-meeting summary {
+  display:flex; align-items:center; gap:8px; min-height:44px;
+  color:var(--afterz-accent); font:700 16px/1.15 "Barlow Semi Condensed",var(--font-display);
+  text-transform:uppercase; letter-spacing:.06em; text-decoration:underline;
+}
+.afterz-room :is(.az-private-meeting,.az-host-door) > h4 {
+  font:900 17px/1.05 "Barlow Semi Condensed",var(--font-display);
+  text-transform:uppercase; letter-spacing:.015em;
+}

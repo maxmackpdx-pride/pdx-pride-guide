@@ -1,21 +1,22 @@
 // Live ZayGel artwork. React owns gestures, the spring, visibility
 // and the draw clock. All per-wheel animation state stays within this factory.
 export function createDiscoveryGel(reduced) {
-const roseGold='#e5b5a5',railWeight=1.18
+const glitzGold='#d4af37',roseGold='#e5b5a5',railWeight=1.18
 const GEL = (function(){
   var clamp01 = function(v){ return v<0?0:v>1?1:v; };
   var smooth = function(a,b,x){ var t = clamp01((x-a)/(b-a)); return t*t*(3-2*t); };
-  var WHEEL_HEX  = ['#ffffff','#ffffff','#ffdd00','#ff7b00','#ff0000','#ff1fa0','#ff7b00','#00ffff','#2bff00','#d4ff00',roseGold,'#0066ff','#00ffff'];
-  var NW = WHEEL_HEX.length;
+  var WHEEL_HEX  = ['#ffffff','#ffffff','#ffdd00','#ff7b00','#ff0000','#ff1fa0','#ff7b00','#00ffff','#2bff00','#d4ff00',glitzGold,'#0066ff','#00ffff'];
+  // Preserve the original artwork indices without offering Mizzed on the wheel.
+  var NW = WHEEL_HEX.length - 1;
   function hexRgb(hex){ var n = parseInt(hex.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
   function wrapProg(p){ var w = p%NW; return w<0 ? w+NW : w; }
-  function wrapIdx(i){ var w = i%NW; return w<0 ? w+NW : w; }
+  function wrapIdx(i){ var w = wrapProg(i); return w >= 5 ? w+1 : w; }
   /* gel.ts rgbAt: circular lerp between adjacent wheel colours, wrapping. */
   function rgbAt(p){
     var wp = wrapProg(p), i = Math.floor(wp);
     if (i > NW-1) i = NW-1;
     var f = clamp01(wp - i);
-    var ca = hexRgb(WHEEL_HEX[i]), cb = hexRgb(WHEEL_HEX[wrapIdx(i+1)]);
+    var ca = hexRgb(WHEEL_HEX[wrapIdx(i)]), cb = hexRgb(WHEEL_HEX[wrapIdx(i+1)]);
     return [ca[0]+(cb[0]-ca[0])*f, ca[1]+(cb[1]-ca[1])*f, ca[2]+(cb[2]-ca[2])*f];
   }
   function rgba(c,a){ return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+a+')'; }
@@ -836,7 +837,7 @@ function draw(cv,now,state,moving,sound){
  pop=sound
  w.x=state.disp; w.v=state.vel; goal=state.target
  lag.x=state.lag
- colors[10]=section==='sellz'?'#d3d9df':!section||section==='artitz'?roseGold:'#d4af37'
+ colors[10]=section==='sellz'?'#d3d9df':section==='artitz'?roseGold:glitzGold
  press=reduced?0:state.press
  // A stationary press squashes the loop or print without retracting the mark.
  const target=wrap(round(goal))

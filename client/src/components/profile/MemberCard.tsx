@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import VipOptions, { useVipList } from "@/components/afterz/VipOptions";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Check, MapPin, MessageCircle, Plus, Share, Star } from "lucide-react";
 import { Link } from "wouter";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
@@ -30,12 +31,9 @@ function VipToggle({viewer, target}: {viewer: number; target: number}) {
   const cache = useQueryClient();
   const {toast} = useToast();
   const key = ["/api/afterz/vip", viewer];
-  const roster = useQuery({
-    queryKey:key,
-    queryFn:async ():Promise<{members:{id:number}[]}> => (await apiRequest("GET", "/api/afterz/vip")).json(),
-    staleTime: 0,
-  });
-  const active = !!roster.data?.members.some(person => person.id === target);
+  const roster = useVipList(viewer);
+  const member = roster.data?.members.find(person => person.id === target);
+  const active = !!member;
   const toggle = useMutation({
     mutationFn: () => apiRequest(active ? "DELETE" : "PUT", "/api/afterz/vip/"+target, {}),
     onSuccess: async () => {
@@ -44,9 +42,10 @@ function VipToggle({viewer, target}: {viewer: number; target: number}) {
     },
     onError: error => toast({title: parseApiError(error, "Couldn’t update Afterz VIP"),variant:"destructive"}),
   });
-  if (roster.isError) return <button className="mc-action" type="button" onClick={()=>void roster.refetch()}>Retry Afterz VIP</button>;
-  return <button className="mc-action" type="button" aria-pressed={active} disabled={!roster.data || toggle.isPending}
-    onClick={()=>toggle.mutate()}><Star size={17} fill={active?"currentColor":"none"}/>{active?"Remove from Afterz VIP":"Add to Afterz VIP"}</button>;
+  if (roster.isError) return <button className="mc-action az-vip-toggle" type="button" onClick={()=>void roster.refetch()}>Retry Afterz VIP</button>;
+  return <><button className="mc-action az-vip-toggle" type="button" aria-pressed={active} disabled={!roster.data || toggle.isPending}
+    onClick={()=>toggle.mutate()}><Star size={17} fill={active?"currentColor":"none"}/>{active?"Remove from Afterz VIP":"Add to Afterz VIP"}</button>
+    {member && <VipOptions account={viewer} member={member}/>}</>;
 }
 
 function Hosted({events,openEvent}: {events:ProfileEvent[];openEvent:Props["openEvent"]}) {

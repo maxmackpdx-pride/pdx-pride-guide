@@ -66,10 +66,10 @@ test("Private Max Spots is a hard cap, including VIPs. Only the host sees the qu
   assert.deepEqual((await api(1, "gatherings"))[0].plan.bring, plan.bring);
   assert.deepEqual(await api(1, "nights"), []);
   assert.deepEqual(await api(1, "board"), []);
-  for (const member of [2, 3]) await api(member, room + "/request", { confirmed18: true });
+  for (const member of [2, 3]) await api(member, room + "/request", { confirmed18: true, profileConsent: "zaylist" });
   await api(1, room + "/guests/2", { status: "accepted" });
   db.prepare("INSERT INTO afterz_vips VALUES(1,4)").run();
-  assert.equal((await api(4, room + "/request", { confirmed18: true })).status, "waitlisted");
+  assert.equal((await api(4, room + "/request", { confirmed18: true, profileConsent: "zaylist" })).status, "waitlisted");
   await api(1, room + "/guests/4", { status: "accepted" }, 409);
   assert.equal((await api(3, room)).role, "waitlisted");
   assert.equal((await api(3, room)).requests, undefined);

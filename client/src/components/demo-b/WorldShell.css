@@ -2,10 +2,7 @@
    scale the sheet, since several live cards contain fixed detail views. */
 .mobile-home[data-discovery] {
   --b-gigz: var(--neon-yellow);
-  --b-rose-gold: rgb(229 181 165);
-  --b-glitz: var(--yellow);
 }
-.mobile-home[data-guest] { --b-glitz: var(--b-rose-gold); }
 .mobile-home[data-tour] .world-tour__rail article[aria-hidden=true] { contain: size; }
 .mobile-home[data-tour] .world-tour article[aria-label=Hub] li > span {
   font-weight: 500;
@@ -89,8 +86,8 @@
   border: 1px solid var(--world-ink);
   color: var(--world-ink);
   background: var(--z-oled);
-  font: 700 16px/1 var(--font-display);
-  letter-spacing: .04em;
+  font: 700 16px/1 var(--catalog-display, "Barlow Semi Condensed", sans-serif);
+  letter-spacing: .06em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;

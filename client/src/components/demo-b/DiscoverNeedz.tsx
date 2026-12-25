@@ -1,3 +1,4 @@
+import { roomPath } from "@shared/discoveryRooms";
 import { fullMapHref } from "@/components/demo-b/fullMap";
 import { lazy, Suspense, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, ChevronRight, Heart, HeartHandshake, House, Map, Phone, Search, ShieldAlert, ShoppingBasket, Users } from "lucide-react";
@@ -141,6 +142,7 @@ export default function DiscoverNeedz({ params }: RoomProps) {
     <Resources embeddedDetail={selected} onEmbeddedClose={closeProvider} sharedMap={!!setMapFilter} />
   </Suspense>;
   if (support) {
+    const peers = local.filter(({org}) => org.serviceTags?.includes("Peer support"));
     const back = () => {
       if (!setMapFilter) return closeDrawerDestination(navigate, destination());
       if (window.history.state?.needzSupportFromMap) window.history.back();
@@ -154,7 +156,21 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       <div className="bdis-tools"><button type="button" ref={supportBack} onClick={back}>
         <ArrowLeft size={17} aria-hidden />Back to resources
       </button></div>
-      {door === "talk" && <h2>Talk to someone</h2>}
+      {door === "talk" ? <>
+        <h2>Talk to someone</h2>
+        <Link className="bdis-alert" href={destination("urgent")} state={{ fromDrawer:true }}
+          onClick={event=>openSupport(event,"urgent")}><ShieldAlert size={18} aria-hidden />Are you safe?</Link>
+        {peers.length > 0 && <details className="needz-prep">
+          <summary>Peer support</summary>
+          <p>Ask about your first session. Check availability with the provider.</p>
+          <ul>{peers.map(row=><li key={row.org.name}>
+            <button type="button" className="bdis-more" onClick={()=>openProvider(row)}>
+              {row.org.name}<ChevronRight size={16} aria-hidden/>
+            </button>
+          </li>)}</ul>
+        </details>}
+      </> : <Link className="bdis-more" href={destination("talk")} state={{ fromDrawer:true }}
+        onClick={event=>openSupport(event,"talk")}>Talk to someone</Link>}
       <Suspense fallback={<p role="status">Opening support options…</p>}><SupportOptions door={door} /></Suspense>
       {provider}
     </section>;
@@ -175,9 +191,12 @@ export default function DiscoverNeedz({ params }: RoomProps) {
       <Link href={destination("talk")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"talk")}><Phone size={17} aria-hidden /> Talk to someone</Link>
       {!setMapFilter && <Link href={fullMapHref("needz")}><Map size={17} aria-hidden /> Map</Link>}
     </div>
-    <Link className="bdis-alert" href={destination("urgent")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"urgent")}><ShieldAlert size={18} aria-hidden />Urgent help</Link>
+    <Link className="bdis-alert" href={destination("urgent")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"urgent")}><ShieldAlert size={18} aria-hidden />Are you safe? · Urgent help</Link>
     {urgent ? <Link className="bdis-alert" href={destination("talk")} state={{ fromDrawer: true }} onClick={event => openSupport(event,"talk")}>Open crisis lines and support options <ArrowUpRight size={18}/></Link> : <>
       {food && !mine && <DiscoverFood />}
+      {!mine && section==="home" && <Link className="bdis-more" href={roomPath("houz",new URLSearchParams({intent:"looking"}))}
+        state={{fromDrawer:true}}>Open housing search <ArrowUpRight size={16} aria-hidden/></Link>}
+      {!mine && section==="health" && <p>Ask about walk-in appointments. Check availability with the provider.</p>}
       {!mine && section !== "all" && <ResourceGuides key={area + section + term}
         rows={local} categories={categoryIds} search={term} expand={section === "unsure"}
         fallback={!rows.length} onOpen={openProvider} />}

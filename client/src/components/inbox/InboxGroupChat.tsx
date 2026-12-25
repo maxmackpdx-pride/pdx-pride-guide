@@ -79,7 +79,7 @@ export default function InboxGroupChat(props: Props) {
   const zaydark = props.target.kind === "ZAYDARK_PARTY";
   if (props.target.kind === "AFTERZ" || zaydark) {
     return (
-      <section className="inbox-group-chat afterz-drawer" data-testid={zaydark ? "inbox-zaydark-party-chat" : "inbox-afterz-chat"}>
+      <section className="inbox-group-chat afterz-drawer" data-room={zaydark ? "zaydark" : "afterz"} data-testid={zaydark ? "inbox-zaydark-party-chat" : "inbox-afterz-chat"}>
         <header className="inbox-group-chat__head">
           <button type="button" className="inbox-exp-icon-btn" onClick={props.onBack} aria-label="Back to inbox">
             <ChevronLeft size={18} />

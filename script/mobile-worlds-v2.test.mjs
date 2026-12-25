@@ -49,7 +49,7 @@ async function localUser(page) {
   return username;
 }
 
-const rooms = ["hub","placez","afterz","outzide","zaydark","mizzed","ridez","houz","needz","gigz","glitz","scenez","eventz"];
+const rooms = ["hub","placez","afterz","outzide","zaydark","ridez","houz","needz","gigz","glitz","scenez","eventz"];
 const shell = "header.site-header, nav.z-mobile-dock, .production-chrome";
 async function roomReady(page,room) {
   await page.waitForURL(url => url.searchParams.get("drawer") === room);
@@ -62,7 +62,7 @@ async function roomReady(page,room) {
   if (room === "glitz") await page.locator('section.mobile-home__sheet[aria-label="Glitz"]').waitFor();
 }
 for (const width of [390,320]) for (const member of [false,true]) {
-  test("Home picker, all 13 worlds, cold entrances and refresh at " + width + (member?" signed in":" guest"),options,async t=>{
+  test("Home picker, all 12 wheel destinations, cold entrances and refresh at " + width + (member?" signed in":" guest"),options,async t=>{
     const page = await phone(t,width);
     if(member) await localUser(page);
     const errors=[];
@@ -72,7 +72,7 @@ for (const width of [390,320]) for (const member of [false,true]) {
       try {
         await page.locator(".mobile-world-dock [aria-haspopup=dialog]").tap();
         const choices=page.locator("dialog.world-picker button:not([aria-label])");
-        assert.equal(await choices.count(),13);
+        assert.equal(await choices.count(),rooms.length);
         if(room==="glitz")assert.equal(await choices.nth(i).innerText(),"Glitz");
         await choices.nth(i).tap();
         await roomReady(page,room);
@@ -83,6 +83,16 @@ for (const width of [390,320]) for (const member of [false,true]) {
         t.diagnostic(room+" "+page.url()+" "+(await page.locator("body").innerText()).slice(0,150));
         throw err;
       }
+    }
+    if(member){
+      await open(page,"/b?drawer=hub");
+      const tabs=page.getByRole("navigation",{name:"Your Hub"});
+      await tabs.getByRole("button",{name:/^mizzed$/i}).tap();
+      await page.getByRole("link",{name:/post a mizzed/i}).first().waitFor();
+      assert.equal(await page.locator(".mobile-home").getAttribute("data-room"),"hub");
+      await open(page,"/b?drawer=mizzed");
+      await page.getByRole("link",{name:/post a mizzed/i}).first().waitFor();
+      assert.equal(await tabs.getByRole("button",{name:/^mizzed$/i}).getAttribute("aria-pressed"),"true");
     }
     assert.deepEqual(errors,[]);
   });

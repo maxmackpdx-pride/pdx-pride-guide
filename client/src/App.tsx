@@ -14,6 +14,7 @@ import { InboxSheetProvider } from "./context/InboxSheetContext";
 import { HubPanelProvider } from "./context/HubPanelContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import CalmAccountSync from "./components/CalmAccountSync";
+import FriendPlanHost from "./components/plans/FriendPlans";
 import InvitePopupHost from "./components/invites/InvitePopupHost";
 import Nav from "./components/Nav";
 import DrawerHistory, { ActiveDrawer, navigateDrawer } from "./components/home/DrawerHistory";
@@ -33,6 +34,7 @@ import { lazyWithReload } from "./lib/lazyWithReload";
 // idle (DeferredMount), so they never compete with first paint or the
 // route's own data fetch. Gates and the toaster load immediately, just
 // asynchronously. Core chrome (Nav, MobileBottomNav, providers) stays static.
+const PhoneApproval = lazyWithReload(() => import("./components/DeviceLogin"));
 const MobileHome = lazyWithReload(() => import("./components/home/MobileHome"));
 const MappedDestinationCard = lazyWithReload(() => import("./pages/OutzidePlacesPage").then(module => ({ default: module.DestinationCardById })));
 const PullToRefresh = lazyWithReload(() => import("./components/PullToRefresh"));
@@ -192,6 +194,7 @@ function AppLayout() {
   const search = useSearch();
   const alias = worldDoorTarget(routePath, search ? "?" + search : "", active ? window.location.hash : "");
   if (alias) return <Redirect replace to={alias} state={window.history.state} />;
+  if (routePath === "/pair-device") return <RouteBoundary><Suspense fallback={<SpectrumLoader variant="full" label="Checking login" />}><PhoneApproval /></Suspense></RouteBoundary>;
   if (routePath === "/help") {
     const suffix = (search ? "?" + search : "") + (active ? window.location.hash : "");
     return <Redirect replace to={"/hub/help" + suffix} state={window.history.state} />;
@@ -485,6 +488,7 @@ export default function App() {
               <Suspense fallback={null}>
                 <Toaster />
               </Suspense>
+              <FriendPlanHost />
               <InvitePopupHost />
               <DeferredMount><Suspense fallback={null}><WhatsNew2 /></Suspense></DeferredMount>
               {new URLSearchParams(window.location.search).get("via") === "share" && <Suspense fallback={null}><SharedJoin /></Suspense>}

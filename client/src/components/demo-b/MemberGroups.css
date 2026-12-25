@@ -40,3 +40,14 @@
   font: 500 13px/1.4 var(--font-body);
 }
 .member-groups p[role="alert"] {color:var(--text-hi)}
+.member-groups fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
+.member-groups fieldset label { display: flex; gap: 12px; align-items: center; min-height: 44px; }
+.member-groups input[type=radio] { flex: none; accent-color: var(--group-ink); width: 20px; min-height: 20px; }
+.member-groups button, .member-groups header h3 {
+  text-transform: uppercase; letter-spacing: .06em;
+  font: 700 16px/1.05 "Barlow Semi Condensed",sans-serif;
+}
+.member-groups header h3 { font-size: 21px; font-weight: 900; letter-spacing: .015em; }
+.member-groups .member-groups__row small, .member-groups p {
+  text-transform:none; letter-spacing:normal; font: 400 16px/1.55 "Barlow",sans-serif;
+}

@@ -1,3 +1,4 @@
+import Exchanges from "../glitz/Exchanges";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight, Images } from "lucide-react";
 import GiftPostEditor from "./GiftPostEditor";
@@ -447,7 +448,8 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
                         size={28}
                       />
                       <span>{i.displayName || i.username}: {i.note}{i.status === "SELECTED" ? " · Selected" : ""}</span>
-                      {(i.status === "INTERESTED" || (i.status === "SELECTED" && post.pickupNoticePending)) && (
+                      {post.postType==="GIFT" && i.status==="INTERESTED" && post.status!=="PICKUP_PENDING" && <Exchanges board="giftz" interestId={i.id}/>}
+                      {((post.postType==="ISO" && i.status === "INTERESTED") || (i.status === "SELECTED" && post.pickupNoticePending)) && (
                         <button onClick={() => actionMutation.mutate({ url: `/api/gifting/${post.id}/interests/${i.id}/choose` })}>
                           {i.status === "SELECTED" ? "Retry pickup message" : "Pick"}
                         </button>

@@ -1,4 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Bell, CalendarDays } from "lucide-react";
+import { useWorkItems } from "../hub/WorkActivity";
 import { createPortal } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useLocation } from "wouter";
@@ -17,6 +19,7 @@ const searchRooms = [
   ...worlds.map(([room, name]) => room === "boardz"
     ? {label: "Glitz", href: "/?drawer=glitz"}
     : {label: name, href: "/?drawer=" + room}),
+  { label: "Mizzed", href: "/b?drawer=mizzed" },
   { label: "Giftz", href: "/?drawer=glitz&board=giftz" },
   { label: "Sellz", href: "/?drawer=glitz&board=sellz" },
   { label: "Artitz", href: "/?drawer=glitz&board=artitz" },
@@ -41,6 +44,8 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
   const { user, loading, logout } = useAuth();
   const { openSheet } = useInboxSheet();
   const unread = useUnreadCount();
+  const work=useWorkItems();
+  const pending=work.isError ? 0 : work.data?.filter(item=>!item.read).length??0;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const lastJoin = useRef(joinRequest);
   const close = () => setOverlay(null);
@@ -79,9 +84,15 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
             <path d="M22.5 7.5v1.8M22.5 11.1v1.8M22.5 14.7v1.8" />
           </svg>
         </Link>
+        {user && <Link href="/schedule" state={{fromDrawer:true}} className="mobile-lip__control" aria-label="Schedule"><CalendarDays size={23} aria-hidden/></Link>}
       </div>
       {children}
       <div className="mobile-lip__side">
+        {user && <button type="button" className="mobile-lip__control" aria-label={pending?"Notifications, "+pending+" unread work updates":"Notifications"}
+          onClick={e=>openSheet({view:"alerts",account:"personal"},e.currentTarget)}>
+          <Bell size={23} aria-hidden/>
+          {pending>0 && <span className="mobile-lip__badge" aria-hidden>{pending>99?"99+":pending}</span>}
+        </button>}
         <button type="button" className="mobile-lip__control"
           aria-label={user ? (unread ? `Inbox, ${unread} unread` : "Inbox") : "Sign in to open inbox"}
           disabled={loading && !user}

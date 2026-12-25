@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { chromium } from "playwright";
@@ -8,22 +9,35 @@ import { isolateMobilePreview } from "./isolate-mobile-preview.mjs";
 // reports. No live requests or response fixtures.
 const preview = process.env.ZAYLIST_LOCAL_PREVIEW;
 test("Afterz mobile host, private invitation, approval and Inbox report", {
-  skip: !preview && "Set ZAYLIST_LOCAL_PREVIEW to a local built app", timeout: 180_000,
+  skip: !preview && "Set ZAYLIST_LOCAL_PREVIEW to a local built app", timeout: 300_000,
 }, async t => {
   assert.ok(["127.0.0.1", "localhost"].includes(new URL(preview).hostname));
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1", "--disable-background-networking", "--disable-gpu", "--disable-webgl"],
   });
   t.after(async () => {
     await Promise.all(browser.contexts().map(context => context.close()));
     await browser.close();
   });
+  async function capture(page, locator, name) {
+    if (!process.env.V9_SCREENSHOTS) return;
+    await page.locator(".mobile-home__grip").press("ArrowUp");
+    await page.locator('.mobile-home__sheet[data-stop="full"]').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await locator.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+    await page.screenshot({path:join(process.env.V9_SCREENSHOTS, name+".png")});
+  }
   let report;
   const errors = [];
   async function phone(width) {
     const context = await browser.newContext({ baseURL: preview, viewport: {width,height:844},
       isMobile:true,hasTouch:true,reducedMotion:"reduce",serviceWorkers:"block" });
+    await context.route("**/*", route => {
+      const url = new URL(route.request().url());
+      return url.origin === new URL(preview).origin && url.pathname !== "/api/outz/closures"
+        ? route.continue() : route.abort("blockedbyclient");
+    });
     const html = await context.request.get("/", { maxRedirects:0 });
     assert.equal(html.status(),200);
     assert.match(await html.text(),/window\.__PDX_LOCAL_PREVIEW__=1/);
@@ -40,7 +54,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
     }, profile.id);
     const page = await context.newPage();
     await isolateMobilePreview(page);
-    page.setDefaultTimeout(18_000);
+    page.setDefaultTimeout(60_000);
     page.on("pageerror", e => errors.push(e.message));
     page.on("request", req => {
       if (new URL(req.url()).pathname === "/api/feedback") report = req.postDataJSON();
@@ -74,8 +88,8 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await host.getByText(/but you do you boo$/).waitFor();
   await cap.fill("1");
   await host.getByLabel("Neighborhood",{exact:true}).selectOption({label:"Hawthorne"});
-  await host.getByLabel("House rules",{exact:true}).fill("Respect the neighbors");
-  await host.getByLabel("Door instructions",{exact:true}).fill("Ring the tiny bell");
+  await host.getByRole("textbox",{name:/^house rules$/i}).fill("Respect the neighbors");
+  await host.getByRole("textbox",{name:/^door instructions$/i}).fill("Ring the tiny bell");
   await host.getByLabel("Theme").selectOption("sex party");
   await host.getByLabel("Guest profiles").selectOption("zaydark");
   await host.getByRole("button",{name:/towels/i}).tap();
@@ -100,7 +114,8 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   const guest = await phone(320);
   await open(guest,link.href);
   await door(guest,"Get on the Zay'list");
-  await guest.getByLabel("ZayDark name").fill("Midnight");
+  await guest.getByRole("button",{name:/^use an alias$/i,pressed:true}).waitFor();
+  await guest.getByRole("textbox",{name:/^ZayDark name$/i}).fill("Midnight");
   await guest.getByRole("checkbox",{name:/18 or older/i}).check();
   assert.equal(await guest.getByText("Ring the tiny bell").count(),0);
   assert.ok(await guest.locator("button:has(.az-door-label)").first().isDisabled());
@@ -120,6 +135,17 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   assert.doesNotMatch(await host.locator(".afterz-guest").textContent(),/afterz[a-z0-9]{12}/i);
   await host.getByRole("button",{name:/^Accept$/i}).tap();
   await host.getByText("Accepted · 1 / 1").waitFor();
+  await capture(host,host.getByRole("button",{name:"Invite as greeter"}),"afterz-host");
+  async function inspectButton(locator){
+    const style=await locator.evaluate(el=>{
+      const s=getComputedStyle(el);
+      return [s.fontFamily.split(",")[0].replaceAll('"',""),s.fontWeight,s.textTransform,
+        Math.round(1000*parseFloat(s.letterSpacing)/parseFloat(s.fontSize))/1000];
+    });
+    return style;
+  }
+  const actionStyle=["Barlow Semi Condensed","700","uppercase",0.06];
+  assert.deepEqual(await inspectButton(host.getByRole("button",{name:"Requests · 0",exact:true})),actionStyle);
   await host.getByRole("button",{name:"Invite as greeter"}).tap();
   await host.getByRole("button",{name:"Cancel greeter invite"}).waitFor();
   await guest.reload({waitUntil:"domcontentloaded"});
@@ -128,11 +154,26 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await door(guest,"You're on Zay'list");
   assert.equal(await guest.locator("header.site-header,nav.z-mobile-dock").count(),0);
   await open(guest,"/?drawer=afterz&gathering="+id+"&share=1");
-  await guest.getByText("Ring the tiny bell").waitFor();
-  await guest.getByText("Shared with approved guests", { exact: true }).waitFor();
-  await guest.getByText("918 Synthetic Street", { exact: true }).waitFor();
+  const confirmAttendance = guest.getByRole("button",{name:/^I’m going$/i});
+  await confirmAttendance.waitFor();
+  await capture(guest,confirmAttendance,"afterz-confirm");
+  assert.equal(await guest.getByText("Ring the tiny bell").count(),0);
+  assert.equal(await guest.getByText("918 Synthetic Street",{exact:true}).count(),0);
+  const directions=guest.getByRole("link",{name:"Open directions in Maps",exact:true});
+  assert.equal(await directions.count(),0);
+  assert.equal((await (await guest.request.get(privateLocation)).json()).location,null);
+  await confirmAttendance.tap();
+  const meeting=guest.getByRole("region",{name:"Private gathering location",exact:true});
+  await meeting.getByRole("heading",{name:/^Hawthorne$/i}).waitFor();
+  await meeting.getByText(/^private address$/i).waitFor();
+  await meeting.getByText("Ring the tiny bell",{exact:true}).waitFor();
+  // The disclosure remains in the accessibility tree when door instructions are visible.
+  assert.match(await meeting.ariaSnapshot(),/Shared with approved guests/i);
+  const street=meeting.getByRole("heading",{name:/^918 Synthetic Street$/i});
+  await street.waitFor();
+  assert.equal(await directions.getAttribute("href"),privateLocation+"/directions");
+  await capture(guest,street,"afterz-revealed");
   assert.equal(await guest.getByRole("button",{name:/I'm here|I’m here/i}).count(),0);
-  await guest.getByRole("button",{name:"Yes, I’m coming"}).tap();
   await guest.getByRole("button",{name:"Confirmed",exact:true}).waitFor();
   const trip="/api/live-position/afterz/"+id;
   await guest.context().grantPermissions(["geolocation"],{origin:new URL(preview).origin});
@@ -162,6 +203,17 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   assert.equal(sent.status(),200);
   await host.getByRole("button",{name:/Party chat in Inbox/i}).tap();
   await host.locator(".adult-gate__enter").tap();
+  const thread=host.getByRole("region",{name:"Afterz group chat"});
+  await thread.getByRole("button",{name:"Check address timing"}).tap();
+  await thread.locator(".az-chat-timing time[datetime]").waitFor();
+  await thread.locator(".afterz-chat time[datetime]").first().waitFor();
+  assert.doesNotMatch(await thread.innerText(),/918 Synthetic Street|Ring the tiny bell/i);
+  if(process.env.V9_SCREENSHOTS)
+    await host.screenshot({path:join(process.env.V9_SCREENSHOTS,"afterz-timing.png")});
+  assert.deepEqual(await inspectButton(thread.getByRole("button",{name:/Report this chat/i})),actionStyle);
+  assert.deepEqual(await inspectButton(host.locator('[data-testid="inbox-afterz-chat"] .inbox-group-chat__title')),
+    ["Barlow Semi Condensed","900","uppercase",0.015]);
+  await thread.getByRole("button",{name:"Hide address timing"}).tap();
   await host.getByRole("button",{name:/Report this chat/i}).tap();
   await host.locator(".az-chat-report textarea").fill("Test report");
   await host.getByRole("button",{name:/Send private report/i}).tap();

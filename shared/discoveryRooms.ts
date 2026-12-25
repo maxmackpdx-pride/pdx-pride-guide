@@ -16,7 +16,7 @@ const selectors: Partial<Record<DiscoveryRoom, Record<string, string[]>>> = {
   eventz: { view: ["posters", "schedule"] },
   zaydark: { tab: ["nights", "groups"] },
   afterz: { tab: ["invites"] },
-  hub: { tab: ["deck", "updates", "admin", "work"] },
+  hub: { tab: ["mizzed", "deck", "updates", "admin", "work", "manage"], section: ["properties","applications","access","listings","teams","gigz","events","venues","admin"] },
   placez: { type: ["cafe", "restaurant", "bar"] },
   outzide: { sub: ["trail", "beach", "spring"], tab: ["mates", "saved"] },
   houz: { intent: ["looking", "forming", "offering", "managed"] },

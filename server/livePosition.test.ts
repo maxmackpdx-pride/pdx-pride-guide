@@ -103,7 +103,11 @@ test("Afterz shares carry the private alias. Linked event opens at event start. 
   const {call,share,start,m,db,tick}=await fixtures(t);
   const path="afterz/a";
   tick(-61);await call(2,path,"POST",{consent:true},404);
-  tick(-60);await share(2,path);
+  tick(-60);
+  await call(2,path,"GET",undefined,404);
+  await call(2,path,"POST",{consent:true},404);
+  db.prepare("INSERT INTO afterz_confirmations VALUES('a',2,?)").run(start-60*m);
+  await share(2,path);
   assert.equal((await call(1,path)).points[0].name,"Guest alias");
   await call(2,path,"DELETE",undefined,204);
   assert.deepEqual((await call(1,path)).points,[]);

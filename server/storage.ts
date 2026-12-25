@@ -1,3 +1,4 @@
+import { expireManagedVacancies } from "./housing/vacancy";
 import { canonicalBoardArea, canSharePublicBoardEvent, publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
 import { chatRooms, chatRestriction, ensureChatModeration, recordChatActivity } from "./chatModeration";
 import { isQaIdentity } from "./signupMeasurement";
@@ -8710,6 +8711,7 @@ function upsertHubFeedBump(items: HubFeedItem[], item: HubFeedItem): void {
 /** Viewer-scoped: saved housing (and sellz) resurface when updated_at > seen. */
 function bumpSavedHubFeedItems(items: HubFeedItem[], viewerUserId: number): void {
   try {
+    expireManagedVacancies(sqlite);
     const housingRows = sqlite.prepare(`
       SELECT p.id, p.type, p.name, p.headline, p.created_at AS createdAt, p.updated_at AS updatedAt,
              p.last_change_label AS lastChangeLabel, p.last_change_at AS lastChangeAt, p.photo_urls AS photoUrls,
@@ -10568,7 +10570,7 @@ export interface IStorage {
     resolvedAt: string | null;
   }>;
   getOwnerDeskCount(): number;
-  resolveOwnerDeskItem(id: number, source?: "desk" | "feedback"): void;
+  resolveOwnerDeskItem(id: number, source?: "desk" | "feedback"): boolean;
   // Business directory
   getBusinesses(opts?: { type?: string; neighborhood?: string; queerOwned?: boolean }): Business[];
   getBusiness(id: number): Business | undefined;
@@ -15071,11 +15073,13 @@ export const storage: IStorage = {
     const now = new Date().toISOString();
     if (source === "feedback") {
       storage.resolveFeedbackReport(id);
-      return;
+      return true;
     }
-    sqlite.prepare(`
-      UPDATE owner_desk_items SET status = 'RESOLVED', resolved_at = ? WHERE id = ?
+    // A property task closes only when the matching management decision commits.
+    const result = sqlite.prepare(`
+      UPDATE owner_desk_items SET status = 'RESOLVED', resolved_at = ? WHERE id = ? AND kind NOT IN ('property_manager_grant','property_manager_application')
     `).run(now, id);
+    return result.changes>0;
   },
   // Business directory
   getBusinesses(opts) {

@@ -1,0 +1,266 @@
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Link, useSearch } from "wouter";
+import {
+  Bell,
+  BriefcaseBusiness,
+  Building2,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  FileText,
+  KeyRound,
+  List,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useInboxSheet } from "@/context/InboxSheetContext";
+import { useMyGroupChats } from "@/hooks/useMyGroupChats";
+import { manageHref } from "@shared/workInbox";
+import { useHubAccess } from "./useHubAccess";
+import WorkActivity from "./WorkActivity";
+import "./manage.css";
+
+const PropertyDesk = lazy(() => import("./PropertyDesk"));
+const GigzDesk = lazy(() => import("../gigz/GigzDesk"));
+const titles: Record<string, string> = {
+  applications: "Manager applications",
+  access: "Building access",
+  properties: "My properties",
+  teams: "My clubs & groups",
+  listings: "My listings",
+  gigz: "Gigz",
+  events: "My events",
+  venues: "My venues",
+  admin: "Platform administration",
+};
+function Row({
+  title,
+  detail,
+  icon: Icon,
+  href,
+  action,
+}: {
+  title: string;
+  detail: string;
+  icon: LucideIcon;
+  href?: string;
+  action?: (el: HTMLButtonElement) => void;
+}) {
+  const body = (
+    <>
+      <Icon size={22} aria-hidden />
+      <span>
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </span>
+      <ChevronRight aria-hidden size={18} />
+    </>
+  );
+  return href ? (
+    <Link className="v9-row" state={{ fromDrawer: true }} href={href}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" className="v9-row" onClick={(e) => action?.(e.currentTarget)}>
+      {body}
+    </button>
+  );
+}
+
+function Teams() {
+  const groups = useMyGroupChats();
+  const { openSheet } = useInboxSheet();
+  const rows = groups.data?.filter((g) => ["COMMUNITY", "ZAYDARK_GROUP", "SCENE_GROUP"].includes(g.kind));
+  if (groups.isError)
+    return (
+      <p role="alert">
+        Groups unavailable. <button onClick={() => void groups.refetch()}>Retry</button>
+      </p>
+    );
+  if (!rows) return <p role="status">Loading your groups…</p>;
+  return (
+    <>
+      {!rows.length && <p>You haven’t joined a group yet.</p>}
+      {rows.map((g) => (
+        <Row
+          key={g.kind + ":" + g.id}
+          title={g.title}
+          icon={Users}
+          detail={g.kind === "ZAYDARK_GROUP" ? "ZayDark · Alias only" : "Open conversation"}
+          action={(el) => openSheet({ view: "chats", account: "personal", group: g }, el)}
+        />
+      ))}
+      <Row
+        href="/b?drawer=scenez&tab=chats"
+        title="Scenez"
+        icon={Users}
+        detail="Find a club or create a group"
+      />
+      <Row
+        href="/b?drawer=zaydark&tab=groups"
+        title="ZayDark"
+        icon={Users}
+        detail="Find or create a group with your alias"
+      />
+    </>
+  );
+}
+
+export default function Manage({ work, admin }: { work: ReactNode; admin: ReactNode }) {
+  const { user } = useAuth();
+  const { openSheet } = useInboxSheet();
+  const { canWork, canAdmin, workspace, push } = useHubAccess();
+  const section = new URLSearchParams(useSearch()).get("section") || "";
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.closest(".mobile-home__body")?.scrollTo(0, 0);
+  }, [section]);
+  if (!user) return null;
+  const owner = user.isPrimaryOwner;
+  const venues = workspace.data?.venues || [];
+  const events = workspace.data?.events || [];
+  const unavailable = <p role="status">This workspace is unavailable for this account.</p>;
+  const posts = (el: HTMLButtonElement) => openSheet({ account: "personal", view: "posts" }, el);
+  function content() {
+    if (section === "applications" || section === "access" || section === "properties")
+      return section === "properties" || owner ? <PropertyDesk key={section} section={section} /> : unavailable;
+    if (section === "teams") return <Teams />;
+    if (section === "gigz") return <GigzDesk />;
+    if (section === "admin") return canAdmin ? admin : unavailable;
+    if (section === "listings")
+      return (
+        <>
+          <Row
+            icon={List}
+            title="Personal listings"
+            detail="Your Giftz and Sellz"
+            href="/b?drawer=glitz&mine=1"
+          />
+          <Row
+            icon={Building2}
+            title="Haüz"
+            detail="Your rooms and households"
+            href="/b?drawer=houz&board=housing&mine=1"
+          />
+          <Row
+            icon={Building2}
+            title="Managed units"
+            detail="Availability, rent and website updates"
+            href={manageHref("properties")}
+          />
+          <Row
+            icon={BriefcaseBusiness}
+            title="Gigz"
+            detail="Applications, quotes and jobs"
+            href={manageHref("gigz")}
+          />
+        </>
+      );
+    if (section === "events" || section === "venues") {
+      if (workspace.isPending || push.isPending) return <p role="status">Checking assignments…</p>;
+      if ((section === "venues" && !venues.length) || !canWork) return unavailable;
+      return (
+        <>
+          {events.length > 0 && <h3>{section === "venues" ? "Night System" : "Run tonight"}</h3>}
+          {work}
+        </>
+      );
+    }
+    if (section) return unavailable;
+    return (
+      <>
+        <WorkActivity compact />
+        {workspace.isPending && <p role="status">Checking team access…</p>}
+        {workspace.isError && (
+          <p role="alert">
+            Assignments unavailable. <button onClick={() => void workspace.refetch()}>Retry</button>
+          </p>
+        )}
+        {venues.length > 0 && (
+          <Row
+            icon={Building2}
+            title="My venues"
+            detail={venues[0].name + " · Night System"}
+            href={manageHref("venues")}
+          />
+        )}
+        {canWork && (
+          <Row
+            icon={CalendarDays}
+            title="My events"
+            detail={events[0]?.title || "Organizer tools"}
+            href={manageHref("events")}
+          />
+        )}
+        <Row
+          icon={BriefcaseBusiness}
+          title="Gigz"
+          detail="Hiring, applications and quotes"
+          href={manageHref("gigz")}
+        />
+        <Row icon={FileText} title="My posts" detail="Your posts and submissions" action={posts} />
+        <Row icon={List} title="My listings" detail="Items, jobs and housing" href={manageHref("listings")} />
+        <Row
+          icon={KeyRound}
+          title="My properties"
+          detail="Request access or manage units"
+          href={manageHref("properties")}
+        />
+        <Row
+          icon={Users}
+          title="My clubs & groups"
+          detail="Memberships and conversations"
+          href={manageHref("teams")}
+        />
+        {owner && (
+          <>
+            <Row
+              icon={ClipboardCheck}
+              title="Manager applications"
+              detail="Review a person and company"
+              href={manageHref("applications")}
+            />
+            <Row
+              icon={KeyRound}
+              title="Building access"
+              detail="Review proof, permissions and website sources"
+              href={manageHref("access")}
+            />
+          </>
+        )}
+        {canAdmin && (
+          <Row
+            icon={ShieldCheck}
+            title="Platform administration"
+            detail="Assigned reviews and staff tools"
+            href={manageHref("admin")}
+          />
+        )}
+        <Row
+          icon={Bell}
+          title="Notification settings"
+          detail="Choose how you hear about changes"
+          href="/settings/notifications"
+        />
+      </>
+    );
+  }
+  return (
+    <section className="v9-manage" aria-label="Private workspace">
+      {section && (
+        <Link href={manageHref()} state={{ fromDrawer: true }} className="v9-back">
+          <ChevronLeft aria-hidden size={18} />
+          Manage
+        </Link>
+      )}
+      <h2 tabIndex={-1} ref={heading}>
+        {titles[section] || "Manage"}
+      </h2>
+      <Suspense fallback={<p role="status">Loading workspace…</p>}>{content()}</Suspense>
+    </section>
+  );
+}

@@ -1,3 +1,6 @@
+import { expireManagedVacancies } from "./vacancy";
+import { registerWorkInbox } from "../workInbox";
+import { housingManagement, ManagementError } from "./management";
 import { publishBoardPhotos } from "../boardPhotoUploads";
 import { getAuthorizedManagedPublicVenue, getManagerPublicVenue } from "./publicVenue";
 import {boardTextError} from "../../shared/boardCardPresentation";
@@ -80,6 +83,7 @@ import {
 } from "./store";
 
 type Deps = {
+  workSender?: import("../workDelivery").WorkSender;
   boardPlacement: {validate:(value:unknown, venue?:number|{venueId:number;name:string;lat:number;lng:number}|null)=>Placement|null;save:(board:string,id:number,p:Placement|null)=>void};
   db: Database;
   requireAuth: RequestHandler;
@@ -140,7 +144,18 @@ function deriveHousingChangeLabel(patch: Record<string, any>): string | null {
 export function registerHousingRoutes(app: Express, deps: Deps) {
   const { db, requireAuth, requireAdmin, uploadPhotos } = deps;
 
-  app.use("/api/housing", (_req, res, next) => {
+  const management = housingManagement(db);
+  const sweep = setInterval(() => {
+    if (!db.open) return clearInterval(sweep);
+    try {
+      expireManagedVacancies(db);
+    } catch {
+      console.warn("[housing] Could not pause overdue vacancies");
+    }
+  }, 30_000);
+  sweep.unref();
+  app.use(["/api/housing", "/api/admin/housing"], (_req, res, next) => {
+    expireManagedVacancies(db);
     res.set("Cache-Control", "private, no-store").vary("Cookie");
     next();
   });
@@ -158,8 +173,25 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     const id = viewerId(req);
     if (!id) return false;
     const user = deps.getUserById(id);
-    return !!user && deps.isPrimaryOwner(user);
+    return user?.status === "active" && deps.isPrimaryOwner(user);
   };
+  // General auth permits some suspended reads. Work and management records
+  // require an active account. Calm Mode affects delivery only.
+  const requireWorkAccount: RequestHandler = (req, res, next) => {
+    requireAuth(req, res, (error) => {
+      if (error) return next(error);
+      const id = viewerId(req);
+      if (!id || deps.getUserById(id)?.status !== "active") {
+        return void res.status(403).json({ error: "Work records unavailable." });
+      }
+      next();
+    });
+  };
+  registerWorkInbox(app,db,requireWorkAccount,isOwner,management,(id)=>{
+    const user=deps.getUserById(id);
+    return {active:!!user && user.status==="active" && !user.calmMode,owner:!!user && deps.isPrimaryOwner(user)};
+  },deps.workSender);
+
 
   /** The property-manager account attached to this session, if any. */
   const managerFor = (userId: number | null) => {
@@ -168,6 +200,42 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
       .prepare(`SELECT * FROM property_managers WHERE user_id = ? AND status = 'active'`)
       .get(userId) as any;
   };
+
+  const managedWrite = (handler: (actor: number, id: number, body: any) => unknown, ownerOnly = false): RequestHandler =>
+    (req, res) => {
+      const actor = viewerId(req);
+      if (!actor || (ownerOnly && !isOwner(req))) return void res.status(403).json({ error:"This item is unavailable." });
+      const id = req.params.id ? Number(req.params.id) : 0;
+      if (req.params.id && (!Number.isSafeInteger(id) || id <= 0)) return void res.status(400).json({error:"Check the item."});
+      const result = db.transaction(() => handler(actor, id, req.body ?? {})).immediate();
+      res.json({ok:true, ...(result as object)});
+    };
+
+  function ownerTask(id:number) {
+    deps.createOwnerDeskItem?.({
+      kind:"property_manager_grant", title:"Building access request", summary:"Review a property manager request",
+      body:"Open Hub → Manage for the current request and evidence.",pageUrl:"/b?drawer=hub&tab=manage&section=access",metaJson:{grantId:id},
+    });
+  }
+  app.post("/api/housing/pm/grants", requireAuth, managedWrite((userId, _id, body) => {
+    const result = management.request(userId, body);
+    if (!result.alreadyRequested) ownerTask(result.id);
+    return result;
+  }));
+  app.post("/api/housing/pm/grants/:id/proof", requireAuth, managedWrite((userId, id, body) => {
+    const result = management.returnProof(userId,id,body);
+    ownerTask(id);
+    return result;
+  }));
+  app.get("/api/admin/housing/grants", requireAdmin, (req, res) => {
+    if (!isOwner(req)) return void res.status(403).json({error:"Owner only"});
+    res.json({grants:management.grants()});
+  });
+  app.post("/api/admin/housing/grants/:id",requireAdmin,managedWrite(management.decide,true));
+  app.post("/api/admin/housing/sources/:id/observations",requireAdmin,managedWrite(management.observe,true));
+  app.post("/api/housing/pm/units/:id",requireAuth,managedWrite(management.changeUnit));
+  app.post("/api/housing/pm/observations/:id",requireAuth,managedWrite(management.review));
+  app.post("/api/housing/pm/receipts/:id/read",requireAuth,managedWrite(management.read));
 
   // --- board ---------------------------------------------------------------
 
@@ -193,14 +261,16 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
 
   app.get("/api/housing/mine", requireAuth, (req: any, res: any) => {
     const id = viewerId(req)!;
-    res.json({ posts: getHousingPostsByUser(db, id, id) });
+    res.json({ posts: getHousingPostsByUser(db, id, id).filter(p =>
+      p.type!=="MANAGED" || !management.isScoped(p.id) || management.mayManage(id,p.id)) });
   });
 
   app.get("/api/housing/:id", (req: any, res: any) => {
     const id = asNum(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
     const viewer = viewerId(req);
-    const owns = viewer != null && (getHousingPostOwner(db, id) === viewer || isAdmin(req));
+    const owns = viewer != null && (management.isScoped(id) ? management.mayManage(viewer,id)
+      : (getHousingPostOwner(db, id) === viewer || isAdmin(req)));
     const post = getHousingPost(db, id, viewer, !owns);
     if (!post) return res.status(404).json({ error: "Not found" });
     if (post.status === "REMOVED") return res.status(404).json({ error: "Not found" });
@@ -253,7 +323,8 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
 
     // Store the front part only. The locked HAUS suffix is appended on render.
     const rawName = asStr(req.body?.name, 120) || "";
-    const name = type === "MANAGED" ? rawName : stripHausSuffix(rawName);
+    const scope = type === "MANAGED" ? management.scopeForCreate(userId, req.body) : null;
+    const name = scope ? scope.g.building : stripHausSuffix(rawName);
 
     let mapPoint: Placement | null;
     let motifChoice: string;
@@ -298,15 +369,16 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
         goals: asStr(req.body?.goals, 500),
         aroundPostId: asNum(req.body?.aroundPostId),
         propertyManagerId,
-        sourceUrl: type === "MANAGED" ? asStr(req.body?.sourceUrl, 500) : null,
-        sourceDomain: type === "MANAGED" ? asStr(req.body?.sourceDomain, 120) : null,
+        sourceUrl: scope?.sourceUrl ?? null,
+        sourceDomain: scope?.sourceUrl ? new URL(scope.sourceUrl).hostname : null,
         badges: type === "MANAGED" ? asArray(req.body?.badges) : [],
       });
+      if (scope) management.attach(userId,id,req.body);
       deps.boardPlacement.save("houz", id, mapPoint);
       const created = getHousingPost(db, id, userId)!;
       saveBoardMotif(db, "housing", id, normalizeHousingMotif(type, motifChoice, hasHousingPets(created.tags, created.household)));
       return id;
-    })();
+    }).immediate();
     res.json(getHousingPost(db, postId, userId));
   });
 
@@ -318,14 +390,14 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     const post = getHousingPost(db, id, userId);
     if (!post) return res.status(404).json({ error: "Not found" });
 
-    const author = getHousingPostOwner(db, id);
-    let allowed = author === userId || isAdmin(req);
-
-    // A property manager may edit the details of their own listings only.
-    if (!allowed && post.type === "MANAGED") {
-      const pm = managerFor(userId);
-      allowed = !!pm && post.manager?.id === pm.id;
-    }
+    // Legacy posts retain their original editor until explicitly linked. Scoped
+    // units never inherit authority from authorship, administrators or a URL.
+    const scoped = post.type==="MANAGED" && management.isScoped(id);
+    const legacy = post.type==="MANAGED" && !scoped;
+    const pm = legacy ? managerFor(userId) : null;
+    const allowed = scoped ? management.mayManage(userId,id) :
+      legacy ? (isAdmin(req) || (pm && pm.membership_status!=="lapsed" && post.manager?.id===pm.id)) :
+        getHousingPostOwner(db,id)===userId || isAdmin(req);
     if (!allowed) return res.status(403).json({ error: "Not your post" });
 
     let nextMotif: string;
@@ -335,6 +407,11 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     delete patch.motifChoice;
     delete patch.type; // conversion has its own route
     delete patch.propertyManagerId;
+    delete patch.version;
+    if (legacy) {
+      delete patch.name;
+      delete patch.status;
+    }
     delete patch.changeLabel;
     delete patch.lat;
     delete patch.lng;
@@ -343,9 +420,12 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     }
     const changeLabel =
       asStr(req.body?.changeLabel, 60) || deriveHousingChangeLabel(patch);
-    updateHousingPost(db, id, patch, changeLabel);
-    const updated = getHousingPost(db,id,userId)!;
-    saveBoardMotif(db,"housing",id,normalizeHousingMotif(updated.type,nextMotif,hasHousingPets(updated.tags,updated.household)));
+    db.transaction(() => {
+      if (scoped) management.edit(userId,id,req.body,patch);
+      updateHousingPost(db, id, patch, changeLabel);
+      const updated = getHousingPost(db,id,userId)!;
+      saveBoardMotif(db,"housing",id,normalizeHousingMotif(updated.type,nextMotif,hasHousingPets(updated.tags,updated.household)));
+    }).immediate();
     res.json(getHousingPost(db, id, userId));
   });
 
@@ -357,6 +437,7 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     if (getHousingPostOwner(db, id) !== userId && !isAdmin(req)) {
       return res.status(403).json({ error: "Not your post" });
     }
+    if (management.isScoped(id)) return res.status(409).json({error:"Use Manage to pause a managed unit."});
     setHousingPostStatus(db, id, "ARCHIVED");
     res.json({ ok: true });
   });
@@ -798,6 +879,7 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     if (!isHousingLead(db, id, viewerId(req)!) && !isAdmin(req)) {
       return res.status(403).json({ error: "Not your household" });
     }
+    if (management.isScoped(id)) return res.status(409).json({error:"Use Manage to change a managed unit."});
     const isFull = req.body?.isFull !== false;
     updateHousingPost(db, id, { isFull }, isFull ? "We are full" : "Open again");
     res.json({ post: getHousingPost(db, id, viewerId(req)) });
@@ -836,7 +918,7 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     const id = asNum(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
     const userId = viewerId(req)!;
-    const listing = getHousingPost(db, id, userId);
+    const listing = getHousingPost(db, id, userId, true);
     if (!listing || listing.type !== "MANAGED") return res.status(404).json({ error: "Not a managed listing" });
     if (listing.gone) return res.status(400).json({ error: "That listing is off the market" });
 
@@ -895,6 +977,10 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     const listing = getHousingPost(db, id, userId);
     if (!listing || listing.type !== "MANAGED") return res.status(404).json({ error: "Not a managed listing" });
     const pm = managerFor(userId);
+    if (management.isScoped(id)) {
+      const result=db.transaction(() => management.changeUnit(userId,id,{action:"pause",version:req.body?.version})).immediate();
+      return res.json({ok:true,detachedGroups:0,...result});
+    }
     const mayTakeDown = (pm && listing.manager?.id === pm.id) || isAdmin(req);
     if (!mayTakeDown) return res.status(403).json({ error: "Not your listing" });
     const detached = tearDownManagedListing(db, id);
@@ -907,13 +993,16 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
   // gates publishing and distribution only, never verification or safety.
 
   /** What the Managed Property entry point needs to decide what to show. */
-  app.get("/api/housing/pm/me", requireAuth, (req: any, res: any) => {
+  app.get("/api/housing/pm/me", requireWorkAccount, (req: any, res: any) => {
     const userId = viewerId(req)!;
     const pm = getPropertyManagerByUser(db, userId);
     if (!pm || pm.status !== "active") {
       const application = getPmApplicationForUser(db, userId);
       return res.json({
         approved: false,
+        suspended: !!pm,
+        receipts: management.receipts(userId),
+        grants: [], units: [], observations: [],
         application: application
           ? { id: application.id, status: application.status, company: application.company }
           : null,
@@ -932,7 +1021,9 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
         foundingPartner: !!pm.founding_partner,
         firstMonthFree: !!pm.first_month_free,
       },
-      listings: listManagerListings(db, pm.id, userId),
+      listings: listManagerListings(db, pm.id, userId).filter(p => !management.isScoped(p.id) || management.mayManage(userId,p.id)),
+      receipts: management.receipts(userId),
+      ...(pm.verified_at ? management.dashboard(userId) : {grants:[],units:[],observations:[]}),
     });
   });
 
@@ -965,48 +1056,17 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
       directoryBusinessId,
       note: asStr(req.body?.note, 1000) || "",
     });
-    try {
-      deps.createOwnerDeskItem?.({
-        kind: "property_manager_application",
-        title: `Property manager: ${company}`,
-        summary: `${company} wants to connect about managed housing`,
-        body: [
-          `Company: ${company}`,
-          `Website: ${siteUrl}`,
-          businessLicense ? `Business license: ${businessLicense}` : null,
-          directoryBusinessId ? `Directory business ID: ${directoryBusinessId}` : null,
-          asStr(req.body?.note, 1000) ? `Message: ${asStr(req.body?.note, 1000)}` : null,
-        ].filter(Boolean).join("\n"),
-        contactName: user?.displayName || user?.username || "Property manager",
-        contactEmail: user?.email || null,
-        pageUrl: "/the-hauz",
-        metaJson: { applicationId: id, userId },
-      });
-    } catch {
-      /* the application is recorded and remains available for review */
-    }
-    // Applications go to the owner, same as the promoter application.
-    if (deps.createModerationRequest) {
-      try {
-        deps.createModerationRequest({
-          type: "PROPERTY_MANAGER_APPLICATION",
-          eventId: 0,
-          eventTitle: `Property manager: ${company}`,
-          requesterName: user?.displayName || user?.username || "member",
-          requesterEmail: user?.email || null,
-          proof: [siteUrl, businessLicense.slice(0, 120) || null, asStr(req.body?.domainProof, 200)]
-            .filter(Boolean)
-            .join(" · ")
-            .slice(0, 500),
-        });
-      } catch {
-        /* the application is recorded either way */
-      }
-    }
+    // Private proof belongs exclusively in the owner's review, never the general moderation queue.
+    deps.createOwnerDeskItem?.({
+      kind:"property_manager_application", title:"Property manager application",
+      summary:"Review a new application",body:"Open Hub → Manage to check the application.",
+      pageUrl:"/b?drawer=hub&tab=manage&section=applications",metaJson:{applicationId:id},
+    });
     res.json({ ok: true, id });
   });
 
   app.get("/api/admin/housing/pm-applications", requireAdmin, (req: any, res: any) => {
+    if (!isOwner(req)) return res.status(403).json({error:"Owner only"});
     res.json({ applications: listPmApplications(db, String(req.query.status || "PENDING")) });
   });
 
@@ -1019,7 +1079,16 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     if (!isOwner(req)) return res.status(403).json({ error: "Owner only" });
     const id = asNum(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
-    const result = approvePmApplication(db, id);
+    const result = db.transaction(() => {
+      const application = db.prepare("SELECT user_id FROM property_manager_applications WHERE id=? AND status='PENDING'")
+        .get(id) as {user_id:number} | undefined;
+      if (!application) return null;
+      const account = approvePmApplication(db,id);
+      if (!account) return null;
+      management.receipt(application.user_id,"application",id,"APPROVED");
+      management.resolveDesk("application",id);
+      return account;
+    }).immediate();
     if (!result) return res.status(400).json({ error: "Already answered" });
     res.json({ ok: true, propertyManagerId: result.propertyManagerId });
   });
@@ -1028,7 +1097,14 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     if (!isOwner(req)) return res.status(403).json({ error: "Owner only" });
     const id = asNum(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
-    rejectPmApplication(db, id, asStr(req.body?.notes, 500) || undefined);
+    db.transaction(() => {
+      const application = db.prepare("SELECT user_id FROM property_manager_applications WHERE id=? AND status='PENDING'")
+        .get(id) as {user_id:number} | undefined;
+      if (!application) throw new ManagementError(409,"Already answered");
+      rejectPmApplication(db,id,asStr(req.body?.notes,500) || undefined);
+      management.receipt(application.user_id,"application",id,"REJECTED");
+      management.resolveDesk("application",id);
+    }).immediate();
     res.json({ ok: true });
   });
 
@@ -1040,7 +1116,10 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     if (!id || !["trialing", "active", "lapsed"].includes(status)) {
       return res.status(400).json({ error: "Status must be trialing, active, or lapsed" });
     }
-    setPmMembership(db, id, status as any);
+    db.transaction(() => {
+      setPmMembership(db, id, status as any);
+      if (status==="lapsed") management.accountChanged(viewerId(req)!,id,false);
+    }).immediate();
     res.json({ ok: true });
   });
 
@@ -1048,7 +1127,10 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     if (!isOwner(req)) return res.status(403).json({ error: "Owner only" });
     const id = asNum(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid id" });
-    removePropertyManager(db, id);
+    db.transaction(() => {
+      removePropertyManager(db, id);
+      management.accountChanged(viewerId(req)!,id,true);
+    }).immediate();
     res.json({ ok: true });
   });
 
@@ -1065,4 +1147,9 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
       res.status(400).json({ error: "Could not read the listing photos. Choose valid images." });
     }
   });
+
+  app.use(["/api/housing", "/api/admin/housing"], ((err, _req, res, next) => {
+    if (!(err instanceof ManagementError)) return next(err);
+    res.status(err.status).json({error:err.message});
+  }) as import("express").ErrorRequestHandler);
 }

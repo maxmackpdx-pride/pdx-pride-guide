@@ -21,14 +21,18 @@ import { MemberDeck, useMemberDeck } from "./MemberDeck";
 import MemberProfile from "./MemberProfile";
 import MemberBuilders from "./MemberBuilders";
 import { builderHref } from "./builders";
+import { PlanHub } from "@/components/plans/FriendPlans";
 import "./MemberHub.css";
 
+const Mizzed = lazy(()=>import("./WorldBody"));
+const PickForMe = lazy(()=>import("../hub/PickForMe"));
+const Manage = lazy(()=>import("@/components/hub/Manage"));
 const StatsView = lazy(()=>import("@/components/inbox/panel/StatsView"));
 
 const HubReader = lazy(() => import("@/components/hub/HubReader"));
 const RosterInvitations = lazy(() => import("@/components/zaylist/RosterChat").then(m => ({default: m.RosterInvitations})));
 
-type Tab = "hub" | "deck" | "updates";
+type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage";
 type Props = {tab:Tab; onTab:(tab:Tab)=>void; entries?:MyZaylistEntry[]};
 const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"});
 const day = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short"});
@@ -47,7 +51,7 @@ function Recent() {
       onClick={e=>openSheet({view:"inbox",account:"personal",threadId:t.id},e.currentTarget)}>
       <b>{t.name}</b><span>{t.subject && t.subject!=="(no subject)" ? t.subject : "Message"}</span><small>{t.at}</small>
     </button>)}
-    {!rows.length && <button type="button" className="hb-line" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>
+    {!rows.length && <button type="button" className="hb-line hb-open-inbox" onClick={e=>openSheet({view:"inbox",account:"personal"},e.currentTarget)}>
       {loading?"Loading messages…":"Open your inbox"}
     </button>}
   </section>;
@@ -107,13 +111,15 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
       })}</span>
       <Link className="hb-m" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>{upcoming.length ? upcoming.length+" upcoming" : "Browse Eventz"}</Link>
     </section>
+    <Suspense fallback={<p role="status">Finding open places…</p>}><PickForMe/></Suspense>
+    <PlanHub/>
     <Recent/>
     <button type="button" className="hb-tile hb-rooms" onClick={e=>openSheet({view:"chats",account:"personal"},e.currentTarget)}>
       <span className="hb-k">Rooms</span><span className="hb-dots" aria-hidden><i/><i/><i/></span>
       <span className="hb-n">{count && !rooms.isError ? <>{count}<small>unread</small></> : <small>Open chats</small>}</span>
     </button>
     <button type="button" className="hb-tile hb-night" onClick={()=>onTab("deck")}>
-      <span className="hb-k">Deck</span>
+      <span className="hb-k">Passes</span>
       <span className="hb-t sm">{passes || "Passes & saves"}</span>
       <span className="hb-k">Open <ChevronRight size={13} aria-hidden/></span>
     </button>
@@ -178,7 +184,7 @@ function Staff() {
     </details>
     <details><summary><ClipboardList/>Listings & claims<ChevronRight/></summary>
       {group(["tbl-events","tbl-werk","tbl-claims","tbl-ads"])}
-      {user.canPush && <Link state={{fromDrawer:true}} href="/admin?tab=push">Broadcasts</Link>}
+      {owner && <Link state={{fromDrawer:true}} href="/admin?tab=push">Broadcasts</Link>}
       {owner && <Link state={{fromDrawer:true}} href="/hub?tab=admin&tool=planning">Planning requests</Link>}
     </details>
     <details onToggle={e=>setReport(e.currentTarget.open)}><summary><BarChart3/>Insights<ChevronRight/></summary>
@@ -196,7 +202,6 @@ export default function MemberHub({tab,onTab,entries}:Props) {
   const {canWork,canAdmin} = useHubAccess();
   const {hasNewActivity} = useHubPanel();
   const {openSheet} = useInboxSheet();
-  const [,navigate] = useLocation();
   const search = new URLSearchParams(useSearch());
   const tools = search.get("drawer")==="hub" ? search.get("tab") : null;
   const [filter,setFilter] = useState("All");
@@ -209,26 +214,25 @@ export default function MemberHub({tab,onTab,entries}:Props) {
   const passCount = entries?.filter(e=>e.state==="accepted").length;
   const pending = entries?.filter(e=>e.state==="pending").length;
   const passes = passCount ? passCount+(passCount===1?" pass ready":" passes ready") : pending ? pending+" pending" : "";
-  const current = tab!=="hub" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
+  const current = search.get("drawer")==="mizzed" || tools==="mizzed" ? "mizzed" : tools==="manage" ? "manage" : tab!=="hub" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
   if (!user) return null;
   return <div className="mh-body zl-root b-member">
     <HubWeather/>
     <nav className="hb-tabs" aria-label="Your Hub">
       <button type="button" aria-pressed={current==="hub"} onClick={()=>onTab("hub")}>Hub</button>
-      <button type="button" aria-pressed={current==="deck"} onClick={()=>onTab("deck")}>Deck{!deck.loading && !deck.failed && <b>{deck.cards.length}</b>}</button>
-      <button type="button" aria-pressed={current==="updates"} onClick={()=>onTab("updates")}>
-        Updates{hasNewActivity && <span className="hb-unread"><span className="sr-only">New activity</span></span>}
-      </button>
-      {canWork && <button type="button" aria-pressed={current==="work"} onClick={()=>navigate("/b?drawer=hub&tab=work", {state:{fromDrawer:true}})}>Work</button>}
-      {canAdmin && <button type="button" aria-pressed={current==="admin"} onClick={()=>navigate("/b?drawer=hub&tab=admin", {state:{fromDrawer:true}})}>Admin</button>}
+      <Link className="hb-calendar" href="/schedule" state={{fromDrawer:true}}>Schedule</Link>
+      <button type="button" aria-pressed={current==="mizzed"} onClick={()=>onTab("mizzed")}>Mizzed</button>
+      <button type="button" aria-pressed={["manage","work","admin"].includes(current)} onClick={()=>onTab("manage")}>Manage</button>
     </nav>
     {current==="hub" && <MemberBuilders/>}
-    {current==="updates" ?
+    {current==="mizzed" ? <Suspense fallback={<p role="status">Opening Mizzed…</p>}><Mizzed key={search.toString()} room="mizzed" collapsed={false}/></Suspense> : current==="manage" ? <Suspense fallback={<p role="status">Opening Manage…</p>}><Manage work={<Work/>} admin={<Staff/>}/></Suspense> : current==="updates" ?
       <Suspense fallback={<p role="status">Loading updates…</p>}><HubReader embedded/></Suspense>
       : current==="deck" ? <MemberDeck deck={deck} passes={passes} filter={filter} setFilter={setFilter}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
       <Overview deck={deck} entries={entries} onTab={onTab} passes={passes} now={now}/>}
     {current==="hub" && <Suspense fallback={null}><RosterInvitations/></Suspense>}
     <div className="hb-links">
+      <button type="button" aria-pressed={current==="updates"} onClick={()=>onTab("updates")}>{hasNewActivity ? "New updates" : "Updates"}</button>
+      <button type="button" aria-pressed={current==="deck"} onClick={()=>onTab("deck")}>Hearted &amp; passes</button>
       <MemberProfile username={user.username}>My profile</MemberProfile>
       <button type="button" onClick={e=>openSheet({account:"personal",view:"stats"},e.currentTarget)}>My stats</button>
       <Link state={{fromDrawer:true}} href="/settings/notifications">Alert settings</Link>

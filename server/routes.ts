@@ -20,7 +20,10 @@ import {registerCardNotificationRoutes} from './cardNotifications';
 import mapRelease from "../shared/mapReleaseLock.json";
 import { registerZayLive } from "./zayLive";
 import { mayDiscover, profileAnswers, registerDiscoveryIdentity, softConnectionFilter } from "./discoveryIdentity";
-import {registerMapSocialRoutes} from "./mapSocialRoutes";
+import {registerMapSocialRoutes, sameOrigin} from "./mapSocialRoutes";
+import { registerFriendPlans } from "./friendPlans";
+import { registerDeviceLogin } from "./deviceLogin";
+import { afterzPrivateStopTime } from "./afterzDoors";
 import {registerFoodResources} from "./foodResources";
 import { registerPosterVariants } from "./posterVariants";
 import { createPublicEventFeedCache, EventFeedChangedError, EventFeedQueryError, parseEventFeedQuery, selectEventFeed } from "./publicEventFeedCache";
@@ -31,6 +34,7 @@ import { createInboxDailyReminder } from "./inboxDailyReminder";
 import { inboxCaseForMutation } from "./inboxWorkflow";
 import { metricsForInbox } from "./inboxPolicy";
 import { isBoardArchived } from "./boardArchive";
+import { registerGlitzExchanges } from "./glitzExchanges";
 import { registerBoardArchiveRoutes } from "./boardArchiveRoutes";
 import { readBoardMotif, saveBoardMotif, validateBoardMotif } from "./boardMotifs";
 import { registerBoardPlacement } from "./boardMapPlacement";
@@ -125,6 +129,8 @@ import { getPlaceCore, listPlaceCores } from "./placesUmbrella";
 import { PRODUCT_EVENT_NAMES, recordPageView, recordProductEvent } from "./analytics";
 import { registerGigFlyers } from "./gigFlyers";
 import { registerAdRoutes } from "./adsRoutes";
+import { claimPlatformBroadcast, mayReceiveBroadcast, platformDestination } from "./push/platformBroadcast";
+import { registerGigAgreements } from "./gigAgreements";
 import { registerHousingRoutes } from "./housing/routes";
 import { getCommunityChatRoomsForUser } from './communityChat';
 import { memberGroupInbox, registerMemberGroups } from "./memberGroups";
@@ -937,6 +943,7 @@ function publicSellzPost(post: any, viewerUserId?: number) {
     isDemo: isDemoAuthor({ username: post.username, displayName: post.displayName }),
     posterPhotoUrl: post.posterPhotoUrl, avatarChoice: post.avatarChoice,
     posterAvatarRing: post.posterAvatarRing || "none", isMine,
+    viewerInterested: safeInterests.some((interest: any) => interest.userId === viewerUserId && interest.status === "INTERESTED"),
     viewerSelected: safeInterests.some((interest: any) => interest.userId === viewerUserId && interest.id === selectedInterestId),
   };
 }
@@ -1440,7 +1447,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
   }
 
   registerFoodResources(app);
-  registerBoardArchiveRoutes(app, sqlite, requireAuth, httpServer);
+  const postArchive = registerBoardArchiveRoutes(app, sqlite, requireAuth, httpServer);
+  registerGlitzExchanges(app, sqlite, requireAuth, storage, postArchive);
   const profileLayouts=createProfileLayoutStore(sqlite);
   const eligibleProfileSource=(userId:number,source:ProfileSource)=>{
     if(source.kind==='profile')return true;
@@ -1454,6 +1462,22 @@ export function registerRoutes(httpServer: Server, app: Express) {
   const eventPlanning = registerEventPlanning(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate,
     (recipientIds,senderId,title,body,navigate,tag)=>schedulePushForActivity({recipientIds,senderId,title,body,navigate,tag,category:"my_events"}),
     decisionInbox);
+  const planShow = (event: ReturnType<typeof eventPlanning.occurrence>) => {
+    if (!event || isEventLocationWithheld(event)) return null;
+    const startsAt = parsePacificDateTime(event.dateStart);
+    if (startsAt === null) return null;
+    return { id: event.id, title: event.title, venue: event.venueName, startsAt,
+      day: pacificDayOfWeek(startsAt), poster: resolveEventPosterUrl(event.id, event.posterImageUrl) };
+  };
+  registerFriendPlans(app, sqlite, requireAuth, {
+    sameOrigin, stopTime: afterzPrivateStopTime, inbox: decisionInbox, moderate: moderationGate,
+    show: (id,day) => planShow(eventPlanning.occurrence(id,day)),
+    catalogue: day => expandMultiDayEvents(storage.getEvents({status:"LIVE"})
+      .filter(e => hasPublicEventFlags(e) && isPublicEventVisibleUnderPrideCap(e)))
+      .filter(e => pacificCalendarDate(e.dateStart) === day)
+      .map(planShow).filter((show): show is NonNullable<typeof show> => show !== null)
+      .sort((a,b) => a.startsAt - b.startsAt),
+  });
   linkAnniversaryOpenCall(sqlite, (eventId, userId) => storage.setPrimaryEventHost(eventId, userId, null));
   const zaylist = registerZaylist(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate);
   const hostWorkspace = registerHostWorkspace(app, sqlite, storage, requireAuth, zaylist.store, zaylist.accessFor, isPublicEventVisibleUnderPrideCap, memberInbox);
@@ -3839,6 +3863,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ── Gigs ─────────────────────────────────────────────────────────────────
   registerGigFlyers(app, sqlite, requireAuth);
+  registerGigAgreements(app,sqlite,requireAuth,(...args)=>storage.sendMessage(...args));
   app.get("/api/gigs", (req, res) => {
     const viewerId = req.session?.userId;
     const rows = req.query.mine === "1" && viewerId ? storage.getGigPosts().filter(gig => gig.userId === viewerId) : storage.getGigPosts("LIVE");
@@ -4066,6 +4091,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const post = storage.getGiftingPost(Number(req.params.id));
       if (!post) return res.status(404).json({ error: "Not found" });
       if ((post.post_type || post.postType) !== "GIFT") return res.status(400).json({ error: "Use the In Search Of offer flow for In Search Of posts." });
+      if (!["OPEN","THREE_INTERESTED","POSTER_CHOOSING","REOPENED"].includes(post.status) || post.selected_interest_id)
+        return res.status(409).json({error:"This gift is not available."});
       const openGrab = canonicalPickupPreference(post.pickup_preference ?? post.pickupPreference) === "Open Grab";
       const note = String(req.body.note || "").trim() || (openGrab ? "I'm on my way to grab it." : "");
       if (!note) return res.status(400).json({ error: "A short note is required." });
@@ -4116,6 +4143,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const postId = Number(req.params.id), interestId = Number(req.params.interestId), actor = req.session.userId!;
       const post = storage.getGiftingPost(postId);
       if (!post) return res.status(404).json({error:"Listing not found"});
+      // Existing selections can retry failed notices. New pickups require both answers.
+      if ((post.post_type || post.postType) === "GIFT" && post.selected_interest_id !== interestId)
+        return res.status(409).json({error:"Suggest a pickup in My exchanges and wait for confirmation."});
       const body = String(req.body?.body || "You were picked for " + post.title + ". Coordinate pickup here.").trim().slice(0,2000);
       const result = reservePickup(sqlite, "GIFTING", postId, interestId, actor, body,
         () => storage.chooseGiftingInterest(postId, interestId, actor),
@@ -4286,6 +4316,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const postId = Number(req.params.id), interestId = Number(req.params.interestId), actor = req.session.userId!;
       const post = storage.getSellzPost(postId);
       if (!post) return res.status(404).json({error:"Listing not found"});
+      // Existing selections can retry failed notices. New pickups require both answers.
+      if (post.selected_interest_id !== interestId)
+        return res.status(409).json({error:"Suggest a pickup in My exchanges and wait for confirmation."});
       const body = String(req.body?.note || "You are first in line. Coordinate payment and pickup here.").trim().slice(0,2000);
       const result = reservePickup(sqlite, "SELLZ", postId, interestId, actor, body,
         () => storage.chooseSellzInterest(postId, interestId, actor),
@@ -4297,6 +4330,11 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   for (const [path, status] of [["reserve", "RESERVED"], ["sold", "SOLD"], ["reopen", "ACTIVE"]] as const) {
     app.post(`/api/sellz/:id/${path}`, requireAuth, (req, res) => {
+      // A manual hold without a buyer remains available. Once an exchange
+      // starts, a single-party hold cannot replace the two answers.
+      if (status === "RESERVED" && sqlite.prepare(`SELECT 1 FROM sellz_posts p JOIN sellz_interests i ON p.id=i.post_id
+          WHERE p.id=? AND p.user_id=? AND i.status='INTERESTED'`).get(Number(req.params.id),req.session.userId!))
+        return res.status(409).json({error:"Agree on a pickup in My exchanges to reserve this listing."});
       try { storage.setSellzStatus(Number(req.params.id), req.session.userId!, status); res.json({ ok: true }); }
       catch (e: any) { res.status(400).json({ error: e.message }); }
     });
@@ -4410,6 +4448,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
       return;
     }
     res.json(payload);
+  });
+
+  registerDeviceLogin(app, {
+    sameOrigin,
+    eligibleUsername(id) {
+      const user = storage.getUserById(id);
+      return user?.status === "active" && !storage.isSystemGuideAccount(user) ? user.username : null;
+    },
   });
 
   app.post("/api/auth/login", (req, res) => {
@@ -5827,7 +5873,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const body = String(req.body?.body || "").trim();
     const navigateRaw = String(req.body?.url || req.body?.navigate || "/events").trim();
     // Only allow same-site relative paths for the deep link.
-    const navigate = navigateRaw.startsWith("/") ? navigateRaw : "/events";
+    const navigate = platformDestination(navigateRaw);
+    if (!navigate) return res.status(400).json({error:"Use a Zaylist path beginning with a single slash."});
     if (!title) return res.status(400).json({ error: "Title is required" });
     if (title.length > 80) return res.status(400).json({ error: "Title must be 80 characters or fewer" });
     if (body.length > 180) return res.status(400).json({ error: "Body must be 180 characters or fewer" });
@@ -5841,6 +5888,16 @@ export function registerRoutes(httpServer: Server, app: Express) {
       byUser.set(sub.userId, list);
     }
 
+    const clock = claimPlatformBroadcast(sqlite, process.env.PLATFORM_BROADCAST_COOLDOWN_SECONDS);
+    if (!clock.ok) {
+      if (clock.reason==="unconfigured") return res.status(503).json({error:"Set the platform broadcast cooldown before sending."});
+      res.set("Retry-After", String(clock.retryIn));
+      const minutes = Math.ceil(clock.retryIn / 60);
+      return res.status(429).json({
+        error: `Please wait ${minutes} more minute${minutes === 1 ? "" : "s"} before sending another announcement.`,
+        retryAfterSeconds: clock.retryIn,
+      });
+    }
     const payload = buildDeclarativePayload({
       title,
       body: body || undefined,
@@ -5857,12 +5914,17 @@ export function registerRoutes(httpServer: Server, app: Express) {
     for (const [userId, subs] of byUser) {
       // "account" is the announcement/guide-update category. Muted → skip.
       const prefs = storage.getNotificationPrefs(userId);
-      if (!prefs.account) {
+      const sender = storage.getUserById(caller.id);
+      if (!sender || sender.status!=="active" || !storage.isPrimarySiteOwner(sender)) break;
+      if (!mayReceiveBroadcast(storage.getUserById(userId), prefs.account)) {
         usersOptedOut += 1;
         continue;
       }
+      const current = new Set(storage.getActivePushSubscriptions(userId).map(s=>s.id));
+      const eligible = subs.filter(s=>current.has(s.id));
+      if (!eligible.length) continue;
       usersTargeted += 1;
-      await Promise.all(subs.map(async (sub) => {
+      await Promise.all(eligible.map(async (sub) => {
         deviceTotal += 1;
         const result = await sendPushToSubscription(sub, payload);
         if (result.ok) {
@@ -8362,7 +8424,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       return res.status(403).json({ error: "Owner only" });
     }
     const source = String(req.body?.source || "desk") === "feedback" ? "feedback" as const : "desk" as const;
-    storage.resolveOwnerDeskItem(Number(req.params.id), source);
+    if (!storage.resolveOwnerDeskItem(Number(req.params.id), source))
+      return res.status(409).json({error:"This request cannot be closed here. Open the current decision in Manage."});
     res.json({ ok: true });
   });
 
@@ -8380,7 +8443,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
       return res.status(403).json({ error: "Owner only" });
     }
     const source = String(req.body?.source || "desk") === "feedback" ? "feedback" as const : "desk" as const;
-    storage.resolveOwnerDeskItem(Number(req.params.id), source);
+    if (!storage.resolveOwnerDeskItem(Number(req.params.id), source))
+      return res.status(409).json({error:"This request cannot be closed here. Open the current decision in Manage."});
     res.json({ ok: true });
   });
 
@@ -8903,6 +8967,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // HAUSING - the Housing board. See docs/HAUS_ENGINEERING_HANDOFF.md
   registerHousingRoutes(app, {
+    workSender: process.env.LOCAL_PREVIEW==="1" || process.env.NODE_ENV==="test" || process.env.NODE_TEST_CONTEXT
+      ? undefined : (id,scope,digest)=>import("./push/dispatch").then(m=>m.pushWorkUpdate(id,scope,digest)),
     db: sqlite,
     boardPlacement,
     requireAuth,

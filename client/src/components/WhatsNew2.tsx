@@ -17,10 +17,10 @@ const guides = {
   placez: ["Placez", "Find your spot", "Use Discover to browse, narrow the list with filters and follow places you want to visit.", "--room-placez"],
   scenez: ["Scenez", "Find your people", "Open a community to see its membership options, updates and chat access.", "--neon-blue"],
   outzide: ["Outzide", "Plan a day out", "Open a destination to check conditions, meet people and coordinate rides.", "--room-outz"],
-  afterz: ["Afterz", "Invite a friend", "Hosting? Share your private invite link by text. You can review requests from your guest list.", "--day-wed"],
+  afterz: ["Afterz", "Invite a friend", "Hosting? Share your private invite link by text. You can review requests from your guest list.", "--room-afterz"],
   zaydark: ["ZayDark", "Go Live on your terms", "Join City Chat or go Live to swipe. A mutual like opens the option to connect. Your location stays private.", "--room-zaydark"],
   ridez: ["Ridez", "Need a ride or offering one?", "Choose now or later, then pick a destination. Follow up in Inbox.", "--neon-orange"],
-  boardz: ["Glitz", "See what’s in the market", "Browse Artitz, Giftz and Sellz, then save the ones you want to revisit.", "--neon-cyan"],
+  boardz: ["Glitz", "See what’s in the market", "Browse Artitz, Giftz and Sellz, then save the ones you want to revisit.", "--room-glitz"],
   mizzed: ["Mizzed", "Get a second chance", "Describe a missed connection and where it happened. Leave private details out of your public post.", "--room-mizzed"],
   gigz: ["Gigz", "Find work or hire", "Show your work with a photo and skills. Post your talent card to the Flyer Wall once every 90 days.", "--room-gigz"],
   housing: ["My Hoüz", "Make a home together", "Look for a room, list an opening or start a household with others.", "--room-hauz"],
@@ -28,7 +28,7 @@ const guides = {
   sellz: ["Sellz", "Find a second life", "Shop secondhand finds or list something of your own.", "--room-sellz"],
   needz: ["Needz", "Start with your situation", "Choose from 15 guides and copy a question to ask when you reach out for help.", "--neon-green"],
 } as const;
-const glitz = ["Glitz", "Shop the community", "Find gifts, secondhand listings and local art together in Giftz, Sellz and Artitz.", "--neon-cyan"] as const;
+const glitz = ["Glitz", "Shop the community", "Find gifts, secondhand listings and local art together in Giftz, Sellz and Artitz.", "--room-glitz"] as const;
 const discoveryGuides = discoveryRooms.map(room =>
   room === "boardz" ? glitz : guides[room === "houz" ? "housing" : room]);
 const standardGuides = Object.values(guides);

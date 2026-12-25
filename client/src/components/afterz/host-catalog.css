@@ -1,0 +1,100 @@
+/* Shared by the event invitation and mobile world host editor. */
+.b-night .az-catalog.bn-host :is(input, textarea)::placeholder,
+.afterz-host-form :is(input, textarea)::placeholder {
+  color: var(--text-lo);
+  opacity: 1;
+}
+.afterz-drawer :is(.az-rules,.az-bring-editor) {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 8px 0;
+  min-width: 0;
+  border: 0;
+}
+.afterz-drawer :is(.az-rules,.az-bring-editor) legend {
+  padding: 0;
+  margin-bottom: 12px;
+  color: var(--text-hi);
+  font: 900 21px/1.05 "Barlow Semi Condensed",sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .015em;
+}
+.afterz-drawer .az-rules > strong {
+  color: var(--room-afterz, var(--yellow));
+  font: 900 17px/1.05 "Barlow Semi Condensed",sans-serif;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+  margin-top: 12px;
+}
+.afterz-drawer :is(.az-rules,.az-bring-editor) > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 0;
+  align-items: center;
+}
+.az-custom-tags { flex-wrap: wrap; }
+.afterz-drawer .az-new-tag input { flex: 1; min-width: 0; }
+.afterz-drawer :is(.az-rules,.az-bring-editor) button[type="button"],
+.afterz-drawer .afterz-host-form button[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: 700 16px/1.12 "Barlow Semi Condensed",sans-serif;
+  border-radius: 999px;
+  background: var(--fbx-chip-bg);
+  color: var(--text-hi);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-decoration: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.afterz-drawer .az-rules .az-custom-tags button { color: var(--room-afterz, var(--yellow)); }
+.afterz-drawer .az-rules > button[type="button"][role="switch"] {
+  padding: 0 0 0 1px;
+  position: relative;
+  background: none;
+  border-radius: 0;
+  border: 0;
+}
+.az-rules [role="switch"] > span {
+  margin-left: auto;
+  color: var(--text-mid);
+  font: 700 13.6px/1.25 var(--font-body);
+  letter-spacing: .06em;
+}
+.az-rules [role="switch"]::after {
+  content: "";
+  width: 52px;
+  height: 28px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 14px 14px,var(--text-hi) 11px,transparent 12px),var(--evz-dot-3a3a44);
+}
+.az-rules [role="switch"][aria-checked="true"]::after {
+  background: radial-gradient(circle at 38px 14px,var(--z-oled) 11px,transparent 12px),var(--room-afterz, var(--yellow));
+}
+.afterz-drawer .afterz-host-form button:not([type="button"]),
+.afterz-drawer .az-night-cover .az-action,
+.afterz-drawer .afterz-night__response button,
+.afterz-drawer button.afterz-discovery {
+  border-radius: 999px;
+  min-height: 52px;
+  font: 700 16px/1.15 "Barlow Semi Condensed",sans-serif;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.afterz-drawer :is(.az-night-cover,.az-night-group) h3,
+.afterz-drawer .afterz-night__label strong {
+  font: 900 24px/1.05 "Barlow Semi Condensed",sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .015em;
+}
+.afterz-drawer .az-night-cover h3 + p,
+.afterz-drawer .afterz-night__label span,
+.afterz-drawer .az-rules small {
+  font: 400 16px/1.55 var(--font-body);
+}

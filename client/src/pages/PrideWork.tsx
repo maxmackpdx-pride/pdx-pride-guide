@@ -1,3 +1,4 @@
+import { GigReply } from "@/components/gigz/GigReply";
 import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
 import {BOARD_TEXT_LIMITS} from "@shared/boardCardPresentation";
@@ -441,6 +442,7 @@ export function GigListingCard({
               </button>
             ) : null}
           </div>
+          {user && !isDemo && gig.status==="LIVE" && <GigReply key={user.id+":"+gig.id} gigId={gig.id} talent={isLooking} mine={gig.isMine||gig.userId===user.id} recipient={posterLabel}/>}
           {user && gig.isMine && isLooking && gig.status === "LIVE" && !editing && <TalentFlyerTools key={gig.id} gigId={gig.id} accountId={user.id}/>}
           {editing && gig.isMine && <form className="gifting-form-grid" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); updateMutation.mutate(draft); }}>
             {(["title", "description", "skills", "compensation", "location", "gigDate", "gigTime"] as const).map(key => <label key={key}>

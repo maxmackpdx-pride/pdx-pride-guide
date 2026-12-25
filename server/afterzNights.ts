@@ -165,6 +165,8 @@ export function afterzNights(
             glow: !!n.glow,
             sexPositive: !!n.sex_positive,
             plan: n.plan ? readPublishedAfterzPlan(n.plan) : undefined,
+            attendanceConfirmed: n.role === "accepted" && !!db.prepare(
+              "SELECT 1 FROM afterz_confirmations WHERE gathering_id=? AND user_id=?").get(n.id,viewer),
             reminded: reminded(n.id,viewer),
             role: n.host === viewer ? "host" : n.role,
           },

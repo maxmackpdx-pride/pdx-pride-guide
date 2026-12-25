@@ -1,5 +1,8 @@
+import Exchanges from "./glitz/Exchanges";
+import RidePickups from "@/components/plans/RidePickups";
 import { apiRequest } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
+import WorkActivity from "./hub/WorkActivity";
 import {ImportDeviceArchive} from "./inbox/useThreadArchive";
 import { ArrowRight } from "lucide-react";
 import { decisionActionLabel, decisionHref, isDecisionContext } from "@shared/decisionInbox";
@@ -25,6 +28,7 @@ import PostsView from "@/components/inbox/panel/PostsView";
 import StatsView from "@/components/inbox/panel/StatsView";
 import InboxGroupChat, { type InboxGroupChatTarget } from "@/components/inbox/InboxGroupChat";
 import { MessageBubbleWithReactions } from "@/components/inbox/MessageReactions";
+import { PlanInbox } from "@/components/plans/FriendPlans";
 import CohostInvitePanel from "@/components/inbox/CohostInvitePanel";
 import { parseCohostInviteThread } from "@shared/cohostInvite";
 import { eventIdFromInboxContext } from "@/lib/inboxContext";
@@ -646,6 +650,7 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
             <>
               {inboxActive && !composing && ((account==="personal" && folder==="deleted") || (account==="admin" && queueFolder==="archived")) &&
                 <ImportDeviceArchive key={account} guide={account==="admin"} onChange={()=>void queryClient.invalidateQueries({queryKey:[account==="admin"?"/api/admin/messages/archive":"/api/messages/archive"]})}/>}
+              {view==="alerts" && <WorkActivity alerts close={onNavigate}/>}
               {view==="alerts" && <MemberAlerts close={onNavigate}
                 failed={archiveQuery.isError || inboxError} loading={loadingThreads}
                 retry={()=>{void refetchInbox();void archiveQuery.refetch();}}
@@ -660,6 +665,9 @@ export default function InboxOverlay({ open, trigger, onClose, onNavigate = onCl
                   refresh();toast({title:"Message sent"});
                 }}/> :
                 <section className="wi-mail" aria-label="Mail conversations">
+                  {!find && folder==="all" && <WorkActivity compact close={onNavigate}/>}
+                  {!find && folder==="all" && <RidePickups inbox/>}
+                  {!find && folder==="all" && <PlanInbox/>}
                   {worldPanel && <button type="button" className="wi-conversation-heading" aria-expanded={find} onClick={toggleFind}>
                     <strong>All conversations</strong>
                     <span>{find ? "Done" : "Search & filter"} {!find && <span aria-hidden="true">›</span>}</span>
@@ -866,6 +874,8 @@ function ThreadDetail({
 
       {thread.subject && <div className="inbox-exp-thread__subject">{thread.subject}</div>}
 
+      {!readOnly && !isAdminGuide && (thread.contextType==="SELLZ" || thread.contextType==="GIFTING") &&
+        <div className="inbox-exp-thread__pad"><Exchanges threadId={thread.id}/></div>}
       {isDecisionContext(thread.contextType) && decisionHref(thread.id) && (
         <div className="inbox-exp-thread__pad">
           <a className="inbox-exp-thread__cta" href={decisionHref(thread.id)!}>

@@ -39,10 +39,10 @@
 }
 
 .mobile-lip__join {
-  font: 800 16px/1 var(--font-display);
+  font: 700 16px/1 "Barlow Semi Condensed", sans-serif;
   color: var(--neon-cyan);
   text-transform: uppercase;
-  letter-spacing: .04em;
+  letter-spacing: .06em;
 }
 
 .mobile-lip__badge {
@@ -116,3 +116,16 @@
 
 .mobile-lip-account :focus-visible,
 .mobile-lip__control:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: -2px; }
+
+/* Keep six thumb targets and the drawer grip on a single line. */
+.mobile-home .mobile-lip:has(.mobile-lip__side > :nth-child(3)){
+  padding-inline:clamp(4px, calc((100% - 360px) / 2), 24px);
+}
+.mobile-home .mobile-lip:has(.mobile-lip__side > :nth-child(3)) .mobile-home__grip {
+  width:clamp(44px,calc(100vw - 288px),88px);
+}
+.mobile-home .mobile-lip__badge{
+  font:700 12px/17px "Barlow Condensed",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:359px){.mobile-home .mobile-lip__side{gap:0}}

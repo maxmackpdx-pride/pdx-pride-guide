@@ -244,6 +244,7 @@ const authLimiter = rateLimit({
   skip: rateLimitSkipDev,
 });
 app.use("/api/auth/login", authLimiter);
+app.use(["/api/auth/device/start", "/api/auth/device/approve", "/api/auth/device/finish"], authLimiter);
 app.use("/api/auth/register", authLimiter);
 const passwordResetRequestLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

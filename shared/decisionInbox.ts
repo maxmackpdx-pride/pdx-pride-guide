@@ -9,6 +9,7 @@
  * One thread per room per person keeps repeat notices together.
  */
 export const DECISION_CONTEXTS = [
+  "GROUP_PLAN", // invitation, vote or attendance prompt
   "AFTERZ_REQUEST", // host: someone asked for a spot
   "AFTERZ_STATUS", // guest: requested, waitlisted, accepted, declined
   "ZAYDARK_INVITE", // invitee: a private night invite or cohost invite
@@ -19,7 +20,7 @@ export const DECISION_CONTEXTS = [
 ] as const;
 export type DecisionContext = (typeof DECISION_CONTEXTS)[number];
 
-export type DecisionKind = "afterz" | "afterzdark" | "zaydark" | "ride";
+export type DecisionKind = "plan" | "afterz" | "afterzdark" | "zaydark" | "ride";
 
 export function isDecisionContext(value?: string | null): value is DecisionContext {
   return (DECISION_CONTEXTS as readonly string[]).includes(String(value || "").toUpperCase());
@@ -30,7 +31,7 @@ export function decisionThreadId(kind: DecisionKind, roomId: string | number, re
 }
 
 export function parseDecisionThread(threadId?: string | null): { kind: DecisionKind; roomId: string } | null {
-  const match = /^decision-(afterzdark|afterz|zaydark|ride)-(.+)-u\d+$/.exec(String(threadId || ""));
+  const match = /^decision-(afterzdark|afterz|zaydark|ride|plan)-(.+)-u\d+$/.exec(String(threadId || ""));
   return match ? { kind: match[1] as DecisionKind, roomId: match[2] } : null;
 }
 
@@ -42,6 +43,7 @@ export function decisionHref(threadId?: string | null): string | null {
   const parsed = parseDecisionThread(threadId);
   if (!parsed) return null;
   const id = encodeURIComponent(parsed.roomId);
+  if (parsed.kind === "plan") return "/b?drawer=hub&plan=" + id;
   if (parsed.kind === "afterz") return "/map?mode=afterz&gathering=" + id;
   if (parsed.kind === "afterzdark") return "/b?drawer=zaydark";
   if (parsed.kind === "zaydark") return "/b?drawer=zaydark&night=" + id;
@@ -53,6 +55,7 @@ export function decisionHref(threadId?: string | null): string | null {
 export function decisionActionLabel(contextType?: string | null): string {
   const ctx = String(contextType || "").toUpperCase();
   if (ctx === "AFTERZ_REQUEST" || ctx === "ZAYDARK_REQUEST") return "Review requests";
+  if (ctx === "GROUP_PLAN") return "Open plan";
   if (ctx === "ZAYDARK_INVITE") return "Open invitation";
   if (ctx === "RIDE_SEAT_REQUEST") return "Review seat requests";
   if (ctx === "RIDE_SEAT_STATUS") return "Open your ride";

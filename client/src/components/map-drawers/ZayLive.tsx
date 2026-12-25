@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Heart, Radio, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUpRight, Heart, Radio, UserRound, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import DiscoveryIdentityEditor from "@/components/profile/DiscoveryIdentityEditor";
@@ -29,6 +29,21 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
   const pulse=useRef<number>(0);
   const expiry=useRef<number>(0);
   const active=consent.data?.adultOptIn && consent.data.signedIn && !consent.isError;
+
+  const liveDialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const onAir = !!active && !!deck;
+  useLayoutEffect(() => {
+    const dialog = liveDialog.current;
+    if (!onAir || !dialog) return;
+    // The native top layer keeps the drawer in place and its controls inert.
+    // A heartbeat refresh must never steal focus or reopen the dialog.
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      trigger.current?.focus({ preventScroll: true });
+    };
+  }, [onAir]);
 
   function stop() {
     const key=token.current;
@@ -73,7 +88,7 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
       const response=await fetch(base+"/live",{
         method:"POST",credentials:"same-origin",cache:"no-store",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action,token:key,card,account,name,shareDisplayName:action==="start"}),
+        body:JSON.stringify({action,token:key,card,account,name,shareAlias:action==="start"}),
         signal:AbortSignal.timeout(9000),
       });
       if(!response.ok) throw Error();
@@ -99,22 +114,31 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
   return <section className="zl" aria-label="Portland Live">
     <div className="zl-head">
       <h2><Radio size={21} aria-hidden/>{deck?"On air":"Portland Live"}</h2>
-      <button type="button" className={"zd-button"+(deck||busy?"":" zd-primary")}
+      <button ref={trigger} aria-haspopup="dialog" type="button" className={"zd-button"+(deck||busy?"":" zd-primary")}
         disabled={dirty} onClick={()=>deck||busy?stop():void update("start")}>
         {deck||busy?"Stop Live":"Go Live"}
       </button>
     </div>
     {!deck ? <>
-      <p>Adults in your Portland audience will see <b>{name}</b>. No GPS. Mutual likes reveal profile links and let you message through Inbox.</p>
+      <p>Adults in your Portland audience will see your alias <b>{name}</b>. No GPS. Mutual likes reveal profile links and let you message through Inbox.</p>
       <p className="zd-byline">10 swipes a day, 25 for City Chat moderators. Likes and passes both count.</p>
       <p className="zd-byline">Opening City Chat, leaving the drawer or hiding this tab ends Live. Matches last while you’re both live.</p>
       {!busy && <DiscoveryIdentityEditor account={account} live onDirty={setDirty}/>}
       {dirty && <p role="status">Save or cancel your choices before going live.</p>}
       {busy&&<p role="status">Connecting…</p>}
       {error&&<p role="alert">Disconnected. Visibility expires within 20 seconds. Try again.</p>}
-    </> : <>
-      <p className="zd-byline">Live as <b>{name}</b> · Portland room</p>
-      <p className="zd-byline">{deck.swipes.left} of {deck.swipes.limit} swipes left today · Likes and passes both count</p>
+    </> : <dialog ref={liveDialog} className="zl-swipez" aria-label="Swipez"
+      onCancel={e=>{e.preventDefault();stop()}}
+      onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();stop()}}}
+      onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()}>
+      <header className="zl-head">
+        <h2><Radio size={21} aria-hidden/>Swipez</h2>
+        <button className="zd-button" type="button" onClick={stop}><X size={16} aria-hidden/>Stop Live</button>
+      </header>
+      <div>
+        <p>Live as <b>{name}</b> · Portland room</p>
+        <p className="zl-count">{deck.swipes.left} of {deck.swipes.limit} swipes left today</p>
+      </div>
       {candidate ? <>
         <div className="zl-card" key={candidate.card} style={{transform:"translateX("+dx+"px) rotate("+dx/16+"deg)"}}
           onPointerDown={e=>{
@@ -134,15 +158,17 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
             if(Math.abs(delta)>Math.max(58,Math.abs(e.clientY-d.y)*1.6))
               void update(delta>0?"like":"pass",d.card);
           }}>
-          <strong>{candidate.name}</strong>
-          {!!candidate.answers?.length && <small>{candidate.answers.join(" · ")}</small>}
+          <UserRound className="zl-avatar" aria-hidden strokeWidth={1.3}/>
+          <strong aria-live="polite">{candidate.name}</strong>
+          {!!candidate.answers?.length && <p>{candidate.answers.join(" · ")}</p>}
           <small>{dx>55?"Like":dx< -55?"Pass":"Swipe left to pass, right to like"}</small>
         </div>
         <div className="zd-tools">
           <button type="button" className="zd-button" disabled={busy} onClick={()=>void update("pass",candidate.card)}><X size={17} aria-hidden/>Pass</button>
           <button type="button" className="zd-button zd-primary" disabled={busy} onClick={()=>void update("like",candidate.card)}><Heart size={17} aria-hidden/>Like</button>
         </div>
-      </> : <p role="status">{deck.swipes.left ? "No new faces right now. We’ll check again while you’re live." : "Out of swipes. They reset at midnight Pacific."}</p>}
+        <small>Likes and passes both count.</small>
+      </> : <p className="zl-empty" role="status">{deck.swipes.left ? "No new faces right now. We’ll check again while you’re live." : "Out of swipes. They reset at midnight Pacific."}</p>}
       {deck.matches.length>0&&<div aria-live="polite" className="zl-matches">
         <b>Mutual likes</b>
         {deck.matches.map(match=><a key={match.username} className="zd-button" onClick={stop} href={"/u/"+encodeURIComponent(match.username)}>
@@ -150,6 +176,6 @@ export default function ZayLive({account, name}: {account:number; name:string}) 
         </a>)}
         <small>Choose Message on a profile to start an Inbox conversation. Opening a profile ends Live.</small>
       </div>}
-    </>}
+    </dialog>}
   </section>;
 }

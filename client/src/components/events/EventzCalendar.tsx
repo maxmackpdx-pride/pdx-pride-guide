@@ -1,3 +1,4 @@
+import RidePickups from "@/components/plans/RidePickups";
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { EventzMapFilter } from "@/components/demo-b/sharedMapWorld";
 import { mapContentQuery } from "@/components/demo-b/fullMap";
@@ -281,6 +282,7 @@ function Calendar(props: Props & {params: URLSearchParams}) {
         </button>)}
       </div>}
     </>}
+    {mine && signedIn && <RidePickups/>}
     {mine && !signedIn ? <button type="button" className="ez-more" onClick={onSignIn}>Sign in to see your schedule</button> :
      loading ? <p role="status">Loading events…</p> : error ? <p role="alert">Events couldn’t load.{" "}
       <button type="button" onClick={props.error ? props.retry : props.retrySchedule}>Try again</button></p> : <>

@@ -50,26 +50,6 @@
   background: var(--world-ink);
   opacity: .3;
 }
-/* The next-door worlds sit far around the drum: squashed and fading into the edge. */
-.mobile-world-dock__drum span {
-  position: absolute;
-  top: var(--title-y);
-  white-space: nowrap;
-  text-transform: uppercase;
-  font: 700 16px/1 var(--font-body, sans-serif);
-  opacity: .8;
-  transform: translateY(-50%) scaleX(.67);
-}
-.mobile-world-dock__drum span[data-side=before] {
-  right: calc(50% + var(--name-x));
-  transform-origin: right center;
-  color: color-mix(in srgb, var(--world-last) 80%, var(--text-hi));
-}
-.mobile-world-dock__drum span[data-side=after] {
-  left: calc(50% + var(--name-x));
-  transform-origin: left center;
-  color: color-mix(in srgb, var(--world-next) 80%, var(--text-hi));
-}
 .mobile-world-dock[data-dragging] .mobile-world-dock__drum * { transition: none; }
 .mobile-world-dock button, .world-picker button {
   display: flex;
@@ -84,28 +64,35 @@
   cursor: pointer;
 }
 /* The name stays in the middle. Tap it for every world. */
-.mobile-world-dock__title {
+.mobile-world-dock .mobile-world-dock__title {
   position: absolute;
   left: 50%;
   top: var(--title-y);
   transform: translate(-50%, -50%);
   padding-inline: 10px;
   white-space: nowrap;
-  font: 800 clamp(19px,5.8vw,23px)/1 var(--font-display, sans-serif) !important;
-  letter-spacing: .05em;
+  font: 700 20px/1 var(--font-body, sans-serif);
+  letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--world-ink) !important;
+  color: var(--world-ink);
   text-shadow: 0 0 10px rgba(0,0,0,.9);
 }
-/* Tap zones over the next-door names. */
-.mobile-world-dock__step {
+/* Keep the artwork's fading drum separate from the readable world buttons. */
+.mobile-world-dock .mobile-world-dock__step {
   position: absolute;
-  top: 0;
-  bottom: env(safe-area-inset-bottom, 0px);
-  width: 26%;
+  width: 31%;
+  top: var(--title-y);
+  transform: translateY(-50%);
+  font: 700 16px/1 var(--font-body, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  white-space: nowrap;
 }
-.mobile-world-dock__step[data-side=before] { left: 0; }
-.mobile-world-dock__step[data-side=after] { right: 0; }
+.mobile-world-dock__step[data-side=before] { left: 0; color: var(--world-last); }
+.mobile-world-dock__step[data-side=after] { right: 0; color: var(--world-next); }
+@media (max-width: 359px) {
+  .mobile-world-dock .mobile-world-dock__step { font-size: 13.6px; }
+}
 .mobile-world-dock button:active { opacity: .65; }
 @media (min-height: 700px) {
   .mobile-world-dock { --title-y: 28px; --dots-y: 56px; }
@@ -127,7 +114,7 @@
 }
 .world-picker::backdrop { background: color-mix(in srgb, var(--z-black) 74%, transparent); }
 .world-picker > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 16px; }
-.world-picker h2 { font: 800 20px/44px var(--font-display, sans-serif); margin: 0; }
+.world-picker h2 { font: 900 21px/1.05 "Barlow Semi Condensed", sans-serif; text-transform: uppercase; letter-spacing: .015em; margin: 0; }
 .world-picker button { background: color-mix(in srgb, var(--z-oled), var(--text-hi) 11%); border-radius: 12px; color: var(--text-hi); }
 .world-picker button:first-of-type { justify-self: end; width: 44px; background: transparent; }
 .world-picker button:nth-of-type(2) { grid-column: 1 / -1; }

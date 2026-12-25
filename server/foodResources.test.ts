@@ -21,3 +21,13 @@ test('SNAP campaign and requested page return detailed rows rather than the othe
 test('concurrent lookups share one upstream request',async()=>{
  let calls=0;const lookup=createFoodFinder((async()=>{calls++;await new Promise(resolve=>setTimeout(resolve,5));return response([location()]);}) as typeof fetch);await Promise.all([lookup('97215','meals'),lookup('97215','meals')]);assert.equal(calls,1);
 });
+
+test("Pickup detail retains a provider closure and leaves missing hours and contacts unknown",()=>{
+ const pantry=normalizeFoodResource({...location(),grouped_location_hours:[],phone:null,
+   location_closures:[{start_date:"2026-12-24",reason:"Holiday closure"}]})!;
+ assert.deepEqual(pantry.hours,[]);
+ assert.equal(pantry.phone,null);
+ assert.match(pantry.notes,/2026-12-24/);
+ assert.match(pantry.notes,/Holiday closure/);
+ assert.doesNotMatch(pantry.notes,/open now|available today/i);
+});

@@ -55,7 +55,8 @@ function useInvitationList(
   }, [personalInvites, eventInvites, eventId, occurrence]);
 }
 
-export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceDate, previewNow, sharePath, showWordmark = true, invitationCard: InvitationCard, inSubpage = false }: {
+export default function NightDrawer({ roomId, onRoomChange, onBackToInvites, eventId, occurrenceDate, previewNow, sharePath, showWordmark = true, invitationCard: InvitationCard, inSubpage = false }: {
+  onBackToInvites?: () => void;
   invitationCard?: ComponentType<{ night: AfterzListing; open: () => void }>; inSubpage?: boolean;
   eventId?: number; occurrenceDate?: string; showWordmark?: boolean; previewNow?: number; sharePath?: string;
   roomId?: string | null; onRoomChange?: (id: string | null) => void;
@@ -83,7 +84,7 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
   const formId = useId();
   const roomTitle = useRef<HTMLHeadingElement>(null);
   const lastTrigger = useRef<HTMLElement | null>(null);
-  useEffect(() => { if (id) roomTitle.current?.focus(); }, [id]);
+  useEffect(() => { if (id) roomTitle.current?.focus({ preventScroll: true }); }, [id]);
   const pick = (next: string | null) => {
     setProblem("");
     setHostForm(false);
@@ -92,12 +93,16 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
     if (!next) requestAnimationFrame(() => lastTrigger.current?.focus());
   };
   const personalInvites = !eventId && mine.isSuccess ? mine.data : undefined;
+  const backToInvites = onBackToInvites ?? (() => pick(null));
   const eventInvites = nights.isSuccess ? nights.data : undefined;
   const { list, invitations } = useInvitationList(personalInvites, eventInvites, eventId, occurrence);
+  // Going opens the room directly. A new guest still sees the invitation before they enter.
+  const current = id ? list.get(id) : undefined;
+  const openRoom = current?.role === "accepted" && (current.attendanceConfirmed || shareScreen);
   const groups = [
     {title: "Hosting", items: invitations.filter(night => night.role === "host")},
-    {title: "Going", items: invitations.filter(night => night.role === "accepted")},
-    {title: "Invites", items: invitations.filter(night => !["host","accepted"].includes(night.role))},
+    {title: "Going", items: invitations.filter(night => night.role === "accepted" && night.attendanceConfirmed)},
+    {title: "Invites", items: invitations.filter(night => night.role !== "host" && !(night.role === "accepted" && night.attendanceConfirmed))},
   ];
   const refresh = () => Promise.all([eventId ? undefined : mine.refetch(), nights.refetch(), discovery.refetch()]);
   const respond = async (night: AfterzListing, yes: boolean) => {
@@ -116,17 +121,19 @@ export default function NightDrawer({ roomId, onRoomChange, eventId, occurrenceD
   return <section className="afterz-drawer" aria-label="Afterz invitations">
     {showWordmark && <AfterzWordmark/>}
     {id ? <div className="afterz-invite-sheet">
-      {!inSubpage && <button type="button" onClick={() => pick(null)}>Back to Afterz</button>}
-      <h3 ref={roomTitle} tabIndex={-1}>Afterz invitation</h3>
-      {user && !roomOpen && !(shareScreen && list.get(id)?.role==="accepted") && list.get(id) && list.get(id)!.role !== "host" ? <>
-        <AfterzInviteFace key={id + ":face:" + user.id} id={id} onOpenRoom={() => setRoomOpen(true)} onChanged={() => void refresh()}/>
+      <h3 ref={roomTitle} className="sr-only" tabIndex={-1}>Afterz invitation</h3>
+      {user && !roomOpen && !openRoom && current && current.role !== "host" ? <>
+        {!inSubpage && <button type="button" className="az-face-back" onClick={() => pick(null)}>Back to Afterz</button>}
+        <AfterzInviteFace key={id + ":face:" + user.id} id={id} onOpenRoom={() => setRoomOpen(true)}
+          onBackToInvites={backToInvites} onChanged={() => void refresh()}/>
         <GatheringReport id={id}/>
-      </> : <GatheringRoom key={id + ":" + user?.id} id={id} sharePath={sharePath} signIn={setAuthTab} done={() => pick(null)}/>}
+      </> : <GatheringRoom showBack={!inSubpage} key={id + ":" + user?.id} id={id} sharePath={sharePath}
+        signIn={setAuthTab} done={() => pick(null)} onBackToInvites={backToInvites}/>}
     </div> : <>
       <section className="az-night-cover">
         <p className="az-night-time">18+ · {open ? "Open until 6 AM" : "Opens at 9 PM"} PT</p>
         <h3>Host an Afterz</h3>
-        <p>Text friends a link. You approve each spot.</p>
+        <p>Share a link or invite friends from your VIP list.</p>
         {user ? <button type="button" className="az-action az-primary" aria-expanded={hostForm} aria-controls={formId}
           onClick={() => setHostForm(!hostForm)}>{hostForm ? "Close form" : "Host an Afterz"}</button> :
           <div className="az-actions">
@@ -171,6 +178,6 @@ export function AfterzMapDrawer() {
     else url.searchParams.delete("gathering");
     navigate(url.pathname + url.search + url.hash, { replace: true });
   };
-  return <DockDrawer accent="var(--day-wed)" stop={roomId ? 1 : stop} onStopChange={value => { if (!value && roomId) change(null); setStop(value); }}
+  return <DockDrawer accent="var(--room-afterz)" stop={roomId ? 1 : stop} onStopChange={value => { if (!value && roomId) change(null); setStop(value); }}
     ariaLabel="Afterz" lipLabel="Afterz" brand={<AfterzWordmark/>}><NightDrawer showWordmark={false} roomId={roomId} onRoomChange={change}/></DockDrawer>;
 }

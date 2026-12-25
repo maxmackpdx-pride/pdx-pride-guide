@@ -1,3 +1,4 @@
+import { expireManagedVacancies } from "./housing/vacancy";
 import { isBoardArchived, type ArchiveBoard } from "./boardArchive";
 import { boardPlacementArea, projectBoardPlacement, type Board, type StoredPlacement, type VenuePoint } from "./boardLocationPolicy";
 import { getAuthorizedManagedPublicVenue } from "./housing/publicVenue";
@@ -26,6 +27,7 @@ type Options = {
 
 /** Public markers inherit the post lifetime. Only catalog projections enter the response. */
 export function publicBoardMapLocations(db: Database.Database, { now = new Date(), resolveVenue, isBlocked, isPublicEvent }: Options = {}) {
+  expireManagedVacancies(db);
   const rows = db.prepare(`
     SELECT m.board, m.post_id AS postId, m.lat, m.lng, m.first_placed_at AS firstPlacedAt,
       m.expires_at AS expiresAt, m.venue_id AS venueId, m.area_id AS areaId,

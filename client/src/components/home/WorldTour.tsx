@@ -21,7 +21,7 @@ type Slide = {
   benefit: string;
 };
 
-// These are the twelve owner-supplied rev4 headers. Hub uses the home wordmark.
+// These are the owner-supplied rev4 headers. Hub uses the home wordmark.
 // World IDs and their order stay in sync with the dock, including Glitz on Boardz.
 const tour: Record<World, Slide> = {
   hub: {
@@ -31,9 +31,9 @@ const tour: Record<World, Slide> = {
     features: [
       [CalendarDays, "See what’s next on your schedule"],
       [Ticket, "Pull up your pass at the door"],
-      [Heart, "Find everything you saved in your Deck"],
+      [Heart, "Open Hearted for your saves"],
     ],
-    benefit: "One account connects all your worlds.",
+    benefit: "Look for missed connections in Hub under Mizzed.",
   },
   placez: {
     art: "placez", accent: "--room-placez",
@@ -47,7 +47,7 @@ const tour: Record<World, Slide> = {
     benefit: "Follow your favorite spots and see what’s on.",
   },
   afterz: {
-    art: "afterz", accent: "--yellow",
+    art: "afterz", accent: "--room-afterz",
     headline: "The night has a second act.",
     intro: "Start an Afterz, set the house rules and decide who gets through the door.",
     features: [
@@ -78,17 +78,6 @@ const tour: Record<World, Slide> = {
       [Heart, "Connect when the feeling’s mutual"],
     ],
     benefit: "Create your own ZayDark profile.",
-  },
-  mizzed: {
-    art: "mizzed", accent: "--room-mizzed",
-    headline: "That look across the room.",
-    intro: "Post a Mizzed. Give them the place, the night, and what made you look twice.",
-    features: [
-      [MapPin, "Describe where you crossed paths"],
-      [ShieldCheck, "Post without sharing your name"],
-      [MessageCircle, "Keep the replies private"],
-    ],
-    benefit: "Sign up to post your missed connection.",
   },
   ridez: {
     art: "ridez", accent: "--neon-orange",
@@ -135,7 +124,7 @@ const tour: Record<World, Slide> = {
     benefit: "Make a talent profile so people can find and book you.",
   },
   boardz: {
-    art: "glitz", accent: "--yellow",
+    art: "glitz", accent: "--room-glitz",
     headline: "Somebody wants that lamp.",
     intro: "Give away a good thing, buy secondhand or find art from someone in town.",
     features: [
@@ -197,7 +186,7 @@ export default function WorldTour({ discovery, index, showHubLogo, select, join 
   const name = discovery && key === "boardz" ? "Glitz" : originalName;
   const slideFor = (id: World) => discovery && id === "hub" ? introSlide : tour[id];
   const slide = slideFor(key);
-  const accent = discovery && key === "boardz" ? "--b-rose-gold" : slide.accent;
+  const accent = slide.accent;
   useLayoutEffect(() => {
     const node = rail.current!;
     const sync = () => { node.scrollLeft = node.clientWidth * index; };

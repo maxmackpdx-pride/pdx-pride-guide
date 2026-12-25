@@ -1,7 +1,7 @@
 import type Database from "better-sqlite3";
 import {randomUUID} from "node:crypto";
 import type {Express, RequestHandler} from "express";
-import {afterzLocationAccess} from "./afterzDoors";
+import {afterzLocationAccess,afterzReminderHost} from "./afterzDoors";
 import {darkPartyAccess} from "./zaydarkParties";
 import {rideMatch} from "./rideAudience";
 import {pacificCalendarDate} from "@shared/missedConnections";
@@ -163,13 +163,15 @@ export function registerLivePosition(app:Express,db:DB,auth:RequestHandler,notif
         const candidates=db.prepare(select+" WHERE d.starts_at BETWEEN ? AND ?").all(dueBefore-4*minute,dueBefore) as
           {id:string;start:number;user:number}[];
         for(const {id,start,user} of candidates){
-          const a=access(db,kind,id,user,now);
-          if(!a?.canSend || a.end<=now)continue;
+          const a=kind==="zd" ? access(db,kind,id,user,now) : undefined;
+          const host=kind==="afterz" ? afterzReminderHost(db,id,user,now)
+            : a?.canSend && a.end>now ? a.peers[0] : undefined;
+          if(!host)continue;
           const due=start+offset*minute;
           const room=kind+":"+id;
           if(!db.prepare("INSERT OR IGNORE INTO room_reminders VALUES (?,?,?)").run(room,user,due).changes)continue;
           const navigate=(kind==="zd"?"/b?drawer=zaydark&night=":"/?drawer=afterz&gathering=")+encodeURIComponent(id)+"&share=1";
-          notify({recipientIds:[user],senderId:a.peers[0],title:"Still coming?",body:"Confirm your plans or share your trip.",
+          notify({recipientIds:[user],senderId:host,title:"Still coming?",body:"Confirm your plans or share your trip.",
             category:"my_events",navigate,tag:"arrival-"+randomUUID()});
         }
       }

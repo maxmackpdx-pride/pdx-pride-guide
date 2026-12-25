@@ -1,6 +1,6 @@
 /* Demo B market drawers. Keep the world palette local to the sheet. */
 .mbm {
-  --mbm-gold: rgb(212 175 55);
+  --mbm-gold: var(--room-glitz);
   --mbm-acc: var(--mbm-gold);
   --mbm-surface: rgb(16 16 17);
   --mbm-dim: rgb(190 187 186);
@@ -17,28 +17,28 @@
 }
 .mbm, .mbm * { box-sizing: border-box; }
 .mbm :is(h2, h3, p) { margin: 0; }
-.mbm :is(a, button) { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.mbm button { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; }
+.mbm :is(a, button):not(:where(.gx-launch button)) { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.mbm button:not(:where(.gx-launch button)) { border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; }
 .mbm :is(button, a, summary, select):focus-visible { outline: 2px solid var(--mbm-acc); outline-offset: -2px; }
 .mbm button:disabled { opacity: .6; cursor: progress; }
 .mbm svg { flex-shrink: 0; }
 .mbm img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mbm .mbm-brand img { height: clamp(108px, 39cqi, 184px); object-fit: contain; margin-bottom: 12px; }
-.mbm h3 { font: 800 clamp(21px, 6.6cqi, 27px)/1.06 var(--font-display); text-transform: uppercase; }
+.mbm h3 { font:900 21px/1.05 "Barlow Semi Condensed",sans-serif;letter-spacing:.015em;text-transform:uppercase; }
 .mbm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 10px; }
 .mbm-row small { text-align: right; color: var(--mbm-dim); font-size: 12px; }
 .mbm-kicker { display: flex; align-items: center; gap: 6px; color: var(--mbm-acc); font: 600 10px/1.35 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
 .mbm-notice, .mbm-empty { padding: 16px 8px; text-align: center; color: var(--mbm-dim); text-wrap: balance; }
-.mbm :is(.mbm-notice, .mbm-empty) button { display: block; min-height: 44px; margin: 4px auto; color: var(--mbm-acc); text-decoration: underline; }
-.mbm .mbm-more { font-weight: 700; width: 100%; margin-top: 12px; min-height: 44px; color: var(--mbm-acc); }
+.mbm :is(.mbm-notice, .mbm-empty) button { font:700 16px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em; display: block; min-height: 44px; margin: 4px auto; color: var(--mbm-acc); text-decoration: underline; }
+.mbm .mbm-more { font:700 16px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em; width: 100%; margin-top: 12px; min-height: 44px; color: var(--mbm-acc); }
 .mbm-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mbm :is(.mbm-cta, .mbm-metal) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 12px; border-radius: 999px; background: var(--mbm-acc); color: var(--z-oled); font-weight: 700; }
-.mbm .mbm-cta { margin: 10px 0; width: 100%; border-radius: 12px; min-height: 50px; font: 800 20px/1 var(--font-display); text-transform: uppercase; }
+.mbm .mbm-cta { margin: 10px 0; width: 100%; border-radius: 12px; min-height: 50px; font:700 20px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em; }
 .mbm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
-.mbm-actions a { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 44px; border-radius: 12px; background: var(--mbm-surface); border: 1px solid var(--mbm-line); padding: 10px; font-weight: 600; }
+.mbm-actions a { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 44px; border-radius: 12px; background: var(--mbm-surface); border: 1px solid var(--mbm-line); padding: 12px; font:700 13.6px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em; }
 .mbm-actions svg { color: var(--mbm-acc); }
 .mbm-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 0; }
-.mbm-chips button { border: 1px solid var(--mbm-line); padding: 6px clamp(7px, 2.7cqi, 14px); min-height: 40px; border-radius: 999px; font-weight: 600; font-size: 14px; background: var(--mbm-surface); }
+.mbm-chips button { border: 1px solid var(--mbm-line); padding: 6px clamp(7px, 2.7cqi, 14px); min-height: 44px; min-width: 44px; border-radius: 999px; font:700 13.6px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em; background: var(--mbm-surface); }
 .mbm-chips button[aria-pressed=true] { border-color: var(--mbm-acc); color: var(--mbm-acc); }
 .mbm-tabs { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--mbm-line); margin-bottom: 14px; color: var(--mbm-dim); font-size: 14px; }
 .mbm-tabs > span { display: flex; align-items: center; margin-left: auto; gap: 3px; font-size: 12px; }
@@ -56,8 +56,9 @@
 
 /* Glitz Market */
 .mbm [data-section] { --mbm-metal: linear-gradient(115deg, rgb(156 120 46), rgb(242 221 160) 40%, var(--mbm-gold) 66%, rgb(242 221 160)); }
-.mbm [data-section=artitz] { --mbm-acc: rgb(229 181 165); --mbm-metal: linear-gradient(115deg, rgb(156 108 96), rgb(245 213 197) 40%, rgb(198 144 123) 66%, rgb(244 213 197)); }
-.mbm [data-section=sellz] { --mbm-acc: rgb(211 217 223); --mbm-metal: linear-gradient(115deg, rgb(146 156 165), rgb(238 243 247) 40%, rgb(172 183 194) 66%, rgb(237 242 245)); }
+.mbm [data-section=giftz] { --mbm-acc: var(--room-giftz); }
+.mbm [data-section=artitz] { --mbm-acc: var(--room-artitz); --mbm-metal: linear-gradient(115deg, rgb(156 108 96), rgb(245 213 197) 40%, rgb(198 144 123) 66%, rgb(244 213 197)); }
+.mbm [data-section=sellz] { --mbm-acc: var(--glitz-silver); --mbm-metal: linear-gradient(115deg, rgb(146 156 165), rgb(238 243 247) 40%, rgb(172 183 194) 66%, rgb(237 242 245)); }
 .mbm-segments { display: flex; padding: 5px; gap: 2px; background: var(--z-oled); }
 .mbm-segments button {
   --mbm-hi: rgb(255 243 196);
@@ -66,7 +67,8 @@
   --mbm-glow: rgb(255 201 61);
   flex: 1 1 auto; padding: 0 4px; border: 1.5px solid transparent; margin: 1.5px;
   min-height: 44px; color: rgb(255 215 94); border-radius: 999px;
-  font: 800 clamp(13px, 4.4cqi, 18px)/1 var(--font-display); text-transform: uppercase;
+  font: 700 15px/1 var(--catalog-hero, "Barlow Condensed", sans-serif);
+  letter-spacing: .015em; text-transform: uppercase;
 }
 .mbm-segments [data-metal=artitz] {
   --mbm-hi: rgb(255 230 223);
@@ -83,7 +85,7 @@
   color: rgb(230 238 247);
 }
 .mobile-home[data-guest] .mbm-segments button[aria-pressed=false] {
-  color: var(--b-rose-gold);
+  color: var(--room-artitz);
 }
 .mbm-segments button[aria-pressed=true] {
   color: var(--mbm-hi);
@@ -98,6 +100,15 @@
 .mbm-intro h2 { margin: 7px 0; font: 800 clamp(30px, 10.8cqi, 46px)/.98 var(--font-display); text-transform: uppercase; letter-spacing: .005em; text-wrap: balance; }
 .mbm-intro p:last-child { font-size: 14px; color: var(--mbm-dim); max-width: 40ch; }
 .mbm-intro .mbm-metal { margin-top: 28px; flex-shrink: 0; max-width: 40%; background: var(--mbm-metal); box-shadow: 0 6px 22px -10px var(--mbm-acc); font-size: 13px; color: rgb(36 27 22); }
+.mbm[data-market=boardz] .mbm-intro h2 { letter-spacing: .015em; }
+.mbm[data-market=boardz] .mbm-kicker { letter-spacing: .2em; }
+.mbm[data-market=boardz] .mbm-tabs button { font: 700 15px/1 var(--catalog-hero, "Barlow Condensed", sans-serif); }
+.mbm[data-market=boardz] .mbm-intro .mbm-metal {
+  font: 700 13.6px/1.2 var(--catalog-display, "Barlow Semi Condensed", sans-serif);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-align: center;
+}
 .mbm-feature { margin: 16px 0 26px; }
 .mbm-ctrl { display: flex; align-items: center; background: var(--mbm-surface); border: 1px solid var(--mbm-line); border-radius: 30px; }
 .mbm-ctrl button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
@@ -177,17 +188,17 @@
 .mbm[data-market=mizzed] .mbm-chips [aria-pressed=true] { background: var(--mbm-acc); color: var(--z-oled); }
 .mbm[data-market=mizzed] h3 span { color: var(--mbm-acc); }
 .mbm[data-market=mizzed] .mbm-row small { max-width: 41%; font: 500 12px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .12em; }
-.mbm-paper { position: relative; border-radius: 3px 10px 6px 4px; margin-bottom: 12px; background: rgb(231 220 224); color: rgb(38 27 35); line-height: 1.45; }
+.mbm-paper { position: relative; border-radius: 3px 10px 6px 4px; margin-bottom: 12px; background: var(--mbm-surface); color: var(--text-hi); border: 1px solid var(--mbm-acc); line-height: 1.45; }
 .mbm-paper::before { position: absolute; content: ""; left: 7px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 33% 26%, white, var(--mbm-acc) 36%, black); box-shadow: 1px 2px 3px rgb(0 0 0 / .35); }
 .mbm-paper[data-source=placez]::before { --mbm-acc: var(--room-placez); }
 .mbm-paper[data-source=outzide]::before { --mbm-acc: var(--room-outz); }
 .mbm-paper[data-source=events]::before { --mbm-acc: var(--neon-violet); }
-.mbm-paper > a { display: grid; gap: 9px; padding: 16px 16px 12px 23px; }
-.mbm-paper > a strong { padding-right: 44px; min-height: 31px; font: 800 23px/1.1 var(--font-display); }
-.mbm-paper small { color: rgb(112 41 87); font: 500 12px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .12em; }
-.mbm-paper > a span { white-space: pre-wrap; overflow-wrap: anywhere; }
-.mbm-paper .mbm-heart { background: rgb(38 27 35); }
-.mbm-paper b { display: inline-flex; align-items: center; justify-self: end; gap: 5px; padding: 6px 12px; min-height: 44px; border: 1px solid rgb(151 103 126); border-radius: 6px; color: rgb(112 41 87); font: 700 16px var(--font-display); text-transform: uppercase; transform: rotate(-2deg); }
+.mbm-paper > a { display: grid; gap: 16px; padding: 16px 16px 12px 24px; }
+.mbm-paper > a strong { padding-right: 44px; min-height: 32px; font:900 21px/1.05 "Barlow Semi Condensed",sans-serif;letter-spacing:.015em;text-transform:uppercase; }
+.mbm-paper small { color: var(--mbm-acc); font: 500 12px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .2em; }
+.mbm-paper > a span { font: 400 16px/1.55 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mbm-paper .mbm-heart { background: var(--z-oled); }
+.mbm-paper b { display: inline-flex; align-items: center; justify-self: end; gap: 5px; padding: 6px 12px; min-height: 44px; border: 1px solid var(--mbm-acc); border-radius: 6px; color: var(--mbm-acc); font:700 16px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em; }
 @container (min-width: 570px) {
   .mbm-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -197,7 +208,7 @@
   .mbm-search:has(+ select) { gap: 4px; padding: 0 6px; }
   .mbm[data-market=gigz] .mbm-tabs { gap: 10px; }
   .mbm-chips { gap: 4px; }
-  .mbm-chips button { padding-inline: 7px; font-size: 13px; }
+  .mbm-chips button { padding-inline: 8px; }
 }
 
 /* The same drawer owns the browse state and its expanded card. */
@@ -205,7 +216,7 @@
 .mbm .mbm-actions button, .mbm .mbm-reply > button:not(.mbm-cta) {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   min-height: 44px; border-radius: 12px; background: var(--mbm-surface);
-  border: 1px solid var(--mbm-line); padding: 10px; font-weight: 600;
+  border: 1px solid var(--mbm-line); padding: 12px; font:700 13.6px/1.2 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;
 }
 .mbm .mbm-actions button[aria-pressed=true] { color: var(--mbm-acc); }
 .mbm .mbm-seller { display: flex; align-items: center; min-width: 0; gap: 6px; font-size: 13px; color: var(--mbm-dim); }
@@ -253,8 +264,9 @@
 .mbm-copy .mbm-seller img { width: 35px; height: 35px; }
 .mbm-facts { color: var(--mbm-dim); font-size: 14px; }
 .mbm-description { white-space: pre-line; font: 500 16px/1.45 var(--font-body); }
-.mbm[data-market=mizzed] .mbm-expanded-card { background: rgb(231 220 224); color: rgb(38 27 35); border-radius: 3px 10px 6px 4px; }
-.mbm[data-market=mizzed] .mbm-copy :is(.mbm-facts, .mbm-kicker) { color: rgb(112 41 87); }
+.mbm[data-market=mizzed] .mbm-expanded-card { background: var(--mbm-surface); color: var(--text-hi); border: 1px solid var(--mbm-acc); border-radius: 3px 10px 6px 4px; }
+.mbm:is([data-market=mizzed], [data-market=boardz]) .mbm-copy h2 { font:900 24px/1.05 "Barlow Semi Condensed",sans-serif;letter-spacing:.015em;text-transform:uppercase; }
+.mbm[data-market=mizzed] .mbm-copy :is(.mbm-facts, .mbm-kicker) { color: var(--mbm-acc); }
 .mbm[data-market=gigz] .mbm-copy h2 { text-transform: uppercase; }
 .mbm .mbm-reply { margin-top: 18px; display: grid; gap: 10px; }
 .mbm-reply label { display: grid; min-width: 0; gap: 6px; font-weight: 600; }
@@ -262,6 +274,8 @@
 .mbm-reply small { color: var(--mbm-dim); }
 .mbm-detail > p { margin: 16px 0; }
 .mbm-detail .mbm-cta { background: var(--mbm-metal, var(--mbm-acc)); }
+.mbm[data-market=boardz] .mbm-detail .mbm-cta { background: var(--mbm-acc); }
+.mbm[data-market=boardz] .mbm-detail[data-section=sellz] .mbm-cta { background: var(--glitz-sellz-action); }
 .mbm[data-market=gigz] .mbm-detail .mbm-cta { background: var(--neon-yellow); }
 .mbm-related { margin: 24px 0 0; }
 @container (max-width: 330px) {

@@ -1,0 +1,26 @@
+.az-vip-options {
+  display:grid; min-width:0; gap:12px; padding:12px 4px 16px;
+}
+.az-vip-options > div > button,
+.mc .mc-tools > button.mc-action.az-vip-toggle,
+.b-profile .mc .mc-tools > button.mc-action.az-vip-toggle {
+  display:flex; width:100%; align-items:center; gap:12px;
+  min-height:44px; padding:8px 4px; text-transform:uppercase;
+  font:700 16px/1.15 "Barlow Semi Condensed",var(--font-display);
+  letter-spacing:.06em; background:transparent; color:var(--text-hi);
+}
+.az-vip-options > div > button > span {
+  margin-left:auto; min-width:52px; padding:4px 8px;
+  border-radius:16px; border:1px solid var(--text-mid);
+}
+.az-vip-options > div > button[aria-checked=true] > span {
+  background:var(--afterz-accent, var(--room-afterz, var(--yellow))); border-color:var(--afterz-accent, var(--room-afterz, var(--yellow))); color:var(--z-black);
+}
+.az-vip-options > div > button:focus-visible { outline:2px solid var(--afterz-accent, var(--room-afterz, var(--yellow))); outline-offset:2px; }
+.az-vip-options > div > button:disabled { opacity:.65; }
+.az-vip-options > div > p, .az-vip-options > p, .az-vip-summary > p {
+  font:400 16px/1.55 var(--font-body); color:var(--text-mid); margin:0;
+  text-transform:none; letter-spacing:normal;
+}
+.az-vip-summary { display:grid; gap:12px; border-left:2px solid var(--afterz-accent, var(--room-afterz, var(--yellow))); padding-left:12px; }
+.mc .mc-tools > :is(.az-vip-toggle,.az-vip-options) { grid-column:1 / -1; }

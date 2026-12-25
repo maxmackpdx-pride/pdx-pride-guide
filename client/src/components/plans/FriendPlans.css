@@ -1,0 +1,327 @@
+.fp {
+  --action: var(--neon-cyan);
+  --heading: "Barlow Semi Condensed", var(--font-display);
+  --sub: var(--text-mid);
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.fp-launch {
+  grid-column: 1/-1;
+  min-width: 0;
+  padding: 8px 0;
+}
+.fp * {
+  box-sizing: border-box;
+}
+.fp-panel {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 500px);
+  max-width: 100vw;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto auto 0;
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--z-oled);
+  border: 1px solid var(--action);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  box-sizing: border-box;
+}
+.fp-panel::backdrop {
+  background: color-mix(in srgb, var(--z-oled) 78%, transparent);
+}
+.fp-panel header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--z-oled);
+  padding: 12px 0;
+}
+.fp fieldset,
+.fp form,
+.fp-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.fp :is(h2, h3, strong, p) {
+  margin: 0;
+}
+.fp :is(h2, h3, strong) {
+  font: 900 17px/1.05 var(--heading);
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+}
+.fp h2 {
+  font-size: 24px;
+}
+.fp h3 {
+  font-size: 21px;
+}
+.fp p {
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--sub);
+  text-transform: none;
+}
+.fp p.fp-k {
+  font: 500 11px/1.5 var(--font-mono);
+  color: var(--action);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.fp p[role="status"] {
+  color: var(--action);
+}
+.fp p[role="alert"] {
+  color: var(--neon-orange);
+}
+.fp label {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.fp input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  font: inherit;
+  border-radius: 12px;
+  border: 1px solid var(--evz-mist-9aa7b0);
+  background: var(--fbx-chip-bg);
+  color: var(--text-hi);
+}
+.fp button,
+.fp-share {
+  --c: var(--neon-cyan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 12px 16px;
+  font:
+    700 16px/1.1 "Barlow Semi Condensed",
+    var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c);
+  border-radius: 24px;
+  border: 1px solid var(--c);
+  background: var(--btn-glow-bg, var(--z-oled));
+  box-shadow: var(--btn-glow-shadow);
+  overflow-wrap: anywhere;
+}
+.fp button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fp button svg {
+  flex-shrink: 0;
+}
+.fp :is(button, input, a):focus-visible,
+.fp-share:focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 2px;
+}
+.fp header button {
+  padding: 8px;
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+.fp button.fp-cta,
+.fp .fp-friends [aria-pressed="true"] {
+  width: 100%;
+  background: var(--action);
+  color: var(--z-oled);
+}
+.fp button.fp-row {
+  width: 100%;
+  padding: 12px 0;
+  text-align: left;
+  justify-content: space-between;
+  color: var(--text-hi);
+  border-radius: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-bottom: 1px solid var(--ink-border);
+}
+.fp .fp-row svg {
+  color: var(--action);
+}
+.fp small {
+  display: block;
+  margin-top: 4px;
+  font: 400 16px/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sub);
+}
+.fp .fp-friends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 32dvh;
+  overflow: auto;
+  padding: 4px;
+}
+.fp .fp-friends button[aria-pressed] {
+  width: auto;
+}
+.fp .fp-shows,
+.fp .fp-grid {
+  display: grid;
+  gap: 12px;
+  padding: 4px;
+}
+.fp .fp-shows {
+  max-height: 36dvh;
+  overflow: auto;
+}
+.fp .fp-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.fp button.fp-choice {
+  width: 100%;
+  border: 1px solid var(--ink-border-strong);
+  border-radius: 16px;
+  text-align: left;
+  background: var(--fbx-chip-bg);
+  box-shadow: none;
+  color: var(--text-hi);
+  padding: 12px;
+  gap: 12px;
+  justify-content: flex-start;
+}
+.fp .fp-choice[aria-pressed="true"] {
+  border-color: var(--action);
+  box-shadow: inset 0 0 0 1px var(--action);
+  color: var(--action);
+}
+.fp .fp-choice .event-thumb {
+  width: 44px;
+  height: 56px;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+  border-radius: 8px;
+}
+.fp .fp-grid .fp-choice {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.fp .fp-grid .event-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.fp .fp-choice .event-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fp-counts {
+  display: flex;
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--fbx-chip-bg);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fp-counts span {
+  flex: 1 0 60px;
+  min-width: 0;
+  font:
+    700 12px/1.2 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.fp-counts b {
+  display: block;
+  color: var(--action);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.fp-counts span:first-child b {
+  color: var(--text-hi);
+}
+.fp-members,
+.fp-times {
+  display: grid;
+  gap: 12px;
+}
+.fp-members div,
+.fp-times div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  justify-content: space-between;
+}
+.fp-members strong,
+.fp-times time {
+  color: var(--action);
+  flex-shrink: 0;
+}
+.fp-times a {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (min-width: 600px) {
+  .fp-panel {
+    inset: 0;
+    max-height: 90dvh;
+    border-bottom: 1px solid var(--action);
+    margin: auto;
+    border-radius: 24px;
+  }
+}
+.fp-pickups {
+  display: grid;
+  gap: 12px;
+  padding: 12px 0;
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.fp-pickup {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--fbx-chip-bg);
+  --action: var(--neon-orange);
+  color: var(--text-hi);
+}
+.fp-pickup summary {
+  display: list-item;
+  align-content: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font: 700 16px var(--heading);
+  color: var(--action);
+}
+.fp-pickup button {
+  --c: var(--action);
+}

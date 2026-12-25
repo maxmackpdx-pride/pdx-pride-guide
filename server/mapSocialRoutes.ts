@@ -58,7 +58,7 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
   if (!(await gate(req)).adultOptIn) return false;
   return !!(await options.getUserById(req.session.userId!))?.displayName?.trim();
  };
- registerCityChat(app,options.db,eligible,sameOrigin);
+ registerCityChat(app,options.db,eligible,sameOrigin,now);
  registerDarkParties(app,options.db,eligible,sameOrigin,now,options.inbox);
  registerZayDarkProfileShares(app,options.db,eligible,sameOrigin);
  app.get('/api/maps/v1/zaydark/consent',async(req,res)=>{

@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import { registerHousingRoutes } from "./routes";
 import { createHousingPost } from "./store";
+import { housingManagement } from "./management";
 import { initializeBoardMapPlacement, savePlacement, validatePlacement } from "../boardMapPlacement";
 import { publicBoardMapLocations } from "../boardMapLocations";
 
@@ -87,6 +88,9 @@ test("housing public list and detail disclose listed areas without stored coordi
   });
   sqlite.prepare(`INSERT INTO property_managers (user_id, business_id, name, email, verified_at)
     VALUES (?, ?, 'Fixture manager', 'fixture-manager@example.invalid', '2026-12-16')`).run(owner.id, venue.id);
+  const management=housingManagement(sqlite);
+  const grant=management.request(owner.id,{building:venue.name,proof:"Synthetic fixture"});
+  management.decide(member.id,grant.id,{action:"approve",verified:true,version:1});
   const managedBody = { type: "MANAGED", name: venue.name, headline: "Synthetic managed listing" };
   const unplaced = await call("/api/housing", owner.id, { method: "POST", body: JSON.stringify(managedBody) });
   assert.equal(unplaced.data.locationDisclosure, "withheld");
@@ -94,7 +98,14 @@ test("housing public list and detail disclose listed areas without stored coordi
     method: "POST",
     body: JSON.stringify({ ...managedBody, name: "A different building", mapLocation: { venueId: venue.id } }),
   });
-  assert.equal(forged.status, 400);
+  assert.equal(forged.status, 403);
+  const other=management.request(owner.id,{building:"A different building",proof:"Synthetic fixture"});
+  management.decide(member.id,other.id,{action:"approve",verified:true,version:1});
+  const wrongVenue = await call("/api/housing", owner.id, {
+    method: "POST",
+    body: JSON.stringify({ ...managedBody, name: "A different building", mapLocation: { venueId: venue.id } }),
+  });
+  assert.equal(wrongVenue.status,400);
   const placed = await call("/api/housing", owner.id, {
     method: "POST",
     body: JSON.stringify({ ...managedBody, mapLocation: { venueId: venue.id } }),
@@ -106,4 +117,11 @@ test("housing public list and detail disclose listed areas without stored coordi
   assert.equal(pins().some(pin => pin.postId === unplaced.data.id), false);
   sqlite.prepare("UPDATE property_managers SET status='suspended' WHERE user_id=?").run(owner.id);
   assert.equal(pins().some(pin => pin.postId === placed.data.id), false);
+  sqlite.prepare("UPDATE property_managers SET status='active' WHERE user_id=?").run(owner.id);
+  assert.ok(pins().some(pin => pin.postId === placed.data.id));
+  // A direct map read after the grace period cannot surface a stale vacancy.
+  sqlite.prepare("UPDATE housing_pm_units SET vacancy_started_ms=? WHERE post_id=?")
+    .run(Date.now() - 8 * 86_400_000, placed.data.id);
+  assert.equal(pins().some(pin => pin.postId === placed.data.id), false);
+  assert.equal(sqlite.prepare("SELECT status FROM housing_posts WHERE id=?").pluck().get(placed.data.id), "PAUSED");
 });

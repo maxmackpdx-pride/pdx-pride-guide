@@ -59,6 +59,7 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
         .prepare("SELECT 1 FROM event_hosts WHERE event_id=? AND user_id=?")
         .get(id, user),
   } as unknown as IStorage;
+  const notices: {to:number;subject:string;body:string;thread:string}[] = [];
   const planning = registerEventPlanning(
     app,
     db,
@@ -72,6 +73,7 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
     },
     () => true,
     () => false,
+    undefined, notice => notices.push(notice),
   );
   const { store } = planning;
   store.linkGig(21, 10, "2099-07-02");
@@ -180,10 +182,18 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
   assert.equal(riderView.rides[0].myRequest, 1);
   assert.equal(riderView.rides[0].remaining, 0);
   assert.deepEqual(riderView.rides[0].requests, []);
+  notices.length=0;
   assert.equal((await request(ride, 2, "DELETE")).status, 403);
   assert.equal((await request(ride + "/requests/me", 2, "DELETE")).status, 200);
+  await request(ride+"/requests/me",2,"DELETE");
+  assert.deepEqual(notices.map(n=>[n.to,n.subject]),[[1,"Seat released"]]);
+  assert.doesNotMatch(JSON.stringify(notices),/North Portland|First|Community room/);
   assert.equal((await request(ride + "/requests/3", 1, "PUT")).status, 200);
+  notices.length=0;
+  db.exec("INSERT INTO member_blocks VALUES(3,1)");
   await request(ride+"/requests/me",3,"DELETE");
+  assert.deepEqual(notices,[]);
+  db.exec("DELETE FROM member_blocks WHERE blocker_user_id=3 AND blocked_user_id=1");
   assert.equal((await request(ride+"/requests",2,"POST")).status,201);
   assert.equal((await request(ride+"/requests/2",1,"DELETE")).status,200);
   assert.equal((await (await request(second,2)).json()).rides[0].declined,true);
@@ -205,7 +215,13 @@ test("planning is occurrence-, owner-, participant- and host-scoped", async (t) 
     await (await request("/api/organizer/events/metrics", 2)).json(),
     { events: [] },
   );
+  assert.equal((await request(ride+"/requests",3,"POST")).status,201);
+  assert.equal((await request(ride+"/requests/3",1,"PUT")).status,200);
+  notices.length=0;
   assert.equal((await request(ride, 1, "DELETE")).status, 200);
+  assert.equal((await request(ride, 1, "DELETE")).status, 404);
+  assert.deepEqual(notices.map(n=>[n.to,n.subject]),[[3,"Ride cancelled"]]);
+  assert.doesNotMatch(JSON.stringify(notices),/North Portland|First|Community room/);
   assert.equal(
     (
       db.prepare("SELECT COUNT(*) AS n FROM event_ride_requests").get() as {

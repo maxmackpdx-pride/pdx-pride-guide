@@ -8,16 +8,15 @@ import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import type { GelState } from "./worldGel2";
 import "./WorldSlider2.css";
 
-// Indexed in the same order as the original arrival signatures in worldGel2.
+// Mizzed is a Hub tab. discoveryGel skips its original artwork slot.
 export const worlds = [
   ["hub", "Hub", "/hub"],
   ["placez", "Placez", "/directory"],
   ["afterz", "Afterz", "/map?mode=afterz"],
   ["outzide", "Outzide", "/outzide"],
   ["zaydark", "ZayDark", "/map?mode=zaydark"],
-  ["mizzed", "Mizzed", "/boardz?board=mizzed"],
   ["ridez", "Ridez", "/placez/map?mode=mapz&drawer=ridez"],
-  ["houz", "My Hoüz", "/boardz?board=housing"],
+  ["houz", "Haüz", "/boardz?board=housing"],
   ["needz", "Needz", "/needz"],
   ["gigz", "Gigz", "/boardz?board=gigz"],
   ["boardz", "Glitz", "/boardz"],
@@ -204,12 +203,12 @@ export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, dis
     observer.observe(node.parentElement!);
     resize.observe(node);
     function metal(event: Event) {
-      const tab = (event as CustomEvent<string>).detail;
-      if (["giftz", "sellz", "artitz", "mine"].includes(tab)) {
-        node.dataset.metal = tab;
-        state.pulseAt++;
-        sync();
-      }
+      const tab = (event as CustomEvent<string | null>).detail;
+      if (tab === null) node.removeAttribute("data-metal");
+      else if (["giftz", "sellz", "artitz", "mine"].includes(tab) && !node.closest("[data-tour]")) node.dataset.metal = tab;
+      else return;
+      state.pulseAt++;
+      sync();
     }
     if (discovery) document.addEventListener("glitz:metal", metal);
     document.addEventListener("visibilitychange", sync);

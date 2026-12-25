@@ -1,3 +1,4 @@
+import { FoodPickup } from "@/components/resources/FoodPickup";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
@@ -49,7 +50,7 @@ export default function DiscoverFood() {
         maxLength={5} autoComplete="postal-code" placeholder="97215" value={input}
         onChange={event => {setInput(event.target.value); setZip(""); setPage(1);}} /></label>
       <button type="submit" disabled={result.isFetching}>Find food</button>
-      <small>Search Oregon Food Bank in Oregon and Southwest Washington.</small>
+      <small>Search Oregon Food Bank in Oregon and Southwest Washington. Only your ZIP is needed. Your exact location stays private.</small>
     </form>
     <div className="bdis-food-types" role="group" aria-label="Food type">
       {types.map(([id,label]) => <button key={id} type="button" aria-pressed={type === id}
@@ -83,6 +84,7 @@ export default function DiscoverFood() {
             {place.notes && <p>{place.notes}</p>}
             {place.serviceArea && <p>{place.serviceArea}</p>}
           </details>
+          <FoodPickup place={place} zip={zip} type={type} stale={data.stale}/>
           <div className="bdis-contacts">
             {place.phone && <a href={"tel:" + place.phone.replace(/[^\d+]/g,"")}>Call {place.phone}</a>}
             {site && site !== online && <a href={site} target="_blank" rel="noopener noreferrer">{place.website ? "Visit website" : "Food Finder listing"} <ArrowUpRight size={15}/></a>}

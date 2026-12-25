@@ -1,0 +1,88 @@
+.archive-notes {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 20px;
+  background: color-mix(in srgb, var(--z-oled) 93%, transparent);
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  overscroll-behavior: contain;
+}
+.archive-stack {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 420px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.archive-stack > button {
+  justify-self: end;
+}
+.archive-stack :is(h2, h3) {
+  margin: 0;
+  text-transform: uppercase;
+  font:
+    900 24px/1.05 "Barlow Semi Condensed",
+    sans-serif;
+  letter-spacing: 0.015em;
+}
+.archive-stack h3 {
+  font-size: 21px;
+}
+.archive-cards {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 12px;
+}
+.archive-cards .fancard {
+  grid-area: 1/1;
+  position: relative;
+  display: block;
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-height: 52dvh;
+  overflow: auto;
+  word-break: break-word;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--room-mizzed);
+  background: var(--z-black);
+  color: var(--text-hi);
+}
+.archive-cards .fancard[inert] > * {
+  visibility: hidden;
+}
+.archive-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.archive-stack :is(a, button),
+.dbfw .dbfw-sheet .dbfw-notes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--room-mizzed);
+  color: var(--text-hi);
+  background: var(--z-oled);
+  border-radius: 24px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font:
+    700 15px/1 "Barlow Semi Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dbfw .dbfw-sheet .dbfw-notes {
+  margin-top: 8px;
+  max-width: calc(100% - 44px);
+  flex-wrap: wrap;
+}

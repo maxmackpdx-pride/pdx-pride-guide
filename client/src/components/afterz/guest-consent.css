@@ -1,0 +1,147 @@
+/* U23–U27, U66–U68. The same name and consent choices serve both entry points. */
+.az-consent {
+  --az-choice: var(--afterz-accent, var(--room-afterz, var(--yellow)));
+  --az-choice-type: "Barlow Semi Condensed", var(--font-body);
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-block: 16px 20px;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--text-hi);
+  overflow-wrap: anywhere;
+}
+.az-consent .az-consent-head, .az-consent .az-consent-profile {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.az-consent :is(.az-consent-head, .az-consent-rules, .az-consent-profile) > strong {
+  font: 900 21px/1.05 var(--az-choice-type);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  color: var(--text-hi);
+}
+.az-consent .az-consent-count {
+  color: var(--az-choice);
+  font: 700 16px/1 "Barlow Condensed", var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .1em;
+}
+.az-consent .az-consent-tag {
+  font: 400 10px/1.4 var(--font-mono);
+  color: var(--az-choice);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+.az-consent .az-consent-rules { margin-bottom: 12px; }
+.az-consent .az-consent-rules p { margin: 4px 0 0; white-space: pre-line; }
+.az-consent label.inv-pop-confirm, .az-consent .az-consent-profile {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--evz-dot-3a3a44);
+  border-radius: 12px;
+  background: var(--fbx-chip-bg);
+  font: 400 16px/1.4 var(--font-body);
+  color: var(--text-hi);
+  cursor: pointer;
+}
+.az-consent label.inv-pop-confirm:has(input:checked), .az-consent .az-consent-profile {
+  background: color-mix(in srgb, var(--az-choice) 9%, var(--z-black));
+  border-color: var(--az-choice);
+}
+.az-consent .az-consent-profile { cursor: auto; }
+.az-consent label.inv-pop-confirm input[type=checkbox] {
+  margin: 0;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--az-choice);
+  color-scheme: dark;
+}
+.az-consent .az-consent-sharing {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  border: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.az-consent .az-consent-sharing legend { width: 100%; padding: 0; margin-bottom: 8px; }
+.az-consent .az-consent-options { display: grid; gap: 8px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.az-consent .az-consent-options button {
+  font: 700 16px/1.1 var(--az-choice-type);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid var(--az-choice);
+  color: var(--text-hi);
+  background: var(--fbx-chip-bg);
+  border-radius: 999px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px;
+  text-wrap: balance;
+}
+.az-consent .az-consent-options button[aria-pressed=true] {
+  color: var(--z-black);
+  background: var(--az-choice);
+}
+.az-consent .az-consent-sharing label {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--text-hi);
+  font: 700 16px/1.35 var(--font-body);
+}
+.az-consent .az-consent-sharing label :is(input[type], input:not([type]),textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  border: 1px solid var(--az-choice);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--text-hi);
+  background: var(--fbx-chip-bg);
+  resize: vertical;
+}
+.az-consent .az-consent-sharing p {
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--text-mid);
+  margin: 0;
+}
+.az-consent .az-consent-sharing p.az-consent-note { color: var(--evz-mist-aeb7c4); }
+.az-consent .az-consent-sharing p.az-alias-error {
+  margin-top: -8px;
+  color: color-mix(in srgb, var(--neon-red) 46%, var(--text-hi));
+}
+.az-consent .az-consent-sharing label input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--neon-red) 46%, var(--text-hi));
+}
+.az-request-status { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.afterz-drawer .az-request-status p[role="status"] {
+  margin: 4px 0;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--text-hi);
+}
+.afterz-drawer .az-request-status button,
+.az-consent + .inv-pop-actions .inv-pop-btn, .az-consent + .az-action.az-primary {
+  font: 700 16px/1.15 "Barlow Semi Condensed", var(--font-body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 999px;
+  min-height: 52px;
+}
+.az-consent + .inv-pop-actions .inv-pop-btn-primary .az-door-label,
+.az-consent + .az-action .az-door-label { letter-spacing: inherit; text-transform: inherit; }

@@ -1,3 +1,4 @@
+import RidePickups from "@/components/plans/RidePickups";
 import { locationAreas } from "@shared/locationDisclosure";
 import { GatheringLocation } from "../GatheringLocation";
 import { DriverPickup, PickupLocation, type DriverResponse } from "../RideMatchControls";
@@ -184,6 +185,7 @@ function PlanningPanel({
     }) => apiRequest(method, base + path, data),
     onSuccess: async (_, { path }) => {
       await cache.invalidateQueries({ queryKey: key });
+      if (path.startsWith("/rides/")) void cache.invalidateQueries({ queryKey:["/api/ridez/pickups"] });
     },
     onError: () => {
       void cache.invalidateQueries({ queryKey: key });
@@ -347,6 +349,7 @@ function PlanningPanel({
                 {(ride.myRequest === 1 || ride.mine) && ride.plan && (
                   <RideSafety base={base} ride={ride.id} passenger={ride.myRequest===1} />
                 )}
+                {(ride.mine || ride.myRequest===1) && <RidePickups offerId={ride.id}/>}
                 {ride.mine ? (
                   <>
                     <button

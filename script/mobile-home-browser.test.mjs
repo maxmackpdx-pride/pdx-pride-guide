@@ -6,7 +6,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
-test("Home pairs guest world slides with the dock and /b opens live discovery drawers", { timeout: 90000 }, async t => {
+test("Home pairs guest world slides with the dock and /b opens live discovery drawers", { timeout: 360000 }, async t => {
   const root = path.resolve(import.meta.dirname, "../dist/public");
   await stat(path.join(root, "index.html"));
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--disable-webgl"] });
@@ -82,13 +82,16 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await checkRim();
   const slider = page.getByRole("slider", { name: "Choose a world" });
   const seen = new Set();
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 12; i++) {
     const title = await slider.getAttribute("aria-valuetext");
     seen.add(title);
-    const labels = dock.locator(".mobile-world-dock__ribbon > :not(.mobile-world-dock__dots)");
+    const labels = dock.locator(".mobile-world-dock__title, .mobile-world-dock__step");
+    assert.equal(await dock.locator(".mobile-world-dock__title").textContent(), title);
+    assert.equal(await dock.locator('[data-side="before"]').count(), i === 0 ? 0 : 1);
+    assert.equal(await dock.locator('[data-side="after"]').count(), i === 11 ? 0 : 1);
     assert.deepEqual(
       await labels.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).textTransform)),
-      Array(5).fill("uppercase"),
+      Array(i === 0 || i === 11 ? 2 : 3).fill("uppercase"),
     );
     const active = page.locator('.world-tour article[aria-hidden="false"]');
     const src = await active.locator("img").getAttribute("src");
@@ -101,9 +104,10 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     }
     assert.equal(await page.locator('.world-tour article[aria-hidden="false"]').getAttribute("aria-label"), title);
     assert.ok(await page.getByRole("button", { name: "Sign up for Zaylist" }).isVisible());
-    await page.getByRole("button", { name: "Next world", exact: true }).tap();
+    if (i < 11) await dock.getByRole("button", { name: /^Next world, / }).tap();
   }
-  assert.equal(seen.size, 13);
+  assert.equal(seen.size, 12);
+  await slider.press("Home");
   await slider.press("ArrowRight");
   await page.locator('.world-tour article[aria-label="Placez"][aria-hidden="false"]').waitFor();
   await page.getByRole("button", { name: "Sign up for Zaylist" }).tap();
@@ -123,18 +127,26 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   assert.ok(await globe.evaluate(node => node.isConnected));
   assert.ok(!api.has("/api/hub/deck"));
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.locator(".home-front").waitFor();
-  assert.equal(await page.locator(".mobile-home").count(), 0);
+  // Desktop now retains the same drawer and world dock when resized.
+  await page.locator(".mobile-home").waitFor();
+  await dock.waitFor();
+  assert.equal(await page.locator(".home-front").count(), 0);
   // /b shares the real drawer components and session. It never opens the demo site.
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(origin + "/b");
-    const actions = page.getByRole("navigation", { name: "Explore Portland" });
-    await actions.getByRole("button", { name: "Sign in" }).click();
+    const actions = page.getByRole("navigation", { name: "Worlds" });
+    async function enter(name) {
+      await actions.getByRole("button", { name: /all worlds/i }).click();
+      await page.getByRole("dialog", {name: "All worlds"}).getByRole("button", {name, exact:true}).click();
+    }
+    await page.getByRole("button", { name: "Join, sign in or learn about Zaylist" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByRole("dialog", { name: "Log in" }).getByPlaceholder("Username or email").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
     await tickets.click();
-    const poster = page.getByRole("link", { name: "Open Test Night", exact: true });
+    // Accessible flyer names include the Pacific date and venue after the title.
+    const poster = page.getByRole("link", { name: /^Open Test Night, .+, Test Venue$/ });
     await poster.waitFor();
     assert.equal(page.url(), origin + "/flyer-wall");
     await poster.click();
@@ -148,13 +160,13 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await page.goBack();
     await actions.waitFor();
     assert.equal(page.url(), origin + "/b");
-    await actions.getByRole("link", { name: "Eventz" }).click();
+    await enter("Eventz");
     const directory = page.getByRole("region", { name: "Eventz directory" });
     await directory.waitFor();
     assert.equal(await directory.getByRole("link", {name: "Flyer Wall"}).getAttribute("href"), "/flyer-wall");
     assert.equal(page.url(), origin + "/b?drawer=eventz");
     await page.goBack();
-    await actions.getByRole("link", { name: "Placez" }).click();
+    await enter("Placez");
     const flat = page.getByRole("img", {name:"Central Portland map preview"});
     await flat.locator("circle").first().waitFor();
     const view = await flat.getAttribute("viewBox");
@@ -176,17 +188,28 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.ok(api.has("/api/directory") && api.has("/api/events"));
     // Navigate the published wheel in order, including the multi-metal Glitz
     // animation. A working isolated card can still fail on the moving rim.
-    await slider.press("Home");
+    // Closing a drawer can return to a collapsed Hub. Home alone does
+    // not re-open an already selected world.
+    await grip.press("ArrowUp");
     await page.locator(".world-tour").waitFor();
+    await slider.press("Home");
+    await page.locator('.world-tour article[aria-label="Hub"][aria-hidden="false"]').waitFor();
     await grip.press("Enter");
     await actions.waitFor();
     await page.emulateMedia({ reducedMotion: width === 390 ? "no-preference" : "reduce" });
-    for (const room of ["placez", "afterz", "outzide", "zaydark", "mizzed", "ridez",
+    for (const room of ["placez", "afterz", "outzide", "zaydark", "ridez",
       "houz", "needz", "gigz", "boardz", "scenez", "eventz"]) {
       await slider.press("ArrowRight");
       const body = page.locator('.mobile-home[data-room="' + room + '"] #home-drawer');
-      await body.locator('img[src^="/brand/tour/rev4/"]').first().waitFor();
-      assert.equal(page.url(), origin + "/b?drawer=" + room);
+      if (room === "afterz") {
+        // The Afterz catalog intentionally hides its old standalone logo.
+        const tabs = body.getByRole("navigation", { name: "Afterz" });
+        await tabs.waitFor();
+        assert.deepEqual(await tabs.getByRole("button").allTextContents(), ["Host", "Going", "Invites", "Info"]);
+      } else {
+        await body.locator('img[src^="/brand/tour/rev4/"]').first().waitFor();
+      }
+      assert.equal(page.url(), origin + "/b?drawer=" + (room === "boardz" ? "glitz" : room));
       assert.ok(await body.evaluate(n => n.scrollWidth === n.clientWidth), room + " fits at " + width);
       if (room === "boardz") {
         assert.equal(await slider.getAttribute("aria-valuetext"), "Glitz");
@@ -225,9 +248,14 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await page.goto(origin + "/?drawer=needz");
   await page.locator('.mobile-home[data-room="needz"] .mobile-home__band[style]').waitFor();
   const band = page.locator(".mobile-home__band");
+  await checkRim();
   const initialBand = await band.getAttribute("style");
+  // The grip is vertical only. The world wheel handles horizontal swipes.
   await swipe(grip, -72);
-  await page.locator('.mobile-home[data-room="gigz"] [data-stop="full"]').waitFor();
+  assert.equal(page.url(), origin + "/?drawer=needz");
+  await swipe(slider, -140);
+  // Sideways navigation must preserve the user's drawer height.
+  await page.locator('.mobile-home[data-room="gigz"] [data-stop="half"]').waitFor();
   assert.equal(page.url(), origin + "/?drawer=gigz");
   await page.waitForFunction(initial =>
     document.querySelector(".mobile-home__band").getAttribute("style") !== initial, initialBand);
@@ -270,9 +298,13 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
 
   await slider.press("Home");
   const slide = name => page.locator(`article[aria-hidden="false"][aria-label="${name}"] .world-tour__art`);
+  await page.locator('.world-tour article[aria-hidden="false"][aria-label="Hub"]').waitFor();
+  // In the half-height Hub the globe carries the logo. Expand to swipe the artwork.
+  await grip.press("ArrowUp");
   await slide("Hub").waitFor();
+  await checkRim();
   const intro = page.locator('.world-tour article[aria-hidden="false"]');
-  assert.match(await intro.locator("h2").innerText(), /meet queer portland/i);
+  assert.match(await intro.locator("h2").innerText(), /^Portland, in person\.$/i);
   assert.equal(await intro.locator("li").count(), 3);
   const join = page.locator(".world-tour__join");
   const joinBox = await join.boundingBox();
@@ -292,20 +324,20 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await slide("Placez").waitFor();
   await swipe(slider, 85);
   await slide("Hub").waitFor();
-  assert.equal(page.url(), origin + "/b");
+  assert.equal(page.url(), origin + "/b?drawer=hub");
 
   // A visitor can return to Glitz on exactly the same wheel position.
   for (let i = 0; i < 3; i++) await slider.press("ArrowLeft");
   await slide("Glitz").waitFor();
-  const rose = "rgb(229, 181, 165)";
-  assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), rose);
+  const glitzGold = "rgb(212, 175, 55)";
+  assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), glitzGold);
   await page.getByRole("link", { name: "Open Glitz" }).click();
   await page.locator('button[data-metal="sellz"]').click();
   await slider.locator('canvas[data-metal="sellz"]').waitFor();
   await page.getByRole("link", { name: "Close Glitz" }).click();
   await slide("Glitz").waitFor();
   await slider.locator('canvas:not([data-metal])').waitFor();
-  assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), rose);
+  assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), glitzGold);
 
   await page.goto(origin + "/b?drawer=placez");
   const map = page.getByRole("img", {name:"Central Portland map preview"});

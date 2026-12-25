@@ -1,0 +1,43 @@
+.fp.gx,
+.fp.gx-launch {
+  --action: var(--room-glitz);
+}
+.fp.gx-launch {
+  display: flex;
+  padding: 8px 0;
+}
+.fp.gx button,
+.fp.gx-launch button {
+  --c: var(--action);
+}
+.gx [data-market="giftz"],
+.fp.gx-launch[data-market="giftz"] {
+  --action: var(--room-giftz);
+}
+.gx [data-market="artitz"],
+.fp.gx-launch[data-market="artitz"] {
+  --action: var(--room-artitz);
+}
+.gx [data-market="sellz"],
+.fp.gx-launch[data-market="sellz"] {
+  --action: var(--glitz-sellz-action);
+}
+.gx .gx-place {
+  background: var(--fbx-chip-bg);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+}
+.gx .gx-place strong {
+  color: var(--action);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gx .gx-place p svg {
+  display: inline-block;
+  color: var(--action);
+  vertical-align: middle;
+  margin-right: 8px;
+}

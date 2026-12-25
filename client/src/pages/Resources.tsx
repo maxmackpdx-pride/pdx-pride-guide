@@ -1,3 +1,4 @@
+import { BeforeCalling } from "@/components/resources/FoodPickup";
 import RoomDiscoveryCard from '@/components/discovery/RoomDiscoveryCard';
 import { NeedzDiscoveryIntro } from '@/components/discovery/RoomDiscoveryIntro';
 import { useIncidentalMap } from "@/hooks/useIncidentalMap";
@@ -801,6 +802,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = 
                 </div>
 
                 {detail.org.phone && <ResourcePhone org={detail.org} />}
+                {detail.org.phone && detail.org.addr && detail.org.locationDisclosure!=="withheld" && <BeforeCalling/>}
                 {detail.org.locationDisclosure === "withheld" && <p className="rg-eyebrow">Location withheld</p>}
                 {detail.org.alt?.startsWith("tel:") && <ResourcePhone org={detail.org} href={detail.org.alt} label={detail.org.altLabel} />}
                 {detail.communityOnly ? <Dialog.Description>{detail.org.desc}</Dialog.Description> : <>

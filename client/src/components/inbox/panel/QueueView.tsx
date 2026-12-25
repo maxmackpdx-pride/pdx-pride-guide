@@ -1,3 +1,6 @@
+import { useLocation } from "wouter";
+import { useInboxSheet } from "@/context/InboxSheetContext";
+import { manageHref } from "@shared/workInbox";
 import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +36,7 @@ type QueueRow = {
   memberConversation?: boolean;
   deskSource?: "desk"|"feedback";
   deskKind?: string;
+  management?: {section: "applications" | "access"; focus: string};
   id: string;
   kind: QueueRowKind;
   entityId: number;
@@ -463,11 +467,15 @@ function mapOwnerDeskItem(r: any, completed = false): QueueRow | null {
   if (meta.businessName) fields.push(["Business", String(meta.businessName)]);
   if (meta.sponsorshipType) fields.push(["Type", String(meta.sponsorshipType)]);
   if (meta.lengthNeeded) fields.push(["Length", String(meta.lengthNeeded)]);
-  if (r.pageUrl) fields.push(["Sent from", String(r.pageUrl)]);
+  const management: QueueRow["management"] = kind === "property_manager_application"
+    ? { section:"applications", focus:"application-"+Number(meta.applicationId) }
+    : kind === "property_manager_grant" ? { section:"access", focus:"grant-"+Number(meta.grantId) } : undefined;
+  if (!management && r.pageUrl) fields.push(["Sent from", String(r.pageUrl)]);
   const attachments = Array.isArray(meta.attachmentUrls) ? meta.attachmentUrls.filter(Boolean) : [];
   return {
     id: r.source==="feedback" ? `feedback-${r.id}` : `desk-${r.id}`,
     deskKind: kind,
+    management,
     kind: "owner_desk",
     entityId: r.id,
     tag: t.label,
@@ -536,6 +544,8 @@ export default function QueueView({
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const {closeSheet} = useInboxSheet();
+  const [,navigate] = useLocation();
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   // Contact details stay folded until asked for, so reviewing a case in public shows less (Dec 14).
   const [shownContacts, setShownContacts] = useState<Record<string, boolean>>({});
@@ -1434,7 +1444,11 @@ export default function QueueView({
                           window.location.href = `mailto:${q.replyEmail}?subject=${encodeURIComponent(`Re: ${q.title}`)}`;
                         })
                       : null}
-                    {btn("MARK DONE", C.green, () => resolveOwnerDesk.mutate(q), true)}
+                    {q.management ? btn("REVIEW IN MANAGE",C.cyan,()=>{
+                      const task=q.management!;
+                      closeSheet();
+                      navigate(manageHref(task.section), { state:{fromDrawer:true,workFocus:task.focus} });
+                    },true) : btn("MARK DONE", C.green, () => resolveOwnerDesk.mutate(q), true)}
                   </>
                 )}
               </div>
