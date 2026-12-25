@@ -75,9 +75,8 @@ test(
       .getByRole("button", { name: /join, sign in or learn/i })
       .click();
     await desktop
-      .locator(".site-profile-menu__item")
-      .filter({ hasText: /^sign in$/i })
-      .first()
+      .locator('[data-access="A01"]')
+      .getByRole("button", {name: /^log in$/i})
       .click();
     const start = desktop.getByRole("button", {
       name: /log in with your phone/i,

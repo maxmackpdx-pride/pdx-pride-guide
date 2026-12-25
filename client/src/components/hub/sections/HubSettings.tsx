@@ -1,8 +1,13 @@
+import { useId, useState } from "react";
+import { ChevronRight, LockKeyhole } from "lucide-react";
 import { Link } from "wouter";
+import { builderHref, roomPath } from "@shared/discoveryRooms";
 import { Button } from "@/components/ds";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
+import AuthModal from "@/components/AuthModal";
 import DashboardNotificationPrefs from "@/components/DashboardNotificationPrefs";
+import "./HubSettings.css";
 
 function ToggleSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
@@ -22,11 +27,61 @@ type Props = {
   onLogout: () => void;
 };
 
-/**
- * Hub settings. Only surfaces controls that persist for real:
- * calm mode (theme), notification prefs API, sign out.
- * Fake privacy/follow toggles removed until backend exists.
- */
+function AccountActions({ username }: { username?: string | null }) {
+  const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
+  const panelId = useId();
+
+  return (
+    <section className="hub-access" data-access="A07" aria-labelledby={panelId + "-title"}>
+      <div className="hub-access__kicker">Profile / You</div>
+      <h1 id={panelId + "-title"}>Account settings</h1>
+      <p>Keep your public profile and location choices separate.</p>
+      <div className="hub-access__stack">
+        <Link className="hub-access__row" href={builderHref("profile")} aria-label="Edit profile">
+          <span><strong>Edit profile</strong><span>Display name, pronouns and bio</span></span>
+          <ChevronRight size={20} aria-hidden />
+        </Link>
+        <button type="button" className="hub-access__row" aria-label="Location privacy"
+          aria-expanded={showPrivacy} aria-controls={panelId} onClick={() => setShowPrivacy(open => !open)}>
+          <span><strong>Location privacy</strong><span>Choose how to browse the map.</span></span>
+          <ChevronRight size={20} aria-hidden />
+        </button>
+        <section id={panelId} hidden={!showPrivacy} className="hub-access__map" data-access="U84"
+          aria-labelledby={panelId + "-map"}>
+          <div className="hub-access__kicker">Map settings</div>
+          <h2 id={panelId + "-map"}>Location and layers</h2>
+          <div className="hub-access__area">
+            <LockKeyhole size={20} aria-hidden />
+            <strong>Browse by area</strong>
+            <span className="hub-access__kicker">Private</span>
+          </div>
+          <p>Explore a neighborhood or service area without sharing your device location.</p>
+          <Link className="hub-access__layer" href={roomPath("placez")} aria-label="Browse Placez">
+            <span><strong>Browse Placez</strong><span>Venues and flyers</span></span>
+            <ChevronRight size={20} aria-hidden />
+          </Link>
+          <Link className="hub-access__layer" href={roomPath("needz")} aria-label="Browse Needz">
+            <span><strong>Browse Needz</strong><span>Services by area</span></span>
+            <ChevronRight size={20} aria-hidden />
+          </Link>
+        </section>
+        <button type="button" className="hub-access__row" aria-label="Change password"
+          aria-haspopup="dialog" onClick={() => setShowRecovery(true)}>
+          <span><strong>Change password</strong><span>Request a reset link.</span></span>
+          <ChevronRight size={20} aria-hidden />
+        </button>
+        {username && (
+          <Link className="hub-access__back" href={`/u/${encodeURIComponent(username)}`}>
+            Back to profile
+          </Link>
+        )}
+      </div>
+      {showRecovery && <AuthModal defaultTab="forgot" onClose={() => setShowRecovery(false)} />}
+    </section>
+  );
+}
+
 export default function HubSettings({ onLogout }: Props) {
   const { calmMode, toggleCalmMode } = useTheme();
   const { user } = useAuth();
@@ -34,8 +89,7 @@ export default function HubSettings({ onLogout }: Props) {
 
   return (
     <div className="reveal hub-settings">
-      <div className="kick hub-settings__hero-kick">Make it yours</div>
-      <h1 className="h1">Settings</h1>
+      <AccountActions username={user?.username} />
 
       <div className="card hub-settings__card hub-settings__card--tight pdx-glass-rebind">
         <div className="kick hub-settings__section-kick">Notifications</div>
@@ -74,13 +128,6 @@ export default function HubSettings({ onLogout }: Props) {
           <Button variant="ghost" accent="cyan" onClick={onLogout}>
             Sign out
           </Button>
-          {user?.username && (
-            <Link href={`/u/${encodeURIComponent(user.username)}`}>
-              <Button variant="ghost" accent="lime">
-                Public profile
-              </Button>
-            </Link>
-          )}
         </div>
       </div>
     </div>

@@ -1,593 +1,212 @@
-import { useState, useCallback, useMemo, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import "./AuthModal.css";
-import { DesktopLogin } from "./DeviceLogin";
-import { ArrowLeft, ArrowRight, AtSign, Lock, Mail, User, X } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { EyeToggleIcon } from "@/components/ui/animated-state-icons";
-import { MultiStepProgress } from "@/components/ui/multistep-form";
 import { rememberItem } from "@shared/authReturn";
+import { MIN_NEW_PASSWORD_LENGTH } from "@shared/passwordPolicy";
 import { useAuth } from "@/context/AuthContext";
-import { useModalA11y } from "@/hooks/useModalA11y";
-import { prefersStillMotion } from "@/lib/motion";
 import { CommunityStandardsSignupBlock } from "@/components/CommunityStandardsGate";
 import {
   COMMUNITY_STANDARDS_GATE_ENABLED,
   COMMUNITY_STANDARDS_VERSION,
   GUEST_STANDARDS_STORAGE_KEY,
 } from "@shared/communityStandards";
+import { DesktopLogin } from "./DeviceLogin";
+import { AccessCard, AccessFrame } from "./AccessFrame";
 
+type Start = "login" | "register" | "account" | "forgot";
+type Step = Start | "password" | "standards" | "sent";
 interface AuthModalProps {
   onClose: (reason?: "success") => void;
-  defaultTab?: "login" | "register";
-  /** Opt in when a native top-layer dialog owns the auth request. */
+  defaultTab?: Start;
+  /** A native top-layer dialog can explicitly host its own sign-in. */
   portalTargetSelector?: string;
+  onExplore?: () => void;
+  children?: ReactNode;
 }
 
-/** The four seam colours, so the beams read as the site's rainbow rule. */
-const BEAM = ["#19e3ff", "#D4FF00", "#ff1fa0", "#FF7B00"] as const;
+const screens = {
+  account: ["A01", "Your account", "Portland / Zaylist", "Your account",
+    "Sign in to open your Inbox, manage posts or pick up a plan. You can also explore first."],
+  login: ["A02", "Log in", "Account / Log in", "Welcome back", "Use your username or email to sign in."],
+  register: ["A03", "Join", "Join / 1 of 2", "Your account", "Choose how people will find you."],
+  password: ["A04", "Create a password", "Join / 2 of 2", "Create a password",
+    "Choose a password with at least " + MIN_NEW_PASSWORD_LENGTH + " characters."],
+  standards: ["standards", "Community standards", "Join / Community", "Community standards", "Review the terms before you join."],
+  forgot: ["A06", "Reset password", "Account / Recovery", "Forgot password?", "Enter the email address on your account."],
+  sent: ["sent", "Reset requested", "Account / Recovery", "Check your email",
+    "If there’s an account for that address, we’ll send a link to reset your password. It expires in an hour."],
+} as const;
 
-/**
- * One field: icon on the left, dark glass well, accent edge on focus.
- * The accent is passed in so the form reads as the same per-item palette the
- * nav uses rather than one flat colour.
- */
-function Field({
-  icon,
-  accent = "#19e3ff",
-  focused,
-  trailing,
-  ...input
-}: {
-  icon: ReactNode;
-  accent?: string;
-  focused: boolean;
-  trailing?: ReactNode;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div className="relative flex items-center overflow-hidden rounded-xl">
-      <span
-        className="pointer-events-none absolute left-3 z-10 flex h-4 w-4 items-center justify-center transition-colors duration-300"
-        style={{ color: focused ? accent : "rgba(255,255,255,.4)" }}
-        aria-hidden
-      >
-        {icon}
-      </span>
-      <input
-        {...input}
-        className="h-11 w-full rounded-xl border-2 bg-white/[0.04] pl-10 pr-10 text-base text-white outline-none transition-all duration-300 placeholder:text-white/65 focus:bg-white/[0.07]"
-        style={{
-          borderColor: focused ? accent : "rgba(255,255,255,.09)",
-          boxShadow: focused
-            ? `0 0 5px ${accent}, 0 0 12px color-mix(in srgb, ${accent} 45%, transparent)`
-            : "none",
-          fontFamily: "var(--font-body)",
-        }}
-      />
-      {trailing}
-    </div>
-  );
-}
-
-export default function AuthModal({ onClose, defaultTab = "login", portalTargetSelector }: AuthModalProps) {
-  const [portalTarget] = useState(() => (portalTargetSelector ? document.querySelector(portalTargetSelector) : null) || document.body);
-  const googleAuthUrl = ["/placez/map", "/map"].includes(window.location.pathname)
-    ? `/api/auth/google?${new URLSearchParams({ returnTo: `${window.location.pathname}${window.location.search}` })}`
-    : "/api/auth/google";
-  const [tab, setTab] = useState<"login" | "register">(defaultTab);
-  const [email, setEmail] = useState("");
+export default function AuthModal({ onClose, defaultTab = "login", portalTargetSelector, onExplore, children }: AuthModalProps) {
+  const [target] = useState(() => (portalTargetSelector && document.querySelector(portalTargetSelector)) || document.body);
+  const [step, setStep] = useState<Step>(defaultTab);
+  const { login, register, user } = useAuth();
+  const [identifier, setIdentifier] = useState("");
+  const [email, setEmail] = useState(defaultTab === "forgot" ? user?.email ?? "" : "");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [agreedStandards, setAgreedStandards] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [forgotPassword, setForgotPassword] = useState(false);
-  const [resetRequested, setResetRequested] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [focusedInput, setFocusedInput] = useState<string | null>(null);
-  const [registerStep, setRegisterStep] = useState(0);
-  const { login, register } = useAuth();
-  const handleClose = useCallback(() => onClose(), [onClose]);
-  const dialogRef = useModalA11y({ onClose: handleClose });
+  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [screen, label, kicker, title, intro] = screens[step];
 
-  /* Calm Mode and reduced motion hold the card flat and stop the beams. */
-  const still = useMemo(() => prefersStillMotion(), []);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(""); setLoading(true);
-    try {
-      await login(email, password);
-      onClose("success");
-    } catch (err: any) {
-      setError(err.message);
-    } finally { setLoading(false); }
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
+  function go(next: Step) {
+    if (busy) return;
+    setVisible(false);
     setError("");
-    if (registerStep === 0) {
-      if (username.trim().length < 3 || !email.trim()) return;
-      setRegisterStep(1);
-      return;
-    }
-    if (registerStep === 1) {
-      if (password.length < 6 || password !== confirmPassword) {
-        setError(password !== confirmPassword ? "Passwords do not match." : "Password must be at least 6 characters.");
+    setPassword("");
+    setConfirm("");
+    setAgreed(false);
+    if (next === "forgot") setEmail(identifier.includes("@") ? identifier.trim() : "");
+    if (next === "login" && (step === "forgot" || step === "sent")) setIdentifier(email);
+    setStep(next);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    if (step === "register") {
+      if (!/^[a-zA-Z0-9_]{3,32}$/.test(username.trim())) {
+        setError("Use 3 to 32 letters, numbers or underscores for your username.");
         return;
       }
-      if (COMMUNITY_STANDARDS_GATE_ENABLED) {
-        setRegisterStep(2);
+      go("password");
+      return;
+    }
+    if (step === "password" || step === "standards") {
+      if (password.length < MIN_NEW_PASSWORD_LENGTH || password !== confirm) {
+        setError(password !== confirm ? "Passwords do not match." : intro);
         return;
       }
+      if (COMMUNITY_STANDARDS_GATE_ENABLED && step === "password") {
+        setVisible(false);
+        setStep("standards");
+        return;
+      }
+      if (COMMUNITY_STANDARDS_GATE_ENABLED && !agreed) return;
     }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (COMMUNITY_STANDARDS_GATE_ENABLED && !agreedStandards) {
-      setError("You must agree to the Community Standards and legal terms to join.");
-      return;
-    }
-    setLoading(true);
+    setBusy(true);
     try {
-      await register(
-        username,
-        email,
-        password,
-        displayName || undefined,
-        COMMUNITY_STANDARDS_GATE_ENABLED
-          ? {
-              agreedToCommunityStandards: true,
-              communityStandardsVersion: COMMUNITY_STANDARDS_VERSION,
-            }
-          : undefined,
-      );
-      if (COMMUNITY_STANDARDS_GATE_ENABLED) {
-        try {
-          localStorage.setItem(GUEST_STANDARDS_STORAGE_KEY, COMMUNITY_STANDARDS_VERSION);
-        } catch {
-          /* ignore */
+      if (step === "login") {
+        await login(identifier.trim(), password);
+      } else if (step === "forgot") {
+        const response = await fetch("/api/auth/password/forgot", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({email:email.trim()}),
+        });
+        if (!response.ok) throw new Error("Couldn’t request a reset link. Try again shortly.");
+        setStep("sent");
+        return;
+      } else if (step === "password" || step === "standards") {
+        await register(username.trim(), email.trim(), password, displayName.trim() || undefined,
+          COMMUNITY_STANDARDS_GATE_ENABLED ? {
+            agreedToCommunityStandards: true, communityStandardsVersion: COMMUNITY_STANDARDS_VERSION,
+          } : undefined);
+        if (COMMUNITY_STANDARDS_GATE_ENABLED) {
+          try { localStorage.setItem(GUEST_STANDARDS_STORAGE_KEY, COMMUNITY_STANDARDS_VERSION); } catch { /* optional */ }
         }
-      }
+      } else return;
       onClose("success");
-    } catch (err: any) {
-      setError(err.message);
-    } finally { setLoading(false); }
-  };
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn’t connect. Try again.");
+    } finally { setBusy(false); }
+  }
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/password/forgot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      if (!res.ok) throw new Error("Could not request a reset link. Try again shortly.");
-      setResetRequested(true);
-    } catch (err: any) {
-      setError(err.message || "Could not request a reset link. Try again shortly.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const eyeToggle = (
-    <button
-      type="button"
-      onClick={() => setShowPassword(v => !v)}
-      aria-label={showPassword ? "Hide password" : "Show password"}
-      className="absolute right-1 z-10 flex h-11 w-11 items-center justify-center border-0 bg-transparent p-0 text-white/40 transition-colors duration-300 hover:text-white"
-    >
-      <EyeToggleIcon visible={showPassword} size={16} />
-    </button>
-  );
-
-  const submitLabel = (idle: string, busy: string) => (loading ? busy : idle);
-
-  // Ordinary overlays portal to body. Native modal dialogs explicitly opt in
-  // to their top-layer host so auth is not rendered behind an inert backdrop.
-  return createPortal(
-    <div
-      className="pdx-auth-scrim fixed inset-0 z-[100000] flex items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-[6px]"
-      onClick={handleClose}
-    >
-      {/* Zaylist ground: cyan above, magenta below, instead of one flat scrim. */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(120vh 60vh at 50% 0%, rgba(25,227,255,.16), transparent 70%), radial-gradient(90vh 50vh at 50% 100%, rgba(255,31,160,.14), transparent 70%)",
-        }}
-      />
-
-      <motion.div
-        initial={still ? false : { opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="pdx-auth-shell relative z-10 w-full max-w-[440px]"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="relative">
-
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={forgotPassword ? "Reset password" : tab === "login" ? "Log in" : "Join"}
-            tabIndex={-1}
-            className="pdx-auth-panel pdx-glass-rebind pdx-liquid-overlay relative max-h-[92vh] overflow-y-auto rounded-2xl p-7 backdrop-blur-xl"
-            style={{
-              background: "radial-gradient(120% 140% at 50% 0%, rgba(18,18,26,.94) 0%, rgba(5,5,6,.97) 72%)",
-            }}
-          >
-            {/* Rainbow seam across the head, same rule as the nav. */}
-            <span
-              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-              aria-hidden
-              style={{ background: `linear-gradient(90deg, ${BEAM[0]}, ${BEAM[1]}, ${BEAM[2]}, ${BEAM[3]}, ${BEAM[0]})` }}
-            />
-
-            <button
-              type="button"
-              onClick={handleClose}
-              aria-label="Close"
-              className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition-colors duration-200 hover:border-white/25 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            {/* Head */}
-            <div className="mb-6 text-center">
-              <p
-                className="m-0 text-[11px] uppercase tracking-[0.2em]"
-                style={{ color: "var(--panel-lime, #D4FF00)", fontFamily: "var(--font-mono, ui-monospace, monospace)" }}
-              >
-                Portland · All year
-              </p>
-              <h2
-                className="m-0 mt-2 text-[24px] uppercase leading-[1.05] text-white"
-                style={{ fontFamily: "'Barlow Semi Condensed', sans-serif", fontWeight: 900, letterSpacing: "0.015em" }}
-              >
-                {forgotPassword ? "Reset your password" : tab === "login" ? "Welcome back" : "Join Zaylist"}
-              </h2>
-              <p className="mx-auto mt-2 max-w-[34ch] text-[0.82rem] leading-relaxed text-white/75">
-                {forgotPassword
-                  ? "Enter the email on your Zaylist account. We will send a one-time link if it matches."
-                  : tab === "login"
-                    ? "Find the party, back the rooms that host it."
-                    : "One account for events, boards, and the whole namespace."}
-              </p>
-            </div>
-
-            {/* Tabs */}
-            {!forgotPassword && (
-              <div className="mb-6 flex gap-2" role="group" aria-label="Account">
-                {(["login", "register"] as const).map(t => {
-                  const on = tab === t;
-                  const accent = "var(--action-accent)";
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => { setTab(t); setError(""); }}
-                      aria-pressed={on}
-                      className="zay-auth-tab pdx-glass-rebind flex-1 rounded-full border-2 bg-transparent px-4 py-[10px] text-[0.78rem] uppercase transition-all duration-200"
-                      style={{
-                        fontFamily: "'Barlow Semi Condensed', sans-serif",
-                        fontWeight: 700,
-                        letterSpacing: "0.06em",
-                        borderColor: on ? accent : "#333",
-                        color: on ? accent : "var(--text-body, #e6e2d9)",
-                        boxShadow: on ? "var(--btn-glow-shadow)" : "none",
-                      }}
-                    >
-                      {t === "login" ? "Log in" : "Join"}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {forgotPassword ? (
-              resetRequested ? (
-                <div aria-live="polite" className="space-y-4">
-                  <p className="text-[0.9rem] leading-relaxed text-white/70">
-                    If that address is registered, a one-time reset link is on its way. It expires in 60 minutes.
-                  </p>
-                  <SubmitButton
-                    type="button"
-                    onClick={() => { setForgotPassword(false); setResetRequested(false); setError(""); }}
-                  >
-                    Back to log in
-                  </SubmitButton>
-                </div>
-              ) : (
-                <form onSubmit={handleForgotPassword} className="space-y-4">
-                  <Field
-                    icon={<Mail className="h-4 w-4" />}
-                    focused={focusedInput === "email"}
-                    onFocus={() => setFocusedInput("email")}
-                    onBlur={() => setFocusedInput(null)}
-                    type="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                  />
-                  {error && <ErrorNote>{error}</ErrorNote>}
-                  <SubmitButton type="submit" disabled={loading}>
-                    {submitLabel("Send reset link", "Sending...")}
-                  </SubmitButton>
-                  <TextButton onClick={() => { setForgotPassword(false); setError(""); }}>
-                    Back to log in
-                  </TextButton>
-                </form>
-              )
-            ) : (
-              <>
-                {/*
-                  Google CTA sits outside <form> so Android Chrome does not treat
-                  it as a submit and swallow the navigation.
-                */}
-                <a
-                  href={googleAuthUrl}
-                  data-testid="auth-google"
-                  onClick={(e) => {
-                    // Full top-level navigation (not SPA), so OAuth completes in Custom Tabs.
-                    e.preventDefault();
-                    let destination = googleAuthUrl;
-                    try {
-                      const callback = rememberItem(window.location.pathname + window.location.search, sessionStorage);
-                      if (callback) destination = "/api/auth/google?" + new URLSearchParams({ returnTo: callback });
-                    } catch { /* Storage can be disabled. Sign-in must still work. */ }
-                    window.location.assign(destination);
-                  }}
-                  className="zay-action pdx-glass-rebind flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] text-[0.82rem] uppercase text-white/80 no-underline transition-all duration-200 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
-                  style={{ fontFamily: "'Barlow Semi Condensed', sans-serif", fontWeight: 700, letterSpacing: "0.06em" }}
-                >
-                  <span aria-hidden className="text-[0.95rem] font-bold">G</span>
-                  {tab === "login" ? "Continue with Google" : "Join with Google"}
-                </a>
-
-                <div className="my-5 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-white/10" />
-                  <span
-                    className="text-[10px] uppercase tracking-[0.2em] text-white/75"
-                    style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)" }}
-                  >
-                    or
-                  </span>
-                  <span className="h-px flex-1 bg-white/10" />
-                </div>
-
-                {tab === "login" && <DesktopLogin onSuccess={() => onClose("success")} />}
-                {tab === "login" ? (
-                  <form onSubmit={handleLogin} className="space-y-3">
-                    <Field
-                      icon={<Mail className="h-4 w-4" />}
-                      focused={focusedInput === "id"}
-                      onFocus={() => setFocusedInput("id")}
-                      onBlur={() => setFocusedInput(null)}
-                      type="text"
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      required
-                      placeholder="Username or email"
-                      autoComplete="username"
-                    />
-                    <Field
-                      icon={<Lock className="h-4 w-4" />}
-                      focused={focusedInput === "password"}
-                      onFocus={() => setFocusedInput("password")}
-                      onBlur={() => setFocusedInput(null)}
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      required
-                      placeholder="Password"
-                      autoComplete="current-password"
-                      trailing={eyeToggle}
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => { setForgotPassword(true); setResetRequested(false); setError(""); }}
-                        className="border-0 bg-transparent p-0 text-[0.78rem] text-white/75 transition-colors duration-200 hover:text-white"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    {error && <ErrorNote>{error}</ErrorNote>}
-                    <SubmitButton type="submit" disabled={loading}>
-                      {submitLabel("Log in", "Logging in...")}
-                    </SubmitButton>
-                    <SwapNote
-                      question="No account?"
-                      action="Join free"
-                      accent="#D4FF00"
-                      onClick={() => { setTab("register"); setError(""); }}
-                    />
-                  </form>
-                ) : (
-                  <form onSubmit={handleRegister} className="space-y-3">
-                    <div className="relative h-28 overflow-hidden rounded-xl border border-white/10 sm:h-32">
-                      <img src="/home/festival-posters-wall.jpg" alt="Portland community event posters" className="h-full w-full object-cover" />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
-                      <span className="absolute bottom-3 left-4 text-[17px] font-black uppercase tracking-[.015em] leading-[1.05] text-white" style={{ fontFamily: "'Barlow Semi Condensed', sans-serif" }}>Your place in the mix</span>
-                      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]" style={{ background: `linear-gradient(90deg, ${BEAM.join(", ")})` }} aria-hidden />
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="text-[21px] font-black uppercase tracking-[.015em] leading-[1.05] text-white" style={{ fontFamily: "'Barlow Semi Condensed', sans-serif" }}>
-                        {registerStep === 0 ? "Your account" : registerStep === 1 ? "Set your password" : "Community standards"}
-                      </h3>
-                      <span className="rounded-full border border-[#D4FF00]/40 bg-[#D4FF00]/10 px-2.5 py-1 text-xs text-[#D4FF00]" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: ".1em" }}>{registerStep + 1} / {COMMUNITY_STANDARDS_GATE_ENABLED ? 3 : 2}</span>
-                    </div>
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={registerStep}
-                        initial={still ? false : { opacity: 0, x: 24 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={still ? undefined : { opacity: 0, x: -24 }}
-                        transition={{ duration: still ? 0 : 0.22 }}
-                        className="space-y-3"
-                      >
-                        {registerStep === 0 && (
-                          <>
-                            <p className="text-sm text-white/65">Choose how people will find you.</p>
-                            <Field
-                              icon={<AtSign className="h-4 w-4" />}
-                              accent="#D4FF00" focused={focusedInput === "username"}
-                              onFocus={() => setFocusedInput("username")} onBlur={() => setFocusedInput(null)}
-                              type="text" value={username} onChange={e => setUsername(e.target.value)}
-                              required placeholder="Username" aria-label="Username" minLength={3} autoComplete="username"
-                            />
-                            <Field
-                              icon={<User className="h-4 w-4" />}
-                              accent="#D4FF00" focused={focusedInput === "displayName"}
-                              onFocus={() => setFocusedInput("displayName")} onBlur={() => setFocusedInput(null)}
-                              type="text" value={displayName} onChange={e => setDisplayName(e.target.value)}
-                              placeholder="Display name (optional)" aria-label="Display name (optional)" autoComplete="nickname"
-                            />
-                            <Field
-                              icon={<Mail className="h-4 w-4" />}
-                              accent="#D4FF00" focused={focusedInput === "email"}
-                              onFocus={() => setFocusedInput("email")} onBlur={() => setFocusedInput(null)}
-                              type="email" value={email} onChange={e => setEmail(e.target.value)}
-                              required placeholder="you@example.com" aria-label="Email address" autoComplete="email"
-                            />
-                          </>
-                        )}
-                        {registerStep === 1 && (
-                          <>
-                            <p className="text-sm text-white/65">Make a password for your account.</p>
-                            <Field
-                              icon={<Lock className="h-4 w-4" />}
-                              accent="#D4FF00" focused={focusedInput === "password"}
-                              onFocus={() => setFocusedInput("password")} onBlur={() => setFocusedInput(null)}
-                              type={showPassword ? "text" : "password"} value={password}
-                              onChange={e => setPassword(e.target.value)} required
-                              placeholder="Password (6+ characters)" aria-label="Password" minLength={6}
-                              autoComplete="new-password" trailing={eyeToggle}
-                            />
-                            <Field
-                              icon={<Lock className="h-4 w-4" />}
-                              accent="#D4FF00" focused={focusedInput === "confirm"}
-                              onFocus={() => setFocusedInput("confirm")} onBlur={() => setFocusedInput(null)}
-                              type={showPassword ? "text" : "password"} value={confirmPassword}
-                              onChange={e => setConfirmPassword(e.target.value)} required
-                              placeholder="Repeat password" aria-label="Repeat password" minLength={6}
-                              autoComplete="new-password"
-                            />
-                          </>
-                        )}
-                        {registerStep === 2 && COMMUNITY_STANDARDS_GATE_ENABLED && (
-                          <div className="pt-1 [&_a]:text-[color:var(--panel-cyan,#19e3ff)]">
-                            <CommunityStandardsSignupBlock agreed={agreedStandards} onAgreedChange={setAgreedStandards} />
-                          </div>
-                        )}
-                      </motion.div>
-                    </AnimatePresence>
-                    {error && <ErrorNote>{error}</ErrorNote>}
-                    <MultiStepProgress
-                      steps={COMMUNITY_STANDARDS_GATE_ENABLED ? ["Your account", "Password", "Community"] : ["Your account", "Password"]}
-                      currentStep={registerStep}
-                      onBack={step => { setRegisterStep(step); setError(""); }}
-                    />
-                    <div className="flex items-center gap-3">
-                      {registerStep > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => { setRegisterStep(registerStep - 1); setError(""); }}
-                          className="flex h-11 items-center gap-1 rounded-xl border border-white/20 px-4 text-sm text-white/75 hover:border-white/40 hover:text-white"
-                        >
-                          <ArrowLeft className="h-4 w-4" /> Back
-                        </button>
-                      )}
-                      <SubmitButton
-                        type="submit"
-                        accent="#D4FF00"
-                        disabled={loading || (registerStep === 2 && COMMUNITY_STANDARDS_GATE_ENABLED && !agreedStandards)}
-                      >
-                        {loading ? "Joining..." : registerStep === (COMMUNITY_STANDARDS_GATE_ENABLED ? 2 : 1) ? "Join Zaylist" : "Continue"}
-                      </SubmitButton>
-                    </div>
-                    <SwapNote
-                      question="Already have an account?" action="Log in" accent="#19e3ff"
-                      onClick={() => { setTab("login"); setError(""); }}
-                    />
-                  </form>
-                )}
-              </>
-            )}
-          </div>
+  // Keep the full-page OAuth link outside the form for Android Custom Tabs.
+  const here = window.location.pathname + window.location.search;
+  const google = ["/placez/map", "/map"].includes(window.location.pathname)
+    ? "/api/auth/google?" + new URLSearchParams({returnTo:here}) : "/api/auth/google";
+  const loginStep = step === "login";
+  const emailField = <label className="access-field">Email address
+    <input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"
+      placeholder="you@example.com" aria-label="Email address" />
+  </label>;
+  const secret = <div className="access-field access-secret">
+    <label>Password
+      <input type={visible ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)}
+        required minLength={loginStep ? undefined : MIN_NEW_PASSWORD_LENGTH} aria-label="Password"
+        autoComplete={loginStep ? "current-password" : "new-password"} placeholder="Password" />
+    </label>
+    <button type="button" aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible}
+      onClick={()=>setVisible(v=>!v)}><EyeToggleIcon visible={visible} size={20} /></button>
+  </div>;
+  const submitText = loginStep ? "Log in" : step === "forgot" ? "Request reset link" :
+    step === "register" || (step === "password" && COMMUNITY_STANDARDS_GATE_ENABLED) ? "Continue" : "Join Zaylist";
+  return <AccessFrame {...{ screen, label, kicker, title, intro, target }} onClose={()=>onClose()}>
+    {step === "account" ? <>
+      <div className="access-stack">
+        <AccessCard title="Join Zaylist" detail="Create an account with email or Google." onClick={()=>go("register")} />
+        <AccessCard title="Account help" detail="Get back into an existing account." onClick={()=>go("forgot")} />
+      </div>
+      <div className="access-actions">
+        {children && <div className="access-links">{children}</div>}
+        <button className="access-primary" onClick={()=>go("login")}>Log in</button>
+        <button className="access-secondary" onClick={()=>{onClose();onExplore?.();}}>Explore Hub</button>
+      </div>
+    </> : step === "sent" ? <div className="access-actions">
+      <button className="access-primary" onClick={()=>user ? onClose() : go("login")}>{user ? "Back to settings" : "Back to log in"}</button>
+    </div> : <>
+      <form onSubmit={submit} key={step} aria-busy={busy}>
+        <fieldset disabled={busy} className="access-stack">
+          {loginStep && <>
+            <label className="access-field">Username or email
+              <input value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="Username or email"
+                aria-label="Username or email" autoCapitalize="none" autoCorrect="off" autoComplete="username" required />
+            </label>
+            {secret}
+            <AccessCard title="Forgot password?" detail="Request a reset link." onClick={()=>go("forgot")} />
+            <DesktopLogin onSuccess={()=>onClose("success")}/>
+          </>}
+          {step === "register" && <>
+            <label className="access-field">Username
+              <input value={username} onChange={e=>setUsername(e.target.value)} placeholder="Username" aria-label="Username"
+                autoCapitalize="none" autoCorrect="off" autoComplete="username" maxLength={32} minLength={3} required />
+            </label>
+            <label className="access-field">Display name · Optional
+              <input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Display name (optional)"
+                aria-label="Display name (optional)" autoComplete="nickname" maxLength={40} />
+            </label>
+            {emailField}
+          </>}
+          {step === "password" && <>
+            <label className="access-field">Username
+              <input readOnly autoComplete="username" value={username.trim()} />
+            </label>
+            {secret}
+            <label className="access-field">Repeat password
+              <input type={visible ? "text" : "password"} value={confirm} onChange={e=>setConfirm(e.target.value)}
+                placeholder="Repeat password" aria-label="Repeat password" minLength={MIN_NEW_PASSWORD_LENGTH} autoComplete="new-password" required />
+            </label>
+          </>}
+          {step === "standards" && <CommunityStandardsSignupBlock agreed={agreed} onAgreedChange={setAgreed} />}
+          {step === "forgot" && emailField}
+        </fieldset>
+        {error && <p className="access-error" role="alert">{error}</p>}
+        <div className="access-actions">
+          {(loginStep || step==="register") && <button type="button" disabled={busy} className="access-text"
+            onClick={()=>go(loginStep ? "register" : "login")}>{loginStep ? "Join Zaylist" : "Already a member? Log in"}</button>}
+          <button className="access-primary" type="submit" disabled={busy || (step==="standards" && !agreed)}>
+            {busy ? loginStep ? "Logging in…" : step === "forgot" ? "Requesting link…" : "Joining…" : submitText}
+          </button>
+          {step==="forgot" && <button type="button" disabled={busy} className="access-secondary" onClick={()=>user ? onClose() : go("login")}>
+            {user ? "Back to settings" : "Back to log in"}</button>}
+          {(step==="password" || step==="standards") && <button type="button" className="access-secondary" disabled={busy}
+            onClick={()=>go(step==="password" ? "register" : "password")}>{step==="password" ? "Back to your account" : "Back to password"}</button>}
         </div>
-      </motion.div>
-    </div>,
-    portalTarget,
-  );
-}
-
-/** The account action uses the current surface's approved primary. */
-function SubmitButton({ accent: _accent, children, ...props }: { accent?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button {...props} className="zay-action zay-action--solid pdx-glass-rebind group/submit mt-1 w-full">
-    {children}<ArrowRight className="h-4 w-4" />
-  </button>;
-}
-
-function ErrorNote({ children }: { children: ReactNode }) {
-  return (
-    <div
-      role="alert"
-      className="rounded-lg border px-3 py-2 text-[0.8rem]"
-      style={{
-        borderColor: "color-mix(in srgb, var(--panel-magenta, #ff1fa0) 55%, transparent)",
-        background: "color-mix(in srgb, var(--panel-magenta, #ff1fa0) 12%, transparent)",
-        color: "#ffd6ec",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function TextButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="zay-text-action mx-auto block min-h-[44px] border-0 bg-transparent px-3 text-[0.82rem] text-white/75 transition-colors duration-200 hover:text-white"
-    >
-      {children}
-    </button>
-  );
-}
-
-function SwapNote({
-  question,
-  action,
-  accent,
-  onClick,
-}: { question: string; action: string; accent: string; onClick: () => void }) {
-  return (
-    <p className="mt-4 text-center text-[0.8rem] text-white/75">
-      {question}{" "}
-      <button
-        type="button"
-        onClick={onClick}
-        className="zay-text-action border-0 bg-transparent p-0 font-bold transition-opacity duration-200 hover:opacity-75"
-        style={{ color: accent }}
-      >
-        {action}
-      </button>
-    </p>
-  );
+      </form>
+      {(loginStep || step==="register") && <a className="access-secondary" href={google} data-testid="auth-google"
+        aria-disabled={busy} onClick={e=>{
+          e.preventDefault();
+          if (busy) return;
+          let destination = google;
+          try {
+            const callback = rememberItem(here, sessionStorage);
+            if (callback) destination = "/api/auth/google?" + new URLSearchParams({returnTo: callback});
+          } catch { /* Session storage may be disabled. */ }
+          window.location.assign(destination);
+        }}>{loginStep ? "Continue with Google" : "Join with Google"}</a>}
+    </>}
+  </AccessFrame>;
 }

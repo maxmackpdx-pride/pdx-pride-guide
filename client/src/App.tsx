@@ -10,6 +10,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import BrowseScrollRestoration from "./components/BrowseScrollRestoration";
 import { AuthProvider } from "./context/AuthContext";
+import FirstProfile from "./components/FirstProfile";
 import { InboxSheetProvider } from "./context/InboxSheetContext";
 import { HubPanelProvider } from "./context/HubPanelContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -488,6 +489,7 @@ export default function App() {
               <Suspense fallback={null}>
                 <Toaster />
               </Suspense>
+              <FirstProfile />
               <FriendPlanHost />
               <InvitePopupHost />
               <DeferredMount><Suspense fallback={null}><WhatsNew2 /></Suspense></DeferredMount>

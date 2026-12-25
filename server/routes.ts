@@ -65,6 +65,7 @@ import { getOutzDetails } from "./outzDetails";
 import { getOutzCommunityFeed } from "./outzFeed";
 import { getOutzFeedWeather } from "./outzFeedWeather";
 import { safeMapReturnTo } from "@shared/authReturn";
+import { MIN_NEW_PASSWORD_LENGTH } from "@shared/passwordPolicy";
 import { publicHttpUrl } from "@shared/safeHttpUrl";
 import { eventDatesError } from "@shared/eventIntakeDates";
 import { parseMarketplacePrice } from "@shared/marketplace";
@@ -363,6 +364,7 @@ declare module "express-session" {
     isAdmin?: boolean;
     googleOAuthState?: string;
     googleOAuthLinkUserId?: number;
+    googleProfileSetupUserId?: number;
   }
 }
 
@@ -646,6 +648,7 @@ function authUserResponse(req: any, user: any) {
   const isAdmin = markAdminSessionForUser(req, user);
   return {
     id: user.id, username: user.username, email: user.email,
+    ...(req.session?.googleProfileSetupUserId === user.id ? { profileSetupPending: true } : {}),
     displayName: user.displayName, avatarChoice: user.avatarChoice,
     avatarRing: user.avatarRing || "none", avatarCrop: user.avatarCrop || null,
     bio: user.bio, photoUrl: user.photoUrl,
@@ -4371,7 +4374,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         return res.status(400).json({ error: "username, email, and password are required" });
       }
       if (username.length < 3) return res.status(400).json({ error: "Username must be at least 3 characters" });
-      if (password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
+      if (typeof password !== "string" || password.length < MIN_NEW_PASSWORD_LENGTH)
+        return res.status(400).json({ error: `Password must be at least ${MIN_NEW_PASSWORD_LENGTH} characters` });
       if (COMMUNITY_STANDARDS_GATE_ENABLED && !agreedToCommunityStandards) {
         return res.status(400).json({ error: "You must agree to the Community Standards and legal terms to join" });
       }
@@ -4522,10 +4526,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   app.post("/api/auth/password/reset", (req, res) => {
     const token = String(req.body?.token || "").trim();
-    const password = String(req.body?.password || "");
-    if (!/^[a-f0-9]{64}$/.test(token) || password.length < 6) {
+    const password = req.body?.password;
+    if (!/^[a-f0-9]{64}$/.test(token)) {
       return res.status(400).json({ error: "This reset link is invalid or expired." });
     }
+    if (typeof password !== "string" || password.length < MIN_NEW_PASSWORD_LENGTH)
+      return res.status(400).json({ error: `Password must be at least ${MIN_NEW_PASSWORD_LENGTH} characters` });
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const changed = storage.resetPasswordWithToken(tokenHash, password);
     if (!changed) return res.status(400).json({ error: "This reset link is invalid or expired." });
@@ -4648,9 +4654,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const linkUserId = signed?.linkUserId ?? req.session.googleOAuthLinkUserId;
       req.session.googleOAuthLinkUserId = undefined;
 
-      const establishSession = (userId: number, redirectTo: string) => {
+      const establishSession = (userId: number, redirectTo: string, newAccount = false) => {
         const finish = () => {
           req.session.userId = userId;
+          req.session.googleProfileSetupUserId = newAccount ? userId : undefined;
           const user = storage.getUserById(userId);
           if (user) {
             maybeSyncSiteOwnerPortfolio(user);
@@ -4695,6 +4702,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       }
 
       let user = storage.getUserByGoogleId(profile.sub) || storage.getUserByEmail(profile.email);
+      const newAccount = !user;
       if (!user) {
         const email = profile.email;
         user = signups.register(() => storage.createUser({
@@ -4712,7 +4720,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
         }
       }
 
-      establishSession(user.id, signed?.returnTo || "/dashboard");
+      establishSession(user.id, signed?.returnTo || "/dashboard", newAccount);
     } catch (e) {
       console.error("Google sign-in error:", e);
       res.status(500).send(googleOAuthErrorPage("Something went wrong during Google sign-in. Try again."));
@@ -4874,6 +4882,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     }
     storage.updateUser(req.session.userId!, patch as any);
     const updated = storage.getUserById(req.session.userId!);
+    if (typeof displayName === "string" && displayName.trim()) delete req.session.googleProfileSetupUserId;
     res.json(authUserResponse(req, updated));
   });
 

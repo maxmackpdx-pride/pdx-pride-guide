@@ -1,3 +1,4 @@
+import { MIN_NEW_PASSWORD_LENGTH } from "@shared/passwordPolicy";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -18,7 +19,7 @@ export default function ResetPassword() {
     event.preventDefault();
     setError("");
     if (!token) return setError("This reset link is invalid or expired.");
-    if (password.length < 6) return setError("Password must be at least 6 characters.");
+    if (password.length < MIN_NEW_PASSWORD_LENGTH) return setError(`Password must be at least ${MIN_NEW_PASSWORD_LENGTH} characters.`);
     if (password !== confirm) return setError("Passwords do not match.");
     setLoading(true);
     void resetPassword(token, password)
@@ -47,11 +48,11 @@ export default function ResetPassword() {
           </>
         ) : (
           <form onSubmit={submit}>
-            <p style={{ color: "#c8c4bb" }}>Choose a new password. This one-time link expires after use.</p>
+            <p style={{ color: "#c8c4bb" }}>Use at least {MIN_NEW_PASSWORD_LENGTH} characters. This link expires after use.</p>
             <label htmlFor="reset-password" style={labelStyle}>New password</label>
-            <input id="reset-password" style={inputStyle} type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={6} required autoComplete="new-password" />
+            <input id="reset-password" style={inputStyle} type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={MIN_NEW_PASSWORD_LENGTH} required autoComplete="new-password" />
             <label htmlFor="reset-password-confirm" style={labelStyle}>Enter it again</label>
-            <input id="reset-password-confirm" style={inputStyle} type="password" value={confirm} onChange={e => setConfirm(e.target.value)} minLength={6} required autoComplete="new-password" />
+            <input id="reset-password-confirm" style={inputStyle} type="password" value={confirm} onChange={e => setConfirm(e.target.value)} minLength={MIN_NEW_PASSWORD_LENGTH} required autoComplete="new-password" />
             {error && <div role="alert" style={errorStyle}>{error}</div>}
             <button className="zay-action zay-action--solid pdx-glass-rebind" style={buttonStyle} disabled={loading}>{loading ? "UPDATING..." : "UPDATE PASSWORD"}</button>
           </form>
@@ -71,12 +72,12 @@ async function resetPassword(token: string, password: string) {
   if (!res.ok) throw new Error(data.error || "This reset link is invalid or expired.");
 }
 
-const pageStyle: React.CSSProperties = { minHeight: "70vh", display: "grid", placeItems: "center", padding: "48px 20px", background: "#050505", color: "#f4eee1" };
-const cardStyle: React.CSSProperties = { width: "100%", maxWidth: 520, padding: 32, background: "var(--panel-card)", border: "1px solid #2b2b2b", boxShadow: "0 0 0 2px #000" };
-const kickerStyle: React.CSSProperties = { color: "#00ffff", fontFamily: "var(--font-display)", fontWeight: 900, letterSpacing: ".12em", fontSize: 12 };
-const titleStyle: React.CSSProperties = { margin: "8px 0 24px", fontFamily: "var(--font-display)", fontWeight: 900, fontSize: "clamp(2.5rem, 8vw, 4.5rem)", lineHeight: .9 };
-const labelStyle: React.CSSProperties = { display: "block", margin: "18px 0 6px", fontFamily: "var(--font-display)", fontWeight: 900, textTransform: "uppercase", letterSpacing: ".08em" };
-const inputStyle: React.CSSProperties = { width: "100%", minHeight: 48, padding: "10px 12px", background: "#050505", color: "#fff", border: "1px solid #666", fontSize: 16 };
-const buttonStyle: React.CSSProperties = { width: "100%", minHeight: 48, marginTop: 22,  fontFamily: "var(--font-display)", fontWeight: 900, letterSpacing: ".08em", cursor: "pointer" };
-const actionStyle: React.CSSProperties = { ...buttonStyle, display: "grid", placeItems: "center", textDecoration: "none" };
-const errorStyle: React.CSSProperties = { marginTop: 14, padding: 12, background: "#ff244d", color: "#fff" };
+const pageStyle: React.CSSProperties = { minHeight: "70vh", display: "grid", placeItems: "center", padding: "32px 16px", background: "var(--z-oled)", color: "var(--text-hi)", font: "400 16px/1.55 var(--font-body)" };
+const cardStyle: React.CSSProperties = { width: "100%", minWidth: 0, maxWidth: 460, padding: 20, background: "var(--panel-card)", border: "1px solid var(--panel-border-2)", borderRadius: 24 };
+const kickerStyle: React.CSSProperties = { color: "var(--neon-cyan)", font: "600 11px/1.4 var(--font-mono)", letterSpacing: ".2em" };
+const titleStyle: React.CSSProperties = { margin: "8px 0 24px", font: "900 32px/1.05 'Barlow Semi Condensed',sans-serif", letterSpacing: ".015em" };
+const labelStyle: React.CSSProperties = { display: "block", margin: "16px 0 8px", font: "900 17px/1.05 'Barlow Semi Condensed',sans-serif", letterSpacing: ".015em", textTransform: "uppercase" };
+const inputStyle: React.CSSProperties = { width: "100%", minHeight: 48, padding: "12px 16px", background: "var(--z-black)", color: "var(--text-hi)", border: "1px solid var(--panel-border-2)", borderRadius: 12, fontSize: 16 };
+const buttonStyle: React.CSSProperties = { width: "100%", minHeight: 52, marginTop: 24, font: "700 16px/1.2 'Barlow Semi Condensed',sans-serif", textTransform: "uppercase", letterSpacing: ".06em", background: "var(--neon-cyan)", color:"var(--z-oled)", borderRadius: 32 };
+const actionStyle: React.CSSProperties = { ...buttonStyle, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" };
+const errorStyle: React.CSSProperties = { marginTop: 16, borderLeft: "4px solid var(--status-bad)", paddingLeft: 12 };

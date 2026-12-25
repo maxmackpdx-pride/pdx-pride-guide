@@ -1583,29 +1583,6 @@ html.calm-mode .hub-mobile-tab.is-active {
   font: 700 10px var(--font-mono, ui-monospace, monospace);
 }
 
-/* ── Log in / Join as a phone sheet ────────────────────────────
-   Same component as the desktop modal, so the auth flow, the Google
-   button and the reset path stay in one place. On a phone it slides up
-   from the bottom edge and fills the lower ~82% instead of floating in
-   the middle, which is what the mobile nav handoff draws. */
-@media (max-width: 640px) {
-  .pdx-auth-scrim {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .pdx-auth-shell {
-    max-width: none;
-  }
-
-  .pdx-auth-panel {
-    max-height: 82vh;
-    padding: 16px 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
-    border-width: 0;
-    border-radius: 24px 24px 0 0;
-  }
-}
-
 /* ── Calm mode and reduced motion ──────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .hub-mobile-bar.site-hub-mobile-bar::before,

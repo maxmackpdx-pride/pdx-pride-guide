@@ -15,6 +15,8 @@ export interface AuthUser {
   avatarRing?: string | null;
   avatarCrop?: string | null;
   bio: string | null;
+  pronouns?: string | null;
+  profileSetupPending?: boolean;
   photoUrl: string | null;
   coverImageUrl?: string | null;
   coverCrop?: string | null;
@@ -60,6 +62,8 @@ export interface AuthContextType {
   ) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  firstProfile?: boolean;
+  dismissFirstProfile?: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -67,6 +71,14 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  // Registration remounts the anonymous app. Keep this handoff with the identity.
+  const [setupId, setSetupId] = useState<number | null>(null);
+  function dismissFirstProfile() {
+    if (user?.profileSetupPending) {
+      try { sessionStorage.setItem("zaylist:profile-seen:" + user.id, "1"); } catch { /* optional */ }
+    }
+    setSetupId(null);
+  }
 
   const identity = useRef<number | null>(null);
   const refreshVersion = useRef(0);
@@ -85,6 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const item = takeItem("/" + window.location.search, sessionStorage);
         window.history.replaceState(window.history.state, "", item || "/");
       } catch { window.history.replaceState(window.history.state, "", "/"); }
+    }
+    if (identity.current !== (next?.id ?? null)) {
+      let show = !!next?.profileSetupPending;
+      if (show && next) {
+        try { show = sessionStorage.getItem("zaylist:profile-seen:" + next.id) !== "1"; } catch { /* optional */ }
+      }
+      setSetupId(next && show ? next.id : null);
     }
     identity.current = next?.id ?? null;
     setUser(next);
@@ -157,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next: AuthUser = await res.json();
     ++refreshVersion.current;
     applyUser(next);
+    setSetupId(next.id);
     setLoading(false);
     void syncPushSubscriptionWithServer();
   };
@@ -173,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser, firstProfile: !!user && setupId === user.id, dismissFirstProfile }}>
       <Fragment key={user?.id ?? "anonymous"}>{children}</Fragment>
     </AuthContext.Provider>
   );

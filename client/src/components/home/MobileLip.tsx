@@ -102,7 +102,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
           </svg>
           {user && unread > 0 && <span aria-hidden="true" className="mobile-lip__badge">{unread > 99 ? "99+" : unread}</span>}
         </button>
-        <Dialog.Root open={overlay === "account"} onOpenChange={open => setOverlay(open ? "account" : null)}>
+        <Dialog.Root open={!!user && overlay === "account"} onOpenChange={open => setOverlay(open ? "account" : null)}>
           <Dialog.Trigger type="button" className="mobile-lip__control" disabled={loading && !user}
             aria-label={user ? `Open profile menu: ${user.displayName || user.username}` : "Join, sign in or learn about Zaylist"}>
             {user ? <UserAvatar username={user.username} displayName={user.displayName} photoUrl={user.photoUrl}
@@ -115,17 +115,16 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
               <Dialog.Title className="sr-only">Your Zaylist account</Dialog.Title>
               {user ? <ProfileMenuPanel user={user} profilePath={`/u/${encodeURIComponent(user.username)}`}
                 location={location} onClose={close} logout={logout} home={{ onHub, onDeck }} />
-                : <div className="site-profile-menu__panel">
-                  <Link className="site-profile-menu__item" state={{ fromDrawer: true }} href="/about" onClick={close}>About Zaylist</Link>
-                  <DonateMenuItem guest onClose={close} />
-                  <button className="site-profile-menu__item" type="button" onClick={() => setOverlay("login")}>Sign in</button>
-                  <button className="site-profile-menu__item site-profile-menu__workspace" type="button" onClick={() => setOverlay("register")}>Join Zaylist</button>
-                </div>}
+                : null}
               <Dialog.Close className="mobile-lip-account__close" aria-label="Close account menu">×</Dialog.Close>
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
       </div>
+      {overlay === "account" && !user && <AuthModal defaultTab="account" onClose={close} onExplore={onHub}>
+        <Link state={{ fromDrawer: true }} href="/about" onClick={close}>About Zaylist</Link>
+        <DonateMenuItem guest onClose={close} />
+      </AuthModal>}
       {overlay === "search" && createPortal(<Suspense fallback={null}><SiteSearch open roomLinks={searchRooms} onClose={close} /></Suspense>, document.body)}
       {overlay === "gate" && createPortal(<StankTicketGate onContinue={() => setOverlay("register")} onClose={close} />, document.body)}
       {(overlay === "login" || overlay === "register") && <AuthModal defaultTab={overlay} onClose={close} />}

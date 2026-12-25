@@ -17976,6 +17976,9 @@ html.calm-mode .gigs-path-card h3 { -webkit-text-stroke:var(--title-outline-widt
 
 /* Local return control for standalone account tools; no legacy mobile chrome. */
 .z2-account-return {
+  font: 700 16px/1.2 "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .06em;
   display: inline-flex;
   align-items: center;
   min-height: 44px;

@@ -141,7 +141,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
       await page.getByRole("dialog", {name: "All worlds"}).getByRole("button", {name, exact:true}).click();
     }
     await page.getByRole("button", { name: "Join, sign in or learn about Zaylist" }).click();
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.locator('[data-access="A01"]').getByRole("button", { name: "Log in", exact: true }).click();
     await page.getByRole("dialog", { name: "Log in" }).getByPlaceholder("Username or email").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
     await tickets.click();

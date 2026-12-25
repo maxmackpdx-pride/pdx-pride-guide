@@ -87,7 +87,7 @@ function PrivateCards({user, editName, dirty}: {user:AuthUser; editName:()=>void
 function initialDraft(user:AuthUser, data:MemberProfileData) {
   return {
     username:user.username, displayName:data.displayName ?? user.displayName ?? "",
-    location:data.location || "", bio:data.bio ?? user.bio ?? "",
+    location:data.location || "", pronouns:data.pronouns ?? user.pronouns ?? "", bio:data.bio ?? user.bio ?? "",
     avatarChoice:user.avatarChoice, socialLinks:parseSocialLinks(data.socialLinks),
     talents:(data.talents || []).join("\n"),
   };
@@ -121,7 +121,7 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
       if (session?.id!==user.id || session.username!==saved.username)
         throw Error("Your account changed. Reopen the profile editor.");
       const next = {...draft, username, displayName:draft.displayName.trim(), location:draft.location.trim(),
-        bio:draft.bio.trim()};
+        bio:draft.bio.trim(), pronouns:draft.pronouns.trim()};
       const patch:Partial<Omit<typeof next,"talents">> & {talents?:string[]} = {};
       if (next.talents!==saved.talents) {
         const items=next.talents.split("\n").map(entry=>entry.trim()).filter(Boolean);
@@ -130,7 +130,7 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
         patch.talents=items;
         next.talents=items.join("\n");
       }
-      for (const key of ["username","displayName","location","bio"] as const) {
+      for (const key of ["username","displayName","location","bio","pronouns"] as const) {
         if (next[key]!==saved[key]) patch[key]=next[key];
       }
       if (next.avatarChoice!==saved.avatarChoice) patch.avatarChoice=next.avatarChoice;
@@ -185,6 +185,9 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
             <textarea value={draft.bio} rows={3} maxLength={160} onChange={e=>change({bio:e.target.value})}
               placeholder={artist ? "What do you make?" : "A bit about you"}/>
           </label>
+          {!artist && <label>Pronouns (optional)
+            <input maxLength={40} value={draft.pronouns} onChange={e=>change({pronouns:e.target.value})}/>
+          </label>}
           {artist && <label>Art forms and skills
             <textarea rows={2} value={draft.talents} onChange={e=>change({talents:e.target.value})}
               placeholder="Screen printing"/>

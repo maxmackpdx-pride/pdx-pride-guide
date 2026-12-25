@@ -1,37 +1,132 @@
-/* Join / Log in card: the Eventz rail card shell. Holds still under the mouse;
-   only its edge bloom wakes on hover or focus, like the event cards. */
-.pdx-auth-panel.pdx-glass-rebind {
-  --c: var(--panel-lime);
-  --auth-bloom: 0 0 10px -2px color-mix(in srgb, var(--c) 55%, transparent), 0 0 4px -1px color-mix(in srgb, var(--c) 45%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c) 55%, var(--z-black));
-  box-shadow: 0 0 0 2px var(--z-black), inset 0 1px 0 color-mix(in srgb, var(--c) 55%, transparent), 0 40px 90px -30px rgba(0, 0, 0, .9), var(--auth-bloom);
-  transition: box-shadow .2s ease;
+/* Access A01–A06. Keep the mast and foot of the sheet in the same reading order
+   on smaller displays. The complete panel scrolls when a keyboard takes space. */
+.pdx-auth-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / .85);
+  overscroll-behavior: contain;
 }
-.pdx-auth-panel:is(:hover, :focus-within) {
-  --auth-bloom: 0 0 12px -1px color-mix(in srgb, var(--c) 90%, transparent), 0 0 5px 0 color-mix(in srgb, var(--c) 75%, transparent);
+.pdx-auth-panel {
+  --access-accent: var(--neon-cyan);
+  --access-tile: color-mix(in srgb, var(--panel-card) 52%, var(--panel-border-2));
+  --access-edge: color-mix(in srgb, var(--panel-border-2) 94%, var(--text-hi));
+  --access-face: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 460px);
+  height: min(100dvh, 900px);
+  color: var(--text-hi);
+  color-scheme: dark;
+  font: 400 16px/1.55 var(--font-body);
+  background: var(--z-oled);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  border-radius: 24px;
 }
-:is(html.calm-mode, :root[data-calm="true"]) .pdx-auth-panel { --auth-bloom: 0 0 8px -3px color-mix(in srgb, var(--c) 30%, transparent); }
-@media (prefers-reduced-motion: reduce) { .pdx-auth-panel { transition: none; } }
-
-html:root .pdx-auth-panel :is(button, .zay-action, .zay-text-action) {
-  min-width:44px;
-  min-height:44px;
-  font:700 16px/1.15 "Barlow Semi Condensed",sans-serif;
-  text-transform:uppercase;
-  letter-spacing:.06em;
+.pdx-auth-panel *, .pdx-auth-panel { box-sizing: border-box; }
+.access-mast {
+  min-height: 128px;
+  padding: max(24px, env(safe-area-inset-top)) 0 48px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
 }
-.pdx-auth-panel p:not(.uppercase), .pdx-auth-panel [role="alert"] {
-  font:400 16px/1.55 var(--font-body);
-  letter-spacing:normal;
-  text-transform:none;
+.access-mast > img { width: min(44vw, 168px); height: auto; }
+.access-mast > svg { position: absolute; bottom: -4px; width: 100%; height: 48px; overflow: visible; }
+.access-seam { fill: none; stroke: var(--text-hi); stroke-width: 2px; filter: drop-shadow(0 0 4px var(--text-hi)); }
+.access-mast .access-prism {
+  width: 188px; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 0 5px rgb(255 255 255 / .28));
 }
-.pdx-auth-panel .zay-auth-tab { padding:12px; }
-.pdx-auth-panel button:focus-visible, .pdx-auth-panel a:focus-visible {
-  outline:2px solid var(--text-hi); outline-offset:2px;
+.access-sheet {
+  border-radius: 24px 24px 0 0;
+  background: var(--panel-card);
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px max(32px, calc(env(safe-area-inset-bottom) + 16px));
 }
-@media (max-width:359px) {
-  .pdx-auth-panel.pdx-glass-rebind { padding:20px 16px; }
+.access-sheet::before { content: ""; display: block; width: 44px; height: 4px; border-radius: 4px; margin: 12px auto 20px; background: var(--text-hi); opacity: .38; }
+.access-kicker { font: 600 11px/1.4 var(--font-mono); text-transform: uppercase; color: var(--access-accent); letter-spacing: .2em; }
+.pdx-auth-panel h2 { margin: 8px 0; font: 900 32px/1.05 var(--access-face); letter-spacing: .015em; text-transform: uppercase; outline: 0; }
+.pdx-auth-panel p { color: var(--text-body); font: inherit; text-transform: none; letter-spacing: normal; margin: 0; }
+.pdx-auth-panel .access-intro { margin-bottom: 20px; }
+.pdx-auth-panel form { display: flex; flex: 1 0 auto; flex-direction: column; margin: 0; }
+.pdx-auth-panel .access-stack { display: grid; gap: 12px; padding: 0; margin: 0; min-width: 0; border: none; }
+.pdx-auth-panel :is(button, a) {
+  min-height: 44px; min-width: 44px;
+  font: 700 16px/1.2 var(--access-face);
+  letter-spacing: .06em; text-transform: uppercase;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
 }
-@media (max-width:375px) {
-  .pdx-auth-panel h2 { padding-inline:48px; }
+.pdx-auth-panel :is(a,button):focus-visible { outline: 2px solid var(--access-accent); outline-offset: 3px; }
+.pdx-auth-panel button:disabled, .pdx-auth-panel a[aria-disabled=true] { opacity: .65; cursor: progress; }
+.pdx-auth-panel .access-close {
+  display: grid; place-items: center; color: var(--text-body);
+  position: absolute; top: max(16px, env(safe-area-inset-top)); right: 12px;
+  border-radius: 50%; background: transparent; border: 0;
 }
+.pdx-auth-panel :is(.access-field,.access-card) {
+  width: 100%; min-width: 0; padding: 12px 16px;
+  border: 1px solid var(--access-edge); border-radius: 16px;
+  background: var(--access-tile); color: var(--text-hi); text-align: left;
+}
+.pdx-auth-panel .access-field, .pdx-auth-panel .access-card strong {
+  display: block; font: 900 17px/1.05 var(--access-face); letter-spacing: .015em; text-transform: uppercase;
+}
+.pdx-auth-panel .access-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 84px;
+}
+.access-card > span > span {
+  display: block; margin-top: 4px; font: 400 16px/1.55 var(--font-body);
+  text-transform: none; letter-spacing: normal; color: var(--text-body);
+}
+.access-card svg { color: var(--access-accent); flex: none; }
+.access-field:focus-within, .pdx-auth-panel .access-card:hover { border-color: var(--access-accent); }
+.pdx-auth-panel .access-field:focus-within { border-color: var(--access-accent); }
+.pdx-auth-panel .access-field :is(input,textarea) {
+  margin: 0; padding: 0; width: 100%; min-height: 44px; display: block;
+  font: 400 16px/1.55 var(--font-body); text-transform: none; letter-spacing: 0;
+  background: transparent; color: var(--text-hi); border: 0; box-shadow: none; outline: 0;
+}
+.pdx-auth-panel .access-field textarea { margin-top: 8px; resize: vertical; }
+.pdx-auth-panel .access-field :is(input,textarea)::placeholder { color: var(--text-body); opacity: .75; }
+.access-secret { position: relative; }
+.pdx-auth-panel .access-secret input { padding-right: 48px; }
+.access-secret button {
+  display: grid; place-items: center; position: absolute; right: 8px; bottom: 12px;
+  background: transparent; border: 0; border-radius: 8px; color: var(--access-accent);
+}
+.access-actions { display: grid; gap: 12px; margin-top: auto; padding-top: 24px; }
+.pdx-auth-panel :is(.access-primary,.access-secondary) {
+  display: flex; align-items: center; justify-content: center; padding: 12px 16px; border-radius: 999px;
+  min-height: 52px; width: 100%; font-size: 16px;
+}
+.pdx-auth-panel .access-primary { color: var(--z-oled); background: var(--access-accent); border: none; }
+.pdx-auth-panel .access-secondary { color: var(--text-hi); background: var(--access-tile); border: 1px solid var(--access-edge); }
+.access-sheet > form + .access-secondary { margin-top: 12px; }
+.pdx-auth-panel .access-text, .pdx-auth-panel .access-links a { background: transparent; color: var(--text-body); border: 0; font-size: 13.6px; }
+.access-links { display: flex; gap: 16px; align-items: center; justify-content: center; }
+.pdx-auth-panel .access-links a { display: inline-flex; align-items: center; width: auto; padding: 4px; }
+.pdx-auth-panel .access-error { margin-top: 16px; padding-left: 12px; border-left: 4px solid var(--status-bad); }
+@media (max-width: 480px) {
+  .pdx-auth-panel { width: 100%; height: 100dvh; border-radius: 0; }
+}
+@media (max-width: 359px) {
+  .access-sheet { padding-inline: 16px; }
+  .pdx-auth-panel h2 { font-size: 28px; }
+}
+@media (max-height: 740px) {
+  .access-mast { padding: max(12px,env(safe-area-inset-top)) 0 36px; min-height: 84px; }
+  .access-mast > img { max-height: 36px; }
+  .access-sheet::before { margin-block: 8px 12px; }
+  .access-actions { padding-top: 12px; }
+}
+html.calm-mode .access-prism path, html[data-calm=true] .access-prism path { stroke: var(--world-active); }
+html.calm-mode .access-seam, html[data-calm=true] .access-seam { filter: none; }
