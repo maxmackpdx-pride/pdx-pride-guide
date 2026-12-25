@@ -6,6 +6,9 @@ import { parsePacificDateTime } from "@shared/missedConnections";
 import { pickupReminderLead, pickupsPath, type RidePickup } from "@shared/ridePickups";
 import { stageNotice, type DecisionNotice, type NoticeInput } from "./decisionInbox";
 import { sameOrigin } from "./mapSocialRoutes";
+import { findLocationArea } from "@shared/locationDisclosure";
+import { isEventLocationWithheld } from "./venueCoordinates";
+import { rideTicket } from "./rideAudience";
 
 type Seat = {
   id: string;
@@ -18,13 +21,17 @@ type Seat = {
   riderName: string;
   version: number;
   pickupAt: number;
+  kind: "carpool" | "home";
+  area: string;
+  meeting?: string;
+  pointConfirmed: number;
   proposedAt: number | null;
   decision: RidePickup["decision"];
 };
 const edit = z
   .object({
     version: z.number().int().nonnegative(),
-    action: z.enum(["propose", "keep", "accept"]),
+    action: z.enum(["propose", "keep", "accept", "confirm-point"]),
     proposedAt: z.number().int().safe().optional(),
   })
   .strict();
@@ -33,7 +40,10 @@ export function registerRidePickups(
   app: Express,
   db: Database.Database,
   auth: RequestHandler,
-  occurrence: (id: number, day: string) => { title: string; dateEnd: string; dateStart: string } | undefined,
+  occurrence: (id: number, day: string) => {
+    title: string; dateEnd: string; dateStart: string; venueName?: string | null;
+    isHouseParty?: boolean; isPrivate?: boolean; address?: string | null; neighborhood?: string | null;
+  } | undefined,
   inbox?: DecisionNotice,
   now = Date.now,
 ) {
@@ -65,7 +75,15 @@ export function registerRidePickups(
     END;
     ${seed} AND p.leave_by>unixepoch()*1000;
   `);
-  const base = `SELECT x.id,x.version,x.offer AS offerId,o.event_id AS eventId,o.occurrence AS day,
+  const columns=db.prepare("PRAGMA table_info(ride_pickups)").all() as {name:string}[];
+  if(!columns.some(c=>c.name==="point_confirmed"))
+    db.exec("ALTER TABLE ride_pickups ADD COLUMN point_confirmed INTEGER NOT NULL DEFAULT 0");
+  db.exec(`CREATE TRIGGER IF NOT EXISTS pickup_point_changed AFTER UPDATE OF meeting ON night_ride_plans
+    WHEN NEW.meeting IS NOT OLD.meeting BEGIN
+      UPDATE ride_pickups SET point_confirmed=0,version=version+1 WHERE offer=NEW.offer_id;
+    END;`);
+  const base = `SELECT p.*,x.id,x.version,x.offer AS offerId,o.event_id AS eventId,o.occurrence AS day,
+    o.area,x.point_confirmed AS pointConfirmed,
     o.driver_id AS driver,x.rider,d.username AS driverName,r.username AS riderName,
     x.pickup_at AS pickupAt,x.proposed_at AS proposedAt,x.decision
     FROM ride_pickups x JOIN event_ride_requests s ON s.offer_id=x.offer AND s.rider_id=x.rider AND s.accepted=1
@@ -77,9 +95,13 @@ export function registerRidePickups(
   const available = (seat: Seat, time: number) => {
     const event = occurrence(seat.eventId, seat.day);
     const limit = parsePacificDateTime(event?.dateEnd || event?.dateStart);
-    return event && limit && limit + 30 * 60_000 >= time
+    const start = parsePacificDateTime(event?.dateStart);
+    return event && limit && start && !isEventLocationWithheld(event) &&
+      limit + 30 * 60_000 >= Math.max(time,seat.pickupAt)
       ? {
           title: event.title,
+          venue:event.venueName || null,
+          destination:findLocationArea(event.neighborhood)?.label ?? event.venueName ?? null,
           eventStartsAt: parsePacificDateTime(event.dateStart),
           limit: limit + 30 * 60_000,
         }
@@ -115,7 +137,15 @@ export function registerRidePickups(
       const event = available(s, time);
       if (!event) continue;
       const driver = s.driver === user;
+      const area=findLocationArea(s.area)?.label ?? null;
       payload.push({
+        ticket:rideTicket(db,s.offerId,s.rider),
+        kind:s.kind,
+        meeting:s.meeting || null,
+        pointConfirmed:!!s.pointConfirmed,
+        area,
+        venue:event.venue,
+        destination:s.kind==="home"?area:event.destination,
         id: s.id,
         offerId: s.offerId,
         eventId: s.eventId,
@@ -153,6 +183,18 @@ export function registerRidePickups(
     const stale = () =>
       res.status(409).json({ error: "This pickup changed. Check the current time before answering." });
     if (seat.version !== version) return stale();
+    if(action!=="propose" && proposedAt!==undefined)
+      return res.status(400).json({error:"Check the current pickup before answering."});
+    if(action==="confirm-point"){
+      // Confirm this existing home pickup. The visual review never grants a seat,
+      // edits the location, checks anyone in, or starts a tracking session.
+      if(seat.kind!=="home" || !seat.meeting?.trim())return res.status(404).json({error:"No return pickup to confirm."});
+      if(seat.proposedAt!==null)return stale();
+      const saved=db.prepare("UPDATE ride_pickups SET point_confirmed=1 WHERE id=? AND version=? AND proposed_at IS NULL")
+        .run(seat.id,version);
+      if(!saved.changes)return stale();
+      return res.json({ok:true});
+    }
     const save = (update: () => number, message: NoticeInput) => {
       const send = db
         .transaction(() => {
@@ -200,11 +242,13 @@ export function registerRidePickups(
           db
             .prepare(
               `UPDATE ride_pickups SET pickup_at=?,proposed_at=NULL,decision=?,version=version+1,
+        point_confirmed=CASE WHEN ? THEN 0 ELSE point_confirmed END,
         reminded=CASE WHEN ? THEN 0 ELSE reminded END WHERE id=? AND version=? AND proposed_at IS NOT NULL`,
             )
             .run(
               accept ? seat.proposedAt : seat.pickupAt,
               accept ? "accepted" : "kept",
+              Number(accept),
               Number(accept),
               seat.id,
               version,

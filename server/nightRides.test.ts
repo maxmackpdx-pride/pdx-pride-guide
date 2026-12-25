@@ -207,8 +207,17 @@ test("ride-home checks attendance, destination, party size, capacity, contact co
   const ride = (await (await call(base, 2)).json()).rides[0];
   assert.deepEqual((await (await call(base, 3)).json()).rides, []);
   assert.deepEqual((await (await call(base, 4)).json()).rides, []);
+  db.exec(`CREATE TABLE follows(follower_user_id INTEGER,following_user_id INTEGER);
+    CREATE TABLE follow_blocks(blocker_user_id INTEGER,blocked_user_id INTEGER);
+    INSERT INTO follows VALUES(2,1);`);
+  db.prepare("INSERT INTO ride_friend_offers(offer) VALUES(?)").run(ride.id);
   night.announce();
-  assert.deepEqual(push, [[2]]);
+  assert.deepEqual(push, [], "The broad audience cannot get a friends-only departure alert");
+  db.exec("INSERT INTO follows VALUES(1,2)");
+  night.announce();
+  night.announce();
+  assert.deepEqual(push, [[2]], "The mutual friend gets exactly one notification");
+  db.prepare("DELETE FROM ride_friend_offers WHERE offer=?").run(ride.id);
   const maps = "/api/night/ride-waypoints";
   assert.equal((await call(maps, 0)).status, 401);
   assert.deepEqual(await (await call(maps, 3)).json(), []);

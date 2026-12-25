@@ -27,6 +27,8 @@ export type FriendPlan = {
     revision: number;
     choices: { eventId: number; show: PlanShow | null; votes: number | null }[];
     myVote: number | null;
+    /** Personal travel for this pick only. Never a field on the public member list. */
+    myArrival?: "open" | "own" | "ride" | null;
     pick: number | null;
     previousPick?: number | null;
     confirmedBy: number | null;

@@ -1,12 +1,13 @@
-import RidePickups from "@/components/plans/RidePickups";
+import RideSeat, { OfferList } from "./RideSeat";
+import type { SeatOffer } from "../ridez/seatModel";
 import { locationAreas } from "@shared/locationDisclosure";
-import { GatheringLocation } from "../GatheringLocation";
 import { DriverPickup, PickupLocation, type DriverResponse } from "../RideMatchControls";
 import { useAdultChatAck } from "@/components/AdultContentGate";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useMyGroupChats } from "@/hooks/useMyGroupChats";
 import { useEventChatHistory } from "@/hooks/useEventChatHistory";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState, type RefObject } from "react";
+import type { RideDraftGuard } from "../ridez/RideOfferForm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { pacificCalendarDate } from "@shared/missedConnections";
@@ -19,27 +20,12 @@ import {BuddyEvent} from "../outz/BuddyHosting";
 import {
   AtEventDialog,
   VenueCheck,
-  RideHologram,
   RideOfferForm,
-  RideSafety,
-  type RideDescriptor,
 } from "./NightRideTools";
 
 const Composer = lazy(() =>
   import("@/pages/PrideWork").then((m) => ({ default: m.GigComposer })),
 );
-type Ride = {
-  plan: RideDescriptor | null;
-  faces: { username: string; photoUrl: string | null }[];
-  id: number;
-  area: string;
-  driver: string;
-  remaining: number;
-  mine: boolean;
-  myRequest: 0 | 1 | null;
-  declined?: boolean;
-  requests: { id: number; username: string; accepted: number }[];
-};
 type RideDirection = "arriving" | "departing";
 type RideNeed = { username: string; direction: RideDirection; area: string; mine: number };
 type RideNeedCardT = { id: number; myResponse: DriverResponse; user: string; photoUrl: string | null; area: string; direction: "arriving" | "departing" | "now"; mine: boolean; sameEvent: boolean; sameAfterz: boolean; circle: string; distanceMi: number | null };
@@ -60,7 +46,9 @@ type Planning = {
   open: boolean;
   canPostGig: boolean;
   gigs: { id: number; title: string }[];
-  rides: Ride[] | null;
+  rides: SeatOffer[] | null;
+  destination?: string | null;
+  eventStartsAt?: number | null;
 };
 
 type PlanningSection = "all" | "feed" | "gigs" | "rides";
@@ -71,12 +59,16 @@ export default function EventPlanning({
   section = "all",
   initialDirection = "arriving",
   initialIntent = "offer",
+  initialRideId,
+  offerGuard,
 }: {
   eventId: number;
   occurrenceDate: string;
   section?: PlanningSection;
   initialDirection?: RideDirection;
   initialIntent?: "offer" | "need";
+  initialRideId?: number;
+  offerGuard?: RefObject<RideDraftGuard | null>;
 }) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate)
     ? occurrenceDate
@@ -85,11 +77,13 @@ export default function EventPlanning({
   if (!date || !Number.isSafeInteger(eventId) || eventId <= 0) return null;
   return (
     <PlanningPanel
-      key={JSON.stringify([eventId, date, user?.id])}
+      key={JSON.stringify([eventId, date, user?.id, initialRideId])}
       eventId={eventId}
       section={section}
       initialDirection={initialDirection}
       initialIntent={initialIntent}
+      initialRideId={initialRideId}
+      offerGuard={offerGuard}
       date={date}
       userId={user?.id}
     />
@@ -128,6 +122,8 @@ function PlanningPanel({
   userId,
   initialDirection,
   initialIntent,
+  initialRideId,
+  offerGuard,
   section,
 }: {
   eventId: number;
@@ -136,6 +132,8 @@ function PlanningPanel({
   section: PlanningSection;
   initialDirection: RideDirection;
   initialIntent: "offer" | "need";
+  initialRideId?: number;
+  offerGuard?: RefObject<RideDraftGuard | null>;
 }) {
   const base = `/api/events/${eventId}/occurrences/${date}/planning`;
   const key = [base, userId ?? null];
@@ -145,6 +143,7 @@ function PlanningPanel({
     queryFn: () => apiRequest("GET", base).then((r) => r.json()),
     staleTime:0, gcTime:0, refetchInterval: userId ? 30_000 : false,
   });
+  const [selectedOffer, setSelectedOffer] = useState(initialRideId);
   const [whoOpen, setWhoOpen] = useState(false);
   const [checkFor, setCheckFor] = useState<number | null>(null);
   const [checkSent, setCheckSent] = useState<Record<number, string>>({});
@@ -152,6 +151,12 @@ function PlanningPanel({
   const [intent, setIntent] = useState<"offer" | "need">(initialIntent);
   const [direction, setDirection] = useState<RideDirection>(initialDirection);
   const [suggestedArea, setSuggestedArea] = useState("");
+  const localGuard = useRef<RideDraftGuard | null>(null);
+  const guard = offerGuard ?? localGuard;
+  const leaveOffer = (next: () => void) => guard.current ? guard.current(next) : next();
+  function changeDirection(next: RideDirection) {
+    if (direction !== next) leaveOffer(() => { setSuggestedArea(""); setDirection(next); });
+  }
   const [compose, setCompose] = useState(false);
   const [auth, setAuth] = useState(false);
   const [atEvent, setAtEvent] = useState(() =>
@@ -185,7 +190,7 @@ function PlanningPanel({
     }) => apiRequest(method, base + path, data),
     onSuccess: async (_, { path }) => {
       await cache.invalidateQueries({ queryKey: key });
-      if (path.startsWith("/rides/")) void cache.invalidateQueries({ queryKey:["/api/ridez/pickups"] });
+      if (path === "/rides") void cache.invalidateQueries({ queryKey:["/api/night/ride-waypoints"] });
     },
     onError: () => {
       void cache.invalidateQueries({ queryKey: key });
@@ -200,7 +205,7 @@ function PlanningPanel({
     enabled: !!userId && whoOpen && myLaneNeeds.length > 0,
     staleTime:0, gcTime:0, refetchInterval:15_000,
   });
-  if (query.isLoading) return <p role="status">Loading event plans…</p>;
+  if (query.isLoading || (!query.isFetchedAfterMount && query.isFetching)) return <p role="status">Loading event plans…</p>;
   if (!query.data || query.isError)
     return (
       <p role="alert">
@@ -211,12 +216,22 @@ function PlanningPanel({
       </p>
     );
   const { gigs, rides, open, canPostGig, title } = query.data;
+  const match = rides?.find(ride => ride.id === selectedOffer);
+  const canReturn = query.data.onSiteWindow && query.data.attending && query.data.checked;
+  const laneOpen = open || (direction === "departing" && !!canReturn);
+  const event = { eventId, date, open: open || (match?.plan?.kind === "home" && !!canReturn), title, venue:query.data.venue, destination:query.data.destination, eventStartsAt:query.data.eventStartsAt };
   const matches = (rides || []).filter(ride => (ride.plan && ride.plan.kind !== "carpool" ? "departing" : "arriving") === direction);
   const needs = (query.data.needs || []).filter(need => need.direction === direction);
   const laneNeeds = (query.data.rideNeeds || []).filter(n => n.direction === "now" || n.direction === direction);
   const mine = needs.find(need => need.mine);
   const mayMatch = direction === "arriving" || (!!query.data.checked && query.data.attending && (intent === "offer" || !!query.data.homeArea));
-  const ridesPanel = (
+  const later = !!match?.plan?.leaveBy && matches.some(r=>r.plan?.leaveBy && r.plan.leaveBy < match.plan!.leaveBy!);
+  const ridesPanel = selectedOffer !== undefined && userId && rides ? (
+    match ? <RideSeat key={match.id+":"+match.ticket+":"+match.myRequest} ride={match} event={event}
+      base={base} later={later} back={()=>setSelectedOffer(undefined)}/> :
+      <div className="rz-seat"><p role="status">This ride is unavailable.</p>
+        <button type="button" onClick={()=>setSelectedOffer(undefined)}>Back to offers</button></div>
+  ) : (
     <>
       <h3>Ridez · {query.data.venue}</h3>
       {!userId || !rides ? (
@@ -227,25 +242,30 @@ function PlanningPanel({
         <>
           <div className="ridez-choices" role="group" aria-label="Ride action">
             <button type="button" aria-pressed={intent === "offer"} onClick={() => setIntent("offer")}>Offer a ride</button>
-            <button type="button" aria-pressed={intent === "need"} onClick={() => setIntent("need")}>I need a ride</button>
+            <button type="button" aria-pressed={intent === "need"} onClick={() => leaveOffer(() => setIntent("need"))}>I need a ride</button>
           </div>
           <div className="ridez-choices" role="group" aria-label="Ride direction">
-            <button type="button" aria-pressed={direction === "arriving"} onClick={() => { setSuggestedArea(""); setDirection("arriving"); }}>Going</button>
-            <button type="button" aria-pressed={direction === "departing"} onClick={() => { setSuggestedArea(""); setDirection("departing"); }}>Departing</button>
+            <button type="button" aria-pressed={direction === "arriving"} onClick={() => changeDirection("arriving")}>Going</button>
+            <button type="button" aria-pressed={direction === "departing"} onClick={() => changeDirection("departing")}>Departing</button>
           </div>
           {!mayMatch && <>
             <p>Leaving the event? Ride matching opens for attendees checked in at the venue.</p>
             {query.data.attending && query.data.onSiteWindow && <VenueCheck base={base} eventId={eventId} checked={query.data.checked} visible refresh={() => void query.refetch()}/>}
           </>}
+          <OfferList event={event} rides={matches} choose={ride=>leaveOffer(()=>setSelectedOffer(ride.id))}/>
           {intent === "need" && (mine ? <div><p>You need a ride · {mine.area}</p>
             <button type="button" disabled={mutation.isPending} onClick={() => act("DELETE", `/needs/${direction}`)}>Withdraw my ride need</button></div> :
-            open && mayMatch && <form key={direction} onSubmit={e => { e.preventDefault(); act("PUT", `/needs/${direction}`, { area: new FormData(e.currentTarget).get("area") }); }}>
+            laneOpen && mayMatch && <form key={direction} onSubmit={e => { e.preventDefault(); act("PUT", `/needs/${direction}`, { area: new FormData(e.currentTarget).get("area") }); }}>
               {direction === "arriving" ? <label>Pickup neighborhood<select name="area" required><option value="">Choose a neighborhood</option>{locationAreas.map(area => <option key={area.id}>{area.label}</option>)}</select></label> : <p>Heading to {query.data.homeArea || "your neighborhood"}</p>}
               <button disabled={mutation.isPending}>Post my ride need</button>
             </form>)}
           {intent === "offer" && needs.filter(need => !need.mine).map(need => <div key={need.username} className="ridez-need-row">
             <p><MemberLink username={need.username}/> needs a ride · {need.area}</p>
-            {open && mayMatch && !rides.some(r => r.mine) && <button type="button" onClick={() => { setSuggestedArea(need.area); requestAnimationFrame(() => document.getElementById(`ride-offer-${eventId}-${date}`)?.querySelector<HTMLSelectElement>('select[name="area"]')?.focus()); }}>Offer a ride {direction === "arriving" ? "from" : "to"} {need.area}</button>}
+            {laneOpen && mayMatch && !rides.some(r => r.mine) && <button type="button" onClick={() => {
+              const selectArea = () => { setSuggestedArea(need.area); requestAnimationFrame(() => document.getElementById(`ride-offer-${eventId}-${date}`)?.querySelector<HTMLSelectElement>('select[name="area"]')?.focus()); };
+              if (suggestedArea===need.area) selectArea();
+              else leaveOffer(selectArea);
+            }}>Offer a ride {direction === "arriving" ? "from" : "to"} {need.area}</button>}
           </div>)}
           {laneNeeds.length > 0 && (
             <div className="ridez-need-rail" aria-label="Needs a ride">
@@ -302,131 +322,15 @@ function PlanningPanel({
               )}
             </div>
           )}
-          {!matches.length && <p>No {direction === "arriving" ? "arriving" : "departing"} ride offers yet.</p>}
-          <ul>
-            {matches.map((ride) => (
-              <li key={ride.id}>
-                {ride.plan && (
-                  <RideHologram
-                    plan={ride.plan}
-                    remaining={ride.remaining}
-                    faces={ride.faces}
-                  />
-                )}
-                <strong>{ride.area}</strong> · {ride.remaining}{" "}
-                {ride.remaining === 1 ? "seat" : "seats"} available ·{" "}
-                <MemberLink username={ride.driver} />
-                {ride.plan && (
-                  <p>
-                    {ride.plan.kind === "home"
-                      ? "Ride home"
-                      : ride.plan.kind === "afterz"
-                        ? "Afterz ride"
-                        : "Carpool"}
-                    {ride.plan.publicLandmark && " · Public venue: " + ride.plan.publicLandmark}
-                    {ride.plan.meeting ? " · Shared with approved riders: " + ride.plan.meeting : " · Meeting instructions shared after approval"}
-                    {ride.plan.oneWay && " · One way"}
-                  </p>
-                )}
-                {ride.mine &&
-                  ride.plan &&
-                  !ride.plan.departed &&
-                  ride.faces.length >= 2 && (
-                    <button
-                      type="button"
-                      disabled={mutation.isPending}
-                      onClick={() =>
-                        act("POST", "/rides/" + ride.id + "/depart", {
-                          metTogether: true,
-                        })
-                      }
-                    >
-                      We’re together · start group ride
-                    </button>
-                  )}
-                {(ride.myRequest===1 || (ride.mine && ride.requests.some(r=>!!r.accepted))) &&
-                  ride.plan?.kind!=="afterz"&&<GatheringLocation kind="ride" roomId={String(ride.id)} viewer="guest"/>}
-                {(ride.myRequest === 1 || ride.mine) && ride.plan && (
-                  <RideSafety base={base} ride={ride.id} passenger={ride.myRequest===1} />
-                )}
-                {(ride.mine || ride.myRequest===1) && <RidePickups offerId={ride.id}/>}
-                {ride.mine ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={mutation.isPending}
-                      onClick={() => act("DELETE", `/rides/${ride.id}`)}
-                    >
-                      Remove my offer
-                    </button>
-                    {ride.requests.map((r) => (
-                      <div key={r.id}>
-                        <MemberLink username={r.username} /> ·{" "}
-                        {r.accepted ? "Confirmed" : "Requested"}
-                        {!r.accepted && open && ride.remaining > 0 && (
-                          <button
-                            type="button"
-                            disabled={mutation.isPending}
-                            onClick={() =>
-                              act("PUT", `/rides/${ride.id}/requests/${r.id}`)
-                            }
-                          >
-                            Accept request
-                          </button>
-                        )}
-                        {!r.accepted && (
-                          <button
-                            type="button"
-                            disabled={mutation.isPending}
-                            onClick={() =>
-                              act(
-                                "DELETE",
-                                `/rides/${ride.id}/requests/${r.id}`,
-                              )
-                            }
-                          >
-                            Decline request
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </>
-                ) : ride.declined ? (
-                  <p role="status">The driver declined your seat request.</p>
-                ) : ride.myRequest !== null ? (
-                  <div>
-                    {ride.myRequest ? "Seat confirmed" : "Seat requested"}
-                    <button
-                      type="button"
-                      disabled={mutation.isPending}
-                      onClick={() =>
-                        act("DELETE", `/rides/${ride.id}/requests/me`)
-                      }
-                    >
-                      Withdraw
-                    </button>
-                  </div>
-                ) : (
-                  open &&
-                  ride.remaining > 0 && (
-                    <button
-                      type="button"
-                      disabled={mutation.isPending}
-                      onClick={() => act("POST", `/rides/${ride.id}/requests`)}
-                    >
-                      Request a seat
-                    </button>
-                  )
-                )}
-              </li>
-            ))}
-          </ul>
-          {open && mayMatch && intent === "offer" && !rides.some((r) => r.mine) && (
+          {intent === "need" && !matches.length && <p>No {direction === "arriving" ? "arriving" : "departing"} ride offers yet.</p>}
+          {laneOpen && mayMatch && intent === "offer" && !rides.some((r) => r.mine) && (
             <div id={`ride-offer-${eventId}-${date}`}><RideOfferForm
               key={direction + suggestedArea}
+              offerGuard={guard}
               direction={direction}
               initialArea={suggestedArea || (direction === "departing" ? query.data.homeArea || "" : "")}
               eventId={eventId}
+              eventTitle={title} venue={query.data.venue}
               checked={!!query.data.checked}
               busy={mutation.isPending}
               send={(payload) => act("POST", "/rides", payload)}
@@ -479,7 +383,7 @@ function PlanningPanel({
       <button
         type="button"
         className="at-event-launch"
-        onClick={() => setAtEvent(true)}
+        onClick={() => leaveOffer(() => setAtEvent(true))}
       >
         At the event
       </button>
@@ -490,7 +394,7 @@ function PlanningPanel({
         <AtEventDialog
           poster={query.data.poster}
           title={title}
-          onClose={() => setAtEvent(false)}
+          onClose={() => leaveOffer(() => setAtEvent(false))}
         >
           <nav aria-label="Event actions">
             {[
@@ -502,7 +406,7 @@ function PlanningPanel({
                 type="button"
                 aria-pressed={tab === value}
                 key={value}
-                onClick={() => choose(value)}
+                onClick={() => { if(tab!==value) leaveOffer(() => choose(value)); }}
               >
                 {label}
               </button>

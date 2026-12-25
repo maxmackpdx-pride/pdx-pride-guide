@@ -21,6 +21,13 @@ async function fixture(t: TestContext) {
     INSERT INTO follows VALUES(1,2),(2,1),(1,3),(3,1),(1,4);
     INSERT INTO users VALUES(1,'jordan','Jordan','active',0),(2,'lee','Lee','active',0),
       (3,'sam','Sam','active',0),(4,'pat','Pat','active',0),(5,'suspended','Sam 2','suspended',0);
+    CREATE TABLE event_ride_offers(id INTEGER PRIMARY KEY,event_id INTEGER,occurrence TEXT,driver_id INTEGER);
+    CREATE TABLE night_ride_plans(offer_id INTEGER PRIMARY KEY,kind TEXT,leave_by INTEGER,departed INTEGER);
+    CREATE TABLE event_ride_requests(offer_id INTEGER,rider_id INTEGER,accepted INTEGER);
+    CREATE TABLE ride_pickups(offer INTEGER,rider INTEGER,pickup_at INTEGER);
+    CREATE TABLE event_ride_needs(event_id INTEGER,occurrence TEXT,rider_id INTEGER,direction TEXT);
+    CREATE TABLE ride_needs(id INTEGER PRIMARY KEY,user_id INTEGER,event_id INTEGER,occurrence TEXT,direction TEXT,expires_at INTEGER);
+    CREATE TABLE ride_need_responses(need_id INTEGER,driver_id INTEGER,arrived_at INTEGER);
     CREATE TABLE attendances(user_id INTEGER,event_id INTEGER);
     INSERT INTO attendances VALUES(1,22);
   `);
@@ -290,6 +297,63 @@ test("expired invitations and pick reminders stop without changing attendance", 
   assert.equal((await get(2)).members[1].attendance, "maybe");
 });
 
+test("Meet there is personal to the current pick and cannot remove, grant or obscure a seat",async t=>{
+  const {request,create,send,advance,get,db,notices,shows}=await fixture(t);
+  const path=await create();
+  await request(2,path,{action:"join"});
+  await request(1,path,send);
+  advance("17:00");
+  await request(2,path,{action:"confirm",eventId:21,revision:0});
+  const action={action:"meet-there",eventId:21,startsAt:at("21:00"),revision:1};
+  const before=await get(1);
+  const count=notices.length;
+  await request(3,path,action,404);
+  await request(4,path,action,404);
+  await request(2,path,{...action,member:1},400);
+  await request(2,path,{...action,eventId:22,startsAt:at("22:00")},409);
+  await request(2,path,{...action,revision:0},409);
+  await request(2,path,{...action,startsAt:at("20:50")},409);
+  await request(2,path,action);
+  await request(2,path,action);
+  assert.equal((await get(2)).poll?.myArrival,"own");
+  assert.deepEqual(await get(1),before);
+  assert.equal(notices.length,count);
+  assert.equal(db.prepare("SELECT * FROM ride_pickups").get(),undefined);
+  assert.equal(db.prepare("SELECT * FROM event_ride_requests").get(),undefined);
+  assert.deepEqual(db.prepare("SELECT * FROM attendances").all(),[{user_id:1,event_id:22}]);
+  db.exec(`INSERT INTO event_ride_offers VALUES(1,21,'2027-02-14',4),(2,21,'2027-02-13',4);
+    INSERT INTO night_ride_plans VALUES(2,'home',NULL,NULL);
+    INSERT INTO event_ride_requests VALUES(1,2,1),(2,2,1);`);
+  assert.equal((await get(2)).poll?.myArrival,"own","Another date and the return ride stay independent");
+  db.exec(`INSERT INTO event_ride_offers VALUES(3,21,'2027-02-13',1);
+    INSERT INTO event_ride_requests VALUES(3,2,0)`);
+  assert.equal((await get(2)).poll?.myArrival,"ride");
+  await request(2,path,action,409);
+  assert.deepEqual(db.prepare("SELECT accepted FROM event_ride_requests WHERE offer_id=3").get(),{accepted:0});
+  db.exec("UPDATE event_ride_requests SET accepted=1 WHERE offer_id=3");
+  assert.equal((await get(2)).poll?.myArrival,"ride");
+  await request(2,path,action,409);
+  assert.deepEqual(db.prepare("SELECT accepted FROM event_ride_requests WHERE offer_id=3").get(),{accepted:1});
+  await request(1,path,action,409);
+  db.exec("DELETE FROM event_ride_requests WHERE offer_id=3; DELETE FROM event_ride_offers WHERE id=3");
+  db.exec("INSERT INTO event_ride_needs VALUES(21,'2027-02-13',2,'arriving')");
+  await request(2,path,action,409);
+  db.exec("DELETE FROM event_ride_needs");
+  db.prepare("INSERT INTO ride_needs VALUES(8,2,21,'2027-02-13','arriving',?)").run(at("21:30"));
+  await request(2,path,action,409);
+  db.exec("DELETE FROM ride_needs");
+  shows[0].startsAt=at("21:20");
+  assert.equal((await get(2)).poll?.myArrival,"open");
+  await request(2,path,action,409);
+  await request(1,path,{action:"undo",revision:1});
+  await request(2,path,{action:"confirm",eventId:21,revision:2});
+  assert.equal((await get(2)).poll?.myArrival,"open");
+  await request(2,path,action,409);
+  advance("21:21");
+  assert.equal((await get(2)).poll?.myArrival,null);
+  await request(2,path,{...action,startsAt:at("21:20"),revision:3},409);
+});
+
 test("Hub private plan, both receipts, confirmation, individual replies and undo on phones", {
   skip: !process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE && "Set PLAYWRIGHT_CHROMIUM_EXECUTABLE for the isolated UI test",
   timeout: 90_000,
@@ -383,7 +447,34 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
       await check("vote-receipt");
       assert.equal((await get(viewer)).poll?.myVote, first ? 21 : 22);
     };
-    return { page, panel, click, refresh, check, vote };
+    const ownWay = async () => {
+      const card=panel.locator('[data-plan="arrival"]');
+      const action=card.getByRole("button",{name:/^I.ll meet you there$/i});
+      await action.waitFor();
+      await card.evaluate(node=>node.scrollIntoView({block:"center"}));
+      await page.evaluate(()=>document.fonts.ready);
+      assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      const appearance=await action.evaluate(node=>{
+        const css=getComputedStyle(node);
+        return {family:css.fontFamily,weight:css.fontWeight,caps:css.textTransform,
+          spacing:parseFloat(css.letterSpacing)/parseFloat(css.fontSize),height:node.getBoundingClientRect().height};
+      });
+      assert.match(appearance.family,/Barlow Semi Condensed/);
+      assert.equal(appearance.weight,"700");
+      assert.equal(appearance.caps,"uppercase");
+      assert.ok(appearance.height>=44 && Math.abs(appearance.spacing-.06)<.001);
+      if(process.env.V9_SCREENSHOTS)await page.screenshot({path:process.env.V9_SCREENSHOTS+"/ridez-own-way-"+width+".png"});
+      await action.click();
+      const receipt=card.getByRole("status").filter({hasText:"No seat or pickup reminder"});
+      await receipt.waitFor();
+      await refresh();
+      await receipt.waitFor();
+      assert.equal((await get(viewer)).poll?.myArrival,"own");
+      await card.evaluate(node=>node.scrollIntoView({block:"center"}));
+      if(process.env.V9_SCREENSHOTS)await page.screenshot({path:process.env.V9_SCREENSHOTS+"/ridez-own-way-saved-"+width+".png"});
+      await card.getByRole("button",{name:/^Find a ride$/i}).waitFor();
+    };
+    return { page, panel, click, refresh, check, vote, ownWay };
   };
   const creator = await member(1, 402);
   await creator.page.getByRole("button", { name:/^Plan with friends$/i }).click();
@@ -420,6 +511,7 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
   await confirmer.click(/^Confirm Phase$/i);
   await confirmer.check("U13");
   assert.equal(await confirmer.panel.getByRole("button", {name:/Unconfirm pick/i}).count(), 0);
+  await confirmer.ownWay();
   await confirmer.click(/^Find a ride$/i);
   await confirmer.panel.getByText("21/2027-02-13/need/rides").waitFor();
   await confirmer.click(/^Close Ridez$/i);
@@ -429,6 +521,7 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
   await other.check("XMAYBE");
   await creator.click(/^Yes, I.m going$/i);
   await creator.check("XYES");
+  await creator.ownWay();
   await other.click(/^Stay maybe$/i);
   await other.check("XSTAY");
   assert.deepEqual((await get(1)).members.map(m=>m.attendance), ["confirmed","confirmed","maybe"]);

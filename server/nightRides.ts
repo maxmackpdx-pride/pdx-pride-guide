@@ -1,12 +1,14 @@
 import { findLocationArea } from "@shared/locationDisclosure";
-import { rideMatch, sharedRideFriends } from "./rideAudience";
+import { mutualRideFriends, rideFriendsOnly, rideMatch, rideTicket, sharedRideFriends } from "./rideAudience";
 import { createHash, randomUUID } from "node:crypto";
 import { hasRegistrationOnlyLocation } from "@shared/registrationOnlyVenue";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler } from "express";
 import type { Event } from "@shared/schema";
 import { haversineMeters } from "@shared/geo";
-import { parsePacificDateTime } from "@shared/missedConnections";
+import { parsePacificDateTime, pacificCalendarDate } from "@shared/missedConnections";
+import { expandMultiDayEvents } from "@shared/multiDayEvents";
+import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import type { IStorage } from "./storage";
 
 export type RideNotice = (
@@ -21,6 +23,7 @@ type RidePlan = {
   kind: "carpool" | "home" | "afterz";
   meeting: string;
   leaveBy: number | null;
+  estimatedArrivalAt: number | null;
   oneWay: boolean;
   gathering: string | null;
 };
@@ -29,6 +32,7 @@ type Meta = {
   kind: RidePlan["kind"];
   meeting: string;
   leave_by: number | null;
+  arrival_at: number | null;
   one_way: number;
   gathering: string | null;
   departed: number | null;
@@ -62,8 +66,16 @@ export function registerNightRides(
   onPickupTick?: () => void,
 ) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS ride_friend_offers(offer INTEGER PRIMARY KEY REFERENCES event_ride_offers(id) ON DELETE CASCADE);
+    CREATE TRIGGER IF NOT EXISTS clear_friend_offer AFTER DELETE ON event_ride_offers
+      BEGIN DELETE FROM ride_friend_offers WHERE offer=old.id; END;
     CREATE TABLE IF NOT EXISTS night_ride_plans(offer_id INTEGER PRIMARY KEY REFERENCES event_ride_offers(id) ON DELETE CASCADE,
       kind TEXT NOT NULL,meeting TEXT NOT NULL,leave_by INTEGER,one_way INTEGER NOT NULL,gathering TEXT,departed INTEGER);
+    CREATE TABLE IF NOT EXISTS ride_arrival_estimates(
+      offer INTEGER PRIMARY KEY REFERENCES night_ride_plans(offer_id) ON DELETE CASCADE,
+      arrival_at INTEGER NOT NULL);
+    CREATE TRIGGER IF NOT EXISTS clear_ride_arrival AFTER DELETE ON night_ride_plans
+      BEGIN DELETE FROM ride_arrival_estimates WHERE offer=old.offer_id; END;
     CREATE TABLE IF NOT EXISTS night_venue_presence(event_id INTEGER NOT NULL,occurrence TEXT NOT NULL,user_id INTEGER NOT NULL,
       checked_at INTEGER NOT NULL,home_area TEXT NOT NULL,PRIMARY KEY(event_id,occurrence,user_id));
     CREATE TABLE IF NOT EXISTS night_foreground_checks(event_id INTEGER NOT NULL,occurrence TEXT NOT NULL,user_id INTEGER NOT NULL,
@@ -80,7 +92,8 @@ export function registerNightRides(
     CREATE INDEX IF NOT EXISTS due_ride_watches ON night_ride_watches(next_at);
   `);
   const plan = (offer: number) =>
-    db.prepare("SELECT * FROM night_ride_plans WHERE offer_id=?").get(offer) as
+    db.prepare(`SELECT p.*,e.arrival_at FROM night_ride_plans p
+      LEFT JOIN ride_arrival_estimates e ON p.offer_id=e.offer WHERE p.offer_id=?`).get(offer) as
       | Meta
       | undefined;
   const attendance = (eventId: number, user: number) =>
@@ -115,7 +128,11 @@ export function registerNightRides(
       )
       .get(offer, user);
   function visible(o: Offer, m: Meta | undefined, user: number) {
+    if (!db.prepare("SELECT 1 FROM users u JOIN users d ON d.id=? WHERE u.id=? AND u.status='active' AND d.status='active'")
+        .get(o.driver_id,user)) return false;
     if (o.driver_id === user) return true;
+    if (storage.getMemberBlockStatus(user,o.driver_id).interactionBlocked) return false;
+    if (!member(o.id,user) && rideFriendsOnly(db,o.id) && !mutualRideFriends(db,user,o.driver_id))return false;
     // Preserve existing confirmed rides, but never use a private room as a public matching signal.
     if (m?.kind === "afterz" && !member(o.id,user)) return false;
     if (!member(o.id,user) && !rideMatch(db,user,o.driver_id)) return false;
@@ -148,8 +165,12 @@ export function registerNightRides(
         m = plan(id.offer_id);
       if (!o || !m) continue;
       const event = storage.getEvent(o.event_id);
-      if (!event || event.isHouseParty || hasRegistrationOnlyLocation(event))
-        continue;
+      if (!event || !canSharePublicEvent(event) || event.isHouseParty || hasRegistrationOnlyLocation(event) ||
+          !expandMultiDayEvents([event]).some(row=>pacificCalendarDate(row.dateStart)===o.occurrence &&
+            (parsePacificDateTime(row.dateEnd)||0)+30*minute>Date.now()))continue;
+      const space=db.prepare(`SELECT 1 FROM event_ride_offers o WHERE o.id=?
+        AND o.seats>(SELECT COUNT(*) FROM event_ride_requests r WHERE r.offer_id=o.id AND r.accepted=1)`).get(o.id);
+      if(!space)continue;
       const candidates = db
         .prepare(
           `SELECT DISTINCT p.user_id FROM night_matching_presence p JOIN users u ON u.id=p.user_id AND u.status='active'
@@ -173,7 +194,7 @@ export function registerNightRides(
         "A group ride is leaving in " +
           Math.max(1, Math.ceil((m.leave_by! - Date.now()) / minute)) +
           " min.",
-        "/events/" + o.event_id + "?night=rides",
+        "/events/" + o.event_id + "?night=rides&date=" + o.occurrence,
         "ride-" + o.id,
       );
       db.transaction(() => {
@@ -440,6 +461,12 @@ export function registerNightRides(
       return res
         .status(403)
         .json({ error: "Only the driver can start this ride." });
+    if(req.query.ticket!==undefined && req.query.ticket!==rideTicket(db,o.id))
+      return res.status(409).json({error:"This ride changed. Open it again before leaving."});
+    const event=res.locals.event as Event;
+    const home=plan(o.id)?.kind==="home";
+    const homeWindow=home && !event.isHouseParty && !hasRegistrationOnlyLocation(event) &&
+      coordsValid(event.lat,event.lng) && (parsePacificDateTime(event.dateEnd)??0)+30*minute>Date.now();
     const accepted = db
       .prepare(
         "SELECT r.rider_id FROM event_ride_requests r JOIN users u ON u.id=r.rider_id WHERE r.offer_id=? AND r.accepted=1 AND u.status='active'",
@@ -452,8 +479,8 @@ export function registerNightRides(
           !storage.getMemberBlockStatus(r.rider_id, o.driver_id)
             .interactionBlocked,
       ).length < 2 ||
-      req.body.metTogether !== true ||
-      !res.locals.open
+      req.body?.metTogether !== true ||
+      !(home ? homeWindow : res.locals.open)
     )
       return res.status(409).json({
         error:
@@ -608,7 +635,7 @@ export function registerNightRides(
       user: number,
     ): RidePlan | string | undefined {
       if (!body.kind) return undefined; // A previously published client can still offer an ordinary carpool.
-      const { kind, meeting, leaveBy, oneWay, gathering } = body;
+      const { kind, meeting, leaveBy, oneWay, estimatedArrivalAt } = body;
       if (kind !== "carpool" && kind !== "home" && kind !== "afterz")
         return "Choose a ride type.";
       if (!Number.isInteger(body.seats) || Number(body.seats) < 2)
@@ -624,10 +651,17 @@ export function registerNightRides(
           ? leaveBy
           : null;
       const end = parsePacificDateTime(e.dateEnd);
+      const start = parsePacificDateTime(e.dateStart);
+      if (estimatedArrivalAt != null && (
+        typeof estimatedArrivalAt !== "number" || !Number.isSafeInteger(estimatedArrivalAt) ||
+        kind !== "carpool" || !departure || estimatedArrivalAt <= departure ||
+        end == null || estimatedArrivalAt > end
+      )) return "Choose an expected arrival after departure and before the event ends.";
       if (
         (!departure && (oneWay !== true || kind !== "carpool")) ||
         (departure != null &&
           (departure <= Date.now() ||
+            !Number.isSafeInteger(departure) || start == null ||
             end == null ||
             departure > end + 30 * minute))
       )
@@ -642,6 +676,7 @@ export function registerNightRides(
         kind,
         meeting: meeting.trim(),
         leaveBy: departure,
+        estimatedArrivalAt: estimatedArrivalAt ?? null,
         oneWay: oneWay === true,
         gathering: null,
       };
@@ -655,6 +690,8 @@ export function registerNightRides(
         Number(m.oneWay),
         m.gathering,
       );
+      if (m.estimatedArrivalAt != null)
+        db.prepare("INSERT INTO ride_arrival_estimates(offer,arrival_at) VALUES(?,?)").run(id,m.estimatedArrivalAt);
     },
     erase(id: number) {
       db.prepare("DELETE FROM night_ride_plans WHERE offer_id=?").run(id);

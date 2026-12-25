@@ -9,6 +9,14 @@ export type RidePickup = {
   eventId: number;
   day: string;
   title: string;
+  /** Only a current seat holder or its driver sees this pickup context. */
+  kind?: "carpool" | "home";
+  area?: string | null;
+  destination?: string | null;
+  venue?: string | null;
+  meeting?: string | null;
+  pointConfirmed?: boolean;
+  ticket?: string;
   eventStartsAt?: number | null;
   peer: string;
   driver: boolean;

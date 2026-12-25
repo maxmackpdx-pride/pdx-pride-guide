@@ -456,8 +456,23 @@
   margin-top: -40px;
 }
 .fp-panel .fp-members strong[data-attendance="maybe"] { color: var(--text-mid); }
-.fp-pick-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.fp-pick-actions button { flex: 1 1 128px; }
+.fp-panel .fp-arrival {
+  display:grid;
+  gap:12px;
+  min-width:0;
+  padding:16px;
+  border:1px solid var(--ink-border-strong);
+  background:var(--fbx-chip-bg);
+  border-radius:16px;
+}
+.fp-panel .fp-arrival h3 {
+  overflow-wrap:anywhere;
+  font:900 21px/1.05 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.015em;
+  text-transform:uppercase;
+}
+.fp-panel .fp-arrival p { margin:0; font:400 16px/1.55 Barlow,sans-serif; }
+.fp-panel .fp-own { --c:var(--neon-orange); }
 .fp-panel .fp-ride {
   background: var(--neon-orange);
   border-color: var(--neon-orange);

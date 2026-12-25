@@ -434,6 +434,7 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
   const [editing, setEditing] = useState(false);
   const [removedAt, setRemovedAt] = useState<number | "results" | null>(null);
   const [ridesAt, setRidesAt] = useState<number | null>(null);
+  const client=useQueryClient();
   const mine = plan.creator.id === userId;
   const pick = poll?.choices.find((c) => c.eventId === poll.pick)?.show;
   const former = poll?.choices.find((c) => c.eventId === poll.previousPick)?.show;
@@ -577,16 +578,31 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
           </section>
           {poll?.pick && <>
             {mine && <p>As creator, you can undo the group pick.</p>}
-            <div className="fp-pick-actions">
-              {mine && <button type="button" onClick={() => {
-                setRemovedAt(poll.revision + 1);
-                act(plan.id, { action: "undo", revision: poll.revision });
-              }}>Unconfirm pick</button>}
-              {pick && <button className="fp-ride" type="button" aria-expanded={ridesOpen}
-                onClick={() => setRidesAt(ridesOpen ? null : poll.revision)}>
+            {mine && <button type="button" onClick={() => {
+              setRemovedAt(poll.revision + 1);
+              act(plan.id, { action: "undo", revision: poll.revision });
+            }}>Unconfirm pick</button>}
+            {pick && <section className="fp-arrival" aria-label="Getting there" data-plan="arrival">
+              <h3>Getting to {pick.title}</h3>
+              {!ridesOpen && poll.myArrival==="own" && <p role="status">
+                You’ll meet them there. No seat or pickup reminder. Your RSVP stays the same.
+              </p>}
+              {!ridesOpen && poll.myArrival==="ride" && <p>
+                You already have a ride or request. Check it in Ridez before changing how you’ll get there.
+              </p>}
+              <button className="fp-ride" type="button" aria-expanded={ridesOpen} onClick={async()=>{
+                if(ridesOpen)await client.invalidateQueries({queryKey:[path,userId]});
+                setRidesAt(ridesOpen ? null : poll.revision);
+              }}>
                 {ridesOpen ? "Close Ridez" : "Find a ride"}
-              </button>}
-            </div>
+              </button>
+              {!ridesOpen && poll.myArrival==="open" && <>
+                <button className="fp-own" type="button" onClick={()=>act(plan.id,{
+                  action:"meet-there",eventId:pick.id,startsAt:pick.startsAt,revision:poll.revision,
+                })}>I’ll meet you there</button>
+                <p>Only you can see this choice.</p>
+              </>}
+            </section>}
             {pick && ridesOpen && <Suspense fallback={<p role="status">Loading Ridez…</p>}>
               <EventPlanning eventId={pick.id} occurrenceDate={pacificTodayDate(pick.startsAt)}
                 section="rides" initialIntent="need" />

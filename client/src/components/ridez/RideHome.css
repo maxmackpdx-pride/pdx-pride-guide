@@ -1,0 +1,124 @@
+.rh-card[data-ridez], .rh-card[role="alert"] {
+  color-scheme: dark;
+  --rh-accent: var(--neon-orange);
+  --rh-display: "Barlow Semi Condensed", sans-serif;
+  --rh-line: color-mix(in srgb, var(--text-hi) 14%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 0;
+  margin: 0;
+  min-width: 0;
+  color: var(--text-hi);
+  background: var(--z-oled);
+  font: 400 16px/1.55 Barlow, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 16px 80px;
+  outline: 0;
+}
+.rh-card[data-ridez] :is(h3,h4) {
+  font: 900 21px/1.05 var(--rh-display);
+  letter-spacing: .015em;
+  text-transform: uppercase;
+  color: var(--text-hi);
+  margin: 0;
+  text-wrap: balance;
+}
+.rh-card[data-ridez] h3 {font-size:24px}
+.rh-card[data-ridez] .rh-kicker {
+  display: block;
+  font: 500 11px/1.5 "JetBrains Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  color: var(--rh-accent);
+}
+.rh-card[data-ridez] h3 + .rh-kicker {margin-top:8px}
+.rh-card[data-ridez] .rh-kicker + h3 {margin-top:4px}
+.rh-card[data-ridez] p, .rh-card[role="alert"] p {
+  font: inherit;
+  text-transform: none;
+  color: var(--text-body);
+  letter-spacing: normal;
+  margin: 0;
+}
+.rh-card[data-ridez] .rh-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: none;
+  padding: 0;
+}
+.rh-card .rh-row > div {min-width:0;flex:1}
+.rh-card .rh-row > svg {flex:none;color:var(--rh-accent)}
+.rh-card .rh-row .rh-flag {width:44px;height:48px}
+.rh-card[data-ridez] .rh-ticket {padding-block:12px 16px;border-bottom:1px solid var(--rh-line)}
+.rh-card[data-ridez] .rh-ticket h4 {margin-bottom:4px}
+.rh-card[data-ridez] .rh-status p {color:var(--text-hi)}
+.rh-card[data-ridez] .rh-privacy {color:var(--text-mid)}
+.rh-card[data-ridez] button.rh-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--rh-line);
+  background: var(--ink-850);
+  color: var(--text-hi);
+  border-radius: 50%;
+}
+.rh-card[data-ridez] .rh-primary, .rh-card[role="alert"] .rh-primary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  padding: 12px 16px;
+  border-radius: 32px;
+  background: var(--rh-accent);
+  color: var(--z-oled);
+  font: 700 16px/1.1 var(--rh-display);
+  letter-spacing: .06em;
+  text-decoration: none;
+  text-align: center;
+  text-transform: uppercase;
+}
+.rh-card[data-ridez] :is(a,button):focus-visible {outline:2px solid var(--text-hi);outline-offset:2px}
+.rh-card button:disabled {opacity:.6;cursor:wait}
+.rh-card[data-ridez] .rh-departure button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--rh-accent);
+  font: 700 16px/1.1 var(--rh-display);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.rh-departure button[aria-expanded=true] svg {transform:rotate(180deg)}
+.rh-card .rh-counter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rh-line);
+  padding: 4px 0 12px;
+  color: var(--text-hi);
+  font: 700 16px/1.1 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.rh-card .rh-counter strong {
+  color: var(--rh-accent);
+  font: 700 24px/1.05 "Barlow Condensed",sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .015em;
+}

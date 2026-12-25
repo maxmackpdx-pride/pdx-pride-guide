@@ -1,0 +1,258 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {randomUUID} from "node:crypto";
+import {copyFileSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import express from "express";
+import {pacificCalendarDate} from "@shared/missedConnections";
+import {pickupsPath} from "@shared/ridePickups";
+
+test("Ride seats use explicit friends, a scoped approval, separate alternate and return rides, and revocable pickup details",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"ridez-"));
+  process.env.DATABASE_PATH=join(dir,"preview.db");
+  process.env.LOCAL_PREVIEW="1";
+  process.env.DISABLE_MAP_BACKFILL="1";
+  process.env.NODE_ENV="test";
+  copyFileSync("data.db",process.env.DATABASE_PATH);
+  const {storage,sqlite}=await import("./storage");
+  const {registerRoutes}=await import("./routes");
+  const app=express();
+  app.use(express.json());
+  const server=createServer(app);
+  t.after(async()=>{
+    if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));
+    sqlite.close(); rmSync(dir,{recursive:true,force:true});
+  });
+  registerRoutes(server,app);
+  await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const address=server.address();
+  if(!address || typeof address==="string")throw Error("Missing fixture server");
+  const origin="http://127.0.0.1:"+address.port;
+  storage.scheduleMessagePush=()=>{};
+  type Person={id:number;name:string;cookie:string};
+  async function call(path:string,user:Person,method="GET",data?:object,status=200){
+    const response=await fetch(origin+path,{method,headers:{Origin:origin,Cookie:user.cookie,"Content-Type":"application/json"},
+      body:data?JSON.stringify(data):undefined});
+    const body=await response.text();
+    assert.equal(response.status,status,method+" "+path+" "+body.slice(0,170));
+    if(path==="/api/auth/login")return response.headers.getSetCookie().find(v=>v.startsWith("connect.sid="))!.split(";")[0];
+    if(method==="GET")assert.match(response.headers.get("cache-control")||"",/no-store/);
+    return body && response.headers.get("content-type")?.includes("json") ? JSON.parse(body) : body;
+  }
+  async function actor(label:string):Promise<Person>{
+    const name=label+randomUUID().slice(0,5),email=name+"@example.invalid",password=randomUUID();
+    const user=storage.createUser({username:name,email,passwordHash:password});
+    const person={id:user.id,name,cookie:""};
+    person.cookie=await call("/api/auth/login",person,"POST",{email,password});
+    return person;
+  }
+  const sam=await actor("sam"),lee=await actor("lee"),jo=await actor("jo"),ren=await actor("ren");
+  const now=Date.now(),minute=60_000,at=(minutes:number)=>now+minutes*minute;
+  const event=(start:number,end:number)=>{
+    const date=new Date(at(start)).toISOString();
+    const id=Number(sqlite.prepare(`INSERT INTO events
+      (title,description,venue_name,neighborhood,date_start,date_end,lat,lng,status)
+      VALUES('Local show','Music','Public hall','Downtown',?,?,45.5,-122.6,'LIVE')`)
+      .run(date,new Date(at(end)).toISOString()).lastInsertRowid);
+    return {id,day:pacificCalendarDate(date),path:"/api/events/"+id+"/occurrences/"+pacificCalendarDate(date)+"/planning"};
+  };
+  const show=event(65,122),root=show.path,offers=root+"/rides";
+  const point="Bay B, south curb",form={kind:"carpool",area:"Kerns",seats:2,meeting:point,leaveBy:at(35),friendsOnly:true};
+  const pins="/api/night/ride-waypoints",asks="/api/events/mine/ride-requests";
+  const ride=async(person:Person,id:number)=>(await call(root,person)).rides.find((r:any)=>r.id===id);
+  const pickup=async(person:Person,id:number)=>(await call(pickupsPath,person)).find((r:any)=>r.offerId===id);
+  const pin=async(person:Person,id:number)=>(await call(pins,person)).find((r:any)=>r.id===id);
+  const follow=(a:Person,b:Person)=>sqlite.prepare("INSERT INTO follows(follower_user_id,following_user_id,created_at) VALUES(?,?,CURRENT_TIMESTAMP)").run(a.id,b.id);
+  const ticket=(item:{ticket:string})=>"?ticket="+item.ticket;
+  // An overnight drive can leave more than one day before the show.
+  const weekend = event(3*1440, 3*1440+120);
+  await call(weekend.path+"/rides",sam,"POST",{...form,leaveBy:at(1440),friendsOnly:false},201);
+  const early=(await call(weekend.path,jo)).rides[0];
+  const earlyRequests=weekend.path+"/rides/"+early.id+"/requests";
+  await call(earlyRequests,jo,"POST",{},201);
+  await call(earlyRequests+"/"+jo.id,sam,"PUT",{});
+  const earlyPickup=await pickup(jo,early.id);
+  assert.equal(earlyPickup.pickupAt,at(1440));
+  await call(pickupsPath+"/"+earlyPickup.id,sam,"POST",{action:"propose",version:earlyPickup.version,proposedAt:at(1445)});
+  await call(earlyRequests+"/me",jo,"DELETE");
+  await call(weekend.path+"/rides/"+early.id,sam,"DELETE");
+  await call(offers,sam,"POST",{...form,friendsOnly:"yes"},400);
+  for(const estimatedArrivalAt of [at(34),at(35),at(123),"20:35"]){
+    await call(offers,sam,"POST",{...form,estimatedArrivalAt},400);
+  }
+  await call(offers,sam,"POST",{...form,estimatedArrivalAt:at(50)},201);
+  const driver=(await call(root,sam)).rides[0],id=driver.id;
+  const path=offers+"/"+id,request=path+"/requests";
+  assert.equal(driver.plan.meeting,point);
+  assert.equal(driver.plan.friendsOnly,true);
+  assert.equal(await ride(jo,id),undefined);
+  assert.equal(await pin(jo,id),undefined);
+  await call(request,jo,"POST",{},404);
+  follow(jo,sam);
+  assert.equal(await pin(jo,id),undefined);
+  follow(sam,jo);
+  const open=await pin(jo,id);
+  assert.equal(open.area,"Kerns");
+  assert.equal(open.destination,"Downtown Portland");
+  assert.equal(open.driver,sam.name);
+  assert.equal(open.leaveBy,at(35));
+  assert.equal(open.estimatedArrivalAt,at(50));
+  assert.equal((await ride(jo,id)).plan.estimatedArrivalAt,at(50));
+  assert.equal(open.eventStartsAt,at(65));
+  assert.ok(!JSON.stringify(open).includes(point));
+  assert.equal((await ride(jo,id)).plan.meeting,null);
+  await call(request+ticket(open),jo,"POST",{},201);
+  const pending=await ride(jo,id);
+  assert.equal(pending.myRequest,0);
+  assert.equal(pending.plan.meeting,null);
+  assert.equal((await call(asks,jo))[0].ticket,pending.ticket);
+  assert.ok(!JSON.stringify(await call(asks,jo)).includes(point));
+  assert.equal(await pickup(jo,id),undefined);
+  const riderPath=request+"/"+jo.id;
+  sqlite.prepare("DELETE FROM follows WHERE follower_user_id=? AND following_user_id=?").run(jo.id,sam.id);
+  assert.equal((await ride(sam,id)).requests.length,0);
+  await call(riderPath+ticket(pending),sam,"PUT",{},409);
+  await call(request+"/me"+ticket(pending),jo,"DELETE");
+  await call(path+"/audience"+ticket(driver),sam,"PUT",{friendsOnly:false});
+  await call(request+ticket(open),jo,"POST",{},201);
+  const fresh=(await ride(sam,id)).requests[0];
+  assert.notEqual(fresh.ticket,pending.ticket);
+  await call(riderPath+ticket(pending),sam,"PUT",{},409);
+  await call(riderPath+ticket(fresh),sam,"PUT",{});
+  const seat=await pickup(jo,id);
+  assert.equal(seat.ticket,(await ride(jo,id)).ticket);
+  assert.equal(seat.meeting,point);
+  assert.equal(seat.pickupAt,at(35));
+  assert.equal(seat.reminderAt,at(25));
+  await call(request+"/me"+ticket(fresh),jo,"DELETE",undefined,409);
+  assert.equal((await ride(ren,id)).plan.meeting,null);
+  assert.equal(await pickup(ren,id),undefined);
+  await call(request,ren,"POST",{},201);
+  await call(request+"/"+ren.id,sam,"DELETE");
+  assert.equal((await ride(ren,id)).declined,true);
+  assert.equal((await ride(ren,id)).plan.meeting,null);
+  await call(request,lee,"POST",{},201);
+  await call(request+"/"+lee.id,sam,"PUT",{});
+  assert.equal((await pin(jo,id)).remaining,0);
+  await call(request+"/me",ren,"DELETE");
+  await call(request,ren,"POST",{},409);
+  const edit=pickupsPath+"/"+seat.id;
+  await call(edit,sam,"POST",{version:0,action:"propose",proposedAt:at(40)});
+  assert.equal((await ride(jo,id)).plan.leaveBy,at(35));
+  await call(edit,jo,"POST",{version:1,action:"accept"});
+  assert.equal((await ride(jo,id)).plan.estimatedArrivalAt,null);
+  assert.equal((await pin(jo,id)).estimatedArrivalAt,null);
+  assert.equal((await ride(lee,id)).plan.estimatedArrivalAt,at(50));
+  assert.equal((await ride(jo,id)).plan.leaveBy,at(40));
+  assert.equal((await pickup(jo,id)).reminderAt,at(30));
+  assert.equal((await ride(lee,id)).plan.leaveBy,at(35));
+  assert.equal((await pin(jo,id)).leaveBy,at(40));
+  assert.equal((await pin(lee,id)).leaveBy,at(35));
+  await call(offers,ren,"POST",{...form,friendsOnly:false,meeting:"Separate exit",leaveBy:at(45)},201);
+  const later=(await call(root,jo)).rides.find((r:any)=>r.driver===ren.name);
+  assert.equal(later.plan.meeting,null);
+  await call(offers+"/"+later.id+"/requests"+ticket(later),jo,"POST",{},201);
+  assert.equal(await pickup(jo,later.id),undefined);
+  await call(request+"/me"+ticket(seat),jo,"DELETE");
+  assert.equal((await ride(jo,id)).plan.meeting,null);
+  assert.equal(await pickup(jo,id),undefined);
+  await call(edit,jo,"POST",{version:2,action:"accept"},404);
+  await call(path+ticket(driver),sam,"DELETE");
+  assert.equal(await pickup(lee,id),undefined);
+  assert.equal(await ride(lee,id),undefined);
+  assert.equal(sqlite.prepare("SELECT 1 FROM attendances WHERE event_id=?").get(show.id),undefined);
+
+  const home=event(-3,70),returnPoint="Blue awning at the east curb";
+  for(const user of [sam,jo,lee]){
+    sqlite.prepare("INSERT INTO attendances(event_id,user_id,handle,message,avatar_seed) VALUES(?,?,?,'Hi','demo')").run(home.id,user.id,user.name);
+    await call(home.path+"/presence",user,"POST",{area:"Kerns",lat:45.5,lng:-122.6,accuracy:5});
+  }
+  await call(home.path+"/rides",sam,"POST",{...form,kind:"home",friendsOnly:false,meeting:returnPoint},201);
+  const offered=(await call(home.path,jo)).rides[0];
+  assert.equal(offered.plan.meeting,null);
+  const journey=home.path+"/rides/"+offered.id+"/requests";
+  await call(journey+ticket(offered),jo,"POST",{},201);
+  assert.equal(await pickup(jo,offered.id),undefined);
+  await call(journey+"/"+jo.id,sam,"PUT",{});
+  const ret=await pickup(jo,offered.id);
+  assert.equal(ret.meeting,returnPoint);
+  assert.equal(ret.pointConfirmed,false);
+  assert.equal(ret.venue,"Public hall");
+  assert.equal(ret.destination,"Kerns");
+  const pointPath=pickupsPath+"/"+ret.id,confirm={action:"confirm-point",version:0};
+  await call(pointPath,sam,"POST",confirm,403);
+  await call(pointPath,lee,"POST",confirm,404);
+  await call(pointPath,jo,"POST",{...confirm,meeting:"Another curb"},400);
+  await call(pointPath,jo,"POST",confirm);
+  await call(pointPath,jo,"POST",confirm);
+  assert.equal((await pickup(jo,offered.id)).pointConfirmed,true);
+  await call(pointPath,sam,"POST",{action:"propose",version:0,proposedAt:at(39)});
+  await call(pointPath,jo,"POST",{...confirm,version:1},409);
+  await call(pointPath,jo,"POST",{action:"accept",version:1});
+  assert.equal((await pickup(jo,offered.id)).pointConfirmed,false);
+  sqlite.prepare("UPDATE night_ride_plans SET meeting='Other public curb' WHERE offer_id=?").run(offered.id);
+  await call(pointPath,jo,"POST",{...confirm,version:2},409);
+  await call(pointPath,jo,"POST",{...confirm,version:3});
+  assert.equal((await pickup(jo,offered.id)).pointConfirmed,true);
+  sqlite.prepare("UPDATE events SET address='Register for address' WHERE id=?").run(home.id);
+  assert.equal(await pickup(jo,offered.id),undefined);
+  assert.ok(!JSON.stringify(await call(home.path,jo)).includes("Other public curb"));
+  sqlite.prepare("UPDATE events SET address=NULL WHERE id=?").run(home.id);
+  storage.blockMember(jo.id,sam.id);
+  assert.equal(await pickup(jo,offered.id),undefined);
+  assert.equal(await pin(jo,offered.id),undefined);
+  await call(pointPath,jo,"POST",{...confirm,version:3},404);
+
+  storage.unblockMember(jo.id,sam.id);
+  const late=event(-85,-5);
+  for(const user of [sam,jo,lee,ren]){
+    sqlite.prepare("INSERT INTO attendances(event_id,user_id,handle,message,avatar_seed) VALUES(?,?,?,'Hi','demo')").run(late.id,user.id,user.name);
+    await call(late.path+"/presence",user,"POST",{area:"Kerns",lat:45.5,lng:-122.6,accuracy:5});
+  }
+  assert.equal((await call(late.path,jo)).open,false);
+  assert.equal((await call(late.path,jo)).onSiteWindow,true);
+  await call(late.path+"/needs/departing",jo,"PUT",{area:"Kerns"});
+  await call(late.path+"/needs/arriving",jo,"PUT",{area:"Kerns"},409);
+  await call(late.path+"/needs",jo,"POST",{direction:"departing",area:"Kerns"},201);
+  await call(late.path+"/needs",jo,"POST",{direction:"arriving",area:"Kerns"},409);
+  const latePlanning=await call(late.path,sam);
+  assert.ok(latePlanning.needs.some((r:any)=>r.username===jo.name));
+  assert.ok(latePlanning.rideNeeds.some((r:any)=>r.user===jo.name));
+  const expiry=sqlite.prepare("SELECT expires_at FROM ride_needs WHERE event_id=? AND user_id=?")
+    .get(late.id,jo.id) as {expires_at:number};
+  assert.equal(expiry.expires_at,at(25));
+  const returnForm={...form,kind:"home",friendsOnly:false,seats:3,meeting:returnPoint,leaveBy:at(15)};
+  await call(late.path+"/rides",ren,"POST",form,409);
+  await call(late.path+"/rides",sam,"POST",returnForm,201);
+  const returnOffer=(await call(late.path,sam)).rides[0];
+  const lateRide=late.path+"/rides/"+returnOffer.id;
+  const lateRequests=lateRide+"/requests",leave=lateRide+"/depart",together={metTogether:true};
+  await call(lateRequests,jo,"POST",{},201);
+  sqlite.prepare("UPDATE night_ride_plans SET leave_by=? WHERE offer_id=?").run(at(-1),returnOffer.id);
+  await call(lateRequests,lee,"POST",{},409);
+  await call(lateRequests+"/"+jo.id,sam,"PUT",{},409);
+  await call(lateRequests+"/me",jo,"DELETE");
+  sqlite.prepare("UPDATE night_ride_plans SET leave_by=? WHERE offer_id=?").run(at(15),returnOffer.id);
+  for(const rider of [jo,lee,ren]){
+    await call(lateRequests,rider,"POST",{},201);
+    if(rider!==ren)await call(lateRequests+"/"+rider.id,sam,"PUT",{});
+  }
+  await call(leave+ticket(driver),sam,"POST",together,409);
+  const setEnd=(minutes:number)=>sqlite.prepare("UPDATE events SET date_end=? WHERE id=?").run(new Date(at(minutes)).toISOString(),late.id);
+  setEnd(-31);
+  await call(leave+ticket(returnOffer),sam,"POST",together,409);
+  await call(late.path+"/needs/departing",jo,"PUT",{area:"Kerns"},409);
+  await call(late.path+"/needs",jo,"POST",{direction:"departing",area:"Kerns"},409);
+  await call(lateRequests+"/"+ren.id,sam,"PUT",{},409);
+  setEnd(-5);
+  await call(leave+ticket(returnOffer),sam,"POST",together);
+  await call(lateRequests+"/"+ren.id,sam,"PUT",{},409);
+  await call(lateRequests+"/me",ren,"DELETE");
+  await call(lateRequests,ren,"POST",{},409);
+  assert.equal((await call(late.path,jo)).rides[0].plan.meeting,null);
+  assert.equal(await pickup(jo,returnOffer.id),undefined);
+  await call(lateRequests+"/me",jo,"DELETE");
+  assert.equal((await call(late.path,jo)).rides[0].myRequest,null);
+});

@@ -45,6 +45,7 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("vote"), eventId: userId }).strict(),
   z.object({ action: z.literal("confirm"), eventId: userId, revision }).strict(),
   z.object({ action: z.literal("undo"), revision }).strict(),
+  z.object({ action: z.literal("meet-there"), eventId:userId, startsAt:z.number().int().safe(), revision }).strict(),
   z.object({ action: z.literal("answer"), going: z.boolean(), revision }).strict(),
   z.object({ action: z.literal("share"), gatheringId: z.string().trim().min(1).max(128) }).strict(),
 ]);
@@ -101,6 +102,12 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     CREATE TABLE IF NOT EXISTS friend_plan_removed_pick (
       plan TEXT PRIMARY KEY REFERENCES friend_plans(id) ON DELETE CASCADE, event_id INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS friend_plan_arrivals (
+      plan TEXT NOT NULL, member INTEGER NOT NULL, revision INTEGER NOT NULL,
+      event_id INTEGER NOT NULL, starts_at INTEGER NOT NULL,
+      PRIMARY KEY(plan,member),
+      FOREIGN KEY(plan,member) REFERENCES friend_plan_members(plan,member) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS friend_plan_times (
       plan TEXT NOT NULL REFERENCES friend_plans(id) ON DELETE CASCADE,
       member INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -140,6 +147,33 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     // Never expose blocked members or their votes, answers or stops to one another.
     const visible = people.filter((p) => compatible(viewer, p.id) && compatible(row.owner, p.id));
     return { people: visible, me, creator };
+  }
+  // An outbound choice cannot release a seat or erase a request. The separate
+  // Ride Home leg and another occurrence of this show never block it.
+  const ownArrival=db.prepare(`SELECT 1 FROM friend_plan_arrivals
+    WHERE plan=? AND member=? AND revision=? AND event_id=? AND starts_at=?`);
+  function arrival(row:Row,viewer:number,time:number):"open"|"own"|"ride"|null {
+    if(!row.choice)return null;
+    const date=pacificTodayDate(row.starts_at);
+    const show=source.show(row.choice,date);
+    if(!show || show.startsAt<=time || pacificTodayDate(show.startsAt)!==date)return null;
+    const scope={viewer,date,event:show.id,time};
+    const conflict=db.prepare(`SELECT 1 FROM event_ride_offers o
+      LEFT JOIN night_ride_plans p ON p.offer_id=o.id
+      LEFT JOIN event_ride_requests r ON r.offer_id=o.id AND r.rider_id=@viewer
+      LEFT JOIN ride_pickups x ON x.offer=o.id AND x.rider=@viewer
+      WHERE o.event_id=@event AND o.occurrence=@date AND COALESCE(p.kind,'carpool')='carpool'
+        AND (o.driver_id=@viewer OR r.accepted IN (0,1))
+        AND p.departed IS NULL AND (p.leave_by IS NULL OR COALESCE(x.pickup_at,p.leave_by)>@time)
+      UNION ALL SELECT 1 FROM event_ride_needs
+        WHERE rider_id=@viewer AND event_id=@event AND occurrence=@date AND direction='arriving'
+      UNION ALL SELECT 1 FROM ride_needs n
+        WHERE n.event_id=@event AND n.occurrence=@date AND n.direction='arriving' AND n.expires_at>@time
+        AND (n.user_id=@viewer OR EXISTS(SELECT 1 FROM ride_need_responses c WHERE c.need_id=n.id
+          AND c.driver_id=@viewer AND c.arrived_at IS NULL))
+      LIMIT 1`).get(scope);
+    if(conflict)return "ride";
+    return ownArrival.get(row.id,viewer,row.revision,show.id,show.startsAt)?"own":"open";
   }
   const previousChoice = db.prepare("SELECT event_id FROM friend_plan_removed_pick WHERE plan=?");
   function previous(row: Row) {
@@ -194,6 +228,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
               closed,
               revision: row.revision,
               myVote: me.vote,
+              myArrival:arrival(row,viewer,time),
               pick: row.choice,
               previousPick: row.choice ? null : activeQuestion(row, time),
               confirmedBy: joined.find((p) => p.id === row.confirmed_by)?.id ?? null,
@@ -434,6 +469,16 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
         if (!show || show.startsAt <= time) throw new PlanError("That show is no longer available.", 409);
       }
       switch (data.action) {
+        case "meet-there": {
+          if(row.choice!==data.eventId || source.show(data.eventId,day)?.startsAt!==data.startsAt)throw changed();
+          const state=arrival(row,viewer,time);
+          if(!state)throw changed();
+          if(state==="ride")throw new PlanError("Check your existing ride first. Your seat or request hasn’t changed.",409);
+          if(state!=="own") db.prepare(`INSERT INTO friend_plan_arrivals(plan,member,revision,event_id,starts_at)
+            VALUES(?,?,?,?,?) ON CONFLICT(plan,member) DO UPDATE SET revision=excluded.revision,
+            event_id=excluded.event_id,starts_at=excluded.starts_at`).run(id,viewer,row.revision,data.eventId,data.startsAt);
+          break;
+        }
         case "share": {
           const at = source.stopTime(db, viewer, data.gatheringId, time);
           if (at == null) throw new PlanError("This stop is unavailable.", 403);
@@ -493,6 +538,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
           db.prepare(
             "UPDATE friend_plans SET choice=NULL,confirmed_by=NULL,revision=revision+1 WHERE id=?",
           ).run(id);
+          db.prepare("DELETE FROM friend_plan_arrivals WHERE plan=?").run(id);
           // Keep existing attendance until that member replies. A removed pick is never a stop.
           db.prepare("INSERT OR REPLACE INTO friend_plan_removed_pick(plan,event_id) VALUES(?,?)").run(id,row.choice);
           db.prepare("UPDATE friend_plan_members SET prompt=1 WHERE plan=? AND status='joined'").run(id);

@@ -1,6 +1,7 @@
 import { registerRidePickups } from "./ridePickups";
+import { sameOrigin } from "./mapSocialRoutes";
 import { publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
-import { registerRidePreference, rideMatch } from "./rideAudience";
+import { registerRidePreference, rideMatch, rideFriendsOnly, rideTicket } from "./rideAudience";
 import type { DecisionNotice } from "./decisionInbox";
 import { decisionThreadId } from "@shared/decisionInbox";
 import { findLocationArea, locationDisclosureLabel } from "@shared/locationDisclosure";
@@ -69,6 +70,8 @@ export function createPlanningStore(db: Database.Database) {
     )
   `);
   ensureSeatKeys(db);
+  db.exec(`INSERT OR IGNORE INTO ride_seat_keys SELECT id,0,hex(randomblob(16)) FROM event_ride_offers;
+    INSERT OR IGNORE INTO ride_seat_keys SELECT offer_id,rider_id,hex(randomblob(16)) FROM event_ride_requests;`);
   return {
     linkGig(gigId: number, eventId: number, date: string) {
       db.prepare(
@@ -280,6 +283,15 @@ export function registerEventPlanning(
     () => pickups.remind(),
   );
   const pickups = registerRidePickups(app, db, requireAuth, occurrence, inbox);
+  const destination=(event:Event)=>isEventLocationWithheld(event)?"Private venue":
+    findLocationArea(event.neighborhood)?.label ?? (event.venueName || null);
+  const expires=(event:Event,kind?:string)=>(parsePacificDateTime(event.dateEnd || event.dateStart)??0)
+    + (kind==="home"||kind==="afterz"?NEED_EXPIRY_AFTER_END_MS:0);
+  // Keep the show's own cutoff unchanged. Only departure coordination continues
+  // for the same half hour as its public venue check-in.
+  const homeOpen=(event:Event)=>!!venueAt(event) && expires(event,"home")>Date.now();
+  const hasTicket=(value:unknown,offer:number,rider=0)=>value===undefined ||
+    (typeof value==="string" && value===rideTicket(db,offer,rider));
   const rideNeedStore = createRideNeeds(db, storage);
   /** Public venue coordinates only (house parties / registration-only stay unlocated). */
   const venueAt = (event: Event) => {
@@ -297,17 +309,21 @@ export function registerEventPlanning(
     res.set("Cache-Control","private, no-store").vary("Cookie");
     const viewer=req.session.userId!;
     if (storage.getUserById(viewer)?.status!=="active") return res.sendStatus(403);
-    const rows=db.prepare(`SELECT o.id,o.event_id AS eventId,o.occurrence,r.accepted FROM event_ride_requests r
+    const rows=db.prepare(`SELECT o.id,o.event_id AS eventId,o.occurrence,r.accepted,u.username AS driver FROM event_ride_requests r
       JOIN event_ride_offers o ON o.id=r.offer_id JOIN users u ON u.id=o.driver_id
       WHERE r.rider_id=@viewer AND r.accepted IN (0,-1) AND ${RIDE_DRIVER_VISIBLE_TO_VIEWER}
-      ORDER BY o.occurrence,o.id`).all({viewer}) as {id:number;eventId:number;occurrence:string;accepted:number}[];
+      ORDER BY o.occurrence,o.id`).all({viewer}) as {id:number;eventId:number;occurrence:string;accepted:number;driver:string}[];
     res.json(rows.flatMap(row => {
       const event=occurrence(row.eventId,row.occurrence);
       const offer=night.offer(row.id);
       const plan = night.plan(row.id);
-      if (!event || !offer || !night.visible(offer,plan,viewer) ||
-          (parsePacificDateTime(event.dateEnd || event.dateStart) ?? 0) + (plan?.kind === "afterz" ? 30 * 60000 : 0) < Date.now()) return [];
+      if (!event || !offer || !night.visible(offer,plan,viewer) || plan?.departed ||
+          (plan?.leave_by && plan.leave_by<=Date.now()) || expires(event,plan?.kind)<=Date.now()) return [];
+      const area=findLocationArea(offer.area)?.label ?? null;
       return [{id:row.id,eventId:row.eventId,occurrence:row.occurrence,title:event.title, poster:event.posterImageUrl ?? null, kind:plan?.kind ?? "carpool",
+        ticket:rideTicket(db,row.id,viewer),area,driver:row.driver,leaveBy:plan?.leave_by??null,
+        estimatedArrivalAt:plan?.arrival_at??null,
+        eventStartsAt:parsePacificDateTime(event.dateStart),destination:plan?.kind==="home"?area:destination(event),
         status:row.accepted===-1 ? "declined" : "pending"}];
     }));
   });
@@ -317,16 +333,21 @@ export function registerEventPlanning(
     const viewer = req.session.userId!;
     const candidates = db
       .prepare(
-        `SELECT o.id,o.driver_id,o.event_id,o.occurrence,o.area,o.seats-(SELECT COUNT(*) FROM event_ride_requests r WHERE r.offer_id=o.id AND r.accepted=1) AS remaining
+        `SELECT o.id,o.driver_id,u.username AS driver,o.event_id,o.occurrence,o.area,
+        COALESCE(x.pickup_at,p.leave_by) AS leaveBy,
+        o.seats-(SELECT COUNT(*) FROM event_ride_requests r WHERE r.offer_id=o.id AND r.accepted=1) AS remaining
       FROM event_ride_offers o JOIN users u ON u.id=o.driver_id AND u.status='active' JOIN night_ride_plans p ON p.offer_id=o.id
-      WHERE p.departed IS NULL AND (p.leave_by IS NULL OR p.leave_by>?) AND o.occurrence>=? ORDER BY o.occurrence,o.id LIMIT 1000`,
+      LEFT JOIN ride_pickups x ON x.offer=o.id AND x.rider=?
+      WHERE p.departed IS NULL AND (p.leave_by IS NULL OR COALESCE(x.pickup_at,p.leave_by)>?) AND o.occurrence>=? ORDER BY o.occurrence,o.id LIMIT 1000`,
       )
       .all(
-        Date.now(),
+        viewer,Date.now(),
         pacificCalendarDate(new Date(Date.now() - 86400000).toISOString()),
       ) as {
       id: number;
       driver_id: number;
+      driver: string;
+      leaveBy: number|null;
       event_id: number;
       occurrence: string;
       area: string;
@@ -340,21 +361,16 @@ export function registerEventPlanning(
           !meta ||
           !event ||
           !venueAt(event) ||
-          (parsePacificDateTime(event.dateEnd) ?? 0) +
-            (meta.kind === "afterz" ? 30 * 60_000 : 0) <=
-            Date.now() ||
+          expires(event,meta.kind)<=Date.now() ||
           storage.getMemberBlockStatus(viewer, o.driver_id)
             .interactionBlocked ||
           !night.visible(o, meta, viewer)
         )
           return [];
-        const participant =
-          o.driver_id === viewer ||
-          !!db
-            .prepare(
-              "SELECT 1 FROM event_ride_requests WHERE offer_id=? AND rider_id=? AND accepted=1",
-            )
-            .get(o.id, viewer);
+        const seat=db.prepare("SELECT accepted FROM event_ride_requests WHERE offer_id=? AND rider_id=?")
+          .get(o.id,viewer) as {accepted:number}|undefined;
+        const mine=o.driver_id===viewer,participant=mine||seat?.accepted===1;
+        const area=findLocationArea(o.area)?.label ?? null;
         return [
           {
             id: o.id,
@@ -365,8 +381,14 @@ export function registerEventPlanning(
             lat: event.lat,
             lng: event.lng,
             kind: meta.kind,
+            ticket:rideTicket(db,o.id,seat?viewer:0),mine,driver:o.driver,area,
+            friendsOnly:rideFriendsOnly(db,o.id),declined:seat?.accepted===-1,
+            myRequest:seat && seat.accepted>=0?seat.accepted:null,
+            destination:meta.kind==="home"?area:destination(event),
+            eventStartsAt:parsePacificDateTime(event.dateStart),eventEndsAt:parsePacificDateTime(event.dateEnd),
             remaining: o.remaining,
-            leaveBy: meta.leave_by,
+            leaveBy: o.leaveBy,
+            estimatedArrivalAt:o.leaveBy===meta.leave_by?meta.arrival_at:null,
             faces: participant ? night.peers(o.id, viewer) : [],
           },
         ];
@@ -387,18 +409,28 @@ export function registerEventPlanning(
             offer = night.offer(ride.id);
           if (!offer || !night.visible(offer, meta, viewer)) return [];
           const joined = ride.mine || ride.myRequest === 1;
+          const personal=ride.myRequest===1?db.prepare("SELECT pickup_at AS pickupAt FROM ride_pickups WHERE offer=? AND rider=?")
+            .get(ride.id,viewer) as {pickupAt:number}|undefined:undefined;
+          const departure=personal?.pickupAt??meta?.leave_by;
+          const active=!!meta && !meta.departed && (!departure || departure>Date.now()) &&
+            (expires(event,meta.kind)>Date.now() || !!personal && (parsePacificDateTime(event.dateEnd)??0)+30*60_000>Date.now());
+          const authorized=joined && active && !isEventLocationWithheld(event);
           return [
             {
               ...ride,
               area: findLocationArea(ride.area)?.label ?? locationDisclosureLabel.withheld,
-              requests: ride.requests.filter(r=>r.accepted===1 || night.visible(offer,meta,r.id)),
+              ticket:rideTicket(db,ride.id,ride.myRequest!=null||ride.declined?viewer:0),
+              requests: ride.requests.filter(r=>r.accepted===1 || night.visible(offer,meta,r.id))
+                .map(r=>({...r,ticket:rideTicket(db,ride.id,r.id)})),
               plan: meta
                 ? {
                     kind: meta.kind,
-                    meeting: joined ? meta.meeting : null,
-                    meetingDisclosure: joined && meta.meeting ? "authorized-exact" : "withheld",
+                    friendsOnly:rideFriendsOnly(db,ride.id),
+                    meeting: authorized ? meta.meeting : null,
+                    meetingDisclosure: authorized && meta.meeting ? "authorized-exact" : "withheld",
                     publicLandmark: meta.kind !== "afterz" && venueAt(event) ? event.venueName : null,
-                    leaveBy: meta.leave_by,
+                    leaveBy: departure??null,
+                    estimatedArrivalAt:departure===meta.leave_by?meta.arrival_at:null,
                     oneWay: !!meta.one_way,
                     departed: !!meta.departed,
                   }
@@ -415,11 +447,11 @@ export function registerEventPlanning(
       WHERE n.event_id=@eventId AND n.occurrence=@date
       AND NOT EXISTS(SELECT 1 FROM member_blocks b WHERE (b.blocker_user_id=@viewer AND b.blocked_user_id=n.rider_id)
         OR (b.blocked_user_id=@viewer AND b.blocker_user_id=n.rider_id))
-      AND (n.rider_id=@viewer OR (@open AND (n.direction='arriving' OR
-        (lower(n.area)=lower(@homeArea) AND EXISTS(SELECT 1 FROM night_matching_presence p JOIN attendances a ON a.event_id=p.event_id AND a.user_id=p.user_id
+      AND (n.rider_id=@viewer OR (@open AND n.direction='arriving') OR
+        (@home AND n.direction='departing' AND lower(n.area)=lower(@homeArea) AND EXISTS(SELECT 1 FROM night_matching_presence p JOIN attendances a ON a.event_id=p.event_id AND a.user_id=p.user_id
           WHERE p.event_id=n.event_id AND p.occurrence=n.occurrence AND p.user_id=n.rider_id AND p.valid_until>@now
-          AND lower(trim(p.home_area))=lower(n.area) AND a.is_active=1 AND (a.expires_at IS NULL OR a.expires_at>@nowIso))))))
-      ORDER BY mine DESC,n.rowid DESC`).all({viewer,eventId:event.id,date,open:Number(res.locals.open),homeArea:homeArea?.trim() || null,now:Date.now(),nowIso:new Date().toISOString()})
+          AND lower(trim(p.home_area))=lower(n.area) AND a.is_active=1 AND (a.expires_at IS NULL OR a.expires_at>@nowIso))))
+      ORDER BY mine DESC,n.rowid DESC`).all({viewer,eventId:event.id,date,open:Number(res.locals.open),home:Number(homeOpen(event)),homeArea:homeArea?.trim() || null,now:Date.now(),nowIso:new Date().toISOString()})
       .flatMap(row => {
         const {rider_id,...card} = row as {rider_id:number; username:string; direction:string; area:string; mine:number};
         return rideMatch(db,rider_id,viewer) ? [{ ...card, area: findLocationArea(card.area)?.label ?? locationDisclosureLabel.withheld }] : [];
@@ -428,7 +460,9 @@ export function registerEventPlanning(
     res.json({
       title: event.title,
       poster: event.posterImageUrl,
-      venue: event.isHouseParty || event.isPrivate ? "Private venue" : event.venueName,
+      venue: isEventLocationWithheld(event) ? "Private venue" : event.venueName,
+      destination:destination(event),eventStartsAt:parsePacificDateTime(event.dateStart),
+      eventEndsAt:parsePacificDateTime(event.dateEnd),
       gpsAvailable: allowGps,
       attending,
       homeArea,
@@ -447,7 +481,8 @@ export function registerEventPlanning(
   });
   app.post(path + "/needs", requireAuth, scope, (req, res) => {
     const { event, date, open } = res.locals;
-    if (!open) return res.status(409).json({ error: "This occurrence has passed" });
+    if (!open && !(req.body?.direction==="departing" && homeOpen(event)))
+      return res.status(409).json({ error: "This occurrence has passed" });
     const area = findLocationArea(req.body?.area)?.label;
     const direction = req.body?.direction === "departing" ? "departing" : req.body?.direction === "arriving" ? "arriving" : null;
     if (!direction || !area)
@@ -455,7 +490,7 @@ export function registerEventPlanning(
     if (moderate(res, "Ride need", { area })) return;
     const at = venueAt(event);
     const end = parsePacificDateTime(event.dateEnd || event.dateStart) ?? Date.now();
-    rideNeedStore.post(req.session.userId!, { eventId: event.id, occurrence: date, direction, area, lat: at?.lat ?? null, lng: at?.lng ?? null, expiresAt: Math.max(end, Date.now()) + NEED_EXPIRY_AFTER_END_MS });
+    rideNeedStore.post(req.session.userId!, { eventId: event.id, occurrence: date, direction, area, lat: at?.lat ?? null, lng: at?.lng ?? null, expiresAt: end + NEED_EXPIRY_AFTER_END_MS });
     res.status(201).json({ ok: true });
   });
   app.delete(path + "/needs/me", requireAuth, scope, (req, res) => {
@@ -467,7 +502,8 @@ export function registerEventPlanning(
     const direction = req.params.direction;
     const viewer = req.session.userId!;
     if (direction !== "arriving" && direction !== "departing") return res.status(400).json({ error: "Choose going or departing." });
-    if (!open) return res.status(409).json({ error: "This occurrence has passed." });
+    if (!open && !(direction==="departing" && homeOpen(event)))
+      return res.status(409).json({ error: "This occurrence has passed." });
     const area = findLocationArea(direction === "departing"
       ? (night.attendance(event.id, viewer) && night.present(event.id,date,viewer)?.area)
       : req.body.area)?.label;
@@ -485,18 +521,15 @@ export function registerEventPlanning(
   });
   app.post(path + "/rides", requireAuth, scope, (req, res) => {
     const { event, date, open } = res.locals;
-    if (
-      !open &&
-      !(
-        req.body.kind === "afterz" &&
-        (parsePacificDateTime(event.dateEnd) ?? 0) + 30 * 60_000 >= Date.now()
-      )
-    ) {
+    if (!open && !(req.body?.kind==="home" && homeOpen(event)) &&
+        !(req.body?.kind==="afterz" && expires(event,"afterz")>Date.now())) {
       res.status(409).json({ error: "This occurrence has passed" });
       return;
     }
     const area = findLocationArea(req.body?.area)?.label;
-    const seats = req.body.seats;
+    const seats = req.body?.seats;
+    if(req.body?.friendsOnly!==undefined && typeof req.body.friendsOnly!=="boolean")
+      return res.status(400).json({error:"Choose who can request a seat."});
     if (
       !area ||
       !Number.isInteger(seats) ||
@@ -515,13 +548,14 @@ export function registerEventPlanning(
       return;
     const added = db.transaction(() => {
       if (!store.offer(event.id, date, user, area, seats)) return false;
-      if (meta) {
+      if (meta || req.body.friendsOnly) {
         const row = db
           .prepare(
             "SELECT id FROM event_ride_offers WHERE event_id=? AND occurrence=? AND driver_id=?",
           )
           .get(event.id, date, user) as { id: number };
-        night.save(row.id, meta);
+        if(meta)night.save(row.id, meta);
+        if(req.body.friendsOnly)db.prepare("INSERT INTO ride_friend_offers(offer) VALUES(?)").run(row.id);
       }
       return true;
     })();
@@ -556,18 +590,17 @@ export function registerEventPlanning(
       return res.status(404).json({ error: "Ride unavailable" });
     if (
       meta &&
-      (meta.departed || (meta.leave_by && meta.leave_by < Date.now())) &&
+      (meta.departed!==null || (meta.leave_by!==null && meta.leave_by <= Date.now())) &&
       (req.method === "POST" || req.method === "PUT")
     )
       return res
         .status(409)
         .json({ error: "The ride has left or the leave-by time passed." });
-    if (
-      meta?.kind === "afterz" &&
-      (parsePacificDateTime(res.locals.event.dateEnd) ?? 0) + 30 * 60_000 >=
-        Date.now()
-    )
-      res.locals.open = true;
+    if(meta?.kind==="home")res.locals.open=homeOpen(res.locals.event);
+    if(meta?.kind==="afterz")res.locals.open=expires(res.locals.event,"afterz")>Date.now();
+    const rider=req.params.rider===undefined?0:Number(req.params.rider);
+    if(!hasTicket(req.query.ticket,ride,rider))
+      return res.status(409).json({error:"This ride or request changed. Open it again."});
     res.locals.driver = row.driver_id;
     res.locals.ride = ride;
     next();
@@ -641,10 +674,12 @@ export function registerEventPlanning(
         const offer = night.offer(id);
         if (!offer || offer.event_id!==res.locals.event.id || offer.occurrence!==res.locals.date) return;
         const rider = req.session.userId!;
+        if(!hasTicket(req.query.ticket,id,rider))return null;
         const confirmed = confirmedRiders(offer,rider).length > 0;
         store.withdraw(id,rider);
         return confirmed ? offer.driver_id : undefined;
       }).immediate();
+      if(to===null)return res.status(409).json({error:"Your seat changed. Open it again."});
       if (to) inbox?.({
         to, context:"RIDE_SEAT_STATUS", thread:seatThread(res.locals.event.id,res.locals.date,to),
         subject:"Seat released", body:"A confirmed rider gave up their seat. Open Ridez to check your ride.",
@@ -661,6 +696,15 @@ export function registerEventPlanning(
     }
     next();
   };
+  app.put(ridePath+"/audience",requireAuth,scope,rideScope,driverOnly,(req,res)=>{
+    if(!sameOrigin(req))return res.status(403).json({error:"Open the ride in Zaylist."});
+    if(typeof req.body?.friendsOnly!=="boolean" || !req.query.ticket)
+      return res.status(400).json({error:"Review this ride and choose an audience."});
+    if(!res.locals.open)return res.status(409).json({error:"This ride has closed."});
+    if(req.body.friendsOnly)db.prepare("INSERT OR IGNORE INTO ride_friend_offers(offer) VALUES(?)").run(res.locals.ride);
+    else db.prepare("DELETE FROM ride_friend_offers WHERE offer=?").run(res.locals.ride);
+    res.json({ok:true,friendsOnly:req.body.friendsOnly});
+  });
   app.delete(
     ridePath + "/requests/:rider",
     requireAuth,

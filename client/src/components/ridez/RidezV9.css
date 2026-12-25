@@ -1,0 +1,132 @@
+/* Match the catalog's orange route list. The map remains mounted under the drawer. */
+.b-night[data-night=ridez],.ride-offer-v9 {
+  --ride-face: "Barlow Semi Condensed", sans-serif;
+  --ride-edge: var(--evz-line-2c2c35);
+  --ride-card: var(--fbx-pc-hi);
+  --md-accent: var(--neon-orange);
+  color-scheme: dark;
+}
+.b-night[data-night=ridez] { padding-inline: 16px; }
+.b-night[data-night=ridez] .bn-brand { display: none; }
+.b-night[data-night=ridez] :is(.rz-live,.ride-routes,.ride-route,.md-ridez:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 12px;
+}
+.b-night[data-night=ridez] :is(button,.md-action,.bn-row,.rz-fields a),
+.ride-offer-v9[data-ridez] button {
+  min-height: 44px; min-width: 0;
+  font: 700 16px/1.15 var(--ride-face);
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.b-night[data-night=ridez] :is(h2,h3,.bn-rail strong,.rz-result strong),
+.ride-offer-v9[data-ridez] :is(h2,h3,.ride-summary strong) {
+  font: 900 21px/1.05 var(--ride-face);
+  color: var(--text-hi); letter-spacing: .015em; text-transform: uppercase;
+  margin: 0; scroll-margin-top: 64px;
+}
+.b-night[data-night=ridez] h2,.ride-offer-v9[data-ridez] h2 { font-size: 24px; }
+.b-night[data-night=ridez] :is(p,.rz-fields input,.rz-fields label,.rz-result small,.bn-rail small),
+.ride-offer-v9[data-ridez] :is(p,input,label,select) {
+  font: 400 16px/1.55 var(--font-body);
+  letter-spacing: normal; text-transform: none; margin: 0;
+}
+.b-night[data-night=ridez] .ride-label,.ride-offer-v9[data-ridez] .ride-label {
+  font: 500 11px/1.5 "JetBrains Mono",monospace; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--neon-orange);
+}
+.b-night[data-night=ridez] .ride-modes {
+  display: grid; grid-template-columns: 1.04fr 1fr 1fr;
+  position: sticky; top: 0; z-index: 3; background: var(--z-oled);
+  border-bottom: 1px solid var(--ride-edge);
+}
+.b-night[data-night=ridez] .rz-live .ride-modes button {
+  font: 700 15px/1 "Barlow Condensed",sans-serif; letter-spacing: .015em;
+  border: none; border-radius: 0; padding: 0;
+  border-bottom: 2px solid transparent; background: transparent; color: var(--text-hi);
+}
+.b-night[data-night=ridez] .rz-live .ride-modes button[aria-pressed=true] {
+  color: var(--neon-orange); border-color: currentColor;
+}
+.b-night[data-night=ridez] .ride-route + .ride-route { margin-top: 16px; }
+.b-night[data-night=ridez] .rz-live button.ride-option {
+  display: grid; grid-template-columns: 36px minmax(0,1fr) minmax(0,1.45fr) 16px;
+  align-items: center; text-align: left; padding: 12px; gap: 8px;
+  background: var(--ride-card); border: 1px solid var(--ride-edge); border-radius: 16px;
+  width: 100%; color: var(--text-hi);
+}
+.b-night[data-night=ridez] .ride-option .ride-initial {
+  background: color-mix(in srgb,var(--neon-orange) 18%,transparent); color: var(--neon-orange);
+  display: grid; place-items: center; height: 36px; width: 36px; border-radius: 50%;
+}
+.b-night[data-night=ridez] .ride-option :is(.ride-person,.ride-leave) { display: grid; gap: 4px; }
+.b-night[data-night=ridez] .ride-option strong {
+  font: 900 17px/1.05 var(--ride-face); text-transform: uppercase; letter-spacing: .015em;
+}
+.b-night[data-night=ridez] .ride-option .ride-person small {
+  font: 700 13.6px/1.15 "Barlow Condensed",sans-serif; font-variant-numeric: tabular-nums; text-transform: uppercase; letter-spacing: .1em; color: var(--neon-orange);
+}
+.b-night[data-night=ridez] .ride-leave span {
+  color: var(--text-body); font: 400 16px/1.55 var(--font-body); text-transform: none; letter-spacing: normal;
+}
+.b-night[data-night=ridez] .ride-times { display: flex; gap: 8px; }
+.b-night[data-night=ridez] .ride-times button { flex: 1; padding: 4px; border-radius: 24px; }
+.b-night[data-night=ridez] .ride-times button[aria-pressed=true] { background: var(--neon-orange); color: var(--z-oled); }
+.b-night[data-night=ridez] .md-ridez__panels:empty { display: none; }
+.b-night[data-night=ridez]:has(.md-ridez[hidden]) > :is(.bn-list,.bn-row) { display: none; }
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px;
+  background: var(--evz-ink-0a0a0e); padding: 16px; border-radius: 20px;
+  color: var(--text-hi); text-align: left; min-width: 0; overflow-wrap: anywhere;
+}
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] label { display: grid; gap: 4px; min-width: 0; }
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] .ride-toggle { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] :is(input,select) { accent-color: var(--neon-orange); min-width: 0; max-width: 100%; }
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] :is(input:not([type=checkbox]),select) {
+  display: block; width: 100%; min-height: 44px;
+  background: var(--ride-card); color: var(--text-hi); border: 1px solid var(--ride-edge); border-radius: 12px;
+  padding: 8px;
+}
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] .ride-toggle input { width: 20px; height: 20px; }
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] .ride-summary {
+  background: var(--ride-card); padding: 16px; border-radius: 16px; display: grid; gap: 8px;
+}
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] button {
+  display: flex; justify-content: center; align-items: center; text-decoration: none;
+  border-radius: 24px; padding: 12px; min-height: 48px; color: var(--text-hi);
+  border: 1px solid var(--ride-edge); background: var(--ride-card);
+}
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez] button.ride-commit {
+  background: var(--neon-orange); border-color: var(--neon-orange); color: var(--z-oled);
+}
+
+:is(.event-planning,.at-event-content) .ride-offer-v9[data-ridez=U54] { gap: 12px; }
+:is(.event-planning,.at-event-content) dialog.ride-offer-v9[data-ridez]:not([open]) { display: none; }
+:is(.event-planning,.at-event-content) dialog.ride-offer-v9[data-ridez][open] {
+  position: fixed; inset: 0; margin: auto; width: min(420px,calc(100vw - 32px));
+  border: 1px solid var(--ride-edge); max-height: calc(100dvh - 32px); overflow-y: auto;
+}
+:is(.event-planning,.at-event-content) dialog.ride-offer-v9::backdrop { background: rgb(0 0 0 / .76); }
+:is(.event-planning,.at-event-content) dialog.ride-offer-v9[data-ridez] button.ride-discard {
+  background: transparent; border-color: var(--neon-red);
+}
+:is(.event-planning,.at-event-content) dialog.ride-offer-v9 button:focus-visible {
+  outline: 2px solid var(--text-hi); outline-offset: 2px;
+}
+.b-night[data-night=ridez] .md-stack > [data-ride-back] {
+  border-radius: 24px; background: var(--z-oled); padding-inline: 16px;
+  margin: 4px 0 12px;
+}
+.b-night[data-night=ridez] .md-stack > [data-ride-back] + h3 { margin-bottom: 12px; }
+/* Checking a confirmed return pickup should never look like a request to start another trip. */
+.b-night[data-night=ridez] .rz-live:has(> .rh-card[aria-label="Review pickup"]) > :not(.ride-modes,.rh-card),
+.b-night[data-night=ridez] .md-ridez:has(.rz-live > .rh-card[aria-label="Review pickup"]) > :not(.rz-live),
+.b-night[data-night=ridez]:has(.rz-live > .rh-card[aria-label="Review pickup"]) > :is(.bn-list,.bn-row) {
+  display: none;
+}
+
+.b-night[data-night=ridez] .md-ridez .rz-match label {
+  display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px;
+  font: 400 16px/1.55 var(--font-body); text-transform: none; letter-spacing: normal;
+}
+.b-night[data-night=ridez] .md-ridez .rz-match label input[type=checkbox] {
+  flex: 0 0 20px; width: 20px; height: 20px; margin: 0; accent-color: var(--neon-orange);
+}

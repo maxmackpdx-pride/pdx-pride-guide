@@ -1,0 +1,176 @@
+.rz-seat,
+.event-planning .rz-seat,
+.fp .rz-seat {
+  --seat-type: "Barlow Semi Condensed", var(--font-body);
+  --seat-line: var(--evz-line-2c2c35);
+  --seat-orange: var(--neon-orange);
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0;
+  text-align: left;
+  background: var(--z-oled);
+  color: var(--text-hi);
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+  font: 400 16px/1.55 var(--font-body);
+}
+.rz-seat.rz-sheet,
+.fp .rz-seat.rz-sheet,
+.event-planning .rz-seat.rz-sheet {
+  padding: 16px;
+  border-radius: 20px;
+  gap: 12px;
+  background: var(--evz-ink-0a0a0e);
+}
+.rz-seat.rz-seat :is(p, small, .rz-fact, .rz-time) {
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--evz-mist-cfd8de);
+  font: 400 16px/1.55 var(--font-body);
+  margin: 0;
+  min-width: 0;
+}
+.rz-seat.rz-seat .rz-tag {
+  font: 500 11px/1.5 var(--font-mono);
+  text-transform: uppercase;
+  color: var(--seat-orange);
+  letter-spacing: 0.2em;
+}
+.rz-seat.rz-seat :is(h3, strong) {
+  color: var(--text-hi);
+  font: 900 17px/1.05 var(--seat-type);
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+  margin: 0;
+}
+.rz-seat.rz-seat h3 {
+  font-size: 24px;
+}
+.rz-seat.rz-seat .rz-route strong {
+  font-size: 21px;
+}
+.rz-seat.rz-seat :is(.rz-route, .rz-actions) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rz-seat.rz-seat .rz-fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--seat-line);
+  background: var(--fbx-pc-hi);
+  padding: 16px;
+  text-align: left;
+}
+.rz-seat.rz-seat .rz-route .rz-fact {
+  padding: 12px;
+}
+.rz-seat.rz-seat :is(.rz-lock, .rz-time) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rz-seat.rz-seat .rz-time {
+  border-bottom: 1px solid var(--seat-line);
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.rz-seat.rz-seat .rz-time strong {
+  margin-right: auto;
+}
+.rz-seat.rz-seat :is(.rz-lock, .rz-time) svg {
+  color: var(--seat-orange);
+  flex-shrink: 0;
+}
+.rz-seat.rz-seat > :is(button, a),
+.rz-seat.rz-seat :is(.rz-actions, .rz-fact) > button {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-height: 48px;
+  margin: 0;
+  background: var(--z-oled);
+  border: 1px solid var(--seat-orange);
+  color: var(--seat-orange);
+  text-transform: uppercase;
+  text-decoration: none;
+  font: 700 16px/1.1 var(--seat-type);
+  letter-spacing: 0.06em;
+  padding: 8px;
+  border-radius: 28px;
+  cursor: pointer;
+  text-align: center;
+  white-space: normal;
+}
+.rz-seat.rz-seat > :is(button, a).rz-primary,
+.rz-seat.rz-seat .rz-actions > button.rz-primary {
+  background: var(--seat-orange);
+  color: var(--z-black);
+}
+.rz-seat.rz-seat .rz-actions > button {
+  font-size: 13.6px;
+  padding: 8px 4px;
+}
+.rz-seat.rz-seat > button.rz-option {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 36px minmax(0, 0.88fr) minmax(0, 1.12fr) 16px;
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--fbx-chip-bg);
+  border-color: var(--seat-line);
+}
+.rz-seat.rz-seat .rz-option > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.rz-seat.rz-seat .rz-option small {
+  font-size: 14px;
+}
+.rz-seat.rz-seat .rz-option > span:first-child {
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--seat-orange) 48%, transparent);
+  background: color-mix(in srgb, var(--seat-orange) 12%, transparent);
+}
+.rz-seat.rz-seat button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rz-seat.rz-seat input[type="datetime-local"] {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  background: var(--z-oled);
+  min-height: 44px;
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  border: 1px solid var(--seat-line);
+  border-radius: 8px;
+  padding: 4px;
+}
+.rz-seat.rz-seat :focus-visible {
+  outline: 2px solid var(--seat-orange);
+  outline-offset: 2px;
+}
+.rz-seat.rz-seat [role="alert"] {
+  color: var(--seat-orange);
+}
+.event-planning form.rz-seat.rz-sheet[data-ridez="RD2"] > button:not(.rz-primary) {
+  background: var(--fbx-chip-bg);
+  border: 1px solid var(--seat-line);
+  color: var(--text-hi);
+  border-radius: 24px;
+}

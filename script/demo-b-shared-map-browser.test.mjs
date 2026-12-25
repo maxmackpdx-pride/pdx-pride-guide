@@ -276,3 +276,29 @@ test("Scenez full map retains the same canvas and camera across directory and bo
     await check();
     assert.deepEqual(errors,[]);
   });
+
+test("Ridez full map retains the same canvas and camera across Need a ride, Offer seats and Ride home",
+  {...options,timeout:180000},async t=>{
+    const page=await previewPage(t);
+    page.setDefaultTimeout(55000);
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.route("**/api/ridez/waypoints",route=>route.fulfill({json:[]}));
+    const res=await page.goto("/placez/map?mode=mapz&mapRoom=ridez&"+cameraQuery,{waitUntil:"domcontentloaded"});
+    assert.equal(res.status(),200);
+    const frame=page.locator('.mobile-home[data-full-map="ridez"]');
+    const modes=frame.getByRole("navigation",{name:"Ride type"});
+    const canvas=page.locator(".zaylist-maps-root canvas.maplibregl-canvas");
+    await canvas.waitFor();
+    const original=await canvas.elementHandle();
+    for(const name of [/^Need a ride$/i,/^Offer seats$/i,/^Ride home$/i,/^Need a ride$/i]){
+      await modes.getByRole("button",{name}).tap();
+      await modes.getByRole("button",{name,pressed:true}).waitFor();
+      assert.equal(await modes.getByRole("button",{pressed:true}).count(),1);
+      assert.equal(await canvas.count(),1);
+      assert.ok(await canvas.evaluate((node,first)=>node===first,original));
+      sameCamera(await page.evaluate(values));
+      sameCamera(await page.evaluate(view));
+    }
+    assert.deepEqual(errors,[]);
+  });

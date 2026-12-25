@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { pickupInput, rideTime } from "../ridez/seatModel";
+import "../events/RideSeat.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
@@ -28,11 +31,13 @@ export function useRidePickups() {
   });
 }
 
-export function usePickupChange(seat: RidePickup) {
+export function usePickupChange(seat: RidePickup, onSaved?: () => void) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { action: "accept" | "keep" | "propose"; proposedAt?: number }) =>
+    mutationFn: (body: { action: "accept" | "keep" | "propose" | "confirm-point"; proposedAt?: number }) =>
       apiRequest("POST", pickupsPath + "/" + seat.id, { version: seat.version, ...body }),
+    // Close the driver editor before refreshing the seat. The new version replaces this form.
+    onSuccess: onSaved,
     onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: [pickupsPath] }),
@@ -45,8 +50,69 @@ export function usePickupChange(seat: RidePickup) {
   });
 }
 
+export function PickupProposal({ seat, back }: { seat: RidePickup; back: () => void }) {
+  const { user } = useAuth();
+  const [time, setTime] = useState(() => pickupInput(seat.pickupAt + 5 * 60000));
+  const proposal = parsePacificDateTime(time);
+  const change = usePickupChange(seat, back);
+  if (!seat.driver || seat.proposedAt) return null;
+  const valid = proposal !== null && proposal > Date.now() && proposal !== seat.pickupAt;
+  return (
+    <form
+      className="rz-seat rz-sheet"
+      data-ridez="RD2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid || change.isPending) return;
+        change.mutate({ action: "propose", proposedAt: proposal });
+      }}
+    >
+      <span className="rz-tag">{user?.username} / Driver</span>
+      <h3>{proposal === seat.pickupAt + 5 * 60000 ? "Leave five minutes later?" : "Change pickup time?"}</h3>
+      <p>The current time stays in place until {seat.peer} accepts.</p>
+      <div className="rz-fact">
+        <strong>Current pickup</strong>
+        {rideTime(seat.pickupAt, seat.day)}
+      </div>
+      <label className="rz-fact">
+        <strong>Proposed pickup</strong>
+        <input
+          aria-label="Proposed pickup"
+          type="datetime-local"
+          required
+          name="time"
+          value={time}
+          disabled={change.isPending}
+          onChange={(e) => setTime(e.currentTarget.value)}
+        />
+        <span>Pacific time</span>
+      </label>
+      {valid ? (
+        <div className="rz-fact">
+          <strong>New reminder if accepted</strong>
+          {rideTime(proposal - pickupReminderLead, seat.day)}
+        </div>
+      ) : (
+        <p role="alert">Choose a different future pickup time.</p>
+      )}
+      {change.isError && (
+        <p role="alert">{parseApiError(change.error, "Couldn’t send this change. Try again.")}</p>
+      )}
+      <button type="submit" className="rz-primary" disabled={!valid || change.isPending}>
+        Send change
+      </button>
+      <button type="button" disabled={change.isPending} onClick={back}>
+        Keep original time
+      </button>
+    </form>
+  );
+}
+
 function Pickup({ seat }: { seat: RidePickup }) {
   const change = usePickupChange(seat);
+  const [edit, setEdit] = useState(false);
+  if (edit && seat.driver && !seat.proposedAt)
+    return <PickupProposal seat={seat} back={() => setEdit(false)} />;
   return (
     <article className="fp-pickup">
       <p className="fp-k">
@@ -90,26 +156,9 @@ function Pickup({ seat }: { seat: RidePickup }) {
         </>
       ) : (
         seat.driver && (
-          <details>
-            <summary>Propose a pickup change</summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const value = String(new FormData(e.currentTarget).get("time"));
-                const proposedAt = parsePacificDateTime(value);
-                if (proposedAt === null) return;
-                change.mutate({ action: "propose", proposedAt });
-              }}
-            >
-              <label>
-                New pickup · Pacific time
-                <input type="datetime-local" name="time" required />
-              </label>
-              <button type="submit" disabled={change.isPending}>
-                Send proposal
-              </button>
-            </form>
-          </details>
+          <button type="button" onClick={() => setEdit(true)}>
+            Propose a pickup change
+          </button>
         )
       )}
       {change.isError && (
@@ -153,7 +202,7 @@ export default function RidePickups({
   return (
     <section className="fp fp-pickups" aria-label="Confirmed pickups">
       {mine.map((seat) => (
-        <Pickup key={seat.id} seat={seat} />
+        <Pickup key={seat.id + ":" + seat.version} seat={seat} />
       ))}
     </section>
   );

@@ -1,4 +1,4 @@
-import { findLocationArea, locationAreas } from "@shared/locationDisclosure";
+import { locationAreas } from "@shared/locationDisclosure";
 import { useForegroundCheck } from "./useForegroundCheck";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,15 +16,9 @@ export type RideDescriptor = {
   meetingDisclosure?: "authorized-exact" | "withheld";
   publicLandmark?: string | null;
   leaveBy: number | null;
+  estimatedArrivalAt?: number | null;
   oneWay: boolean;
   departed: boolean;
-};
-type RideFields = {
-  kind: RideDescriptor["kind"];
-  meeting: string;
-  leaveBy: number | null;
-  oneWay: boolean;
-  gathering?: string;
 };
 const fmt = (t: number) =>
   new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -143,105 +137,14 @@ export function VenueCheck({
     </section>
   );
 }
-export function RideOfferForm({
-  direction, initialArea,
-  eventId,
-  busy,
-  checked,
-  send,
-}: {
-  eventId: number;
-  busy: boolean;
-  checked: boolean;
-  direction: "arriving" | "departing";
-  initialArea: string;
-  send: (body: RideFields & { area: string; seats: number }) => void;
-}) {
-  const [kind] = useState<RideFields["kind"]>(direction === "departing" ? "home" : "carpool"),
-    [oneWay, setOneWay] = useState(false),
-    [seats, setSeats] = useState(2);
-  return (
-    <form
-      className="night-ride-offer"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget),
-          time = String(data.get("leaveBy") ?? "");
-        send({
-          kind,
-          oneWay: kind === "carpool" && oneWay,
-          gathering: undefined,
-          area: String(data.get("area")),
-          meeting: String(data.get("meeting") ?? ""),
-          leaveBy: time ? new Date(time).getTime() : null,
-          seats: Number(data.get("seats")),
-        });
-      }}
-    >
-      <label>
-        {kind === "carpool"
-          ? "Departure neighborhood"
-          : "Destination neighborhood"}
-        <select name="area" defaultValue={findLocationArea(initialArea)?.label ?? ""} required>
-          <option value="">Choose a neighborhood</option>
-          {locationAreas.map(location => <option key={location.id}>{location.label}</option>)}
-        </select>
-      </label>
-      <label>
-        Meeting instructions shared with approved riders
-        <input
-          name="meeting"
-          required={kind !== "afterz"}
-          maxLength={100}
-          placeholder="e.g. the staffed entrance"
-        />
-      </label>
-      {kind === "carpool" && (
-        <label>
-          <input
-            type="checkbox"
-            checked={oneWay}
-            onChange={(e) => setOneWay(e.target.checked)}
-          />
-          One-way trip
-        </label>
-      )}
-      <label>
-        Leave by (your local time)
-        <input
-          type="datetime-local"
-          name="leaveBy"
-          required={kind !== "carpool" || !oneWay}
-        />
-      </label>
-      <label>
-        Passenger seats · {seats}
-        <input
-          name="seats"
-          type="range"
-          min={2}
-          max={8}
-          value={seats}
-          onChange={e => setSeats(e.target.valueAsNumber)}
-          required
-        />
-      </label>
-      <button disabled={busy}>
-        Offer{" "}
-        {kind === "home"
-          ? "ride home"
-          : kind === "afterz"
-            ? "Afterz ride"
-            : "a carpool"}
-      </button>
-    </form>
-  );
-}
+export { default as RideOfferForm } from "../ridez/RideOfferForm";
 export function RideHologram({
   plan,
   remaining,
   faces,
+  showCountdown = true,
 }: {
+  showCountdown?: boolean;
   plan: RideDescriptor;
   remaining: number;
   faces: { username: string; photoUrl: string | null }[];
@@ -276,7 +179,7 @@ export function RideHologram({
           ))}
         </div>
       )}
-      <small>
+      {(showCountdown || plan.departed) && <small>
         {plan.departed
           ? "Departed"
           : plan.leaveBy
@@ -284,7 +187,7 @@ export function RideHologram({
               ? "Leaves in " + Math.ceil((plan.leaveBy - now) / 60000) + " min"
               : "Leave-by passed"
             : "One way"}
-      </small>
+      </small>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type Database from "better-sqlite3";
 import type {Express,RequestHandler} from "express";
 import {rideAudienceOptIn} from "./discoveryIdentity";
@@ -56,4 +57,24 @@ export function registerRidePreference(app:Express,db:DB,auth:RequestHandler) {
     else db.prepare("INSERT INTO ride_preferences VALUES(?,?) ON CONFLICT(rider) DO UPDATE SET preference=excluded.preference").run(rider,preference);
     res.json({preference});
   });
+}
+
+// A public edit revision must be independent of the internal live-position lease.
+// The revision is an optimistic concurrency guard, never proof of membership.
+export function rideTicket(db:DB,offer:number,rider=0) {
+  const seat=db.prepare("SELECT ticket FROM ride_seat_keys WHERE offer=? AND rider=?").get(offer,rider) as {ticket:string}|undefined;
+  return seat ? createHash("sha256").update("ride-edit-v1:"+seat.ticket).digest("hex") : undefined;
+}
+
+export function rideFriendsOnly(db:DB,offer:number) {
+  return !!db.prepare("SELECT 1 FROM ride_friend_offers WHERE offer=?").get(offer);
+}
+
+export function mutualRideFriends(db:DB,a:number,b:number) {
+  // The global follow-everyone default is not a grant to a restricted ride.
+  return !!db.prepare(`SELECT 1 FROM follows f JOIN follows g ON
+    g.follower_user_id=f.following_user_id AND g.following_user_id=f.follower_user_id
+    WHERE f.follower_user_id=@a AND f.following_user_id=@b
+      AND NOT EXISTS(SELECT 1 FROM follow_blocks x WHERE
+        (x.blocker_user_id=@a AND x.blocked_user_id=@b) OR (x.blocker_user_id=@b AND x.blocked_user_id=@a))`).get({a,b});
 }

@@ -10,6 +10,7 @@ import { parsePacificDateTime } from "@shared/missedConnections";
 import "./ridez-page.css";
 import { useAuth } from "@/context/AuthContext";
 import EventPlanning from "@/components/events/EventPlanning";
+import type { RideDraftGuard } from "../ridez/RideOfferForm";
 import { invalidateOutzideFeatured } from "@/lib/outzideDrawerApi";
 /** Shared Ridez discovery for the PlaceZ and Outzide map drawers.
  * A public destination listing is not an offer-specific private request.
@@ -255,9 +256,11 @@ function StartRide({intent,timing,select,pickupReady,home=false,scope}:{
   const target=term.trim().toLowerCase();
   const now=Date.now();
   const eventList=scope==="outzide" ? [] : (events.data??[]).filter(e=>{
-    const start=parsePacificDateTime(e.dateStart), end=parsePacificDateTime(e.dateEnd||e.dateStart);
-    return e.id>0&&start!=null&&end!=null&&end>=now&&
-      (timing==="now"?start<=now+3*3600000:start>now)&&
+    const start=parsePacificDateTime(e.dateStart), end=parsePacificDateTime(e.dateEnd || (home ? null : e.dateStart));
+    // A ride home follows venue check-in hours, independent of the outbound Now / Later choice.
+    return e.id>0&&start!=null&&end!=null&&
+      (home ? now>=start-30*60000 && now<end+30*60000 :
+        end>=now && (timing==="now"?start<=now+3*3600000:start>now))&&
       (e.title+" "+(e.venueName||"")).toLowerCase().includes(target);
   }).slice(0,12);
   const outz=home || scope==="events" ? [] : (catalog.data?.places??[]).filter(o=>o.name.toLowerCase().includes(target)).slice(0,12);
@@ -290,7 +293,7 @@ function StartRide({intent,timing,select,pickupReady,home=false,scope}:{
     </button>}
     {eventSearch&&events.isError&&<button type="button" onClick={()=>void events.refetch()}>Retry events</button>}
     {destinationSearch&&catalog.isError&&<button type="button" onClick={()=>void catalog.refetch()}>Retry Outzide</button>}
-    {searching?<p role="status">Finding destinations…</p>:!outz.length&&!eventList.length&&<p>{home || scope==="events" ? "No matching event. Try another name." : scope==="outzide" ? "No matching destination. Try another name." : "No event or Outzide match. Try another name."}</p>}
+    {searching?<p role="status">Finding destinations…</p>:term.trim().length>0&&!outz.length&&!eventList.length&&<p>{home || scope==="events" ? "No matching event. Try another name." : scope==="outzide" ? "No matching destination. Try another name." : "No event or Outzide match. Try another name."}</p>}
     {!scope&&eventList.length>0&&<h3>Events</h3>}
     {eventList.map(e=><button type="button" className="rz-result" key={e.id+"-"+e.dateStart} onClick={()=>select({eventId:e.id,title:e.title,occurrence:e.dateStart,kind:home?"home":"carpool",intent})}>
       <strong>{e.title}</strong><small>{formatPacificDateTime(e.dateStart,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · {e.venueName}</small>
@@ -300,7 +303,10 @@ function StartRide({intent,timing,select,pickupReady,home=false,scope}:{
   </section>;
 }
 
-type EventOffer = {
+export type EventOffer = {
+  area?: string | null; destination?: string | null; driver?: string; mine?: boolean;
+  leaveBy?: number | null; eventStartsAt?: number | null; eventEndsAt?: number | null;
+  myRequest?: number | null; declined?: boolean; friendsOnly?: boolean;
   id: number;
   eventId: number;
   occurrence: string;
@@ -313,11 +319,11 @@ type SeatRequest = Pick<
   EventOffer,
   "id" | "eventId" | "occurrence" | "title" | "kind" | "poster"
 > & { status: "pending" | "declined" };
-type RideSelection = Pick<EventOffer,"eventId"|"occurrence"|"title"|"kind"> & {intent?:Intent};
+export type RideSelection = Pick<EventOffer,"eventId"|"occurrence"|"title"|"kind"> & {intent?:Intent; rideId?:number};
 // The preview and map share the same ride forms, permissions and private pickup state.
 export type RideChoice = { intent: Intent; timing: Timing; home?: boolean; scope?: RideScope };
 type RidePageProps = {
-  launcher?: ComponentType<{ choice: RideChoice | null; choose: (choice: RideChoice | null) => void }>;
+  launcher?: ComponentType<{ choice: RideChoice | null; choose: (choice: RideChoice | null) => void; openRide: (ride: RideSelection) => void }>;
   selection?: RideSelection;
   onSelectionClose?: () => void;
 };
@@ -335,6 +341,8 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
   const timing=Launcher ? choice?.timing : mapTiming;
   const [localSelection,setSelected]=useState<RideSelection|null>(null);
   const selected = selection ?? localSelection;
+  const offerGuard=useRef<RideDraftGuard|null>(null);
+  const closeRide=selection && onSelectionClose ? onSelectionClose : () => setSelected(null);
   const requests = useQuery<SeatRequest[]>({
     queryKey: ["/api/events/mine/ride-requests", user?.id],
     enabled: !!user,
@@ -359,7 +367,7 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
       meta={
         o.remaining + " " + (o.remaining === 1 ? "seat" : "seats") + " left"
       }
-      onOpen={() => setSelected({...o,intent:"need"})}
+      onOpen={() => setSelected({...o,rideId:o.id,intent:o.mine?"offer":"need"})}
     />
   );
   const featured = useOutzideFeatured();
@@ -377,6 +385,10 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
     (p) => p.plans?.carpools.length,
   );
 
+  // The mobile Need tab already lists unclaimed rides grouped by occurrence.
+  const showRouteList = !!Launcher && !choice?.home && choice?.intent !== "offer" &&
+    (!choice?.scope || choice.scope === "events");
+  const otherCarpools = (offers.data ?? []).filter(o => o.kind === "carpool" && (!showRouteList || o.mine));
   const detailOpen = !!selected || !!viewing;
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<{ card: HTMLElement; scroll: number } | null>(null);
@@ -409,15 +421,17 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
           <button
             data-ride-back
             className="md-action"
-            onClick={selection && onSelectionClose ? onSelectionClose : () => setSelected(null)}
+            onClick={()=>offerGuard.current ? offerGuard.current(closeRide) : closeRide()}
           >
             Back to rides
           </button>
           <h3>{selected.title}</h3>
           <EventPlanning
+            offerGuard={offerGuard}
             eventId={selected.eventId}
             occurrenceDate={selected.occurrence}
             section="rides"
+            initialRideId={selected.rideId}
             initialIntent={selected.intent}
             initialDirection={
               selected.kind === "carpool" ? "arriving" : "departing"
@@ -433,7 +447,7 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
         ref={list}
         onClickCapture={(e) => {
           const card = (e.target as HTMLElement).closest<HTMLElement>(
-            ".md-wide-short,.rz-result",
+            ".md-wide-short,.rz-result,.ride-option",
           );
           const scroll = card?.closest<HTMLElement>(".md-scroll, .mobile-home__body");
           if (card && scroll)
@@ -441,7 +455,7 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
         }}
       >
         <div className="rz-live">
-          {Launcher ? <Launcher choice={choice} choose={choose}/> : <>
+          {Launcher ? <Launcher choice={choice} choose={choose} openRide={setSelected}/> : <>
           <div className="rz-pair" role="group" aria-label="Ride type">
             <button type="button" aria-pressed={intent==="need"} onClick={()=>{if(intent!=="need"){setIntent("need");setTiming(null)}}}><MapPin size={20} aria-hidden/>I need a ride</button>
             <button type="button" aria-pressed={intent==="offer"} onClick={()=>{if(intent!=="offer"){setIntent("offer");setTiming(null)}}}><Car size={20} aria-hidden/>I’m offering a ride</button>
@@ -451,14 +465,15 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
             <button type="button" aria-pressed={timing==="later"} onClick={()=>setTiming("later")}><Clock size={18} aria-hidden/>Later</button>
           </div>}
           </>}
-          {intent&&timing&&choice?.scope!=="outzide"&&<RideMatchControls intent={intent} key={intent}/>}
+
           {intent&&timing&&<StartRide key={intent+timing+(choice?.home?"home":"")+(choice?.scope??"")} home={choice?.home} scope={choice?.scope} intent={intent} timing={timing} select={setSelected} pickupReady={mine.isSuccess&&!mine.data.needs.some(n=>n.eventId===null)}/>}
+          {intent&&timing&&choice?.scope!=="outzide"&&<RideMatchControls intent={intent} key={intent}/>}
           {user&&!detailOpen&&<MyResponses account={user.id}/>}
           {user && !detailOpen && <RidePickups/>}
           {user&&<MyPickup mine={mine}/>}
         </div>
         <div className="md-ridez__panels">
-          <section aria-label="Going">
+          {(!Launcher || rides.length>0 || featured.isError || otherCarpools.length>0) && <section aria-label="Going">
             <h3>GOING</h3>
             {featured.isPending && (
               <p className="md-status" role="status">
@@ -474,13 +489,11 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
               !rides.length && (
                 <p className="md-status">No rides offered right now.</p>
               )}
-            {(offers.data ?? [])
-              .filter((o) => o.kind === "carpool")
-              .map(offerCard)}
+            {otherCarpools.map(offerCard)}
             {rides.map((item) => (
               <RideCard key={item.id} item={item} onView={setViewing} />
             ))}
-          </section>
+          </section>}
           {!!offers.data?.some(o=>o.kind!=="carpool")&&<section aria-label="Departing">
             <h3>DEPARTING</h3>
             {(offers.data ?? [])
@@ -501,13 +514,16 @@ function RideBoard({ launcher: Launcher, selection, onSelectionClose }: RidePage
                     ? "Seat request declined"
                     : "Seat requested"
                 }
-                onOpen={() => setSelected({...r,intent:"need"})}
+                onOpen={() => setSelected({...r,rideId:r.id,intent:"need"})}
               />
             ))}
           </section>
         )}
-        {(requests.isError || offers.isError) && (
-          <button type="button" className="md-tile" onClick={()=>{void offers.refetch();void requests.refetch()}}>Retry event rides</button>
+        {(requests.isError || (!showRouteList && offers.isError)) && (
+          <button type="button" className="md-tile" onClick={()=>{
+            if (!showRouteList && offers.isError) void offers.refetch();
+            if (requests.isError) void requests.refetch();
+          }}>{showRouteList ? "Retry seat requests" : "Retry event rides"}</button>
         )}
         {!!accepted.length && (
           <section aria-label="Your rides">
