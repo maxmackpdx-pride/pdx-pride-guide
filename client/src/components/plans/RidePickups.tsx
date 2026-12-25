@@ -15,20 +15,38 @@ const when = new Intl.DateTimeFormat("en-US", {
 });
 const clock = new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" });
 
-function Pickup({ seat }: { seat: RidePickup }) {
+export function useRidePickups() {
+  const { user } = useAuth();
+  return useQuery<RidePickup[]>({
+    queryKey: [pickupsPath, user?.id],
+    queryFn: async () => (await apiRequest("GET", pickupsPath)).json(),
+    enabled: !!user,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 15000,
+    retry: 1,
+  });
+}
+
+export function usePickupChange(seat: RidePickup) {
   const client = useQueryClient();
-  const change = useMutation({
+  return useMutation({
     mutationFn: (body: { action: "accept" | "keep" | "propose"; proposedAt?: number }) =>
       apiRequest("POST", pickupsPath + "/" + seat.id, { version: seat.version, ...body }),
     onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: [pickupsPath] }),
+        client.invalidateQueries({ queryKey: ["/api/inbox/delivery"] }),
         client.invalidateQueries({
           queryKey: ["/api/events/" + seat.eventId + "/occurrences/" + seat.day + "/planning"],
         }),
       ]);
     },
   });
+}
+
+function Pickup({ seat }: { seat: RidePickup }) {
+  const change = usePickupChange(seat);
   return (
     <article className="fp-pickup">
       <p className="fp-k">
@@ -114,15 +132,7 @@ export default function RidePickups({
   inbox?: boolean;
 }) {
   const { user } = useAuth();
-  const seats = useQuery<RidePickup[]>({
-    queryKey: [pickupsPath, user?.id],
-    queryFn: async () => (await apiRequest("GET", pickupsPath)).json(),
-    enabled: !!user,
-    staleTime: 0,
-    gcTime: 0,
-    refetchInterval: 15000,
-    retry: 1,
-  });
+  const seats = useRidePickups();
   if (!user) return null;
   if (seats.isError)
     return (

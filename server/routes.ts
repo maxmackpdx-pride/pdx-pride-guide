@@ -12,6 +12,7 @@ import { registerEventClaimConfirmation } from "./eventClaimConfirmation";
 import { registerLivePosition } from "./livePosition";
 import {registerAfterzInvites} from "./afterzInvites";
 import {createDecisionNotifier} from "./decisionInbox";
+import { registerInboxDelivery, sendInboxMessageOnce } from "./inboxDelivery";
 import {partyMessageReport} from "./partyMessageReport";
 import { pickupPending, reservePickup } from "./pickupReservation";
 import {registerMemberInbox} from "./memberInbox";
@@ -1418,6 +1419,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   registerZayLive(app, storage, sqlite);
   // Every decision reaches the Inbox (Tucker, Dec 14): requests, invites and seat asks.
   const decisionInbox=createDecisionNotifier(storage);
+  registerInboxDelivery(app, sqlite, requireAuth, storage, decisionInbox);
   registerMapSocialRoutes(app,{db:sqlite,getUserById:id=>storage.getUserById(id),inbox:decisionInbox});
   registerMemberGroups(app, sqlite, requireAuth, request => storage.createModerationRequest(request));
   registerDevicePushCheck(app,sqlite,requireAuth,storage);
@@ -5273,7 +5275,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
     }
     if (!body) return res.status(400).json({ error: "body required" });
     if (moderationGate(res, "Direct message", { subject, body })) return;
-    storage.sendMessage(sender.id, target.id, subject, body, context);
+    const sent = sendInboxMessageOnce(sqlite, storage, req.body?.requestId, sender.id, target.id, subject, body, context);
+    if ("error" in sent) return res.status(sent.status).json({ error: sent.error });
     res.json({ ok: true });
   });
 
@@ -6039,13 +6042,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const body = String(req.body.body || "").trim();
     if (!body) return res.status(400).json({ error: "body required" });
     if (moderationGate(res, "Inbox thread reply", { body })) return;
-    const msg = storage.sendMessage(req.session.userId!, toUserId, first.subject || "Reply", body, {
+    const sent = sendInboxMessageOnce(sqlite, storage, req.body?.requestId, req.session.userId!, toUserId, first.subject || "Reply", body, {
       threadId: req.params.threadId,
       contextType: first.contextType || "THREAD",
       contextId: first.contextId || null,
       contextLabel: first.contextLabel || null,
     });
-    res.json(storage.maskMessageParty(msg, req.session.userId!, "sent"));
+    if ("error" in sent) return res.status(sent.status).json({ error: sent.error });
+    res.json(storage.maskMessageParty(sent.message, req.session.userId!, "sent"));
   });
 
   app.post("/api/messages/thread/:threadId/typing", requireAuth, (req, res) => {

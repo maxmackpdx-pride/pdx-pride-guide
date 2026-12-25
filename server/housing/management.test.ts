@@ -19,6 +19,7 @@ test("Haüz separates account, building, inventory and source authority across s
         passwordHash: "fixture",
       }).id,
   );
+  let currentOwner = owner;
   const suspended = new Set<number>();
   const quiet = new Set<number>();
   const app = express();
@@ -32,7 +33,7 @@ test("Haüz separates account, building, inventory and source authority across s
     requireAuth: (req, res, next) => (req.session.userId ? next() : void res.sendStatus(401)),
     requireAdmin: (req, res, next) =>
       [owner, guest].includes(req.session.userId!) ? next() : void res.sendStatus(403),
-    isPrimaryOwner: (u) => u.id === owner,
+    isPrimaryOwner: (u) => u.id === currentOwner,
     getUserById: (id) => {
       const person = storage.getUserById(id);
       if (suspended.has(id)) return { ...person, status: "suspended" };
@@ -105,7 +106,16 @@ test("Haüz separates account, building, inventory and source authority across s
     assert.ok((await items(owner)).some((i) => i.key === key && i.read && i.lane === "answer"));
     await call(guest, "admin/housing/pm-applications", undefined, 403);
     await call(guest, "admin/housing/pm-applications/" + id + "/approve", {}, 403);
-    const result = await call(owner, "admin/housing/pm-applications/" + id + "/approve", {});
+    // B16 / B18. Reading an alert does not reserve the action or preserve authority.
+    // Only the newly authorized owner can complete this already-open request.
+    currentOwner = guest;
+    await openWork(owner, key, 404);
+    await call(owner, "admin/housing/pm-applications/" + id + "/approve", {}, 403);
+    assert.ok((await items(guest)).some((i) => i.key === key && !i.read));
+    const result = await call(guest, "admin/housing/pm-applications/" + id + "/approve", {});
+    assert.ok(!(await items(guest)).some((i) => i.key === key));
+    currentOwner = owner;
+    assert.ok(!(await items(owner)).some((i) => i.key === key));
     await call(owner, "admin/housing/pm-applications/" + id + "/reject", {}, 409);
     assert.equal((await me(user)).receipts[0].status, "APPROVED");
     await openWork(owner, key, 404);

@@ -1,3 +1,4 @@
+import { useListingDraft } from "@/components/inbox/useListingDraft";
 import { GigReply } from "@/components/gigz/GigReply";
 import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
@@ -215,7 +216,12 @@ export function GigListingCard({
   const { user } = useAuth();
   const { toast } = useToast();
   const [showAuth, setShowAuth] = useState(false);
-  const [messageBody, setMessageBody] = useState("");
+  const gigNote = useListingDraft({
+    viewer: gig.isDemo ? null : user?.id, source: "gig-note", id: gig.id, title: gig.title,
+    recipient: gig.userId, handle: gig.username ? "@" + gig.username : gig.name,
+    intent: isLooking ? "available" : "hiring",
+  });
+  const messageBody = gigNote.fields.note ?? "";
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: gig.title, description: gig.description, skills: gig.skills || "", compensation: gig.compensation || "", location: gig.location || "", gigDate: gig.gigDate || "", gigTime: gig.gigTime || "", isRemote: !!gig.isRemote,motifChoice:gig.motifChoice||"default",imageUrl:gig.imageUrl||"" });
   const updateMutation = useMutation({
@@ -251,7 +257,7 @@ export function GigListingCard({
       return r.json();
     }),
     onSuccess: () => {
-      setMessageBody("");
+      gigNote.sent();
       queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
     },
   });
@@ -268,7 +274,7 @@ export function GigListingCard({
 
   const openTalentReply = (prefill?: string) => {
     if (!expanded) onToggle();
-    if (prefill) setMessageBody(prefill);
+    if (prefill && !messageBody.trim()) gigNote.edit({note: prefill});
   };
 
   const handleShare = async () => {
@@ -442,7 +448,7 @@ export function GigListingCard({
               </button>
             ) : null}
           </div>
-          {user && !isDemo && gig.status==="LIVE" && <GigReply key={user.id+":"+gig.id} gigId={gig.id} talent={isLooking} mine={gig.isMine||gig.userId===user.id} recipient={posterLabel}/>}
+          {user && !isDemo && gig.status==="LIVE" && <GigReply key={user.id+":"+gig.id} gigId={gig.id} talent={isLooking} mine={gig.isMine||gig.userId===user.id} recipient={posterLabel} recipientId={gig.userId} title={gig.title}/>}
           {user && gig.isMine && isLooking && gig.status === "LIVE" && !editing && <TalentFlyerTools key={gig.id} gigId={gig.id} accountId={user.id}/>}
           {editing && gig.isMine && <form className="gifting-form-grid" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); updateMutation.mutate(draft); }}>
             {(["title", "description", "skills", "compensation", "location", "gigDate", "gigTime"] as const).map(key => <label key={key}>
@@ -460,7 +466,7 @@ export function GigListingCard({
               <textarea
                 aria-label="Private reply"
                 value={messageBody}
-                onChange={e => setMessageBody(e.target.value)}
+                disabled={messageMutation.isPending} onChange={e => gigNote.edit({note: e.target.value})}
                 placeholder={
                   isLooking
                     ? `Ask about their skills and availability for "${gig.title}"...`

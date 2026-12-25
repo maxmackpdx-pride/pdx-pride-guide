@@ -4,7 +4,7 @@ import { z } from "zod";
 import { decisionThreadId } from "@shared/decisionInbox";
 import { parsePacificDateTime } from "@shared/missedConnections";
 import { pickupReminderLead, pickupsPath, type RidePickup } from "@shared/ridePickups";
-import type { DecisionNotice } from "./decisionInbox";
+import { stageNotice, type DecisionNotice, type NoticeInput } from "./decisionInbox";
 import { sameOrigin } from "./mapSocialRoutes";
 
 type Seat = {
@@ -78,17 +78,31 @@ export function registerRidePickups(
     const event = occurrence(seat.eventId, seat.day);
     const limit = parsePacificDateTime(event?.dateEnd || event?.dateStart);
     return event && limit && limit + 30 * 60_000 >= time
-      ? { title: event.title, limit: limit + 30 * 60_000 }
+      ? {
+          title: event.title,
+          eventStartsAt: parsePacificDateTime(event.dateStart),
+          limit: limit + 30 * 60_000,
+        }
       : null;
   };
-  const notice = (s: Seat, to: number, subject: string, body: string) =>
-    inbox?.({
-      to,
-      subject,
-      body,
-      context: "RIDE_SEAT_STATUS",
-      thread: decisionThreadId("ride", s.eventId + ":" + s.day, to),
-    });
+  if (inbox?.outbox) {
+    inbox.outbox.checks.pickup = ({ ref, actor, revision }, to) => {
+      const seat = db.prepare(base + " AND x.id=?").get(ref) as Seat | undefined;
+      const time = now();
+      if (!seat || seat.version !== revision || seat.pickupAt <= time || !available(seat, time)) return;
+      const valid = seat.proposedAt
+        ? seat.driver === actor && seat.rider === to
+        : seat.rider === actor && seat.driver === to;
+      return valid ? "Pickup change" : undefined;
+    };
+  }
+  const notice = (s: Seat, to: number, subject: string, body: string): NoticeInput => ({
+    to,
+    subject,
+    body,
+    context: "RIDE_SEAT_STATUS",
+    thread: decisionThreadId("ride", s.eventId + ":" + s.day, to),
+  });
   app.get(pickupsPath, auth, (req, res) => {
     const user = req.session.userId!,
       time = now();
@@ -108,6 +122,7 @@ export function registerRidePickups(
         day: s.day,
         version: s.version,
         title: event.title,
+        eventStartsAt: event.eventStartsAt,
         driver,
         peer: driver ? s.riderName : s.driverName,
         pickupAt: s.pickupAt,
@@ -138,22 +153,39 @@ export function registerRidePickups(
     const stale = () =>
       res.status(409).json({ error: "This pickup changed. Check the current time before answering." });
     if (seat.version !== version) return stale();
+    const save = (update: () => number, message: NoticeInput) => {
+      const send = db
+        .transaction(() => {
+          if (!update()) return;
+          return stageNotice(
+            inbox,
+            { kind: "pickup", actor: user, ref: seat.id, revision: version + 1 },
+            message,
+          );
+        })
+        .immediate();
+      if (!send) return stale();
+      const deliveryPending = !send();
+      res.json({ ok: true, ...(deliveryPending ? { deliveryPending } : {}) });
+    };
     if (action === "propose") {
       if (seat.proposedAt) return stale();
       if (!proposedAt || proposedAt === seat.pickupAt || proposedAt <= time || proposedAt > event.limit)
         return res.status(400).json({ error: "Choose a different future time within this ride." });
-      const result = db
-        .prepare(
-          `UPDATE ride_pickups SET proposed_at=?,decision=NULL,version=version+1
+      return save(
+        () =>
+          db
+            .prepare(
+              `UPDATE ride_pickups SET proposed_at=?,decision=NULL,version=version+1
         WHERE id=? AND version=? AND proposed_at IS NULL`,
-        )
-        .run(proposedAt, seat.id, version);
-      if (!result.changes) return stale();
-      notice(
-        seat,
-        seat.rider,
-        "Review a pickup change",
-        "Your current pickup stays in place until you accept.",
+            )
+            .run(proposedAt, seat.id, version).changes,
+        notice(
+          seat,
+          seat.rider,
+          "Review a pickup change",
+          "Your current pickup stays in place until you accept.",
+        ),
       );
     } else {
       if (
@@ -163,27 +195,28 @@ export function registerRidePickups(
         return stale();
       const accept = action === "accept";
       // The reminder is always derived from pickup_at, so there is no old timer to cancel.
-      const result = db
-        .prepare(
-          `UPDATE ride_pickups SET pickup_at=?,proposed_at=NULL,decision=?,version=version+1,
+      return save(
+        () =>
+          db
+            .prepare(
+              `UPDATE ride_pickups SET pickup_at=?,proposed_at=NULL,decision=?,version=version+1,
         reminded=CASE WHEN ? THEN 0 ELSE reminded END WHERE id=? AND version=? AND proposed_at IS NOT NULL`,
-        )
-        .run(
-          accept ? seat.proposedAt : seat.pickupAt,
-          accept ? "accepted" : "kept",
-          Number(accept),
-          seat.id,
-          version,
-        );
-      if (!result.changes) return stale();
-      notice(
-        seat,
-        seat.driver,
-        accept ? "Pickup change accepted" : "Original pickup kept",
-        "Open the ride for your confirmed time.",
+            )
+            .run(
+              accept ? seat.proposedAt : seat.pickupAt,
+              accept ? "accepted" : "kept",
+              Number(accept),
+              seat.id,
+              version,
+            ).changes,
+        notice(
+          seat,
+          seat.driver,
+          accept ? "Pickup change accepted" : "Original pickup kept",
+          "Open the ride for your confirmed time.",
+        ),
       );
     }
-    res.json({ ok: true });
   });
 
   return {
@@ -199,7 +232,9 @@ export function registerRidePickups(
           .prepare("UPDATE ride_pickups SET reminded=1 WHERE id=? AND version=? AND reminded=0")
           .run(seat.id, seat.version);
         if (sent.changes)
-          notice(seat, seat.rider, "Pickup coming up", "Open your ride for the current pickup details.");
+          inbox(
+            notice(seat, seat.rider, "Pickup coming up", "Open your ride for the current pickup details."),
+          );
       }
     },
   };

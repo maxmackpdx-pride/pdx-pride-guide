@@ -6,7 +6,7 @@ import { decisionThreadId } from "@shared/decisionInbox";
 import { friendPlansPath, type FriendPlan, type PlanFriend, type PlanShow } from "@shared/friendPlans";
 import { pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
 import { isGuideSystemUsername } from "@shared/peopleHub";
-import type { DecisionNotice } from "./decisionInbox";
+import { stageNotice, type DecisionNotice, type NoticeSource } from "./decisionInbox";
 import { registerPlanExpenses } from "./planExpenses";
 
 type DB = Database.Database;
@@ -302,20 +302,52 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     for (const eventId of events) add.run(id, eventId);
   }
 
-  function write(res: Response, run: (tell: (to: number, subject: string) => void) => string) {
-    const notices: { to: number; subject: string }[] = [];
-    try {
-      const id = db.transaction(() => run((to, subject) => notices.push({ to, subject }))).immediate();
-      for (const { to, subject } of notices) {
-        source.inbox({
-          to,
-          subject,
-          body: "Open your private plan in Hub to review it.",
-          context: "GROUP_PLAN",
-          thread: decisionThreadId("plan", id, to),
-        });
+  // A saved notice is only deliverable while its original recipient can still act.
+  if (source.inbox.outbox) {
+    const check = ({ref, actor, kind, revision}: NoticeSource, to: number) => {
+      const row = planById.get(ref) as Row | undefined;
+      if (!row) return;
+      const scope = access(row, actor);
+      const participant = scope?.people.find(person => person.id === to);
+      if (!scope || scope.me.status !== "joined" || !participant) return;
+      const time = now();
+      if (kind === "invitation") {
+        return row.owner === actor && time < row.starts_at && participant.status === "invited" ? row.name : undefined;
       }
-      res.json({ id });
+      if (participant.status !== "joined" || row.revision !== revision) return;
+      if (kind === "ballot") {
+        return row.owner === actor && row.closes_at && row.closes_at > time && participant.vote == null
+          ? row.name : undefined;
+      }
+      return participant.prompt && activeQuestion(row, time) ? row.name : undefined;
+    };
+    const checks = source.inbox.outbox.checks;
+    checks.invitation = checks.ballot = checks.attendance = check;
+  }
+
+  type NoticeKind = Exclude<NoticeSource["kind"], "pickup">;
+  function write(res: Response, run: (tell: (to: number, subject: string, kind: NoticeKind) => void) => string) {
+    const notices: { to: number; subject: string; kind: NoticeKind }[] = [];
+    const send: (() => boolean)[] = [];
+    try {
+      const id = db.transaction(() => {
+        const ref = run((to, subject, kind) => notices.push({ to, subject, kind }));
+        if (!notices.length) return ref;
+        const row = planById.get(ref) as Row;
+        for (const { to, subject, kind } of notices) {
+          send.push(stageNotice(source.inbox, {actor: res.locals.viewer, ref, revision: row.revision, kind}, {
+            to,
+            subject,
+            body: "Open your private plan in Hub to review it.",
+            context: "GROUP_PLAN",
+            thread: decisionThreadId("plan", ref, to),
+          }));
+        }
+        return ref;
+      }).immediate();
+      // Attempt every recipient, including those after the first failure.
+      const deliveryPending = send.map(deliver => deliver()).includes(false);
+      res.json({ id, ...(deliveryPending ? {deliveryPending} : {}) });
     } catch (error) {
       if (error instanceof PlanError) return res.status(error.status).json({ error: error.message });
       throw error;
@@ -357,7 +389,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
           throw new PlanError("This invitation list is unavailable. Check your friends and try again.");
         invited.add(member);
         add.run(id, member, "invited");
-        tell(member, "You have a plan invitation");
+        tell(member, "You have a plan invitation", "invitation");
       }
       if (poll) openBallot(id, pacificTodayDate(startsAt), time, poll);
       return id;
@@ -417,7 +449,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
           if (row.closes_at !== null) throw changed();
           openBallot(id, day, time, data);
           for (const p of people)
-            if (p.id !== viewer && p.status === "joined") tell(p.id, "A group vote is open");
+            if (p.id !== viewer && p.status === "joined") tell(p.id, "A group vote is open", "ballot");
           break;
         }
         case "vote": {
@@ -442,7 +474,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
             prompt=(member<>?) WHERE plan=? AND status='joined'`,
           ).run(viewer, viewer, id);
           for (const p of people)
-            if (p.id !== viewer && p.status === "joined") tell(p.id, "Confirm your attendance");
+            if (p.id !== viewer && p.status === "joined") tell(p.id, "Confirm your attendance", "attendance");
           break;
         }
         case "answer": {
@@ -465,7 +497,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
           db.prepare("INSERT OR REPLACE INTO friend_plan_removed_pick(plan,event_id) VALUES(?,?)").run(id,row.choice);
           db.prepare("UPDATE friend_plan_members SET prompt=1 WHERE plan=? AND status='joined'").run(id);
           if ((source.show(row.choice, day)?.startsAt ?? 0) > time) {
-            for (const p of people) if (p.status === "joined") tell(p.id, "The group pick changed. Are you still going?");
+            for (const p of people) if (p.status === "joined") tell(p.id, "The group pick changed. Are you still going?", "attendance");
           }
           break;
         }

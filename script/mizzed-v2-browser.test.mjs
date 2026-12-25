@@ -83,21 +83,30 @@ test("Mizzed post, two independent name shares and profile opt-ins, expiry and o
   } finally {aliases.close();}
   const reveal = page => page.getByRole("button",{name:"Reveal my profile"});
   const identity = page => page.locator(".inbox-exp-thread__identity");
+  // Check the exact shared name as well as its V9 display typography.
+  // A hidden username must not be present in the identity DOM in any case.
+  async function privateIdentity(page,peer,shared) {
+    const node=identity(page);
+    const raw=await node.textContent();
+    assert.ok(!raw.toLowerCase().includes(peer.username.toLowerCase()));
+    if(shared) {
+      assert.ok(raw.includes(shared));
+      assert.ok((await node.innerText()).includes(shared.toUpperCase()));
+    }
+  }
   for (const [page,name] of [[a,"Sky"],[b,"Rio"]]) {
     await visit(page,page===a ? "/inbox?thread="+legacy : inbox);
     await page.getByLabel("Name for this chat").fill(name);
     assert.equal(await reveal(page).count(),0);
     assert.equal(new URL(page.url()).searchParams.get("thread"),sent.threadId);
-    assert.ok(!(await identity(page).innerText()).includes((page===a?guest:owner).username));
-    if(page===b) assert.ok((await identity(page).innerText()).includes("Sky"));
+    await privateIdentity(page,page===a ? guest : owner,page===b ? "Sky" : null);
     await action(page,page.getByRole("button",{name:"Share my name"}),"/share-name");
   }
   await action(b,reveal(b),"/reveal");
   await b.getByText(/You opted in/).waitFor();
   await visit(a,inbox);
   await reveal(a).waitFor();
-  assert.ok((await identity(a).innerText()).includes("Rio"));
-  assert.ok(!(await identity(a).innerText()).includes(guest.username));
+  await privateIdentity(a,guest,"Rio");
   await action(a,reveal(a),"/reveal");
   await visit(b,inbox);
   for(const [page,peer] of [[a,guest],[b,owner]]) {

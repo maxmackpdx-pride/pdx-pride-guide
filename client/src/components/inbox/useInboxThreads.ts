@@ -1,3 +1,4 @@
+import { apiRequest } from "@/lib/queryClient";
 import {useThreadArchive} from "./useThreadArchive";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -276,22 +277,13 @@ export function useInboxThreads(activeThreadId: string | null) {
       : t);
   }, [activeThreadId, activePayload, baseThreads, inbox, sent, talentRequest, talentRequestId, user, userId]);
 
-  const sendMessage = useCallback(async (threadId: string, body: string) => {
+  const sendMessage = useCallback(async (threadId: string, body: string, requestId: string) => {
     trackProductEvent("contact_attempt", "inbox_reply");
-    const r = await fetch(`/api/messages/thread/${encodeURIComponent(threadId)}/reply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ body }),
-    });
-    if (!r.ok) {
-      toast({ title: "Reply failed", variant: "destructive" });
-      throw new Error("Reply failed");
-    }
+    await apiRequest("POST", "/api/messages/thread/" + encodeURIComponent(threadId) + "/reply", {body, requestId});
     trackProductEvent("contact_completed", "inbox_reply");
-    await queryClient.invalidateQueries({ queryKey: ["/api/messages/thread", threadId] });
-    await refreshInboxQueries(queryClient);
-  }, [queryClient, toast]);
+    void queryClient.invalidateQueries({ queryKey: ["/api/messages/thread", threadId] });
+    void refreshInboxQueries(queryClient);
+  }, [queryClient]);
 
   const toggleReaction = useCallback(
     async (threadId: string, messageId: string | number, emoji: string) => {

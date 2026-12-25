@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { ChevronRight, RefreshCw, Ellipsis, SquarePen } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { Bell, MessageCircle, ChevronRight, RefreshCw, Ellipsis, SquarePen } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { Link } from "wouter";
 import { isGuideSystemUsername } from "@shared/peopleHub";
@@ -7,12 +7,11 @@ import type { GroupChatRow } from "@/components/inbox/panel/PersonalView";
 import type { Folder, Thread } from "@/components/inbox/types";
 import { visibleThreads } from "@/components/inbox/visibleThreads";
 import { ReportReceipts } from "@/components/inbox/ReportReceipts";
-import { apiRequest, parseApiError } from "@/lib/queryClient";
 import MemberProfile from "./MemberProfile";
 import "./MemberInbox.css";
 
 type Channel = "alerts" | "inbox" | "posts" | "stats";
-const titles = { inbox: "Chats", alerts: "Notifications", posts: "Posts", stats: "Stats" };
+const titles = { inbox: "Inbox", alerts: "Notifications", posts: "Posts", stats: "Stats" };
 
 export function MemberInboxHeader({close,refresh,refreshing,channel,worldPanel,compose}:{
   close:()=>void;refresh?:()=>void;refreshing?:boolean;channel:Channel;worldPanel?:boolean;compose?:()=>void;
@@ -24,69 +23,23 @@ export function MemberInboxHeader({close,refresh,refreshing,channel,worldPanel,c
   const moreButton=refresh && !secondary && <button type="button" onClick={()=>setMore(!more)} aria-label="More inbox views" aria-expanded={more}><Ellipsis size={20}/></button>;
   return <header className="wi-head">
     <div className="dock-inbox-head">
-      {worldPanel ? <>
-        <h2>{titles[channel]}</h2>
-        <div className="wi-head__actions">
-          {compose && !more && <button type="button" onClick={compose} aria-label="New message" title="New message"><SquarePen size={17}/></button>}
-          {more && refreshButton}
-          {moreButton}
-          {closeButton}
-        </div>
-      </> : <>
-        <h2>{titles[channel]}</h2>
-        {refreshButton}
+      <h2>{titles[channel]}</h2>
+      <div className="wi-head__actions">
+        {compose && !more && <button type="button" onClick={compose} aria-label="New message" title="New message"><SquarePen size={17}/></button>}
+        {((worldPanel && more) || !worldPanel) && refreshButton}
+        <Tabs.List className="wi-switch" aria-label="Inbox panels" onClick={()=>setMore(false)}>
+          <Tabs.Trigger value="alerts" aria-label="Notifications" title="Notifications"><Bell size={18}/></Tabs.Trigger>
+          <Tabs.Trigger value="inbox" aria-label="Chats" title="Chats"><MessageCircle size={18}/></Tabs.Trigger>
+          {(more || secondary) && <>
+            <Tabs.Trigger value="posts">Posts</Tabs.Trigger>
+            <Tabs.Trigger value="stats">Stats</Tabs.Trigger>
+          </>}
+        </Tabs.List>
         {moreButton}
         {closeButton}
-      </>}
+      </div>
     </div>
-    <Tabs.List className="wi-tabs" aria-label="Inbox panels" onClick={()=>setMore(false)}>
-      {worldPanel ? <>
-        <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
-        <Tabs.Trigger value="inbox">Chats</Tabs.Trigger>
-      </> : <>
-        <Tabs.Trigger value="alerts">Notifications</Tabs.Trigger>
-        <Tabs.Trigger value="inbox">Chats</Tabs.Trigger>
-      </>}
-      {more || secondary ? <>
-        <Tabs.Trigger value="posts">Posts</Tabs.Trigger>
-        <Tabs.Trigger value="stats">Stats</Tabs.Trigger>
-      </> : null}
-    </Tabs.List>
   </header>;
-}
-
-export function NewMessage({cancel,sent}:{cancel:()=>void;sent:()=>void}) {
-  const [handle,setHandle]=useState("");
-  const [body,setBody]=useState("");
-  const [error,setError]=useState("");
-  const [busy,setBusy]=useState(false);
-  const submitting=useRef(false);
-  const peer=handle.trim().replace(/^@/,"");
-  async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();
-    if(submitting.current || !peer || !body.trim())return;
-    const form=event.currentTarget;
-    submitting.current=true;
-    setBusy(true);
-    setError("");
-    try {
-      await apiRequest("POST","/api/users/"+encodeURIComponent(peer)+"/message",{body:body.trim()});
-      if(form.isConnected)sent();
-    }catch(err){
-      submitting.current=false;
-      setBusy(false);
-      setError(parseApiError(err,"Couldn't send your message. Try again."));
-    }
-  }
-  return <form className="wi-compose" onSubmit={submit}>
-    <button type="button" onClick={cancel} disabled={busy}>Back to conversations</button>
-    <h3>New message</h3>
-    <label>Member handle<input required placeholder="@handle" autoCapitalize="none" autoComplete="off"
-      autoCorrect="off" spellCheck={false} value={handle} disabled={busy} onChange={e=>setHandle(e.target.value)}/></label>
-    <label>Message<textarea required rows={4} maxLength={2000} value={body} disabled={busy} onChange={e=>setBody(e.target.value)}/></label>
-    {error && <p role="alert">{error}</p>}
-    <button type="submit" disabled={busy || !peer || !body.trim()}>{busy ? "Sending…" : "Send message"}</button>
-  </form>;
 }
 
 const origins = {spotted:"Mizzed",gigs:"Gigz",gifting:"Glitz",sellz:"Glitz",housing:"Our Haüz",hosts:"Eventz",checkins:"Outzide",messages:"Hub"};
@@ -190,9 +143,9 @@ export function MemberMessages({rows,open,loading,failed,retry,filtered,worldPan
     // Use only the projected counterparty name and context label, never member identity fields.
     const title = worldTitle(t);
     const lastMessage = world === "ZayDark" ? "Open to view" : t.messages.at(-1)?.body || "";
-    return <button className="wi-row" type="button" key={t.folder+":"+t.id} onClick={()=>open(t.id)}
+    return <button className="wi-row" data-thread-id={t.id} type="button" key={t.folder+":"+t.id} onClick={()=>open(t.id)}
       style={worldPanel ? rowInk(world) : undefined}>
-      {worldPanel && <span className="wi-mark" aria-hidden="true">{world[0]}</span>}
+      {worldPanel && <span className="wi-mark" aria-hidden="true">{world==="Hub" && !t.anonymous ? t.name?.trim().charAt(0) || world[0] : world[0]}</span>}
       <span className="wi-copy">
         {worldPanel ? <>
           <span className="wi-world">{world}</span>

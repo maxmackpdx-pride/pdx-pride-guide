@@ -23,6 +23,20 @@ export function useWorkItems() {
   });
 }
 
+export function useOpenWorkItem(close?: () => void) {
+  const cache = useQueryClient();
+  const [, navigate] = useLocation();
+  return useMutation({
+    mutationFn: async (key: string) =>
+      (await apiRequest("POST", workPath + "/open", { key })).json() as Promise<WorkItem>,
+    onSuccess: (item) => {
+      close?.();
+      navigate(manageHref(item.target), { state: { fromDrawer: true, workFocus: item.focus } });
+    },
+    onSettled: () => cache.invalidateQueries({ queryKey: [workPath] }),
+  });
+}
+
 export default function WorkActivity({
   alerts = false,
   close,
@@ -33,18 +47,8 @@ export default function WorkActivity({
   compact?: boolean;
 }) {
   const q = useWorkItems();
-  const cache = useQueryClient();
-  const [, navigate] = useLocation();
   const { user } = useAuth();
-  const action = useMutation({
-    mutationFn: async (key: string) =>
-      (await apiRequest("POST", workPath + "/open", { key })).json() as Promise<WorkItem>,
-    onSuccess: (item) => {
-      close?.();
-      navigate(manageHref(item.target), { state: { fromDrawer: true, workFocus: item.focus } });
-    },
-    onSettled: () => cache.invalidateQueries({ queryKey: [workPath] }),
-  });
+  const action = useOpenWorkItem(close);
   if (!user) return null;
   if (q.isError)
     return (

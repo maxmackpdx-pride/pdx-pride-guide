@@ -9,6 +9,7 @@ export type RidePickup = {
   eventId: number;
   day: string;
   title: string;
+  eventStartsAt?: number | null;
   peer: string;
   driver: boolean;
   pickupAt: number;

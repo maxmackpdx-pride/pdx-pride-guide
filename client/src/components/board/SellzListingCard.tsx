@@ -1,3 +1,4 @@
+import { useListingDraft } from "@/components/inbox/useListingDraft";
 import Exchanges from "../glitz/Exchanges";
 import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import BoardMotifSetting from "./BoardMotifSetting";
@@ -44,8 +45,13 @@ type Props = {
 export default function SellzListingCard({ post, skipLeadPhoto = false, expanded, saved, onToggle, onRequireAuth, onDeleted }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [note, setNote] = useState("Is this available?");
-  const [offer, setOffer] = useState("");
+  const draft = useListingDraft({
+    viewer: post.isDemo ? null : user?.id, source: "sellz", id: post.id, title: post.title,
+    recipient: post.userId, handle: post.username ? "@" + post.username : post.displayName || "the poster",
+    intent: "selling",
+  });
+  const note = draft.fields.note ?? "Is this available?";
+  const offer = draft.fields.offer ?? "";
   const [report, setReport] = useState("");
   const [editing, setEditing] = useState(false);
   const savePendingRef = useRef(new Set<number>());
@@ -69,6 +75,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
       toast({ title: "Could not update", description: error.message, variant: "destructive" });
     },
     onSuccess: (data, vars) => {
+      if (vars.path.endsWith("/interest")) draft.sent();
       if (vars.path.endsWith("/choose")) toast({title:data.pickupNoticePending ? "Buyer selected. Pickup message pending." : "Pickup message sent"});
       if (vars.method === "DELETE") onDeleted?.();
     },
@@ -132,8 +139,8 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
           <button type="button" disabled={mutate.isPending && savePendingRef.current.has(post.id)} onClick={() => act(`/api/sellz/${post.id}/save`)}><Bookmark size={14} fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save"}</button>
         </div>
         {!post.isMine && post.status === "ACTIVE" ? <div className="gifting-response">
-          <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={500} aria-label="Message to seller" />
-          {post.negotiable ? <input className="board-text-field" inputMode="decimal" placeholder="Optional offer, $" value={offer} onChange={e => setOffer(e.target.value)} /> : null}
+          <textarea value={note} disabled={mutate.isPending} onChange={e => draft.edit({note: e.target.value})} maxLength={500} aria-label="Message to seller" />
+          {post.negotiable ? <input className="board-text-field" inputMode="decimal" placeholder="Optional offer, $" value={offer} disabled={mutate.isPending} onChange={e => draft.edit({note, offer: e.target.value})} /> : null}
           <button type="button" onClick={() => act(`/api/sellz/${post.id}/interest`, { note, offer: offer || null })}><MessageCircle size={15} /> Message seller</button>
         </div> : null}
         {post.isMine ? <details className="gifting-owner-panel">

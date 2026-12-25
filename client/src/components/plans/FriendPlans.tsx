@@ -31,11 +31,11 @@ const get = async <T,>(url: string): Promise<T> => (await apiRequest("GET", url)
 type View = { id: string; gatheringId?: string };
 type Act = (id: string, payload: Record<string, unknown>) => void;
 const openEvent = "zaylist:friend-plan";
-function openPlan(id: string, gatheringId?: string) {
+export function openPlan(id: string, gatheringId?: string) {
   window.dispatchEvent(new CustomEvent<View>(openEvent, { detail: { id, gatheringId } }));
 }
 
-function usePlans(enabled = true) {
+export function usePlans(enabled = true) {
   const { user } = useAuth();
   return useQuery({
     queryKey: [path, user?.id],
@@ -97,45 +97,6 @@ export function PlanHub() {
         plans.data?.slice(0, 2).map((p) => <Row key={p.id} plan={p} select={() => openPlan(p.id)} />)
       )}
     </section>
-  );
-}
-
-export function PlanInbox() {
-  const { user } = useAuth();
-  const plans = usePlans();
-  const needs: FriendPlan[] = [],
-    asks: FriendPlan[] = [],
-    receipts: FriendPlan[] = [];
-  for (const p of plans.data || []) {
-    if (p.invited || p.poll?.needsAnswer || (p.poll && !p.poll.closed && !p.poll.myVote)) needs.push(p);
-    else if (p.creator.id === user?.id && !p.poll?.pick) asks.push(p);
-    else if (p.poll && !p.poll.pick) receipts.push(p);
-  }
-  if (plans.isError)
-    return (
-      <div className="fp">
-        <Retry retry={() => void plans.refetch()} />
-      </div>
-    );
-  return (
-    <>
-      {(
-        [
-          ["Needs your answer", needs],
-          ["Your asks", asks],
-          ["My votes", receipts],
-        ] as const
-      ).map(([title, rows]) =>
-        rows.length ? (
-          <section key={title} className="fp fp-launch">
-            <h3>{title}</h3>
-            {rows.map((p) => (
-              <Row key={p.id} plan={p} select={() => openPlan(p.id)} />
-            ))}
-          </section>
-        ) : null,
-      )}
-    </>
   );
 }
 
@@ -632,6 +593,7 @@ function Reader({
     mutationFn: async ({ id, body }: { id: string; body: Record<string, unknown> }): Promise<{ id: string }> =>
       (await apiRequest("POST", id ? path + "/" + id : path, body)).json(),
     onSuccess: async (result, { body }) => {
+      void client.invalidateQueries({ queryKey: ["/api/inbox/delivery"] });
       await client.invalidateQueries({ queryKey: [path, userId] });
       void client.invalidateQueries({ queryKey: [path, "prompts", userId] });
       if (body.action === "share") setFeedback("Your friends see only the time and “Private stop”.");

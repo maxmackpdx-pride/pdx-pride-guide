@@ -51,6 +51,8 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
       "/api/home/stats":{eventCount:2,placesCount:3,newUsers90Days:1},
       "/api/hub/workspace":{events:[],venues:[],personal:{}},
       "/api/me/zaylist":{entries:[]},
+      "/api/hub/work-inbox":{items:[]},
+      "/api/inbox/delivery":{items:[]},
       "/api/hub/feed":{items:[],nextCursor:null},
       "/api/hub/feed/post-options":{canPost:false},
       "/api/hub/deck":{events:[],places:[]},
@@ -81,7 +83,9 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   await page.locator(".mobile-lip").getByRole("button",{name:"Inbox, 1 unread"}).tap();
   await button(/Night Shift/).waitFor();
   await button(/See you downstairs/).waitFor();
-  assert.match(await button(/See you downstairs/).innerText(),/Casey/);
+  const direct = button(/See you downstairs/);
+  assert.equal(await direct.locator("strong").textContent(),"Casey");
+  assert.equal(await direct.locator("strong").innerText(),"CASEY");
   assert.equal(await inbox.locator(".wi-conversations .wi-row").count(),1);
   assert.equal(await inbox.locator(".wi-count").allTextContents().then(counts => counts.join()),"3");
   assert.equal(await inbox.getByText("Invitation pending").count(),0);
@@ -102,7 +106,7 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   assert.equal(await button(/Night Shift/).count(),0);
   await button(/^Archived/).tap();
   await button(/Private message/).waitFor();
-  assert.equal(await inbox.getByText(/Concealed/).count(),0);
+  assert.equal(await inbox.getByText(/Concealed/i).count(),0);
   await search.fill("concealed");
   assert.equal(await button(/Private message/).count(),0);
   await button(/^Sent/).tap();
@@ -115,7 +119,7 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   assert.equal(await inbox.getByText(card.title).count(),0);
   assert.ok(!requests.includes("/api/card-notifications"),"Inbox must not load Hub notifications");
   await inbox.getByRole("link",{name:/Hub updates/}).tap();
-  await page.locator('.hb-tabs button[aria-pressed=true]').filter({hasText:"Updates"}).waitFor();
+  await page.locator('.hb-links button[aria-pressed=true]').filter({hasText:/updates/i}).waitFor();
   assert.equal(await page.locator(".hb-tabs").count(),1);
   const updates = page.getByRole("region",{name:"New card activity"});
   await updates.getByText(card.title).waitFor();
@@ -129,7 +133,7 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   await button(/Night Shift/).waitFor();
   assert.equal(await inbox.count(),1);
   await button("Close inbox").tap();
-  await page.locator(".hb-tabs").getByRole("button",{name:/Updates/}).tap();
+  await page.locator(".hb-links").getByRole("button",{name:/^(New )?updates$/i}).tap();
   await updates.getByText(card.title).waitFor();
   await open("/inbox?thread="+encodeURIComponent(received.threadId));
   await inbox.getByText("Meet at six?").waitFor();
@@ -143,7 +147,7 @@ test("Demo B member Inbox keeps DMs and joined groups searchable, Hub activity s
   await open("/inbox?thread=not-visible");
   await inbox.getByRole("alert").filter({hasText:/conversation.*unavailable/i}).waitFor();
   assert.equal(await inbox.locator(".inbox-exp-composer").count(),0);
-  assert.equal(await inbox.getByText(/Concealed/).count(),0);
+  assert.equal(await inbox.getByText(/Concealed/i).count(),0);
   await back.tap();
   await button(/Night Shift/).waitFor();
   assert.deepEqual(errors,[]);
@@ -240,6 +244,8 @@ test("Demo B mobile Inbox opens, answers and revisits a cohost invite in the exi
       "/api/home/stats":{eventCount:2,placesCount:3,newUsers90Days:1},
       "/api/hub/workspace":{events:[],venues:[],personal:{}},
       "/api/me/zaylist":{entries:[]},
+      "/api/hub/work-inbox":{items:[]},
+      "/api/inbox/delivery":{items:[]},
       "/api/hub/feed":{items:[],nextCursor:null},
       "/api/hub/deck":{events:[],places:[]},
       "/api/messages/unread-count":{count:1},

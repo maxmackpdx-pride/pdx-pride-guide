@@ -1,0 +1,167 @@
+/* One reader for the Hub, /inbox, notifications and legacy thread links. */
+.b-inbox {
+  --mail-face: "Barlow Semi Condensed", sans-serif;
+  --mail-action: var(--neon-cyan);
+  --mail-card: var(--fbx-chip-bg, var(--ink-800));
+}
+.b-inbox [data-inbox=thread] { overflow-y: auto; }
+.b-inbox [data-inbox=thread] .inbox-exp-thread__head { gap: 8px; padding: 12px; }
+.b-inbox [data-inbox=thread] .inbox-exp-thread__identity {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.b-inbox [data-inbox=thread] .inbox-exp-thread__name,
+.b-inbox [data-inbox=thread] .inbox-exp-thread__subject,
+.b-inbox .wi-recovery :is(h2,strong), .b-inbox .wi-pending strong {
+  margin: 0;
+  font: 900 21px/1.05 var(--mail-face);
+  letter-spacing: .015em;
+  text-transform: uppercase;
+  color: var(--text-hi);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.b-inbox [data-inbox=thread] .inbox-exp-thread__subject {
+  font-size: 17px;
+  padding-top: 12px;
+  color: var(--inbox-exp-accent);
+}
+.b-inbox [data-inbox=thread] .inbox-exp-thread__handle {
+  color: var(--wi-dim);
+  font: 700 13.6px/1.25 var(--font-body);
+  letter-spacing: .06em;
+  overflow-wrap: anywhere;
+}
+.b-inbox [data-inbox=thread] .inbox-exp-thread__messages {
+  min-height: 96px;
+  padding: 16px;
+  gap: 12px;
+}
+.b-inbox [data-inbox=thread] .inbox-exp-thread__panel {
+  margin: 12px 16px 0;
+  background: var(--mail-card);
+  padding: 16px;
+  border: 1px solid var(--ink-border-strong);
+  border-radius: 16px;
+}
+.b-inbox [data-inbox=thread] :is(.inbox-exp-thread__panel-copy,.inbox-exp-bubble,.inbox-exp-composer__input,input),
+.b-inbox .wi-recovery p,.b-inbox .wi-send-error,.b-inbox .wi-compose :is(input,textarea) {
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.b-inbox [data-inbox=thread] .inbox-exp-thread__panel-copy { color: var(--text-body); margin-bottom: 12px; }
+.b-inbox [data-inbox=thread] .inbox-exp-bubble { padding: 8px 12px; }
+.b-inbox [data-inbox=thread] .inbox-exp-bubble--other { background: var(--mail-card); color: var(--text-hi); }
+.b-inbox [data-inbox=thread] .inbox-exp-bubble__time {
+  font: 500 12px/1.4 var(--font-body);
+  color: var(--wi-dim);
+  margin-top: 4px;
+}
+.b-inbox [data-inbox=thread] :is(.inbox-exp-thread__cta,.inbox-exp-thread__btn-reveal,.inbox-exp-thread__btn-decline,.inbox-exp-thread__btn-approve,.inbox-exp-composer__send,.inbox-exp-icon-btn),
+.b-inbox .wi-recovery button, .b-inbox .wi-message-tools button, .b-inbox .wi-pending,
+.b-inbox .wi-pending button, .b-inbox [data-inbox=U81] p button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  font: 700 16px/1.15 var(--mail-face);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-radius: 24px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.b-inbox [data-inbox=thread] .inbox-exp-icon-btn { flex: 0 0 44px; }
+.b-inbox [data-inbox=thread] .inbox-exp-composer {
+  gap: 8px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  background: var(--z-oled);
+}
+.b-inbox [data-inbox=thread] .inbox-exp-composer__input {
+  field-sizing: content;
+  overflow-y: auto;
+  max-height: min(9em, 24dvh);
+  background: var(--mail-card);
+  border-radius: 16px;
+  padding: 8px 12px;
+  color: var(--text-hi);
+}
+.b-inbox [data-inbox=thread] .inbox-exp-composer__send:disabled { color: var(--wi-dim); cursor: default; }
+.b-inbox .wi-send-error { color: var(--neon-orange); padding: 0 16px; margin: 0; }
+.b-inbox .wi-message-tools,.b-inbox .wi-draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.b-inbox .wi-message-tools { margin: 8px 0; }
+.b-inbox .wi-message-tools button {
+  color: var(--wi-dim);
+  padding-inline: 4px;
+  background: transparent;
+  border: none;
+  width: auto;
+  font-size: 13.6px;
+}
+.b-inbox .wi-message-tools .wi-drafts {
+  background: var(--mail-card);
+  border: 1px solid var(--ink-border-strong);
+  color: var(--mail-action);
+  padding-inline: 24px;
+  margin-left: auto;
+}
+.b-inbox .wi-recovery {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--text-hi);
+  padding: 16px;
+  color-scheme: dark;
+}
+.b-inbox .wi-recovery[data-inbox=IN1] { padding-inline: 0; }
+.b-inbox .wi-recovery h2 { font-size: 24px; }
+.b-inbox .wi-recovery .wi-kicker {
+  color: var(--mail-action);
+  font: 600 11px/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .2em;
+}
+.b-inbox .wi-recovery p { margin: 0; color: var(--wi-dim); }
+.b-inbox .wi-recovery > ul { margin: 0; padding: 0; list-style: none; }
+.b-inbox .wi-recovery li {
+  --recipient-color: var(--mail-action);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--wi-rule);
+}
+.b-inbox .wi-recovery li:is([data-origin=spotted],[data-origin=mizzed]) { --recipient-color: var(--room-mizzed); }
+.b-inbox .wi-recovery li:is([data-origin=gigs],[data-origin=gigz],[data-origin=gig-note]) { --recipient-color: var(--room-gigz-ink); }
+.b-inbox .wi-recovery li:is([data-origin=gifting],[data-origin=giftz]) { --recipient-color: var(--room-giftz); }
+.b-inbox .wi-recovery li[data-origin=artitz] { --recipient-color: var(--room-artitz); }
+.b-inbox .wi-recovery li[data-origin=sellz] { --recipient-color: var(--glitz-silver); }
+.b-inbox .wi-recovery li > div { min-width: 0; padding-left: 12px; border-left: 4px solid var(--recipient-color); }
+.b-inbox .wi-recovery strong { display: block; font-size: 17px; }
+.b-inbox .wi-recovery button, .b-inbox [data-inbox=U81] p button {
+  flex: none;
+  border: none;
+  color: var(--recipient-color, var(--mail-action));
+  background: transparent;
+}
+.b-inbox .wi-recovery li[data-origin=sellz] button { color: var(--glitz-sellz-action); }
+.b-inbox .wi-recovery .wi-return,.b-inbox .wi-delivery-card,.b-inbox .wi-pending {
+  color: var(--text-hi);
+  background: var(--mail-card);
+  border: 1px solid var(--ink-border-strong);
+  width: 100%;
+}
+.b-inbox .wi-delivery-card,.b-inbox .wi-pending { padding: 16px; border-radius: 16px; }
+.b-inbox .wi-pending { display: grid; justify-content: start; gap: 4px; text-align: left; margin: 8px 0; }
+.b-inbox .wi-pending strong { color: var(--mail-action); font-size: 17px; }
+.b-inbox .wi-recovery .wi-primary { background: var(--mail-action); color: var(--z-oled); }
+.b-inbox .wi-recovery .wi-primary:disabled { opacity: .6; cursor: default; }

@@ -1,3 +1,4 @@
+import { useListingDraft } from "@/components/inbox/useListingDraft";
 import Exchanges from "../glitz/Exchanges";
 import { GigReply } from "../gigz/GigReply";
 import { listingHref } from "@/lib/boardRoom";
@@ -22,13 +23,13 @@ import { hauzPostLabels, hauzPostStyle } from "./hauzPosts";
 // Public card fields that the general Boardz adapter does not need. Keep
 // author data out of anonymous Mizzed notes, including search and related cards.
 type PublicFields = {
-  id: number; displayName?: string; name?: string; username?: string; posterPhotoUrl?: string;
+  id: number; userId?: number | null; displayName?: string; name?: string; username?: string; posterPhotoUrl?: string;
   gigDate?: string; gigTime?: string; negotiable?: boolean; pickupPreference?: string;
   interestCount?: number; viewerInterested?: boolean; viewerSelected?: boolean;
   pickupNoticePending?: boolean;
 };
 export type Listing = BoardPost & {
-  seller?: string; handle?: string; avatar?: string; schedule?: string; negotiable?: boolean;
+  seller?: string; handle?: string; posterId?: number | null; avatar?: string; schedule?: string; negotiable?: boolean;
   pickup?: string; interestCount?: number; interested?: boolean; chosen?: boolean; noticePending?: boolean;
   placeId?: number;
 };
@@ -48,7 +49,7 @@ export function listingPosts(category: BoardCategory, data: BoardPayload, userId
     return {
       ...post,
       seller: row.displayName || (row.username ? "@" + row.username : row.name),
-      handle: row.username, avatar: row.posterPhotoUrl,
+      handle: row.username, posterId: row.userId, avatar: row.posterPhotoUrl,
       schedule: [row.gigDate, row.gigTime].filter(Boolean).join(" · "),
       negotiable: row.negotiable, pickup: row.pickupPreference,
       interestCount: row.interestCount, interested: row.viewerInterested,
@@ -280,11 +281,17 @@ function giftSpotsLabel(count?: number | null) {
 function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
   const { user } = useAuth();
   const client = useQueryClient();
-  const [text, setText] = useState("");
-  const [offer, setOffer] = useState("");
-  const [withOffer, showOffer] = useState(false);
   const gift = post.category === "giftz";
   const sell = post.category === "sellz";
+  const recipient = post.handle ? "@" + post.handle : post.seller || "the poster";
+  const draft = useListingDraft({
+    viewer: gift || sell || post.category === "gigz" ? user?.id : null,
+    source: gift ? "giftz" : sell ? (art ? "artitz" : "sellz") : "gig-note",
+    id: post.id, title: post.title, handle: recipient, recipient: post.posterId, intent: post.intent,
+  });
+  const text = draft.fields.note ?? "";
+  const offer = draft.fields.offer ?? "";
+  const [withOffer, showOffer] = useState(!!offer);
   const missed = post.category === "mizzed";
   const optional = post.intent === "grab";
   const action = gift && post.intent === "iso" ? "offer" : gift || sell ? "interest" : missed ? "reply" : "message";
@@ -299,8 +306,7 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
       await apiRequest("POST", `${endpoint}/${post.id}/${action}`, data);
     },
     onSuccess: () => {
-      setText("");
-      setOffer("");
+      draft.sent();
       for (const path of [endpoint, endpoint + "/mine", "/api/messages/unread-count", "/api/messages/sent"]) {
         void client.invalidateQueries({ queryKey: [path] });
       }
@@ -316,26 +322,31 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
     : missed ? "Private reply sent. Share a name in Inbox. Profiles only open if both of you agree." : "Message sent."}</p>;
   if (gift && post.intent === "giving" && (post.interestCount ?? 0) >= GIFT_REQUEST_SPOTS) return <p role="status">Full. All {GIFT_REQUEST_SPOTS} request spots are taken.</p>;
   if (!user) return <button type="button" className="mbm-cta" onClick={() => forMember(() => {})}>Sign in to reply</button>;
-  return <form className="mbm-reply" onSubmit={e => {
+  return <form className="mbm-reply" data-inbox-listing={missed ? undefined : draft.id} onSubmit={e => {
     e.preventDefault();
     if (!send.isPending && (optional || text.trim())) send.mutate();
   }}>
+    {!missed && <small>To {recipient}</small>}
     <label>{missed ? "Private reply" : gift ? "Note to the poster" : "Message"}{optional && " (optional)"}
       <textarea value={text} required={!optional} rows={3} maxLength={gift ? 240 : 500}
         placeholder={missed ? "What do you remember about that moment?" : gift && post.intent === "iso"
           ? "What can you offer?" : gift ? "Add a short note about pickup." : "Say hello…"}
-        onChange={e => setText(e.target.value)} />
+        disabled={send.isPending} onChange={e => draft.edit({ note: e.target.value })} />
     </label>
     {missed && <small>Your reply opens an anonymous inbox thread.</small>}
     {sell && post.negotiable && <>
-      <button type="button" aria-expanded={withOffer} onClick={() => showOffer(!withOffer)}>
+      <button type="button" aria-expanded={withOffer} disabled={send.isPending} onClick={() => {
+          if (withOffer) draft.edit({ offer: "" });
+          showOffer(!withOffer);
+        }}>
         {withOffer ? "Remove offer" : "Make an offer"}
       </button>
       {withOffer && <label>Offer in dollars
         <input type="number" min="0.01" step="0.01" inputMode="decimal" required value={offer}
-          onChange={e => setOffer(e.target.value)} />
+          disabled={send.isPending} onChange={e => draft.edit({ offer: e.target.value })} />
       </label>}
     </>}
+    {draft.failed && <p role="alert">Your note is here, but this tab couldn’t save it.</p>}
     {send.isError && <p role="alert">{parseApiError(send.error, "Couldn’t send. Please try again.")}</p>}
     <button type="submit" className="mbm-cta" disabled={send.isPending || (!optional && !text.trim())}>
       {send.isPending ? "Sending…" : label}
@@ -346,21 +357,39 @@ function ListingMessage({ post, endpoint, art, forMember }: MessageProps) {
 function HousingRequest({ post, forMember }: Pick<MessageProps, "post" | "forMember">) {
   const { openSheet } = useInboxSheet();
   const client = useQueryClient();
+  const { user } = useAuth();
   const request = post.housing?.myRequest;
+  const author = post.housing?.author;
+  const recipient = author?.username ? "@" + author.username : author?.displayName || "the room poster";
+  const draft = useListingDraft({
+    viewer: user?.id, id: post.id, source: "housing", recipient: author?.userId,
+    handle: recipient, title: post.title, intent: post.intent,
+  });
   const kind = post.intent !== "forming" ? "CHAT"
     : post.housing?.isFull ? "WAITLIST" : "JOIN";
   const send = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/housing/${post.id}/request`, { kind });
+      const note = !request && kind === "CHAT" ? draft.fields.note?.trim() : undefined;
+      const response = await apiRequest("POST", `/api/housing/${post.id}/request`, { kind, note });
       return response.json() as Promise<{ request: { status: string; threadId?: string }; conversationPending?: boolean }>;
     },
-    onSuccess: () => { void client.invalidateQueries({ queryKey: ["/api/housing"] }); },
+    onSuccess: () => {
+      draft.sent();
+      void client.invalidateQueries({ queryKey: ["/api/housing"] });
+    },
   });
   const active = send.data?.request || request;
   const threadId = active && ["PENDING", "ACCEPTED"].includes(active.status) ? active.threadId : null;
   if (active?.status === "DECLINED") return <p>Request closed.</p>;
   if (post.intent === "managed") return null;
   return <>
+    {user && !active && kind === "CHAT" && <div className="mbm-reply" data-inbox-listing={draft.id}>
+      <label>Private note to {recipient} (optional)
+        <textarea aria-label="Note to the room poster" rows={3} maxLength={1000} disabled={send.isPending}
+          value={draft.fields.note ?? ""} onChange={e => draft.edit({ note: e.target.value })}/>
+      </label>
+      {draft.failed && <p role="alert">Your note is here, but this tab couldn’t save it.</p>}
+    </div>}
     {send.isError && <p role="alert">{parseApiError(send.error, "Couldn’t complete the request.")}</p>}
     {send.isSuccess && <p role="status">{send.data.conversationPending ? "Request saved. Retry the conversation." : "Request sent."}</p>}
     <button type="button" className="mbm-cta" disabled={send.isPending}
@@ -378,7 +407,7 @@ function ListingActions({ post, endpoint, art, forMember }: MessageProps) {
   return <>
     {post.category === "mizzed" && post.status === "EXPIRED" &&
       <>{post.isMine ? <MizzedRenewButton postId={post.id} /> : <p role="status">Expired. New replies are closed.</p>}</>}
-    {post.category==="gigz" && active && user && <GigReply key={user.id+":"+post.id} gigId={post.id} talent={post.intent==="available"} mine={post.isMine} recipient={post.seller}/>}
+    {post.category==="gigz" && active && user && <GigReply key={user.id+":"+post.id} gigId={post.id} talent={post.intent==="available"} mine={post.isMine} recipient={post.handle ? "@" + post.handle : post.seller} recipientId={post.posterId} title={post.title}/>}
     {post.isMine && post.intent === "available" && active && user &&
       <TalentFlyerTools gigId={post.id} accountId={user.id} />}
     {!post.isMine && active && (post.category === "housing"

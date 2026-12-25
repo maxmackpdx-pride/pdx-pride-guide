@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useListingDraft } from "@/components/inbox/useListingDraft";
+import { useLayoutEffect, useRef, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
@@ -7,11 +8,20 @@ import { manageHref } from "@shared/workInbox";
 import { GigTermsFields, useGigResponse } from "./GigzDesk";
 import "../hub/manage.css";
 
-type Props = { gigId: number; talent: boolean; mine?: boolean; recipient?: string };
-export function GigReply({ gigId, talent, mine, recipient }: Props) {
+type Props = { gigId: number; talent: boolean; mine?: boolean; recipient?: string; recipientId?: number | null; title: string };
+export function GigReply({ gigId, talent, mine, recipient, recipientId, title }: Props) {
   const { user } = useAuth();
   const { openSheet } = useInboxSheet();
-  const [quote, setQuote] = useState(false);
+  const target = recipient || (talent ? "the talent" : "the hiring contact");
+  const draft = useListingDraft({
+    viewer: mine ? null : user?.id, source: "gigz", id: gigId, title,
+    handle: target, recipient: recipientId, intent: talent ? "offer" : "application",
+  });
+  const quote = !!draft.fields.quote;
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (draft.resume && disclosure.current) disclosure.current.open = true;
+  }, [draft.resume]);
   const response = useGigResponse();
   const detail = response.data;
   if (!user) return null;
@@ -26,10 +36,10 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
-    response.mutate({
+    void response.mutateAsync({
       path: "/api/gigs/" + gigId + "/applications",
       body: { ...data, action: talent ? "offer" : quote ? "quote" : "apply" },
-    });
+    }).then(draft.sent, () => { /* The form below displays the error and keeps the draft. */ });
   }
   return (
     <div className="v9-manage gz-reply">
@@ -59,14 +69,19 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
           </Link>
         </>
       ) : (
-        <details className="v9-record">
+        <details ref={disclosure} className="v9-record" data-inbox-listing={draft.id}>
           <summary>{talent ? "Make a private offer" : "Apply or send a quote"}</summary>
           <div className="v9-content">
-            <p>Private response to {recipient || (talent ? "the talent" : "the hiring contact")}.</p>
-            <form onSubmit={send}>
+            <p>Private response to {target}.</p>
+            <form key={draft.scope} onSubmit={send} onChange={event => {
+              const input = event.target;
+              if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+                draft.edit({ [input.name]: input.value });
+              }
+            }}>
               <fieldset disabled={response.isPending}>
                 {talent ? (
-                  <GigTermsFields />
+                  <GigTermsFields terms={{fee: draft.fields.fee ?? "", callTime: draft.fields.callTime ?? "", details: draft.fields.details ?? ""}} />
                 ) : (
                   <>
                     <div className="v9-actions">
@@ -74,7 +89,7 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
                         type="button"
                         aria-pressed={!quote}
                         className={!quote ? "primary" : ""}
-                        onClick={() => setQuote(false)}
+                        onClick={() => draft.edit({ quote:false })}
                       >
                         Apply
                       </button>
@@ -82,7 +97,7 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
                         type="button"
                         aria-pressed={quote}
                         className={quote ? "primary" : ""}
-                        onClick={() => setQuote(true)}
+                        onClick={() => draft.edit({ quote:true })}
                       >
                         Quote
                       </button>
@@ -90,7 +105,7 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
                     <label>
                       {quote ? "Private quote" : "Your rate (optional)"}
                       <input
-                        name="fee"
+                        name="fee" defaultValue={draft.fields.fee}
                         required={quote}
                         maxLength={80}
                         placeholder={quote ? "$350 flat" : "$20 per hour plus tips"}
@@ -98,11 +113,11 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
                     </label>
                     <label>
                       Availability{quote ? " (optional)" : ""}
-                      <input name="availability" required={!quote} maxLength={120} />
+                      <input name="availability" defaultValue={draft.fields.availability} required={!quote} maxLength={120} />
                     </label>
                     <label>
                       Message
-                      <textarea name="message" required maxLength={500} rows={3} />
+                      <textarea name="message" defaultValue={draft.fields.message} required maxLength={500} rows={3} />
                     </label>
                   </>
                 )}
@@ -116,6 +131,7 @@ export function GigReply({ gigId, talent, mine, recipient }: Props) {
                         : "Send application"}
                 </button>
               </fieldset>
+              {draft.failed && <p role="alert">Your response is here, but this tab couldn’t save it.</p>}
               {response.isError && (
                 <p role="alert">{parseApiError(response.error, "Couldn’t send. Try again.")}</p>
               )}

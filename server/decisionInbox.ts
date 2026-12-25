@@ -2,14 +2,34 @@ import type { DecisionContext } from "@shared/decisionInbox";
 import type { IStorage } from "./storage";
 
 /** One Inbox item (and its push) for anything waiting on someone's yes or no. */
-export type DecisionNotice = (input: {
+export type NoticeInput = {
   to: number;
   subject: string;
   body: string;
   context: DecisionContext;
   thread: string;
   label?: string | null;
-}) => void;
+};
+export type NoticeSource = {
+  actor: number;
+  ref: string;
+  revision: number;
+  kind: "invitation" | "ballot" | "attendance" | "pickup";
+};
+export type DecisionNotice = ((input: NoticeInput) => void) & {
+  outbox?: {
+    checks: Partial<Record<NoticeSource["kind"], (source: NoticeSource, to: number) => string | undefined>>;
+    stage: (source: NoticeSource, notice: NoticeInput) => () => boolean;
+  };
+};
+
+export function stageNotice(inbox: DecisionNotice | undefined, source: NoticeSource, input: NoticeInput) {
+  if (inbox?.outbox) return inbox.outbox.stage(source, input);
+  return () => {
+    inbox?.(input);
+    return true;
+  };
+}
 
 /**
  * Sends from the shared Zaylist sender, never from the other member, so an

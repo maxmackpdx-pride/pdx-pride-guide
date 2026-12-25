@@ -1,3 +1,4 @@
+import { useListingDraft } from "@/components/inbox/useListingDraft";
 import Exchanges from "../glitz/Exchanges";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight, Images } from "lucide-react";
@@ -180,7 +181,12 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
   const { user } = useAuth();
   const { toast } = useToast();
   const [editing,setEditing]=useState(false);
-  const [note, setNote] = useState("");
+  const draft = useListingDraft({
+    viewer: post.isDemo ? null : user?.id, source: "giftz", id: post.id, title: post.title,
+    recipient: post.userId, handle: post.username ? "@" + post.username : post.displayName || "the poster",
+    intent: post.postType === "ISO" ? "iso" : isOpenGrabPost(post) ? "grab" : "giving",
+  });
+  const note = draft.fields.note ?? "";
   const [reportText, setReportText] = useState("");
   const raisePendingRef = useRef(new Set<number>());
 
@@ -211,6 +217,7 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
       toast({ title: "Could not update", description: err.message, variant: "destructive" });
     },
     onSuccess: async (response, vars) => {
+      if (/\/(interest|offer)$/.test(vars.url)) draft.sent();
       if (!vars.url.endsWith("/choose")) return;
       const result = await response.json();
       toast({title:result.pickupNoticePending ? "Recipient selected. Pickup message pending." : "Pickup message sent"});
@@ -266,7 +273,6 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
     }
     if (!beginInFlight(raisePendingRef.current, post.id)) return;
     actionMutation.mutate({ url: `/api/gifting/${post.id}/${endpoint}`, data: { note: trimmed } });
-    setNote("");
   };
 
   const submitReport = () => {
@@ -403,7 +409,7 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
                       : "Tell them what you have."
                 }
                 value={note}
-                onChange={e => setNote(e.target.value)}
+                onChange={e => draft.edit({note: e.target.value})}
                 maxLength={240}
               />
               <button
