@@ -1374,11 +1374,12 @@ function gelHouzSig(ctx: CanvasRenderingContext2D, cx: number, cy: number, age: 
           gs.wheelAcc = (gVel - gLastVel) / Math.max(dt, 0.008);
           gLastVel = gVel;
           var moving = wheelRuntime.dragging || Math.abs(gVel) > 0.35 || Math.abs(circDelta(target - gDisp)) > 0.03;
-          var settleKey = WHEEL_WORLDS[wrapIdx(Math.round(target))].key;
+          var settleIdx = wrapIdx(Math.round(target));
+          var settleKey = WHEEL_WORLDS[settleIdx].key;
           if(moving){
             gWasMoving = true;
             for(var dk in gs.landAts) delete gs.landAts[dk];
-          } else if(gWasMoving){
+          } else if(gWasMoving || settleIdx !== landedIdx){
             gWasMoving = false;
             gPulseAt = now;
             gs.landAts[settleKey] = now;
@@ -1387,7 +1388,6 @@ function gelHouzSig(ctx: CanvasRenderingContext2D, cx: number, cy: number, age: 
                Swap the card above; the cute sound plays only when an
                interactive gesture actually changed the stop
                (WheelDock onSettle). */
-            var settleIdx = wrapIdx(Math.round(target));
             if(settleIdx !== landedIdx){
               var fromIdx = interactiveFrom;
               swapCard(settleIdx, fromIdx !== null && fromIdx !== settleIdx);
