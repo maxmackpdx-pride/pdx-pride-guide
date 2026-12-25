@@ -91,7 +91,7 @@ const FlyerWall = lazyWithReload(() => import("./pages/DemoBFlyerWall"));
 const Home = lazyWithReload(() => import("./pages/Home"));
 const Submit = lazyWithReload(() => import("./pages/Submit"));
 const Boards = lazyWithReload(() => import("./pages/Boards"));
-const About = lazyWithReload(() => import("./pages/About"));
+const AboutRedesign = lazyWithReload(() => import("./components/about-redesign/AboutRedesign"));
 const Resources = lazyWithReload(() => import("./pages/Resources"));
 const Resume = lazyWithReload(() => import("./pages/Resume"));
 const Legal = lazyWithReload(() => import("./pages/Legal"));
@@ -183,6 +183,7 @@ function AppLayout() {
   }, [pathname, active]);
   const profile = isProfilePath(location);
   const routePath = pathname.replace(/\/+$/, "") || "/";
+  const aboutPage = routePath === "/about" || routePath === "/aboutz";
   const roomShaderRoute = ["/directory", "/flyer-wall", "/scenez", "/outzide/places"].includes(routePath);
   const livingMap = ["/placez/map", "/map", "/map-demo", "/mapz"].includes(routePath);
   const unifiedMap = livingMap || routePath === "/outzide" || routePath.startsWith("/outzide/share/");
@@ -199,7 +200,7 @@ function AppLayout() {
   const params = new URLSearchParams(search);
   const inDrawer = mobile || window.history.state?.drawerShell === true || window.history.state?.fromDrawer === true ||
     window.history.state?.eventFromBrowse === true || window.history.state?.builderFromBrowse === true ||
-    ["/", "/directory", "/directory/a-z", "/directory/new", "/hub/help"].includes(routePath) ||
+    aboutPage || ["/", "/directory", "/directory/a-z", "/directory/new", "/hub/help"].includes(routePath) ||
     routePath === "/flyer-wall" || routePath === "/inbox" ||
     routePath === "/submit" || routePath.startsWith("/submit/") ||
     (["/needz", "/resources", "/rezources"].includes(routePath) &&
@@ -250,7 +251,7 @@ function AppLayout() {
                     closeDrawerDestination(navigate, "/b?drawer=hub");
                   }}>← Back{active && window.history.state?.fromDrawer ? "" : " to Hub"}</Link>}
                 <PageRoutes mobileHome />
-                {(routePath === "/about" || routePath === "/aboutz") && <Footer />}
+                {aboutPage && <Footer />}
               </MobileHome>
             ) : <PageRoutes mobileHome={mobileHome} />}
           </Suspense>
@@ -348,8 +349,8 @@ function PageRoutes({ mobileHome }: { mobileHome: boolean }) {
             <Route path="/resources">{() => <Redirect to={`/needz${window.location.search}${window.location.hash}`} replace />}</Route>
             <Route path="/rezources">{() => <Redirect to={`/needz${window.location.search}${window.location.hash}`} replace />}</Route>
             <Route path="/needz" component={Resources} />
-            <Route path="/about" component={About} />
-            <Route path="/aboutz" component={About} />
+            <Route path="/about" component={AboutRedesign} />
+            <Route path="/aboutz" component={AboutRedesign} />
             <Route path="/resume" component={Resume} />
             <Route path="/contact" component={Contact} />
             <Route path="/sponsors" component={Sponsors} />

@@ -1,0 +1,18 @@
+/* Colors unique to the approved About artwork. */
+.abr {
+  --about-drawer-paper: #f4f4f2;
+  --about-drawer-gold: #d4af37;
+  --about-drawer-scenez: #2e5bff;
+  --about-drawer-deep-shadow: #050507;
+  --about-drawer-raised-black: #0b0b0d;
+  --about-drawer-cyan-black: #001313;
+  --about-drawer-white: #ffffff;
+  --about-drawer-panel-black: #0a0a0b;
+  --about-drawer-river-blue: #7dd7ff;
+  --about-drawer-lavender: #d0a2ff;
+  --about-drawer-orchid: #9d7bff;
+  --about-drawer-periwinkle: #6f9dff;
+  --about-drawer-wheel-black: #101013;
+  --about-drawer-ice-blue: #00cfff;
+  --about-drawer-rose: #ff005c;
+}
