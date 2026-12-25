@@ -1,0 +1,16 @@
+.fp-expenses article {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--evz-line-2c2c35);
+  background: var(--fbx-pc-hi);
+}
+.fp .fp-expenses article strong {
+  color: var(--text-hi);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.fp button.fp-expense-trigger[aria-expanded="true"] {
+  display: none;
+}

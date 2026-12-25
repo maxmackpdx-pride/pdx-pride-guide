@@ -1,3 +1,4 @@
+import { worldArt } from "./worldArt";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight, BriefcaseBusiness, CalendarDays, CarFront, ChevronLeft, ChevronRight,
@@ -13,7 +14,6 @@ import "./WorldTour.css";
 type World = typeof worlds[number][0];
 type Feature = [icon: LucideIcon, label: string, href?: string];
 type Slide = {
-  art: string;
   accent: string;
   headline: string;
   intro: string;
@@ -25,7 +25,7 @@ type Slide = {
 // World IDs and their order stay in sync with the dock, including Glitz on Boardz.
 const tour: Record<World, Slide> = {
   hub: {
-    art: "zaylist", accent: "--neon-cyan",
+    accent: "--neon-cyan",
     headline: "Your plans. Your people. Your pass.",
     intro: "You’re at the door. The screenshot is 300 photos back. Your pass is in Hub.",
     features: [
@@ -36,7 +36,7 @@ const tour: Record<World, Slide> = {
     benefit: "Look for missed connections in Hub under Mizzed.",
   },
   placez: {
-    art: "placez", accent: "--room-placez",
+    accent: "--room-placez",
     headline: "Pick the first stop.",
     intro: "Local businesses for us or by us. Coffee before a date. Dinner before the orgy.",
     features: [
@@ -47,7 +47,7 @@ const tour: Record<World, Slide> = {
     benefit: "Follow your favorite spots and see what’s on.",
   },
   afterz: {
-    art: "afterz", accent: "--room-afterz",
+    accent: "--room-afterz",
     headline: "The night has a second act.",
     intro: "Start an Afterz, set the house rules and decide who gets through the door.",
     features: [
@@ -58,7 +58,7 @@ const tour: Record<World, Slide> = {
     benefit: "Sign up to host your own Afterz.",
   },
   outzide: {
-    art: "outzide", accent: "--room-outz",
+    accent: "--room-outz",
     headline: "The group chat needs a trailhead.",
     intro: "Pick a trail, a beach or a hot spring. Check conditions and see who wants to go.",
     features: [
@@ -69,7 +69,7 @@ const tour: Record<World, Slide> = {
     benefit: "Save the spots you want to come back to.",
   },
   zaydark: {
-    art: "zaydark", accent: "--room-zaydark",
+    accent: "--room-zaydark",
     headline: "Still up? Same.",
     intro: "Say hi in City Chat. If you’re looking to meet, go Live when you feel like being found.",
     features: [
@@ -80,7 +80,7 @@ const tour: Record<World, Slide> = {
     benefit: "Create your own ZayDark profile.",
   },
   ridez: {
-    art: "ridez", accent: "--neon-orange",
+    accent: "--neon-orange",
     headline: "Same direction? Good start.",
     intro: "Ask for a ride to the show or offer the empty seat on your way to the coast.",
     features: [
@@ -91,7 +91,7 @@ const tour: Record<World, Slide> = {
     benefit: "Sign up to arrange a ride.",
   },
   houz: {
-    art: "our-hauz", accent: "--room-hauz",
+    accent: "--room-hauz",
     headline: "Everyone loves a clean sink.",
     intro: "Find a room, fill one or start a household. Ask about the dishes before the deposit.",
     features: [
@@ -102,7 +102,7 @@ const tour: Record<World, Slide> = {
     benefit: "Post your budget and what feels like home.",
   },
   needz: {
-    art: "needz", accent: "--green-acid",
+    accent: "--green-acid",
     headline: "Food, rent, bills. Start here.",
     intro: "Find local help, who to call and what to ask for.",
     features: [
@@ -113,7 +113,7 @@ const tour: Record<World, Slide> = {
     benefit: "Join to save resources. Anyone can browse.",
   },
   gigz: {
-    art: "gigz", accent: "--room-gigz-ink",
+    accent: "--room-gigz-ink",
     headline: "Friday needs a DJ.",
     intro: "Find someone for the booth or find the next gig to put on your calendar.",
     features: [
@@ -124,7 +124,7 @@ const tour: Record<World, Slide> = {
     benefit: "Make a talent profile so people can find and book you.",
   },
   boardz: {
-    art: "glitz", accent: "--room-glitz",
+    accent: "--room-glitz",
     headline: "Somebody wants that lamp.",
     intro: "Give away a good thing, buy secondhand or find art from someone in town.",
     features: [
@@ -135,7 +135,7 @@ const tour: Record<World, Slide> = {
     benefit: "Save a find or list something of your own.",
   },
   scenez: {
-    art: "scenez", accent: "--neon-cyan",
+    accent: "--neon-cyan",
     headline: "Your people have a group chat.",
     intro: "Find a club, a cause, or a very specific reason to leave the house.",
     features: [
@@ -146,7 +146,7 @@ const tour: Record<World, Slide> = {
     benefit: "Follow the groups you want to hear from.",
   },
   eventz: {
-    art: "eventz", accent: "--room-eventz",
+    accent: "--room-eventz",
     headline: "Doors at nine. Plans at eight fifty.",
     intro: "See who’s playing, what it costs, and when doors open. Send the flyer to the group chat.",
     features: [
@@ -159,7 +159,7 @@ const tour: Record<World, Slide> = {
 };
 
 const introSlide: Slide = {
-  art: "zaylist", accent: "--neon-cyan",
+  accent: "--neon-cyan",
   headline: "Portland, in person.",
   intro: "You’re not looking for content. You want a flyer, a friend, a gig, or someone to invite over at 3 a.m.",
   features: [
@@ -233,7 +233,7 @@ export default function WorldTour({ discovery, index, showHubLogo, select, join 
         select(next);
       }}>
       {worlds.map(([id, title], i) => {
-        const { art, headline, intro, features } = slideFor(id);
+        const { headline, intro, features } = slideFor(id);
         const actions: Feature[] = discovery && id === "scenez" ? [
           [Users, "Explore local groups", "/b?drawer=scenez"],
           [DoorOpen, "Read community news", "/b?drawer=scenez&tab=news"],
@@ -241,7 +241,7 @@ export default function WorldTour({ discovery, index, showHubLogo, select, join 
         ] : features;
         return <article key={id} aria-label={discovery && id === "boardz" ? "Glitz" : title} aria-hidden={index !== i} inert={index !== i}>
           {(id !== "hub" || showHubLogo) && <img className="world-tour__art" alt={id === "hub" ? "Zaylist" : id === "boardz" ? "Glitz Market" : id === "houz" ? "Our Haüz" : title}
-            src={id === "hub" ? "/brand/family/zaylist-primary.svg" : "/brand/tour/rev4/" + art + ".webp"}
+            src={worldArt(id)}
             draggable={false} loading={i === index ? "eager" : "lazy"} />}
           <div className="world-tour__copy">
             <h2>{headline}</h2>

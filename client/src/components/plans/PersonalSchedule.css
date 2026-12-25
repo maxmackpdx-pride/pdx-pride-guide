@@ -1,0 +1,128 @@
+.hub-schedule header,
+.hub-schedule .schedule-weeks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hub-schedule .schedule-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.hub-schedule .schedule-strip button {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 13.6px;
+  border-radius: 12px;
+  background: var(--fbx-chip-bg);
+  color: var(--text-mid);
+  border-color: transparent;
+  box-shadow: none;
+}
+.hub-schedule .schedule-strip span {
+  font-size: 20px;
+}
+.hub-schedule .schedule-strip [aria-pressed="true"] {
+  color: var(--z-oled);
+  background: var(--action);
+  border-color: var(--action);
+}
+.hub-schedule .schedule-weeks button {
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.hub-schedule .schedule-weeks p {
+  text-align: center;
+}
+.hub-schedule .schedule-day {
+  list-style: none;
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+.hub-schedule .schedule-day li {
+  display: grid;
+  --row-accent: var(--text-mid);
+  grid-template-columns: 72px 40px minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 0;
+  align-items: center;
+  min-height: 68px;
+  border-bottom: 1px solid var(--fbx-line-soft);
+}
+.hub-schedule .schedule-day [data-event] {
+  --row-accent: var(--action);
+}
+.hub-schedule .schedule-day [data-ride] {
+  --row-accent: var(--neon-orange);
+}
+.hub-schedule .schedule-day svg {
+  color: var(--row-accent);
+  justify-self: center;
+  flex-shrink: 0;
+}
+.hub-schedule .schedule-day .event-thumb {
+  position: relative;
+  width: 40px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.hub-schedule .event-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hub-schedule .schedule-day time {
+  font: 500 11px/1.5 var(--font-mono);
+  letter-spacing: 0.2em;
+  color: var(--row-accent);
+  white-space: nowrap;
+}
+.hub-schedule .schedule-day a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-hi);
+  font: 900 17px/1.05 var(--heading);
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+}
+.hub-schedule button.schedule-open {
+  min-height: 48px;
+  background: transparent;
+  box-shadow: none;
+}
+.hub-schedule button.schedule-today {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+/* Keep seven 44px date targets at 320px, even with the member drawer gutters. */
+@media (max-width: 371px) {
+  .hub-schedule .schedule-strip {
+    gap: 0;
+    padding-inline: 0;
+  }
+  .hub-schedule .schedule-strip button {
+    border-inline: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+@media (max-width: 327px) {
+  .hub-schedule {
+    margin-inline: -4px;
+  }
+}

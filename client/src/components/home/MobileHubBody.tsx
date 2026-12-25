@@ -7,7 +7,7 @@ import "@/components/hub/workspace.css";
 import "./mobile-hub-body.css";
 
 const MemberHub = lazy(() => import("../demo-b/MemberHub"));
-type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage";
+type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage" | "schedule";
 
 export default function MobileHubBody({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
   const { user, loading } = useAuth();

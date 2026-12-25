@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { worldArt } from "./worldArt";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { X } from "lucide-react";
 import { worlds } from "./WorldSlider2";
 import "./MobileWorldDock.css";
@@ -21,6 +22,18 @@ const rad = (d: number) => d * Math.PI / 180;
 
 export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) {
   const picker = useRef<HTMLDialogElement>(null);
+  const [showArt, setShowArt] = useState(false);
+  function showPicker() {
+    const current = picker.current;
+    if (!current?.isConnected || current.open) return;
+    setShowArt(true);
+    current.showModal();
+  }
+  useEffect(() => {
+    const current = picker.current;
+    current?.addEventListener("zaylist:all-worlds", showPicker);
+    return () => current?.removeEventListener("zaylist:all-worlds", showPicker);
+  }, []);
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean; steps: number } | null>(null);
   const dragged = useRef(false);
   const [turn, setTurn] = useState(0);
@@ -113,7 +126,7 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
         </div>
         <button type="button" className="mobile-world-dock__title"
           aria-haspopup="dialog" aria-label={name(index) + ", all worlds"}
-          onClick={() => picker.current?.showModal()}>
+          onClick={showPicker}>
           {name(shown)}
         </button>
         {before !== null && (
@@ -133,7 +146,8 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
           {worlds.map(([id], i) => (
             <button key={id} type="button" aria-current={index === i ? "true" : undefined}
               onClick={() => { picker.current?.close(); openWorld(i); }}>
-              {name(i)}
+              {showArt && <img alt="" src={worldArt(id)} loading="lazy" />}
+              <span>{name(i)}</span>
             </button>
           ))}
         </div>

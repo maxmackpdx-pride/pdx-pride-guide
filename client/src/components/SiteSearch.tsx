@@ -1,3 +1,5 @@
+import { listingHref } from "@/lib/boardRoom";
+import { searchBuildings } from "@shared/searchBuildings";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
@@ -7,9 +9,9 @@ import { RESOURCE_CATEGORIES, type ResourceOrg } from "@/lib/resourcesData";
 import { FOOD_PANTRIES, FOOD_RESOURCE } from "@/lib/foodPantries";
 import { PRIMARY_NAV } from "@/lib/siteNav";
 
-type SearchHit = { key: string; label: string; subtitle: string; detail?: string; href: string };
+type SearchHit = { key: string; label: string; subtitle: string; detail?: string; href: string; building?: string };
 type SearchGroup = { label: string; hits: SearchHit[] };
-type PlatformHit = { id: string; type: string; name: string; summary?: string | null; url: string; venueName?: string; neighborhood?: string; placeType?: string; location?: string; category?: string; memberCount?: number };
+type PlatformHit = { id: string; type: string; name: string; summary?: string | null; url: string; address?: string | null; venueName?: string; neighborhood?: string; placeType?: string; location?: string; category?: string; memberCount?: number };
 type SiteSearchProps = { roomLinks?: {label:string;href:string}[]; open: boolean; onClose: () => void };
 
 const PLATFORM_TYPES = "event,place,community,listing,gig,guide,profile,organization";
@@ -106,7 +108,7 @@ export default function SiteSearch({ open, onClose, roomLinks }: SiteSearchProps
 
   useEffect(() => {
     if (!open) return;
-    setQuery(""); setDebouncedQ(""); setActiveIndex(0);
+    setDirectory(null); setQuery(""); setDebouncedQ(""); setActiveIndex(0);
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
     return () => { window.clearTimeout(timer); if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
@@ -130,20 +132,41 @@ export default function SiteSearch({ open, onClose, roomLinks }: SiteSearchProps
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  const [directory, setDirectory] = useState<string | null>(null);
+  const buildings = useMemo(() => searchBuildings(objects), [objects]);
+  const building = buildings.find(row => row.address === directory);
   const groups = useMemo<SearchGroup[]>(() => {
+    if (building) {
+      return [
+        { label: building.address, hits: building.rooms.map(room => ({
+          key: room.id, label: room.name, subtitle: [room.placeType, room.neighborhood].filter(Boolean).join(" · "), href: room.url,
+        })) },
+        ...platformGroups(building.related),
+      ];
+    }
     if (query.trim().length < 2) return [];
     const resource = resourceHits(query.trim());
     const pages = (roomLinks ?? PAGE_LINKS).filter((page) => normalized(page.label).includes(normalized(query.trim()))).map((page) => ({
       key: `page-${page.href}`, label: page.label, subtitle: "Page", href: page.href,
     }));
     const all = [...platformGroups(objects), ...(resource.length ? [{ label: "NEEDZ", hits: resource }] : []), ...(pages.length ? [{ label: "PAGES", hits: pages }] : [])];
-    return all.sort((a, b) => GROUP_ORDER.indexOf(a.label) - GROUP_ORDER.indexOf(b.label));
-  }, [objects, query, roomLinks]);
+    all.sort((a, b) => GROUP_ORDER.indexOf(a.label) - GROUP_ORDER.indexOf(b.label));
+    const rooms = buildings.map(({ address, rooms }) => ({
+      key: "building-" + address, label: address, subtitle: rooms.length + " places at this address",
+      detail: rooms.map(room => room.name).join(" · "), building: address, href: "",
+    }));
+    return rooms.length ? [{label: "Building directory", hits: rooms}, ...all] : all;
+  }, [objects, query, roomLinks, building, buildings]);
   const flat = useMemo(() => groups.flatMap((group) => group.hits), [groups]);
   useEffect(() => setActiveIndex(0), [query]);
   useEffect(() => {
     if (open && flat[activeIndex]) document.getElementById(`${listId}-option-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, flat, open, listId]);
+  const selectDirectory = (address: string | null) => {
+    setDirectory(address);
+    setActiveIndex(0);
+    inputRef.current?.focus({ preventScroll: true });
+  };
   const go = useCallback((href: string) => {
     onClose();
     if (href.startsWith("/needz?find=") && window.location.pathname === "/needz") {
@@ -154,27 +177,36 @@ export default function SiteSearch({ open, onClose, roomLinks }: SiteSearchProps
       setLocation(target.pathname + target.search, {state:{...window.history.state,needzDetailFromBrowse:true}});
       return;
     }
+    const target = new URL(href, window.location.origin);
+    const post = target.searchParams.get("post");
+    if (roomLinks && (target.pathname === "/gigz" || target.pathname === "/sellz") && post && /^\d+$/.test(post)) {
+      const board = target.pathname === "/gigz" ? "gigz" : "sellz";
+      setLocation(listingHref(board, board + ":" + post), {state:{fromDrawer:true}});
+      return;
+    }
     setLocation(href);
-  }, [onClose, setLocation]);
+  }, [onClose, roomLinks, setLocation]);
+  const choose = (hit: SearchHit) => hit.building ? selectDirectory(hit.building) : go(hit.href);
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key === "ArrowDown") { event.preventDefault(); setActiveIndex((index) => flat.length ? (index + 1) % flat.length : 0); }
     if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex((index) => flat.length ? (index - 1 + flat.length) % flat.length : 0); }
-    if (event.key === "Enter") { event.preventDefault(); if (flat[activeIndex]) go(flat[activeIndex].href); }
+    if (event.key === "Enter") { event.preventDefault(); if (flat[activeIndex]) choose(flat[activeIndex]); }
   };
   if (!open) return null;
 
   return <div className="site-search" role="presentation">
     <div className="site-search__backdrop" onClick={onClose} data-testid="site-search-backdrop" />
-    <div ref={panelRef} className="site-search__panel" role="dialog" aria-modal="true" aria-label="Search Zaylist" data-testid="site-search-panel">
+    <div ref={panelRef} className="site-search__panel" data-screen={building ? "HP3" : "U83"} role="dialog" aria-modal="true" aria-label="Search Zaylist" data-testid="site-search-panel">
       <div className="site-search__head">
         <Search size={19} className="site-search__icon" aria-hidden="true" />
         <input ref={inputRef} type="search" className="site-search__input" placeholder="Search all of Zaylist…" aria-label="Search all of Zaylist"
-          role="combobox" aria-expanded={true} aria-activedescendant={flat[activeIndex] ? `${listId}-option-${activeIndex}` : undefined} value={query} maxLength={200} onChange={(event) => setQuery(event.target.value)} onKeyDown={onKeyDown} aria-controls={listId}
+          role="combobox" aria-expanded={true} aria-activedescendant={flat[activeIndex] ? `${listId}-option-${activeIndex}` : undefined} value={query} maxLength={200} onChange={(event) => { setDirectory(null); setQuery(event.target.value); }} onKeyDown={onKeyDown} aria-controls={listId}
           aria-autocomplete="list" data-testid="site-search-input" autoComplete="off" spellCheck={false} />
         <button type="button" className="site-search__close" onClick={onClose} aria-label="Close search"><X size={20} /></button>
       </div>
+      {building && <button type="button" className="site-search__more" onClick={() => selectDirectory(null)}>Show all results</button>}
       <div id={listId} className="site-search__body" role="listbox" aria-label="Search results">
-        {query.trim().length < 2 && <p className="site-search__hint">{roomLinks ? "Search worlds, events, places, listings and people." : "Search NEEDZ, EVENTZ, PLACEZ, Our BoardZ, people, and pages."}</p>}
+        {query.trim().length < 2 && <p className="site-search__hint">{roomLinks ? "Search worlds, events, places, listings and people." : "Search for food, help, events, places, listings, people and pages."}</p>}
         {loading && <p className="site-search__hint" role="status">Searching…</p>}
         {query.trim().length >= 2 && !loading && !failed && flat.length === 0 && <p className="site-search__hint">Nothing on Zaylist matches “{query.trim()}” yet. Try a different spelling or fewer words.</p>}
         {groups.map((group) => <section className="site-search__group" key={group.label}>
@@ -183,7 +215,7 @@ export default function SiteSearch({ open, onClose, roomLinks }: SiteSearchProps
             const index = flat.findIndex((item) => item.key === hit.key);
             const active = index === activeIndex;
             return <li key={hit.key}><button type="button" id={`${listId}-option-${index}`} tabIndex={-1} role="option" aria-selected={active}
-              className={`site-search__item${active ? " is-active" : ""}`} onMouseEnter={() => setActiveIndex(index)} onClick={() => go(hit.href)}>
+              className={`site-search__item${active ? " is-active" : ""}`} onMouseEnter={() => setActiveIndex(index)} onClick={() => choose(hit)}>
               <span className="site-search__item-copy"><span className="site-search__item-label">{hit.label}</span>
                 {hit.subtitle && <small className="site-search__item-sub">{hit.subtitle}</small>}
                 {hit.detail && <small className="site-search__item-detail">{hit.detail}</small>}</span>
@@ -192,7 +224,7 @@ export default function SiteSearch({ open, onClose, roomLinks }: SiteSearchProps
         </section>)}
       </div>
       {failed && <div role="status" className="site-search__hint">Some search results could not load. <button type="button" onClick={() => remote.isFetchNextPageError ? void remote.fetchNextPage() : void remote.refetch()}>Try again</button></div>}
-      {!failed && !loading && remote.hasNextPage && <button type="button" className="site-search__more" disabled={remote.isFetchingNextPage} onClick={() => void remote.fetchNextPage()}>{remote.isFetchingNextPage ? "Loading…" : "Load more results"}</button>}
+      {!building && !failed && !loading && remote.hasNextPage && <button type="button" className="site-search__more" disabled={remote.isFetchingNextPage} onClick={() => void remote.fetchNextPage()}>{remote.isFetchingNextPage ? "Loading…" : "Load more results"}</button>}
       <p className="site-search__footer">↑ ↓ to move · Enter to open · Esc to close</p>
     </div>
   </div>;

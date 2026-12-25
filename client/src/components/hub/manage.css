@@ -276,3 +276,18 @@
   background: var(--v9-surface);
   border-radius: 16px;
 }
+.v9-manage .v9-listing-deals,
+.v9-manage .v9-listing-deals article {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.v9-manage .v9-listing-deals article {
+  gap: 8px;
+}
+.v9-manage .v9-listing-deals .v9-row {
+  grid-template-columns: minmax(0, 1fr) 20px;
+}
+.v9-manage .v9-row small {
+  font: 400 16px/1.55 var(--font-body);
+}

@@ -1,240 +1,116 @@
-import { ArrowRight } from "lucide-react";
-import { useState, type CSSProperties } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
-import { C } from "./sheet";
-import "../inbox.css";
+import { useState } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { useAuth } from "@/context/AuthContext";
+import { useInboxSheet } from "@/context/InboxSheetContext";
+import { builderHref } from "@shared/discoveryRooms";
+import { postStatus, postStatuses, type PostStatus } from "./postStatus";
+import "./PostsView.css";
 
-type PostAction = { label: string; href?: string };
-
-type PostItem = {
-  key: string;
-  title: string;
-  meta: string;
-  actions: PostAction[];
+type RecordData = {
+  id: number; title?: string; body?: string; eventTitle?: string;
+  status?: string; venueName?: string; dayOfWeek?: string; publishAt?: number;
 };
+type Entry = { title: string; meta: string; href: string; label: string; group?: PostStatus };
+type Source = { title: string; url: string; href: (id:number) => string; action: string };
+const times = "/api/maps/v1/zaydark/city-chat?scheduledTimes=1";
+const sources: Source[] = [
+  { title: "My events", url: "/api/events/mine/claimed", href: id => "/dashboard?view=posts&editEvent="+id, action: "Edit" },
+  { title: "Submissions", url: "/api/events/mine/submitted", href: () => "/dashboard?view=posts&section=events", action: "View" },
+  { title: "Gig posts", url: "/api/gigs/mine", href: id => "/dashboard?view=posts&editGig="+id, action: "Edit" },
+  { title: "Mizzed", url: "/api/missed-connections/mine", href: () => "/mizzed", action: "Open" },
+  { title: "Giftz", url: "/api/gifting/mine", href: () => "/giftz", action: "Open" },
+  { title: "Sellz", url: "/api/sellz/mine", href: id => "/sellz?post="+id, action: "Open" },
+  { title: "Check-ins", url: "/api/events/mine/check-ins", href: () => "/dashboard?view=posts&section=checkins", action: "View" },
+  { title: "City Chat", url: times, href: () => "/b?drawer=zaydark&tab=city", action: "Open" },
+];
+const pacific = new Intl.DateTimeFormat("en-US", {
+  weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles",
+});
 
-function useMine<T>(url: string, map: (rows: T[]) => PostItem[]) {
-  const { data = [] } = useQuery<T[]>({
-    queryKey: [url],
-    queryFn: () => fetch(url, { credentials: "include" }).then((r) => (r.ok ? r.json() : [])),
-  });
-  return map(data);
+function entries(source: Source, rows: RecordData[]): Entry[] {
+  if (source.url === times) return rows.flatMap(row => row.publishAt && row.publishAt > Date.now() ?
+    [{title:"City Chat", meta:pacific.format(row.publishAt), group:"Scheduled" as const, href:source.href(0), label:"Open"}] : []);
+  return rows.map(row => ({
+    title: row.eventTitle || row.title || row.body?.slice(0,40) || source.title,
+    meta: [source.title, row.venueName, row.dayOfWeek, row.status?.toLowerCase().replaceAll("_", " ")].filter(Boolean).join(" · "),
+    href: source.href(row.id),
+    label: source.action,
+    group: source.title === "Check-ins" ? undefined : postStatus(row.status),
+  }));
 }
 
-function Section({
-  title,
-  color,
-  countLabel,
-  items,
-  hubHref,
-  open,
-  onToggle,
-  onHub,
-  onNavigate,
-}: {
-  title: string;
-  color: string;
-  countLabel: string;
-  items: PostItem[];
-  hubHref?: boolean;
-  open: boolean;
-  onToggle: () => void;
-  onHub?: () => void;
-  onNavigate?: (href: string) => void;
-}) {
-  const accentStyle = { "--inbox-exp-post-accent": color } as CSSProperties;
-
-  return (
-    <div className={`inbox-exp-post-section${open ? " is-open" : ""}`} style={accentStyle}>
-      <button type="button" className="inbox-exp-post-section__head" onClick={onToggle}>
-        <div className="inbox-exp-post-section__title-row">
-          <span className="inbox-exp-post-section__title">{title}</span>
-          <span className="inbox-exp-post-section__count">{countLabel}</span>
-        </div>
-        <div className="inbox-exp-post-section__actions">
-          {!open && <span className="inbox-exp-post-section__view-all">VIEW ALL <ArrowRight size={14} aria-hidden="true" /></span>}
-          <span className="inbox-exp-post-section__chev">
-            <ChevronDown size={12} strokeWidth={2.6} />
-          </span>
-        </div>
-      </button>
-      {open && (
-        <div className="inbox-exp-post-section__body">
-          {items.length === 0 ? (
-            <div className="inbox-exp-post-section__empty">
-              {hubHref ? "Manage these in the Hub." : "Nothing here yet."}
-              {hubHref && onHub && (
-                <button type="button" className="inbox-exp-post-section__hub-btn" onClick={onHub}>
-                  OPEN HUB <ArrowRight size={14} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          ) : (
-            items.map((it) => (
-              <div key={it.key} className="inbox-exp-post-item">
-                <span className="inbox-exp-post-item__bar" />
-                <div className="inbox-exp-post-item__body">
-                  <div className="inbox-exp-post-item__title">{it.title}</div>
-                  <div className="inbox-exp-post-item__meta">{it.meta}</div>
-                </div>
-                <div className="inbox-exp-post-item__actions">
-                  {it.actions.map((a) => {
-                    const clickable = Boolean(a.href && onNavigate);
-                    if (clickable) {
-                      return (
-                        <button
-                          key={a.label}
-                          type="button"
-                          className="inbox-exp-post-action inbox-exp-post-action--clickable"
-                          onClick={() => onNavigate!(a.href!)}
-                        >
-                          {a.label}
-                        </button>
-                      );
-                    }
-                    return (
-                      <span key={a.label} className="inbox-exp-post-action">
-                        {a.label}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
+function draftFor(id: number): Entry[] {
+  // EventBuilder's draft stays in this tab. The builder revalidates it on resume.
+  try {
+    const draft = JSON.parse(sessionStorage.getItem("eventz:builder:v1:"+id) || "null");
+    if (typeof draft?.event?.title === "string") return [{
+      title: draft.event.title || "Untitled event", meta: "Eventz · In this tab", group: "Drafts",
+      href: builderHref("eventz"), label: "Resume",
+    }];
+  } catch { /* Unavailable or invalid local draft */ }
+  return [];
 }
 
 export default function PostsView({ onNavigate }: { onNavigate?: (href: string) => void }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({ events: true });
-  const toggle = (id: string) => setOpen((p) => ({ ...p, [id]: !p[id] }));
-
-  const gigs = useMine<any>("/api/gigs/mine", (rows) =>
-    rows.map((g) => ({
-      key: `gig-${g.id}`,
-      title: g.title || "Gig post",
-      meta: `GIGZ · ${g.replyCount ?? g.replies ?? 0} replies`,
-      actions: [{ label: "EDIT", href: `/dashboard?view=posts&editGig=${g.id}` }],
-    })),
-  );
-  const gifting = useMine<any>("/api/gifting/mine", (rows) =>
-    rows.map((g) => ({
-      key: `gifting-${g.id}`,
-      title: g.title || "GIFTZ post",
-      meta: `GIFTZ · ${g.status || "Live"}`,
-      actions: [{ label: "EDIT", href: "/giftz" }],
-    })),
-  );
-  const sellz = useMine<any>("/api/sellz/mine", (rows) =>
-    rows.map((listing) => ({
-      key: `sellz-${listing.id}`,
-      title: listing.title || "SELLZ listing",
-      meta: `SELLZ · ${listing.status || "Active"}`,
-      actions: [{ label: "EDIT", href: `/sellz?post=${listing.id}` }],
-    })),
-  );
-  const spotted = useMine<any>("/api/missed-connections/mine", (rows) =>
-    rows.map((s) => ({
-      key: `spotted-${s.id}`,
-      title: s.title || s.body?.slice(0, 40) || "Missed connection post",
-      meta: s.status === "ACTIVE" ? "MIZZED CONNECTION · Live" : "MIZZED CONNECTION · Pending review",
-      actions: [{ label: "EDIT", href: "/mizzed" }],
-    })),
-  );
-  const claimed = useMine<any>("/api/events/mine/claimed", (rows) =>
-    rows.map((e) => ({
-      key: `claimed-${e.id}`,
-      title: e.title || "Event",
-      meta: `${e.dayOfWeek || ""}${e.venueName ? " · " + e.venueName : ""}`.trim() || "Claimed",
-      actions: [
-        { label: "CLAIMED" },
-        { label: "EDIT", href: `/dashboard?view=posts&editEvent=${e.id}` },
-      ],
-    })),
-  );
-  const submitted = useMine<any>("/api/events/mine/submitted", (rows) =>
-    rows.map((s) => ({
-      key: `submitted-${s.id}`,
-      title: s.title || "Event submission",
-      meta: s.status ? `Submitted · ${s.status}` : "Submitted",
-      actions: [{ label: "EDIT", href: "/dashboard?view=posts&section=events" }],
-    })),
-  );
-  const events = [...claimed, ...submitted];
-  const checkins = useMine<any>("/api/events/mine/check-ins", (rows) =>
-    rows.map((a) => ({
-      key: `checkin-${a.id}`,
-      title: a.eventTitle || a.title || "Check-in",
-      meta: `${a.status || "Going"}${a.dayOfWeek ? " · " + a.dayOfWeek : ""}`,
-      actions: [{ label: "VIEW", href: "/dashboard?view=posts&section=checkins" }],
-    })),
-  );
-
+  const { user } = useAuth();
+  const { closeSheet } = useInboxSheet();
+  const [categories, setCategories] = useState(false);
+  const queries = useQueries({queries:sources.map(source => ({
+    queryKey:[source.url, user?.id, "personal-posts"],
+    enabled:!!user, gcTime:0, staleTime:0, retry:false,
+    refetchInterval: source.url === times ? 30_000 : false as const,
+    queryFn:async ({signal}: {signal: AbortSignal}): Promise<RecordData[] | null> => {
+      const response = await fetch(source.url, {credentials:"include",cache:"no-store",signal});
+      if (source.url === times && response.status === 403) return null;
+      if (!response.ok) throw Error("Unavailable");
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw Error("Invalid response");
+      return rows;
+    },
+  }))});
+  if (!user) return null;
+  const failed = queries.filter(q => q.isError);
+  const pending = queries.some(q => q.isPending);
+  const partial = !!failed.length || pending;
+  const draft = draftFor(user.id);
+  const groups = sources.flatMap((source,i) => {
+    const q = queries[i];
+    if (q.isError || !q.data) return [];
+    return [{title:source.title, items: entries(source,q.data)}];
+  });
+  const all = [...draft,...groups.flatMap(g => g.items)];
+  const other = all.filter(row => !row.group);
+  const sections = categories ? [...(draft.length ? [{title:"Drafts",items:draft}] : []),...groups] : [
+    ...postStatuses.map(title => ({title,items:all.filter(row => row.group===title)})),
+    ...(other.length ? [{title:"Other activity",items:other}] : []),
+  ];
+  const params = new URLSearchParams(window.location.search);
+  const fromManage = params.get("drawer")==="hub" && params.get("tab")==="manage";
   return (
-    <>
-      <p className="inbox-exp-posts-intro">
-        Everything you've submitted, claimed, or posted to the boards.
-      </p>
-      <div className="inbox-exp-posts-stack">
-        <Section
-          title="MY EVENTS"
-          color={C.cyan}
-          countLabel={`${events.length} TOTAL`}
-          items={events}
-          open={!!open.events}
-          onToggle={() => toggle("events")}
-          onNavigate={onNavigate}
-        />
-        <Section
-          title="GIG POSTS"
-          color={C.orange}
-          countLabel={`${gigs.length} POSTS`}
-          items={gigs}
-          open={!!open.gigs}
-          onToggle={() => toggle("gigs")}
-          onNavigate={onNavigate}
-        />
-        <Section
-          title="MISSED CONNECTIONS"
-          color={C.magenta}
-          countLabel={`${spotted.length} POSTS`}
-          items={spotted}
-          open={!!open.spotted}
-          onToggle={() => toggle("spotted")}
-          onNavigate={onNavigate}
-        />
-        <Section
-          title="GIFTING"
-          color={C.blueCyan}
-          countLabel={`${gifting.length} POSTS`}
-          items={gifting}
-          open={!!open.gifting}
-          onToggle={() => toggle("gifting")}
-          onNavigate={onNavigate}
-        />
-        <Section
-          title="SELLZ"
-          color={C.green}
-          countLabel={`${sellz.length} LISTINGS`}
-          items={sellz}
-          open={!!open.sellz}
-          onToggle={() => toggle("sellz")}
-          onNavigate={onNavigate}
-        />
-        <Section
-          title="CHECK-INS"
-          color={C.limeSoft}
-          countLabel={`${checkins.length} ACTIVE`}
-          items={checkins}
-          open={!!open.checkins}
-          onToggle={() => toggle("checkins")}
-          onNavigate={onNavigate}
-        />
+    <section className="v9-my-posts" aria-label="My posts">
+      <h2>My posts</h2>
+      <div className="v9-post-modes">
+        <button type="button" aria-pressed={!categories} onClick={()=>setCategories(false)}>By status</button>
+        <button type="button" aria-pressed={categories} onClick={()=>setCategories(true)}>By category</button>
       </div>
-    </>
+      {pending && <p role="status">Checking your posts…</p>}
+      {failed.length>0 && <div role="alert">
+        Couldn’t load {sources.filter((_,i)=>queries[i].isError).map(s=>s.title).join(", ")}.
+        <button type="button" onClick={()=>failed.forEach(q=>void q.refetch())}>Retry</button>
+      </div>}
+      {sections.map(({title,items}) => (
+        <details key={String(categories)+title}>
+          <summary>{title}<span>{partial ? "…" : items.length}</span></summary>
+          {!items.length && <p>{partial ? "Results are incomplete." : title==="Drafts" ? "No saved drafts in this tab." : "Nothing here yet."}</p>}
+          {items.map((item,i) => <article key={item.href+":"+i}>
+            <strong>{item.title}</strong>
+            <p>{item.meta}</p>
+            {onNavigate && <button type="button" aria-label={item.label+" "+item.title}
+              onClick={()=>onNavigate(item.href)}>{item.label}</button>}
+          </article>)}
+        </details>
+      ))}
+      {fromManage && <button type="button" onClick={closeSheet}>Back to Manage</button>}
+    </section>
   );
 }

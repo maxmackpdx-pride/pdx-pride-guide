@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ChevronRight, LockKeyhole } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
+import { openWorldPicker } from "../../home/worldArt";
 import { builderHref, roomPath } from "@shared/discoveryRooms";
 import { Button } from "@/components/ds";
 import { useTheme } from "@/context/ThemeContext";
@@ -28,9 +29,16 @@ type Props = {
 };
 
 function AccountActions({ username }: { username?: string | null }) {
-  const [showPrivacy, setShowPrivacy] = useState(false);
+  const locationRequested = new URLSearchParams(useSearch()).get("panel") === "location";
+  const [showPrivacy, setShowPrivacy] = useState(locationRequested);
   const [showRecovery, setShowRecovery] = useState(false);
   const panelId = useId();
+  useEffect(() => setShowPrivacy(locationRequested), [locationRequested]);
+  useEffect(() => {
+    if (!showPrivacy) return;
+    const id = requestAnimationFrame(() => document.getElementById(panelId)?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(id);
+  }, [showPrivacy, panelId]);
 
   return (
     <section className="hub-access" data-access="A07" aria-labelledby={panelId + "-title"}>
@@ -65,6 +73,7 @@ function AccountActions({ username }: { username?: string | null }) {
             <span><strong>Browse Needz</strong><span>Services by area</span></span>
             <ChevronRight size={20} aria-hidden />
           </Link>
+          <button type="button" className="hub-access__layer" onClick={openWorldPicker}>All worlds<ChevronRight size={20} aria-hidden /></button>
         </section>
         <button type="button" className="hub-access__row" aria-label="Change password"
           aria-haspopup="dialog" onClick={() => setShowRecovery(true)}>

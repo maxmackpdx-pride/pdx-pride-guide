@@ -25,6 +25,7 @@ import { PlanHub } from "@/components/plans/FriendPlans";
 import "./MemberHub.css";
 
 const Mizzed = lazy(()=>import("./WorldBody"));
+const PersonalSchedule = lazy(()=>import("../plans/PersonalSchedule"));
 const PickForMe = lazy(()=>import("../hub/PickForMe"));
 const Manage = lazy(()=>import("@/components/hub/Manage"));
 const StatsView = lazy(()=>import("@/components/inbox/panel/StatsView"));
@@ -32,7 +33,7 @@ const StatsView = lazy(()=>import("@/components/inbox/panel/StatsView"));
 const HubReader = lazy(() => import("@/components/hub/HubReader"));
 const RosterInvitations = lazy(() => import("@/components/zaylist/RosterChat").then(m => ({default: m.RosterInvitations})));
 
-type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage";
+type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage" | "schedule";
 type Props = {tab:Tab; onTab:(tab:Tab)=>void; entries?:MyZaylistEntry[]};
 const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short",hour:"numeric",minute:"2-digit"});
 const day = new Intl.DateTimeFormat("en-US", {timeZone:"America/Los_Angeles",weekday:"short"});
@@ -77,6 +78,8 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
     finally { setGettingPass(false); }
   }
   return <div className="hb-grid">
+    <Suspense fallback={<p role="status">Finding open places…</p>}><PickForMe/></Suspense>
+    <PlanHub/>
     {error ? <button type="button" className="hb-tile hb-next" onClick={()=>void retry()}>Schedule unavailable. Retry</button> :
       <Link className="hb-tile hb-next" state={next ? {eventFromBrowse:true} : {fromDrawer:true}}
         href={next ? eventPath(next.id,next.title,next.dayOfWeek,upcoming[0].occurrenceDate) : "/b?drawer=eventz"}>
@@ -102,17 +105,16 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
     </button>
     {/* Each plan opens its own date, so weekly repeats are told apart. The heading and count open the full schedule. */}
     <section className="hb-tile hb-sched" aria-label="Schedule">
-      <Link className="hb-k" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>Schedule</Link>
+      <Link className="hb-k" state={{fromDrawer:true}} href={upcoming.length ? "/b?drawer=hub&tab=schedule" : "/b?drawer=eventz"}>Schedule</Link>
       <span className="hb-list">{upcoming.slice(0,3).map(({event,occurrenceDate})=>{
         const date = parsePacificDateTime(event.dateStart);
         const wd = date!=null ? day.format(date) : "";
         return <Link key={event.id+":"+occurrenceDate} state={{eventFromBrowse:true}}
           href={eventPath(event.id,event.title,event.dayOfWeek,occurrenceDate)}><em data-day={wd}>{wd}</em> {event.title}</Link>;
       })}</span>
-      <Link className="hb-m" state={{fromDrawer:true}} href={upcoming.length ? "/schedule" : "/b?drawer=eventz"}>{upcoming.length ? upcoming.length+" upcoming" : "Browse Eventz"}</Link>
+      <Link className="hb-m" state={{fromDrawer:true}} href={upcoming.length ? "/b?drawer=hub&tab=schedule" : "/b?drawer=eventz"}>{upcoming.length ? upcoming.length+" upcoming" : "Browse Eventz"}</Link>
     </section>
-    <Suspense fallback={<p role="status">Finding open places…</p>}><PickForMe/></Suspense>
-    <PlanHub/>
+    <MemberBuilders/>
     <Recent/>
     <button type="button" className="hb-tile hb-rooms" onClick={e=>openSheet({view:"chats",account:"personal"},e.currentTarget)}>
       <span className="hb-k">Rooms</span><span className="hb-dots" aria-hidden><i/><i/><i/></span>
@@ -214,18 +216,18 @@ export default function MemberHub({tab,onTab,entries}:Props) {
   const passCount = entries?.filter(e=>e.state==="accepted").length;
   const pending = entries?.filter(e=>e.state==="pending").length;
   const passes = passCount ? passCount+(passCount===1?" pass ready":" passes ready") : pending ? pending+" pending" : "";
-  const current = search.get("drawer")==="mizzed" || tools==="mizzed" ? "mizzed" : tools==="manage" ? "manage" : tab!=="hub" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
+  const current = search.get("drawer")==="mizzed" || tools==="mizzed" ? "mizzed" : tools==="schedule" ? "schedule" : tools==="manage" ? "manage" : tab!=="hub" ? tab : tools==="work" && canWork ? "work" : tools==="admin" && canAdmin ? "admin" : tab;
   if (!user) return null;
   return <div className="mh-body zl-root b-member">
     <HubWeather/>
     <nav className="hb-tabs" aria-label="Your Hub">
       <button type="button" aria-pressed={current==="hub"} onClick={()=>onTab("hub")}>Hub</button>
-      <Link className="hb-calendar" href="/schedule" state={{fromDrawer:true}}>Schedule</Link>
+      <button type="button" className="hb-calendar" aria-pressed={current==="schedule"} onClick={()=>onTab("schedule")}>Schedule</button>
       <button type="button" aria-pressed={current==="mizzed"} onClick={()=>onTab("mizzed")}>Mizzed</button>
       <button type="button" aria-pressed={["manage","work","admin"].includes(current)} onClick={()=>onTab("manage")}>Manage</button>
     </nav>
-    {current==="hub" && <MemberBuilders/>}
-    {current==="mizzed" ? <Suspense fallback={<p role="status">Opening Mizzed…</p>}><Mizzed key={search.toString()} room="mizzed" collapsed={false}/></Suspense> : current==="manage" ? <Suspense fallback={<p role="status">Opening Manage…</p>}><Manage work={<Work/>} admin={<Staff/>}/></Suspense> : current==="updates" ?
+    {current==="schedule" ? <Suspense fallback={<p role="status">Loading schedule…</p>}><PersonalSchedule/></Suspense>
+      : current==="mizzed" ? <Suspense fallback={<p role="status">Opening Mizzed…</p>}><Mizzed key={search.toString()} room="mizzed" collapsed={false}/></Suspense> : current==="manage" ? <Suspense fallback={<p role="status">Opening Manage…</p>}><Manage work={<Work/>} admin={<Staff/>}/></Suspense> : current==="updates" ?
       <Suspense fallback={<p role="status">Loading updates…</p>}><HubReader embedded/></Suspense>
       : current==="deck" ? <MemberDeck deck={deck} passes={passes} filter={filter} setFilter={setFilter}/> : current==="work" ? <Work/> : current==="admin" ? <Staff/> :
       <Overview deck={deck} entries={entries} onTab={onTab} passes={passes} now={now}/>}

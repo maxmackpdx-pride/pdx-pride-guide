@@ -39,7 +39,7 @@ function lipStyle(index: number) {
 function entry(room: DiscoveryRoom | null): Stop {
   return room === "boardz" ? "full" : "half";
 }
-type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage";
+type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage" | "schedule";
 
 function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
@@ -93,7 +93,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const drawerIndex = drawer === "mizzed" ? 0 : worlds.findIndex(([id]) => id === drawer);
   const guest = !loading && !user;
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
-  const homeEntry: Stop = pageRoom || hubTab==="manage" || hubTab==="mizzed" ? "full" : "half";
+  const homeEntry: Stop = pageRoom || hubTab==="schedule" || hubTab==="manage" || hubTab==="mizzed" ? "full" : "half";
   const drawerEntry: Stop = detail ? "full" : mapRoom ? "half" : entry(drawer);
   function swipeEntry(): Stop | undefined {
     const swipe = window.history.state?.worldSwipe as { url: string; stop: Stop } | undefined;
@@ -142,7 +142,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       if (!body.current?.contains(document.activeElement)) body.current?.focus({ preventScroll: true });
     } else if (requested === "hub" || memberMizzed) {
       setWorld(0);
-      setTab(hubTab === "deck" || hubTab === "updates" || hubTab === "manage" || hubTab === "mizzed" ? hubTab : "hub");
+      setTab(hubTab === "schedule" || hubTab === "deck" || hubTab === "updates" || hubTab === "manage" || hubTab === "mizzed" ? hubTab : "hub");
       // The router can remount the drawer between tabs. Use its per-entry
       // height when present, leaving cold links on their normal landing.
       setHomeStop(swipeEntry() ?? homeEntry);

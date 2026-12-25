@@ -149,7 +149,7 @@
 }
 
 /* Member submissions are available without a Work or Admin grant. */
-.b-member .hb-build {margin:0 0 14px;min-width:0}
+.b-member .hb-build {grid-column:1 / -1;margin:0 0 12px;min-width:0}
 .b-member .hb-build-bar,.b-member .hb-build-options:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .b-member .hb-build-bar :is(button,a),.b-member .hb-build-options a {
   display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;
@@ -241,3 +241,17 @@
   min-height:44px; font:700 16px/1.15 "Barlow Semi Condensed",sans-serif;
   letter-spacing:.06em; text-transform:uppercase;
 }
+
+/* U1/U78. A new pick replaces only this card and leaves the plan mounted. */
+.b-member .hb-pick { gap: 16px; padding: 16px; }
+.b-member .hb-pick h3 { font-size: 24px; }
+.b-member .hb-pick strong { display: block; margin-bottom: 4px; }
+.b-member .hb-pick button.hb-again,
+.b-member .hb-deck a.deck-placez {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--neon-cyan); color: var(--neon-cyan); background: transparent;
+  font: 700 16px/1.2 "Barlow Semi Condensed", sans-serif;
+  text-transform: uppercase; letter-spacing: .06em; border-radius: 24px;
+  min-height: 44px; padding: 12px 16px;
+}
+.b-member .hb-deck a.deck-placez { margin: 16px 0; }

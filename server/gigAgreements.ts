@@ -142,7 +142,10 @@ export function gigWorkItems(db: Database, userId: number): Omit<WorkItem, "read
   });
 }
 
-export function registerGigAgreements(app: Express, db: Database, auth: RequestHandler, send: MessageSender) {
+export function registerGigAgreements(
+  app: Express, db: Database, auth: RequestHandler, send: MessageSender,
+  publicEvent?: (gigId: number, ownerId: number) => GigDeal["event"],
+) {
   db.exec(`CREATE TABLE IF NOT EXISTS gig_agreements (
     id INTEGER PRIMARY KEY AUTOINCREMENT, gig_id INTEGER NOT NULL, original_owner INTEGER NOT NULL,
     hiring_id INTEGER NOT NULL, talent_id INTEGER NOT NULL, thread_id TEXT NOT NULL UNIQUE,
@@ -348,7 +351,11 @@ export function registerGigAgreements(app: Express, db: Database, auth: RequestH
     };
   app.get(gigDeskPath, auth, privateResponse, (req, res) => {
     const user = req.session.userId!;
-    res.json({ items: rows(db, user).map((row) => view(row, user)) });
+    // Resolve the current public occurrence only after filtering by parties and blocks.
+    res.json({ items: rows(db, user).map((row) => ({
+      ...view(row, user),
+      event: publicEvent?.(row.gig_id, row.hiring_id),
+    })) });
   });
   app.post("/api/gigs/:id/applications", auth, privateResponse, write(start));
   app.post(gigDeskPath + "/:id", auth, privateResponse, write(change));

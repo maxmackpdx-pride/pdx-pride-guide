@@ -88,6 +88,12 @@ export function registerCityChat(
   app.get(path, async (req, res) => {
     const viewer = req.session.userId!;
     if (chatRestriction(db,room,viewer)==="remove") return res.status(403).json({error:"You were removed from this chat."});
+    // Hub receipts deliberately omit the alias, post body, IDs and feed.
+    if (req.query.scheduledTimes === "1") {
+      return res.json(db.prepare(`SELECT publish_at AS publishAt FROM zaydark_city_messages
+        WHERE user_id=? AND parent_id IS NULL AND cancelled_at IS NULL AND publish_at>?
+        ORDER BY publish_at`).all(viewer, now()));
+    }
     const thread = req.query.thread===undefined ? null : Number(req.query.thread);
     if (thread!==null && (!Number.isSafeInteger(thread) || thread<=0)) return res.sendStatus(400);
     const feed = db.prepare(live+`

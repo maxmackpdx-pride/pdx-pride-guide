@@ -47,7 +47,7 @@ async function fixture(t: TestContext) {
       inbox: (n) => {
         notices.push(n);
       },
-      catalogue: () => shows,
+      catalogue: (day) => day === "2027-02-13" ? shows : [],
       show: (id, day) => (day === "2027-02-13" ? (shows.find((e) => e.id === id) ?? null) : null),
       stopTime: (_db, user, room) => (roomAccess && user === 2 && room === "secret" ? at("23:45") : null),
       sameOrigin: (req) => req.get("origin") === "https://zaylist.test",
@@ -77,7 +77,7 @@ async function fixture(t: TestContext) {
     });
     const content = await response.text();
     assert.equal(response.status, expected, path + " " + response.status + " " + content);
-    if (expected !== 200) return;
+    if (expected >= 400) return;
     assert.match(response.headers.get("cache-control") || "", /no-store/);
     return JSON.parse(content);
   }
@@ -136,6 +136,37 @@ test("invites are private, restricted to eligible friends, and retry-safe", asyn
   db.exec("INSERT INTO member_blocks VALUES(2,1)");
   assert.deepEqual(await request(2), []);
   await request(2, path, { action: "join" }, 404);
+});
+
+test("U69 to HP2 previews public shows and sends the invitation and ballot exactly once", async (t) => {
+  const { request, notices, shows, get, invite, send } = await fixture(t);
+  const preview = "/shows?day=2027-02-13";
+  await request(0, preview, undefined, 401);
+  await request(1, "/shows?day=2027-02-30", undefined, 400);
+  await request(1, "/shows?day=2027-02-12", undefined, 400);
+  assert.deepEqual(await request(1, preview), shows);
+  assert.deepEqual(await request(1, "/shows?day=2027-02-14"), []);
+  assert.deepEqual(await request(1), []);
+  assert.equal(notices.length, 0);
+  const poll = { events: send.events, closesAt: send.closesAt };
+  const input = { ...invite, poll };
+  for (const invalid of [{ events: [21, 999] }, { events: [21, 21] }, { closesAt: "2027-02-13T21:00" }]) {
+    await request(1, "", { ...input, poll: { ...poll, ...invalid } }, 400);
+    assert.deepEqual(await request(1), []);
+    assert.deepEqual(await request(2), []);
+    assert.equal(notices.length, 0);
+  }
+  const { id } = await request(1, "", input);
+  assert.equal((await request(1, "", input)).id, id);
+  assert.deepEqual(notices.map(n => n.to), [2, 3]);
+  assert.equal(JSON.stringify(notices).includes("Phase"), false);
+  assert.equal((await get(2)).poll, null);
+  await request(2, "/" + id, { action: "join" });
+  assert.deepEqual((await get(2)).poll?.choices.map(c => c.eventId), poll.events);
+  await request(2, "/" + id, { action: "vote", eventId: 22 });
+  assert.equal((await get(2)).poll?.myVote, 22);
+  assert.equal((await get(1)).poll?.myVote, null);
+  assert.deepEqual((await get(1)).poll?.choices.map(c => c.votes), [null, null]);
 });
 
 test("one ballot per member, server deadline, one group pick, personal answers, creator undo and re-confirm", async (t) => {
@@ -257,4 +288,162 @@ test("expired invitations and pick reminders stop without changing attendance", 
   assert.equal((await get(2)).poll!.needsAnswer, false);
   await request(2, path, { action: "answer", going: true, revision: 1 }, 409);
   assert.equal((await get(2)).members[1].attendance, "maybe");
+});
+
+test("Hub private plan, both receipts, confirmation, individual replies and undo on phones", {
+  skip: !process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE && "Set PLAYWRIGHT_CHROMIUM_EXECUTABLE for the isolated UI test",
+  timeout: 90_000,
+}, async t => {
+  const { request, notices, advance, get } = await fixture(t);
+  const { chromium } = await import("playwright");
+  const { build } = await import("esbuild");
+  const { outputFiles } = await build({
+    bundle: true, write: false, outdir: "out", jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"production"' },
+    loader: { ".woff": "dataurl", ".woff2": "dataurl" },
+    stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `
+      import { createRoot } from "react-dom/client";
+      import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+      import "./client/src/fonts.css";
+      import "./client/src/components/ds/tokens/colors.css";
+      import "./client/src/components/ds/tokens/typography.css";
+      import Host, { PlanHub } from "@/components/plans/FriendPlans";
+      const client = new QueryClient();
+      window.refresh = () => client.invalidateQueries();
+      createRoot(document.querySelector("main")).render(
+        <QueryClientProvider client={client}><PlanHub/><Host/></QueryClientProvider>
+      );
+    ` },
+    // Exercise the actual plan and expense endpoints, isolating sign-in and the Ridez handoff.
+    plugins: [{ name: "plan-fixtures", setup(builder) {
+      builder.onResolve({ filter: /^@\/(context\/AuthContext|components\/events\/EventPlanning)$/ },
+        ({path}) => ({path, namespace:"fixture"}));
+      builder.onLoad({filter:/.*/, namespace:"fixture"}, () => ({ resolveDir: process.cwd(), loader:"tsx", contents: `
+        export function useAuth(){return {user:{id:window.member}}}
+        export default function Rides({eventId,occurrenceDate,initialIntent,section}){
+          return <output>{[eventId,occurrenceDate,initialIntent,section].join("/")}</output>
+        }
+      ` }));
+    }}],
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+    args: ["--disable-gpu", "--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND"] });
+  t.after(() => browser.close());
+  const errors: string[] = [];
+  const member = async (viewer: number, width: number) => {
+    const page = await browser.newPage({ viewport: { width, height: 874 }, isMobile: true,
+      reducedMotion: "reduce", serviceWorkers: "block" });
+    page.setDefaultTimeout(6_000);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.clock.setFixedTime(at("15:00"));
+    await page.route("**/*", async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (url.pathname === "/") return route.fulfill({ contentType:"text/html", body:
+        '<meta name="viewport" content="width=device-width"><style>body{margin:0;background:black}</style><main></main>' });
+      if (url.pathname === "/api/ridez/pickups") return route.fulfill({ json: [] });
+      if (!url.pathname.startsWith(friendPlansPath)) return route.abort();
+      const payload = req.method() === "POST" ? req.postDataJSON() : undefined;
+      const status = payload && url.pathname.endsWith("/expenses") ? 201 : 200;
+      const json = await request(viewer, url.pathname.slice(friendPlansPath.length) + url.search, payload, status);
+      return route.fulfill({ json, status });
+    });
+    await page.goto("https://localhost/");
+    await page.evaluate(id => { (window as any).member = id; }, viewer);
+    for (const file of outputFiles) {
+      if (file.path.endsWith("css")) await page.addStyleTag({ content: file.text });
+      else await page.addScriptTag({ content: file.text });
+    }
+    const panel = page.getByRole("dialog", { name:"Plan with friends" });
+    const check = async (screen: string) => {
+      const surface = panel.locator('[data-plan="' + screen + '"]');
+      await surface.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (process.env.V9_SCREENSHOTS) await page.screenshot({
+        path: process.env.V9_SCREENSHOTS + "/plan-" + screen + "-" + viewer + "-" + width + ".png",
+      });
+      assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), screen + " overflows at " + width);
+      for (const [font, weight, caps, tracking, height] of await surface.locator("button.fp-cta").evaluateAll(nodes =>
+        nodes.map(el => {
+          const css = getComputedStyle(el);
+          return [css.fontFamily.split(",")[0].replaceAll('"', ""), css.fontWeight, css.textTransform,
+            parseFloat(css.letterSpacing)/parseFloat(css.fontSize), el.getBoundingClientRect().height] as const;
+        }))) {
+        assert.deepEqual([font, weight, caps], ["Barlow Semi Condensed", "700", "uppercase"]);
+        assert.ok(Math.abs(tracking - 0.06) < 0.001 && height >= 44);
+      }
+    };
+    const click = (name: RegExp) => panel.getByRole("button", { name }).click();
+    const refresh = () => page.evaluate(() => (window as any).refresh());
+    const vote = async (first: boolean) => {
+      await check("U10");
+      await click(first ? /^Phase/i : /^Echo/i);
+      await check(first ? "U11" : "U53");
+      await click(/^Submit vote$/i);
+      await check("vote-receipt");
+      assert.equal((await get(viewer)).poll?.myVote, first ? 21 : 22);
+    };
+    return { page, panel, click, refresh, check, vote };
+  };
+  const creator = await member(1, 402);
+  await creator.page.getByRole("button", { name:/^Plan with friends$/i }).click();
+  await creator.check("U69");
+  await creator.panel.getByLabel("Plan name").fill("Meet at the show");
+  await creator.panel.locator('[name=startsAt]').fill("2027-02-13T18:30");
+  await creator.click(/^Lee$/i);
+  await creator.click(/^Sam$/i);
+  await creator.click(/^Choose a show$/i);
+  await creator.check("HP2");
+  await creator.click(/^Back to the plan$/i);
+  assert.equal(await creator.panel.getByLabel("Plan name").inputValue(), "Meet at the show");
+  await creator.click(/^Choose a show$/i);
+  await creator.click(/^Phase/i);
+  await creator.click(/^Echo/i);
+  await creator.panel.locator('[name=deadline]').fill("2027-02-13T17:00");
+  assert.equal(notices.length, 0);
+  await creator.click(/^Send to the group$/i);
+  await creator.vote(true);
+  await creator.click(/^View results at/i);
+  await creator.panel.getByText(/Voting is still open/).waitFor();
+  assert.deepEqual(notices.map(n=>n.to),[2,3]);
+  const confirmer = await member(2, 320), other = await member(3, 402);
+  for (const person of [confirmer, other]) {
+    await person.page.getByRole("button", { name:/Meet at the show/i }).click();
+    await person.click(/^Join plan$/i);
+    await person.vote(person === confirmer);
+  }
+  await creator.click(/^Close plans$/i);
+  await other.click(/^Close plans$/i);
+  advance("17:00");
+  await confirmer.refresh();
+  await confirmer.check("U12");
+  await confirmer.click(/^Confirm Phase$/i);
+  await confirmer.check("U13");
+  assert.equal(await confirmer.panel.getByRole("button", {name:/Unconfirm pick/i}).count(), 0);
+  await confirmer.click(/^Find a ride$/i);
+  await confirmer.panel.getByText("21/2027-02-13/need/rides").waitFor();
+  await confirmer.click(/^Close Ridez$/i);
+  await creator.refresh();
+  await other.refresh();
+  await creator.check("XMAYBE");
+  await other.check("XMAYBE");
+  await creator.click(/^Yes, I.m going$/i);
+  await creator.check("XYES");
+  await other.click(/^Stay maybe$/i);
+  await other.check("XSTAY");
+  assert.deepEqual((await get(1)).members.map(m=>m.attendance), ["confirmed","confirmed","maybe"]);
+  assert.equal(await creator.panel.getByRole("link",{name:/My schedule/i}).getAttribute("href"),
+    "/b?drawer=hub&tab=schedule&date=2027-02-13");
+  await creator.click(/^Shared expenses$/i);
+  await creator.click(/^Add expense$/i);
+  await creator.panel.getByLabel("Expense name").fill("Dinner");
+  await creator.panel.getByLabel("Total amount in dollars").fill("42");
+  await creator.click(/^Save expense$/i);
+  await creator.panel.getByText(/Your share \$14.00/).waitFor();
+  await creator.click(/^Unconfirm pick$/i);
+  await creator.check("XUNDO");
+  await creator.click(/^Return to results$/i);
+  await creator.check("U12");
+  assert.deepEqual((await get(1)).poll?.choices.map(c=>c.votes), [2,1]);
+  assert.deepEqual(errors, []);
 });

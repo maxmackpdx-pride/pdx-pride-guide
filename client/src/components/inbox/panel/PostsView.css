@@ -1,0 +1,69 @@
+.v9-my-posts {
+  --post-display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --post-edge: color-mix(in srgb, var(--panel-border-2) 94%, var(--text-hi));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 0 max(32px, env(safe-area-inset-bottom));
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.v9-my-posts :is(h2,summary,strong) {
+  font: 900 17px/1.05 var(--post-display);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  color: var(--text-hi);
+}
+.v9-my-posts h2 { font-size: 24px; margin: 0; }
+.v9-my-posts p { margin: 0; font: inherit; color: var(--text-body); }
+.v9-my-posts .v9-post-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.v9-my-posts button {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  color: var(--neon-cyan);
+  background: var(--z-oled);
+  border: 1px solid var(--post-edge);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font: 700 16px/1.2 var(--post-display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.v9-my-posts button[aria-pressed=true], .v9-my-posts > button {
+  background: var(--neon-cyan);
+  color: var(--z-oled);
+  border-color: transparent;
+}
+.v9-my-posts details {
+  border-radius: 16px;
+  background: var(--panel-card);
+  border: 1px solid var(--post-edge);
+  padding: 0 16px;
+}
+.v9-my-posts summary {
+  cursor: pointer;
+  padding: 20px 0;
+  min-height: 56px;
+}
+.v9-my-posts summary::marker { color: var(--neon-cyan); }
+.v9-my-posts summary span {
+  float: right;
+  color: var(--neon-cyan);
+  font: 700 17px/1.05 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.v9-my-posts details > p { padding-bottom: 16px; }
+.v9-my-posts article {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--post-edge);
+  padding: 16px 0;
+}
+.v9-my-posts article button { justify-self: start; min-width: 96px; }
+.v9-my-posts :is(button,summary):focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 2px; }

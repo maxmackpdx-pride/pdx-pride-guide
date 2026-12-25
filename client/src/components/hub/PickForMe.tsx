@@ -93,7 +93,7 @@ export default function PickForMe() {
             <p role="status">No places with confirmed opening hours right now.</p>
           )}
           {options.length > 1 && result.isSuccess ? (
-            <button type="button" onClick={again}>
+            <button type="button" className="hb-again" onClick={again}>
               <RotateCw size={16} aria-hidden />
               Pick again
             </button>

@@ -31,13 +31,13 @@ export default function NightDark() {
   const [path, navigate] = useLocation();
   const params = new URLSearchParams(useSearch());
   const linkedTab = params.get("tab");
-  const view = params.has("night") || linkedTab === "nights" ? "nights" : linkedTab === "groups" ? "groups" : tab;
+  const view = params.has("night") || linkedTab === "nights" ? "nights" : linkedTab === "groups" ? "groups" : linkedTab === "city" ? "city" : tab;
   function setView(next: DarkTab) {
     // Public venue cards leave this room. Preserve the member's Nights
     // list for browser Back and an ordinary refresh.
     const keepTab = next === "groups" || (next === "nights" && !!user);
     setTab(keepTab ? "swipe" : next);
-    if (params.has("night") || linkedTab === "groups" || linkedTab === "nights" || keepTab) {
+    if (params.has("night") || linkedTab === "groups" || linkedTab === "nights" || linkedTab === "city" || keepTab) {
       if (keepTab) params.set("tab",next);
       else params.delete("tab");
       params.delete("night");

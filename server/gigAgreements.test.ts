@@ -18,6 +18,8 @@ test("Gigz keeps negotiations private and changes confirmed terms only after bot
       (23,1,'Other event','POSTING_GIG','CLOSED','Venue'),
       (24,1,'Bar back','POSTING_GIG','LIVE','Venue');
   `);
+  let listed = true;
+  const event = {id: 13, title: "PHASE", dayOfWeek: "SATURDAY", occurrenceDate: "2027-01-02"};
   const app = express();
   app.use(express.json());
   const messages: { threadId: string }[] = [];
@@ -34,6 +36,7 @@ test("Gigz keeps negotiations private and changes confirmed terms only after bot
       assert.ok(from !== to && body.length > 0);
       messages.push(opts);
     },
+    (gigId, owner) => listed && gigId === 21 && owner === 1 ? event : undefined,
   );
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
@@ -84,6 +87,10 @@ test("Gigz keeps negotiations private and changes confirmed terms only after bot
   await call(1, deal, { action: "accept", version: 2 }, 409);
   const original = await call(2, deal, { action: "accept", version: 2 });
   assert.equal(original.status, "BOOKED");
+  for (const user of [1,2]) assert.deepEqual((await call(user,gigDeskPath)).items[0].event,event);
+  assert.deepEqual((await call(4,gigDeskPath)).items,[]);
+  listed = false;
+  assert.equal((await call(2,gigDeskPath)).items[0].event,undefined);
   assert.deepEqual(original.active, terms);
   assert.equal(gigWorkItems(db, 1)[0].urgency, "approval");
   assert.equal(gigWorkItems(db, 2)[0].urgency, undefined);

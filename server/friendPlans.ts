@@ -7,6 +7,7 @@ import { friendPlansPath, type FriendPlan, type PlanFriend, type PlanShow } from
 import { pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
 import { isGuideSystemUsername } from "@shared/peopleHub";
 import type { DecisionNotice } from "./decisionInbox";
+import { registerPlanExpenses } from "./planExpenses";
 
 type DB = Database.Database;
 type Source = {
@@ -24,6 +25,7 @@ const localTime = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
   .transform(parsePacificDateTime);
+const ballotFields = { closesAt: localTime, events: z.array(userId).min(2).max(10) };
 const creation = z
   .object({
     requestId: z.string().uuid(),
@@ -31,6 +33,7 @@ const creation = z
     city: z.string().trim().min(1).max(64),
     startsAt: localTime,
     invitees: z.array(userId).min(1).max(50),
+    poll: z.object(ballotFields).strict().optional(),
   })
   .strict();
 
@@ -38,7 +41,7 @@ const revision = z.number().int().nonnegative();
 const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("join") }).strict(),
   z.object({ action: z.literal("decline") }).strict(),
-  z.object({ action: z.literal("send"), closesAt: localTime, events: z.array(userId).min(2).max(10) }).strict(),
+  z.object({ action: z.literal("send"), ...ballotFields }).strict(),
   z.object({ action: z.literal("vote"), eventId: userId }).strict(),
   z.object({ action: z.literal("confirm"), eventId: userId, revision }).strict(),
   z.object({ action: z.literal("undo"), revision }).strict(),
@@ -214,6 +217,12 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     res.locals.viewer = viewer;
     next();
   });
+  const planById = db.prepare("SELECT * FROM friend_plans WHERE id=?");
+  registerPlanExpenses(app, db, (id, viewer) => {
+    const row = planById.get(id) as Row | undefined;
+    const plan = row && project(row, viewer, now());
+    return plan && !plan.invited ? plan : null;
+  }, source.moderate);
   app.get(path, (_req, res) => {
     const viewer = res.locals.viewer as number;
     const time = now();
@@ -268,6 +277,30 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     const time = now();
     res.json(source.catalogue(pacificTodayDate(row.starts_at)).filter((show) => show.startsAt > time));
   });
+  // The invitation preview only needs the show date. No personal details,
+  // recipient list or draft leave the device until the creator sends it.
+  app.get(path + "/shows", (req, res) => {
+    const day = req.query.day;
+    const time = now();
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+        parsePacificDateTime(day) === null || day < pacificTodayDate(time)) {
+      return res.status(400).json({ error: "Choose a valid date for the plan." });
+    }
+    res.json(source.catalogue(day).filter((show) => show.startsAt > time));
+  });
+
+  // Called in the same transaction as membership and the invitation.
+  function openBallot(id: string, day: string, time: number, poll: { events: number[]; closesAt: number | null }) {
+    const deadline = poll.closesAt;
+    const events = new Set(poll.events);
+    if (events.size < 2 || !deadline || deadline <= time ||
+        [...events].some((eventId) => (source.show(eventId, day)?.startsAt ?? 0) <= deadline)) {
+      throw new PlanError("Choose at least two available shows and a future voting deadline before they start.");
+    }
+    db.prepare("UPDATE friend_plans SET closes_at=? WHERE id=?").run(deadline, id);
+    const add = db.prepare("INSERT INTO friend_plan_options(plan,event_id) VALUES(?,?)");
+    for (const eventId of events) add.run(id, eventId);
+  }
 
   function write(res: Response, run: (tell: (to: number, subject: string) => void) => string) {
     const notices: { to: number; subject: string }[] = [];
@@ -292,7 +325,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     const input = creation.safeParse(req.body);
     if (!input.success)
       return res.status(400).json({ error: "Add the plan name, city, start time and at least one friend." });
-    const { name, city, startsAt, requestId, invitees } = input.data;
+    const { name, city, startsAt, requestId, invitees, poll } = input.data;
     const owner = res.locals.viewer as number;
     if (source.moderate(res, "Private plan", { name, city })) return;
     write(res, (tell) => {
@@ -300,7 +333,8 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
         .prepare("SELECT id FROM friend_plans WHERE owner=? AND request_id=?")
         .get(owner, requestId) as { id: string } | undefined;
       if (prior) return prior.id;
-      if (!startsAt || startsAt <= now()) throw new PlanError("Choose a future start time in Portland.");
+      const time = now();
+      if (!startsAt || startsAt <= time) throw new PlanError("Choose a future start time in Portland.");
       const id = randomUUID();
       db.prepare("INSERT INTO friend_plans(id,owner,name,city,starts_at,request_id) VALUES(?,?,?,?,?,?)").run(
         id,
@@ -325,6 +359,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
         add.run(id, member, "invited");
         tell(member, "You have a plan invitation");
       }
+      if (poll) openBallot(id, pacificTodayDate(startsAt), time, poll);
       return id;
     });
   });
@@ -335,7 +370,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     const viewer = res.locals.viewer as number;
     const id = String(req.params.id);
     write(res, (tell) => {
-      const row = db.prepare("SELECT * FROM friend_plans WHERE id=?").get(id) as Row | undefined;
+      const row = planById.get(id) as Row | undefined;
       if (!row) throw unavailable();
       const scope = access(row, viewer);
       if (!scope) throw unavailable();
@@ -380,20 +415,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
         case "send": {
           if (viewer !== row.owner) throw unavailable();
           if (row.closes_at !== null) throw changed();
-          const deadline = data.closesAt;
-          const events = new Set(data.events);
-          if (
-            events.size < 2 ||
-            !deadline ||
-            deadline <= time ||
-            [...events].some((eventId) => (source.show(eventId, day)?.startsAt ?? 0) <= deadline)
-          )
-            throw new PlanError(
-              "Choose two available shows or more and a future voting deadline before they start.",
-            );
-          db.prepare("UPDATE friend_plans SET closes_at=? WHERE id=?").run(deadline, id);
-          const add = db.prepare("INSERT INTO friend_plan_options(plan,event_id) VALUES(?,?)");
-          for (const eventId of events) add.run(id, eventId);
+          openBallot(id, day, time, data);
           for (const p of people)
             if (p.id !== viewer && p.status === "joined") tell(p.id, "A group vote is open");
           break;

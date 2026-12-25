@@ -3866,7 +3866,13 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ── Gigs ─────────────────────────────────────────────────────────────────
   registerGigFlyers(app, sqlite, requireAuth);
-  registerGigAgreements(app,sqlite,requireAuth,(...args)=>storage.sendMessage(...args));
+  registerGigAgreements(app, sqlite, requireAuth, (...args) => storage.sendMessage(...args), (gigId, ownerId) => {
+    const ref = eventPlanning.store.gigLink(gigId);
+    if (!ref || !storage.isUserEventHost(ref.eventId, ownerId) || storage.getUserById(ownerId)?.status !== "active") return;
+    const event = eventPlanning.occurrence(ref.eventId, ref.occurrenceDate);
+    if (!event || !canSharePublicBoardEvent(event)) return;
+    return { id: ref.eventId, title: event.title, dayOfWeek: event.dayOfWeek, occurrenceDate: ref.occurrenceDate };
+  });
   app.get("/api/gigs", (req, res) => {
     const viewerId = req.session?.userId;
     const rows = req.query.mine === "1" && viewerId ? storage.getGigPosts().filter(gig => gig.userId === viewerId) : storage.getGigPosts("LIVE");

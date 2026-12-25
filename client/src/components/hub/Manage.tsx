@@ -25,6 +25,7 @@ import "./manage.css";
 
 const PropertyDesk = lazy(() => import("./PropertyDesk"));
 const GigzDesk = lazy(() => import("../gigz/GigzDesk"));
+const ListingAgreements = lazy(() => import("./ListingAgreements"));
 const titles: Record<string, string> = {
   applications: "Manager applications",
   access: "Building access",
@@ -134,6 +135,7 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
     if (section === "listings")
       return (
         <>
+          <ListingAgreements />
           <Row
             icon={List}
             title="Personal listings"
@@ -202,8 +204,8 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
           detail="Hiring, applications and quotes"
           href={manageHref("gigz")}
         />
-        <Row icon={FileText} title="My posts" detail="Your posts and submissions" action={posts} />
-        <Row icon={List} title="My listings" detail="Items, jobs and housing" href={manageHref("listings")} />
+        <Row icon={FileText} title="My posts" detail="Drafts and scheduled posts" action={posts} />
+        <Row icon={List} title="My listings" detail="Published items and status" href={manageHref("listings")} />
         <Row
           icon={KeyRound}
           title="My properties"

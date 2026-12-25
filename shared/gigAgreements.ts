@@ -5,6 +5,7 @@ export type GigRole = "hiring" | "talent";
 export type GigDeal = {
   id: number;
   gigId: number;
+  event?: { id: number; title: string; dayOfWeek: string | null; occurrenceDate: string };
   title: string;
   threadId: string;
   version: number;

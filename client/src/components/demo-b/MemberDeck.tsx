@@ -123,10 +123,6 @@ export function MemberDeck({deck,passes,filter,setFilter}:{
   const upcoming = visible.filter(c=>!c.past);
   const past = visible.filter(c=>c.past).reverse();
   return <section className="hb-deck">
-    <details className="deck-wallet">
-      <summary><Ticket size={22} aria-hidden/>Guest passes<small>{passes}</small></summary>
-      <Suspense fallback={<p role="status">Loading passes…</p>}><GuestSpots/></Suspense>
-    </details>
     <header><h2>Hearted</h2><span>{cards.length} saved</span></header>
     {failed && <p role="alert">Some saves couldn’t load. <button type="button" onClick={retry}>Retry</button></p>}
     {loading ? <p role="status">Loading saves…</p> : !failed && !cards.length &&
@@ -138,5 +134,10 @@ export function MemberDeck({deck,passes,filter,setFilter}:{
     {!!past.length && <details className="deck-past" key={active} open={!upcoming.length}>
       <summary>Past events · {past.length}</summary><Cards cards={past}/>
     </details>}
+    <Link className="deck-placez" href="/b?drawer=placez" state={{fromDrawer:true}}>Browse Placez</Link>
+    <details className="deck-wallet">
+      <summary><Ticket size={22} aria-hidden/>Guest passes<small>{passes}</small></summary>
+      <Suspense fallback={<p role="status">Loading passes…</p>}><GuestSpots/></Suspense>
+    </details>
   </section>;
 }

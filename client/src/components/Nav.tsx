@@ -1,3 +1,4 @@
+import { openWorldPicker } from "./home/worldArt";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useId, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "wouter";
@@ -210,9 +211,7 @@ export function ProfileMenuPanel({
   );
 
   return (
-    <div className="site-profile-menu__panel pdx-liquid-overlay" role="menu" aria-label="Your account">
-      {home && <Link state={menuState} href="/about" role="menuitem" className="site-profile-menu__item" onClick={onClose}>About Zaylist</Link>}
-      {home && <DonateMenuItem onClose={onClose} />}
+    <div className={home ? "site-profile-menu__panel" : "site-profile-menu__panel pdx-liquid-overlay"} data-screen={home ? "U82" : undefined} role="menu" aria-label="Your account">
       <Link state={menuState} href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
         <span className="site-profile-menu__name">{user.displayName || user.username}</span>
         <span className="site-profile-menu__username">@{user.username}</span>
@@ -222,8 +221,13 @@ export function ProfileMenuPanel({
         onClose();
         if (home && atHome) { event.preventDefault(); home.onDeck(); }
       }}>
-        <Ticket size={17} aria-hidden="true" />Deck · Passes &amp; saves
+        <Ticket size={17} aria-hidden="true" />{home ? "Hearted" : "Deck · Passes & saves"}
       </Link>
+      {home && <>
+        <Link state={menuState} href="/b?drawer=hub&tab=schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>My plans</Link>
+        <Link state={menuState} href="/dashboard?section=settings&panel=location" role="menuitem" className="site-profile-menu__item" onClick={onClose}>Map settings</Link>
+        <button type="button" role="menuitem" className="site-profile-menu__item" onClick={()=>{onClose();openWorldPicker();}}>All worlds</button>
+      </>}
       <button
         type="button"
         role="menuitem"
@@ -246,9 +250,11 @@ export function ProfileMenuPanel({
         </Link>
       )}
       <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); window.dispatchEvent(new Event("zaylist:whats-new")); }}>What’s new in 2.0</button>
-      <Link state={menuState} href="/schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
+      {home && <Link state={menuState} href="/about" role="menuitem" className="site-profile-menu__item" onClick={onClose}>About Zaylist</Link>}
+      {home && <DonateMenuItem onClose={onClose} />}
+      {!home && <Link state={menuState} href="/schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>
         <CalendarDays size={17} aria-hidden="true" />My schedule
-      </Link>
+      </Link>}
       {folder("profile", "Profile & posts", <>
         <Link state={menuState} href={accountMenuHref(menuPath, "/dashboard?edit=profile")} role="menuitem" className="site-profile-menu__item" onClick={onClose}>
           <UserRound size={16} aria-hidden="true" />Edit profile

@@ -109,6 +109,8 @@ test("Schedules stay private until publication, preserve expiry on edit and cann
   const path = board + "/" + id;
   const thread = board + "?thread=" + id;
   assert.equal(scheduled.status, 201);
+  assert.deepEqual((await call(board + "?scheduledTimes=1", 1)).body, [{publishAt:go}]);
+  assert.deepEqual((await call(board + "?scheduledTimes=1", 2)).body, []);
   assert.equal((await call(board, 1, post)).body.id, id);
   assert.equal((await call(board, 1)).body[0].state, "scheduled");
   assert.deepEqual((await call(board, 2)).body, []);
