@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import Database from "better-sqlite3";
+import {publicShowRooms} from "./publicShowRooms";
+import {createPublicEventFeedCache} from "./publicEventFeedCache";
+import type {Business,Event} from "@shared/schema";
+
+test("room assignments invalidate the public catalog. Moved, withheld and closed venues do not expose owner metadata",async t=>{
+  const db=new Database(":memory:");
+  t.after(()=>db.close());
+  db.exec(`CREATE TABLE events(id); CREATE TABLE users(id,username,display_name);
+    CREATE TABLE businesses(id); CREATE TABLE event_talent(id); CREATE TABLE submissions(type,status,event_id);
+    CREATE TABLE venue_show_rooms(event_id,business_id,room_id);
+    CREATE TABLE venue_rooms(id,business_id,name);
+    INSERT INTO venue_rooms VALUES(1,11,'Main room'), (2,11,'Gallery')`);
+  const show={id:1,roomName:"Submitted",venueName:"Hall",address:"123 Main",status:"LIVE",isPublic:true,isPrivate:false,dateStart:"2026-11-14T21:00"} as Event;
+  const place={id:11,name:"Hall",ownerId:42,active:true,status:"OPEN"} as Business;
+  const resolve=()=>publicShowRooms(db,()=>place,(s,b)=>s.venueName===b.name);
+  const cache=createPublicEventFeedCache(db,()=>[resolve()(show)]);
+  t.after(()=>cache.dispose());
+  assert.equal((await cache.get()).rows[0].roomName,"Submitted");
+  db.exec("INSERT INTO venue_show_rooms VALUES(1,11,1)");
+  assert.equal((await cache.get()).rows[0].roomName,"Main room");
+  db.exec("UPDATE venue_show_rooms SET room_id=2");
+  assert.equal((await cache.get()).rows[0].roomName,"Gallery");
+  assert.equal(resolve()({...show,isHouseParty:true}).roomName,null);
+  assert.equal(resolve()({...show,venueName:"Other"}).roomName,"Submitted");
+  place.active=false;
+  assert.equal(resolve()(show).roomName,"Submitted");
+});

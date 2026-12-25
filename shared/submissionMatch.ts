@@ -7,6 +7,7 @@ export type SubmissionMatchCandidate = {
   eventId: number;
   title: string;
   venueName: string;
+  roomName?: string | null;
   dateStart: string;
   dateEnd: string;
   status: string;
@@ -27,6 +28,7 @@ type Matchable = Pick<
   Event | Submission,
   "title" | "venueName" | "address" | "dateStart" | "dateEnd"
 > & {
+  roomName?: string | null;
   ticketUrl?: string | null;
 };
 
@@ -34,6 +36,7 @@ const MERGE_FIELD_META: Array<{ key: keyof Event; label: string }> = [
   { key: "title", label: "Title" },
   { key: "description", label: "Description" },
   { key: "venueName", label: "Venue" },
+  { key: "roomName", label: "Room" },
   { key: "address", label: "Address" },
   { key: "neighborhood", label: "Neighborhood" },
   { key: "dateStart", label: "Start" },
@@ -254,6 +257,23 @@ function confidenceFromScore(score: number): SubmissionMatchConfidence {
   return "low";
 }
 
+type Occurrence = Pick<Matchable, "title" | "venueName" | "roomName" | "dateStart">;
+const occurrenceKey = (text: string) => text.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+
+export function distinctRooms(a: Occurrence, b: Occurrence) {
+  const left = occurrenceKey(a.roomName || ""), right = occurrenceKey(b.roomName || "");
+  return !!left && !!right && left !== right;
+}
+
+/** Exact occurrence collisions block a second publication. Similar shows still get human review. */
+export function sameOccurrence(a: Occurrence, b: Occurrence) {
+  const start = parsePacificDateTime(a.dateStart);
+  return start != null && start === parsePacificDateTime(b.dateStart)
+    && occurrenceKey(a.title) === occurrenceKey(b.title)
+    && occurrenceKey(a.venueName) === occurrenceKey(b.venueName)
+    && !distinctRooms(a, b);
+}
+
 /**
  * Score one submission/edit against an existing event.
  * Multi-signal: title + venue/address + calendar day + start time + ticket URL.
@@ -263,6 +283,7 @@ export function scoreSubmissionAgainstEvent(
   submission: Matchable,
   event: Matchable & { id: number; status?: string },
 ): SubmissionMatchCandidate | null {
+  if (distinctRooms(submission, event)) return null;
   const reasons: string[] = [];
   let score = 0;
 
@@ -390,6 +411,7 @@ export function scoreSubmissionAgainstEvent(
     eventId: event.id,
     title: event.title,
     venueName: event.venueName,
+    roomName: event.roomName,
     dateStart: event.dateStart,
     dateEnd: event.dateEnd,
     status: event.status || "LIVE",
@@ -469,6 +491,7 @@ export function buildSubmissionMergePatch(
     "title",
     "description",
     "venueName",
+    "roomName",
     "address",
     "neighborhood",
     "dateStart",

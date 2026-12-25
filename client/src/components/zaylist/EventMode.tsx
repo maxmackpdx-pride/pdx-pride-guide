@@ -190,7 +190,7 @@ export default function EventMode({
       ) : null}
 
       <div style={{ marginTop: 12 }}>
-        {payload?.permissions.team && <>
+        {payload?.permissions.editor && <>
           <div className="zl-row" role="group" aria-label="Scanner mode">
             {(["door","bar"] as const).map(value => <button key={value} className="zl-btn" type="button" aria-pressed={mode === value}
               disabled={scanning || drinkBusy} onClick={() => {setMode(value); setCurrentPass(null); setFeedback(null);}}>

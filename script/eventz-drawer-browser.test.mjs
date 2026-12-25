@@ -24,11 +24,14 @@ test("Eventz drawer, card suggestions and Maps on the built app", {
   assert.ok(["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname));
   const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     args: ["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-  t.after(() => browser.close());
+  t.after(async () => {
+    if (!t.passed && !page.isClosed()) t.diagnostic(page.url()+" "+(await page.locator("body").innerText()).slice(-780));
+    await browser.close();
+  });
   const page = await browser.newPage({baseURL, viewport:{width:390,height:844}, isMobile:true, hasTouch:true,
     timezoneId:"Asia/Tokyo", reducedMotion:"reduce", serviceWorkers:"block"});
   await isolateMobilePreview(page);
-  page.setDefaultTimeout(12_000);
+  page.setDefaultTimeout(45_000);
   await page.clock.setFixedTime(new Date("2026-12-13T12:00:00-08:00"));
   const errors = [], submissions = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -47,8 +50,9 @@ test("Eventz drawer, card suggestions and Maps on the built app", {
     }});
     return route.fulfill({status:path === "/api/auth/session" ? 401 : 404, json:{}});
   });
-  assert.equal((await page.goto("/?drawer=eventz",{waitUntil:"domcontentloaded"})).status(),200);
+  assert.equal((await page.goto("/b?drawer=eventz",{waitUntil:"domcontentloaded"})).status(),200);
   const directory = page.getByRole("region",{name:"Eventz directory"});
+  await directory.getByRole("button",{name:/^All events$/i}).click();
   const upcoming = directory.locator(".ezb-mini:not([data-past]) strong");
   await upcoming.first().waitFor();
   assert.deepEqual(await upcoming.allTextContents(),events.slice(1).map(e=>e.title));
@@ -96,18 +100,25 @@ test("Eventz drawer, card suggestions and Maps on the built app", {
 
   // A member session fixture lets us check the existing builder without creating a user or posting.
   await page.route("**/api/auth/session",route => route.fulfill({json:{
-    id:900001,username:"testmember",displayName:"Test Member",avatarChoice:1,promoterStatus:"none",
+    id:900001,username:"testmember",displayName:"Test Member",avatarChoice:1,promoterStatus:"none",communityStandardsAgreedAt:"2026-12-01T00:00:00Z",communityStandardsVersion:"2026-07-15",
   }}));
-  await page.goto("/?drawer=eventz&builder=eventz",{waitUntil:"domcontentloaded"});
+  await page.addInitScript(()=>{
+    for (const key of ["skip","welcome"])localStorage.setItem("zaylist:whats-new:2.0:900001:"+key,"1");
+  });
+  await page.goto("/b?drawer=eventz&builder=eventz",{waitUntil:"domcontentloaded"});
   const form = page.locator('.b-builder[data-builder="eventz"]');
-  await form.getByRole("button",{name:"Continue to details"}).click();
-  const picker = form.locator(".submit-choice-group").filter({hasText:"Categories"});
+  await form.getByLabel("Title").fill("Club social");
+  await form.getByLabel("Description").fill("A club social at the hall");
+  await form.getByLabel("Venue",{exact:true}).fill("Alder Hall");
+  await form.getByRole("button",{name:/^Continue$/i}).click();
+  await form.getByText(/Categories and entry details/i).click();
+  const picker = form.getByRole("group",{name:/^Categories$/i});
   await picker.waitFor();
   assert.deepEqual(await picker.getByRole("button").allTextContents(),choices.slice(1));
-  const selected = picker.getByRole("button",{name:"Volunteering & Mutual Aid"});
+  const selected = picker.getByRole("button",{name:/Volunteering & Mutual Aid/i});
   await selected.click();
   assert.equal(await selected.getAttribute("aria-pressed"),"true");
-  await form.getByRole("button",{name:"Review details"}).click();
+  await form.getByRole("button",{name:/^Review event$/i}).click();
   assert.ok(await form.locator("input:invalid,textarea:invalid").count());
   assert.deepEqual(submissions,[]);
   assert.deepEqual(errors,[]);

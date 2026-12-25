@@ -77,7 +77,7 @@ import {
   type BusinessClaim, type BusinessSubmission, type BusinessBlock, type BusinessLogoRequest,
 } from "@shared/schema";
 import crypto from "crypto";
-import { buildSubmissionMergePatch } from "@shared/submissionMatch";
+import { buildSubmissionMergePatch, distinctRooms, sameOccurrence } from "@shared/submissionMatch";
 import { mergeMapCoordinates, eventMatchesBusiness, isEventLocationWithheld } from "./venueCoordinates";
 import { promotersForBusinesses } from "./directoryPromoters";
 import { eventPath } from "@shared/eventSlug";
@@ -708,6 +708,12 @@ for (const table of ["events", "submissions"]) {
   if (!sqlite.prepare(`SELECT 1 FROM pragma_table_info(?) WHERE name='entry_guide'`).get(table)) {
     sqlite.exec(`ALTER TABLE ${table} ADD COLUMN entry_guide TEXT`);
   }
+  if (!sqlite.prepare("SELECT 1 FROM pragma_table_info(?) WHERE name='room_name'").get(table)) {
+    sqlite.exec(`ALTER TABLE ${table} ADD COLUMN room_name TEXT`);
+  }
+}
+if (!sqlite.prepare("SELECT 1 FROM pragma_table_info('submissions') WHERE name='submitter_id'").get()) {
+  sqlite.exec("ALTER TABLE submissions ADD COLUMN submitter_id INTEGER");
 }
 
 // Add is_new, hours, phone, owner_id, grand_opening_date, status, closed_at columns to businesses if not present
@@ -9742,10 +9748,10 @@ function sendAsGuideAdmin(
 }
 
 function notifySubmissionMerged(
-  sub: { id: number; title: string; submitterEmail: string },
+  sub: { id: number; title: string; submitterEmail: string; submitterId?: number | null },
   eventTitle: string, eventId: number,
 ) {
-  const recipient = storage.getUserByEmail(sub.submitterEmail);
+  const recipient = sub.submitterId ? storage.getUserById(sub.submitterId) : storage.getUserByEmail(sub.submitterEmail);
   if (!recipient) return;
   notifyGuideInbox(
     recipient.id,
@@ -9783,11 +9789,11 @@ function notifyProfilePhotoReject(toUserId: number, reasonCode: string, note?: s
 }
 
 function notifySubmissionOutcome(
-  sub: { id: number; title: string; type: string; submitterEmail: string; eventId?: number | null },
+  sub: { id: number; title: string; type: string; submitterEmail: string; submitterId?: number | null; eventId?: number | null },
   approved: boolean,
   reason?: string,
 ) {
-  const recipient = storage.getUserByEmail(sub.submitterEmail);
+  const recipient = sub.submitterId ? storage.getUserById(sub.submitterId) : storage.getUserByEmail(sub.submitterEmail);
   if (!recipient) return;
   if (approved) {
     const link = sub.eventId ? " /events/" + sub.eventId : "";
@@ -11511,7 +11517,7 @@ export const storage: IStorage = {
         }
       }
       db.update(submissions).set({ approvals: JSON.stringify([adminName]), status: "APPROVED" }).where(eq(submissions.id, id)).run();
-      const submitter = db.select().from(users).where(eq(users.email, sub.submitterEmail)).get();
+      const submitter = sub.submitterId ? storage.getUserById(sub.submitterId) : storage.getUserByEmail(sub.submitterEmail);
 
       if (sub.type === "PROMOTER_APPLICATION") {
         if (!submitter) throw new Error("This applicant no longer has an account.");
@@ -11581,11 +11587,18 @@ export const storage: IStorage = {
           lat: sub.lat,
           lng: sub.lng,
         }, directoryRows);
-        // NEW_EVENT - create event, and if user was pending promoter, approve them too
+        // A public Eventz suggestion is never evidence of host or promoter authority.
+        // The dedicated Outzide host workflow records its own validated place link.
+        const outdoor = !!sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='outdoor_event_submissions'").get()
+          && !!sqlite.prepare("SELECT 1 FROM outdoor_event_submissions WHERE submission_id=?").get(id);
+        if (!outdoor && storage.getEvents({status:"LIVE"}).some(e =>
+          e.isPublic && !e.isPrivate && sameOccurrence(sub, e))) {
+          throw new Error("This occurrence is already live. Merge the suggestion or decline it.");
+        }
         const newNow = new Date().toISOString();
         const created = db.insert(events).values({
           title: sub.title, description: sub.description,
-          venueName: sub.venueName, address: sub.address,
+          venueName: sub.venueName, roomName: sub.roomName, address: sub.address,
           neighborhood: sub.neighborhood, lat: coords.lat, lng: coords.lng,
           dateStart: sub.dateStart, dateEnd: sub.dateEnd, dayOfWeek: sub.dayOfWeek,
           ageRequirement: sub.ageRequirement, eventTypes: sub.eventTypes,
@@ -11595,8 +11608,8 @@ export const storage: IStorage = {
           nudityOk: sub.nudityOk, posterImageUrl: sub.posterImageUrl,
           entryGuide: sub.entryGuide,
           status: "LIVE", source: "user_submitted",
-          isClaimable: false, claimedBy: submitter?.username || null,
-          submittedBy: sub.submitterEmail, adminNotes: null,
+          isClaimable: !outdoor, claimedBy: outdoor ? submitter?.username || null : null,
+          submittedBy: outdoor ? sub.submitterEmail : null, adminNotes: null,
           createdAt: newNow,
           updatedAt: newNow,
         }).returning().get();
@@ -11611,7 +11624,7 @@ export const storage: IStorage = {
             reason: "New-event submission approved",
           });
         }
-        if (submitter) {
+        if (outdoor && submitter) {
           if (submitter.promoterStatus === "pending") {
             db.update(users).set({ promoterStatus: "approved" }).where(eq(users.id, submitter.id)).run();
             storage.resolvePromoterApplicationSubmissions(submitter.id, "approved", adminName);
@@ -11641,6 +11654,7 @@ export const storage: IStorage = {
       if (!existing) return { error: "Event not found" };
       if (existing.status !== "LIVE") return { error: "Only live events can receive a merge" };
 
+      if (distinctRooms(sub, existing)) return {error:"Different rooms must remain separate occurrences."};
       const patch = buildSubmissionMergePatch(existing, sub);
       const directoryRows = db.select().from(businesses).all().filter(b => b.active);
       const coords = mergeMapCoordinates({

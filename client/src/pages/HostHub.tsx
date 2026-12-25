@@ -107,6 +107,10 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
     ((requested === "work" && (params.has("event") || params.has("tool"))) ||
      (requested === "admin" && params.has("tool")));
   const tool = params.get("tool") ?? (singleTool && requested === "work" && params.has("event") && event ? assignmentTool(event) : null);
+  // Older saved scanner links must resolve the same per-show role as My Events.
+  if (tab==="work" && !preview && event && !event.canManageList && (!tool || ["event","team","door"].includes(tool))) {
+    return <Redirect replace to={"/b?drawer=hub&tab=manage&section=events&event="+event.id+(event.night?"&night=1":"")}/>;
+  }
   const adminNav = hubAdminNavItems(!!user.canManageTeam, owner, !!user.canViewUsers, !!user.canManageCatalog);
   const people = adminNav.filter(i => ["tbl-team","tbl-users","tbl-promoters"].includes(i.section));
   const records = adminNav.filter(i => ["tbl-events","tbl-werk","tbl-claims","tbl-ads"].includes(i.section));

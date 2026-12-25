@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation, useSearch } from "wouter";
 import type { Event } from "@shared/schema";
 import { blankGuide } from "@shared/eventEntryGuide";
+import { EventReceipt } from "@/components/events/EventReview";
 import { EntryGuideFields } from "@/components/events/EntryGuide";
 import EventTypeTag from "@/components/EventTypeTag";
 import PageHeader from "@/components/PageHeader";
@@ -156,7 +157,7 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLin
 
 const emptyEventForm = (darkVenue = false) => ({
   entryGuide: blankGuide(darkVenue),
-  title: "", description: "", venueName: "", address: "", neighborhood: "SE Portland",
+  title: "", description: "", venueName: "", roomName: "", address: "", neighborhood: "",
   dateStart: "", dateEnd: "",
   ageRequirement: "UNVERIFIED", admission: "UNKNOWN", ticketUrl: "",
   posterImageUrl: "", isPublic: true, isHouseParty: false,
@@ -179,8 +180,8 @@ export type EventFormProps = {
   children: React.ReactNode;
   flyer: React.ReactNode;
   draft: EventDraft;
-  approved: boolean;
-  promoterPending: boolean;
+  change: (fields: Partial<EventDraft["event"]>) => void;
+  organization: (name: string) => void;
   uploading: boolean;
   sending: boolean;
   error: string | null;
@@ -214,7 +215,7 @@ export default function Submit({builder}: SubmitProps = {}) {
     {skip: !!builder},
   );
   const { toast } = useToast();
-  const { user, loading, refreshUser } = useAuth();
+  const { user, loading } = useAuth();
   const intents = useRef(new Map<string, { fingerprint: string; token: string }>());
   const [receipt, setReceipt] = useState<{ id?: number; eventId?: number; title: string; desc: string } | null>(null);
   async function sendSubmission(body: { type: string; [field: string]: unknown }) {
@@ -291,10 +292,6 @@ export default function Submit({builder}: SubmitProps = {}) {
 
   const promoterStatus = user?.promoterStatus || "none";
   const isApproved = promoterStatus === "approved" || !!user?.isAdmin;
-  const [applicationSent, setApplicationSent] = useState(false);
-  const promoterPending = promoterStatus === "pending" || (!!builder && applicationSent);
-  const needsApplication = !isApproved && (!builder || !promoterPending);
-
   const { data: unclaimedEvents = [], isError: unclaimedError, refetch: refetchUnclaimed } = useQuery<Event[]>({
     queryKey: ["/api/events/unclaimed"],
     enabled: !builder,
@@ -381,9 +378,7 @@ export default function Submit({builder}: SubmitProps = {}) {
   const applyChip: StatusChip = { label: "One-time review", color: "var(--panel-purple, #b06bff)" };
   const suggestChip: StatusChip = { label: "No promoter status", color: "var(--panel-magenta, #ff1fa0)" };
 
-  const submitNote = isApproved
-    ? "Verified submissions can publish immediately. Possible duplicates go to review."
-    : "Your promoter application and event go to review.";
+  const submitNote = "A reviewer checks the listing before publication. Promoter access is separate.";
   const claimNote = "A reviewer checks your connection to this event. Promoter access has its own application.";
 
   const paths: PathDef[] = [
@@ -406,7 +401,7 @@ export default function Submit({builder}: SubmitProps = {}) {
     ...(!isApproved ? [{
       key: "apply" as const,
       title: "Apply as promoter",
-      forWho: "Not posting yet, want the fast lane later.",
+      forWho: "Request verified promoter access.",
       outcome: "Apply for verified promoter access.",
       accent: "var(--panel-purple, #b06bff)",
       chip: applyChip,
@@ -463,8 +458,10 @@ export default function Submit({builder}: SubmitProps = {}) {
       setFlowSuccess("apply");
     },
     onError: (err: Error) => {
-      setFormError(err.message);
-      toast(roomToast("eventz", "didn't send", err.message));
+      const reason = /^4\d\d:/.test(err.message) ? parseApiError(err, "Check your details and try again.") :
+        "Submission not confirmed. Your details are still here. Try again.";
+      setFormError(reason);
+      if (!builder) toast(roomToast("eventz", "didn't send", reason));
     },
   });
 
@@ -506,6 +503,9 @@ export default function Submit({builder}: SubmitProps = {}) {
       });
       const payload = await r.json();
       if (!r.ok) throw new Error(payload.message || payload.error || "Submission failed");
+      if (opts.type === "NEW_EVENT" && (!Number.isSafeInteger(payload?.id) || payload.id < 1 || payload.status !== "PENDING")) {
+        throw Error("Submission not confirmed. Check My Posts or try again.");
+      }
       return payload;
     },
     onSuccess: (payload, vars) => {
@@ -527,7 +527,7 @@ export default function Submit({builder}: SubmitProps = {}) {
               : "We found a similar event already on Zaylist. An admin will review before publishing.")
             : autoApproved
               ? "Your event is now live on Zaylist and on your profile."
-              : "Your event and promoter application are in the queue. We will review both submissions.",
+              : "Your event is waiting for review. Check its status in My Posts.",
         },
         SUGGEST: {
           title: "Tip received",
@@ -542,7 +542,7 @@ export default function Submit({builder}: SubmitProps = {}) {
       };
       const m = msgs[vars.type] || msgs.NEW_EVENT;
       setReceipt({ ...m, id: payload.id, eventId: autoApproved && Number.isSafeInteger(payload.eventId) && payload.eventId > 0 ? payload.eventId : undefined });
-      toast({ title: m.title, description: m.desc });
+      if (!builder) toast({ title: m.title, description: m.desc });
       if (vars.type === "NEW_EVENT") {
         builder?.onSubmitted();
         setEventSubmitSuccess({
@@ -565,8 +565,10 @@ export default function Submit({builder}: SubmitProps = {}) {
       setFlowSuccess(vars.type === "SUGGEST" ? "suggest" : "claim");
     },
     onError: (err: Error) => {
-      setFormError(err.message);
-      toast(roomToast("eventz", "didn't send", err.message));
+      const reason = /^4\d\d:/.test(err.message) ? parseApiError(err, "Check your details and try again.") :
+        "Submission not confirmed. Your details are still here. Try again.";
+      setFormError(reason);
+      if (!builder) toast(roomToast("eventz", "didn't send", reason));
     },
   });
 
@@ -585,31 +587,9 @@ export default function Submit({builder}: SubmitProps = {}) {
     else setMode("landing");
   };
 
-  const [sendingApplication, setSendingApplication] = useState(false);
   const handleSubmitWithEvent = async () => {
     if (!user) { openAuth(); return; }
     setFormError(null);
-    if (!isApproved && !promoterPending) {
-      setSendingApplication(true);
-      const sent = await sendSubmission({
-        type: "PROMOTER_APPLICATION",
-        submitterOrg,
-        ticketUrl: promoterForm.proofUrl,
-        claimReason: promoterForm.appReason,
-      }).then(() => true).catch((error: unknown) => {
-        const message = parseApiError(error, "Could not submit your promoter application. Please try again.");
-        setFormError(message);
-        toast(roomToast("eventz", "didn't send", message));
-        return false;
-      }).finally(() => setSendingApplication(false));
-      if (!sent) return;
-      if (builder) {
-        // An accepted application covers event retries and "Create another event"
-        // while the account refresh catches up. Only the server can grant approval.
-        setApplicationSent(true);
-        void refreshUser().catch(() => {});
-      }
-    }
     eventMutation.mutate({ type: "NEW_EVENT" });
   };
 
@@ -635,7 +615,7 @@ export default function Submit({builder}: SubmitProps = {}) {
       kicker: "Promoter verification",
       title: "Apply as promoter",
       accent: "cyan",
-      lede: "Apply for promoter verification so you’re ready to publish when your next event is.",
+      lede: "Apply for verified promoter access separately from event review.",
     },
     suggest: {
       kicker: "Community tip",
@@ -655,7 +635,6 @@ export default function Submit({builder}: SubmitProps = {}) {
   const ticketRequired = admissionRequiresTicketUrl(eventForm.admission);
   const admissionHint = ADMISSION_OPTIONS.find(o => o.value === eventForm.admission)?.hint;
   const submitProgress: ProgressItem[] = [
-    ...(!isApproved ? [{ label: "About you", complete: promoterForm.appReason.trim().length > 0 }] : []),
     { label: "Event basics", complete: eventForm.title.trim().length > 0 && eventForm.description.trim().length > 0 },
     {
       label: "Place and time",
@@ -810,10 +789,10 @@ export default function Submit({builder}: SubmitProps = {}) {
                 <div className="submit-clarifier__kicker">Submit or Apply, what is the difference?</div>
                 <div className="submit-clarifier__cols">
                   <p>
-                    <strong className="submit-clarifier__lime">Submit</strong> sends your event and promoter application for review together. Verified promoters can publish immediately. Do this if you have an event to list today.
+                    <strong className="submit-clarifier__lime">Submit</strong> sends your event for review before publication.
                   </p>
                   <p>
-                    <strong className="submit-clarifier__purple">Apply</strong> just gets you verified, with nothing to post yet. Do this if you want the fast lane ready for later.
+                    <strong className="submit-clarifier__purple">Apply</strong> requests promoter verification separately.
                   </p>
                 </div>
               </div>
@@ -824,7 +803,8 @@ export default function Submit({builder}: SubmitProps = {}) {
         {/* ── SUBMIT (one page) ── */}
         {mode === "submit" && (
           <section className="gifting-form-panel gifting-form-panel--makeover pdx-glass-rebind">
-            {eventSubmitSuccess ? (
+            {builder && eventSubmitSuccess && receipt?.id ? <EventReceipt event={eventForm} id={receipt.id}
+              onClose={builder.onClose} onAnother={startAnotherEvent}/> : eventSubmitSuccess ? (
               <div className="submit-success submit-success--lime">
                 <div className="submit-success__check" aria-hidden="true"><Check size={28} /></div>
                 <div className="submit-success__title">{eventSubmitSuccess.title}</div>
@@ -870,10 +850,10 @@ export default function Submit({builder}: SubmitProps = {}) {
                 <EventForm
                   flyer={flyer}
                   draft={{event: eventForm, submitterOrg, proofUrl: promoterForm.proofUrl, appReason: promoterForm.appReason}}
-                  approved={isApproved}
-                  promoterPending={promoterPending}
+                  change={fields=>setEventForm(form=>({...form,...fields}))}
+                  organization={setSubmitterOrg}
                   uploading={uploading || flyerReadStatus === "reading"}
-                  sending={sendingApplication || eventMutation.isPending}
+                  sending={eventMutation.isPending}
                   error={formError}
                   clearError={() => { if (formError) setFormError(null); }}
                   invalid={() => setFormError("Check the required fields marked with an asterisk, then try again.")}
@@ -881,54 +861,9 @@ export default function Submit({builder}: SubmitProps = {}) {
                   close={builder?.onClose}
                 >
                   {!builder && <FormProgress items={submitProgress} />}
-                  {needsApplication && (
-                    <ScrollReveal>
-                      <FormSection
-                        number={1}
-                        title="About you"
-                        help="Approval enables publishing, subject to duplicate checks."
-                        accent="purple"
-                      >
-                        <div className="gifting-form-grid">
-                          <label className="span">
-                            Organization or event name <span className="submit-optional">Optional</span>
-                            <input
-                              className="board-text-field"
-                              value={submitterOrg}
-                              onChange={e => setSubmitterOrg(e.target.value)}
-                              placeholder="e.g. After Dark PDX"
-                            />
-                          </label>
-                          <label className="span">
-                            Website, Instagram, or portfolio link <span className="submit-optional">Optional</span>
-                            <input
-                              className="board-text-field"
-                              value={promoterForm.proofUrl}
-                              onChange={e => setPromoterForm(f => ({ ...f, proofUrl: e.target.value }))}
-                              type="url"
-                              inputMode="url"
-                              placeholder="https://..."
-                            />
-                          </label>
-                          <label className="span">
-                            Tell us about you as a promoter <span aria-hidden="true">*</span>
-                            <textarea
-                              className="board-text-field"
-                              value={promoterForm.appReason}
-                              onChange={e => setPromoterForm(f => ({ ...f, appReason: e.target.value }))}
-                              rows={4}
-                              required
-                              placeholder="What do you run? Your connection to the PDX scene? Links to your work."
-                            />
-                          </label>
-                        </div>
-                      </FormSection>
-                    </ScrollReveal>
-                  )}
-
                   <ScrollReveal delay={isApproved ? 0 : 40}>
                     <FormSection
-                      number={needsApplication ? 2 : 1}
+                      number={1}
                       title="Event basics"
                       help="Give people enough to know what the night is and whether it is for them."
                     >
@@ -941,6 +876,9 @@ export default function Submit({builder}: SubmitProps = {}) {
                           Description <span aria-hidden="true">*</span>
                           <textarea className="board-text-field" value={eventForm.description} onChange={e => setEventForm(f => ({ ...f, description: e.target.value }))} required rows={4} placeholder="What's the vibe? Who is it for?" />
                         </label>
+                        <label className="span">Organization (optional)
+                          <input className="board-text-field" value={submitterOrg} onChange={e=>setSubmitterOrg(e.target.value)}/>
+                        </label>
                         {!builder && flyer}
                       </div>
                     </FormSection>
@@ -948,7 +886,7 @@ export default function Submit({builder}: SubmitProps = {}) {
 
                   <ScrollReveal delay={60}>
                     <FormSection
-                      number={needsApplication ? 3 : 2}
+                      number={2}
                       title="Place and time"
                       help="Use the public venue information people should use to find the event."
                     >
@@ -957,9 +895,14 @@ export default function Submit({builder}: SubmitProps = {}) {
                         Venue name <span aria-hidden="true">*</span>
                         <input className="board-text-field" value={eventForm.venueName} onChange={e => setEventForm(f => ({ ...f, venueName: e.target.value }))} required placeholder="Crystal Ballroom" />
                       </label>
+                      <label>Room (optional)
+                        <input className="board-text-field" value={eventForm.roomName} maxLength={120}
+                          onChange={e=>setEventForm(f=>({...f,roomName:e.target.value}))}/>
+                      </label>
                       <label>
                         Neighborhood
                         <select className="board-text-field" value={eventForm.neighborhood} onChange={e => setEventForm(f => ({ ...f, neighborhood: e.target.value }))}>
+                          <option value="">Choose an area</option>
                           {NEIGHBORHOODS.map(n => <option key={n} value={n}>{n}</option>)}
                         </select>
                       </label>
@@ -989,7 +932,7 @@ export default function Submit({builder}: SubmitProps = {}) {
 
                   <ScrollReveal delay={80}>
                     <FormSection
-                      number={needsApplication ? 4 : 3}
+                      number={3}
                       title="Entry and event details"
                       help="Set access details, then add any tags or flags that help people decide."
                     >
@@ -1066,7 +1009,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                   {!builder && <ScrollReveal delay={100}>
                     <div className="submit-review-bar">
                       <div>
-                        <strong>{isApproved ? "Ready to publish?" : "Ready for review?"}</strong>
+                        <strong>Ready for review?</strong>
                         <span>Check the dates, public location, access details, and flyer before sending.</span>
                       </div>
                       <StatusChipEl chip={submitChip} />
@@ -1074,7 +1017,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                     <InlineFormError message={formError} />
                     <Button
                       type="submit"
-                      disabled={sendingApplication || eventMutation.isPending}
+                      disabled={eventMutation.isPending}
                       variant="solid"
                       accent="lime"
                       size="lg"
@@ -1112,7 +1055,7 @@ export default function Submit({builder}: SubmitProps = {}) {
             <RoomKicker room="eventz" accent="var(--panel-purple, #b06bff)" as="div">Promoter verification</RoomKicker>
             <h2 className="display section-heading">Apply as promoter</h2>
             <p className="board-copy-sm">
-              A reviewer checks your application. Verified promoters can publish eligible events directly. Possible duplicates still go to review.
+              A reviewer checks your application. Event submissions receive their own review.
             </p>
             {promoterStatus === "pending" && (
               <p className="board-copy-sm">Your promoter application is in the admin queue. You will be notified when it is reviewed.</p>
@@ -1246,7 +1189,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                 </div>
               </FormSection>
               <InlineFormError message={formError} />
-              <Button type="submit" disabled={sendingApplication || eventMutation.isPending} variant="solid" accent="pink" size="lg" arrow block>
+              <Button type="submit" disabled={eventMutation.isPending} variant="solid" accent="pink" size="lg" arrow block>
                 {eventMutation.isPending ? "Sending..." : "Send tip"}
               </Button>
               <p className="submit-form-foot">
@@ -1326,7 +1269,7 @@ export default function Submit({builder}: SubmitProps = {}) {
                 </div>
               </FormSection>
               <InlineFormError message={formError} />
-              <Button type="submit" disabled={sendingApplication || eventMutation.isPending} variant="solid" accent="cyan" size="lg" arrow block data-testid="submit-button">
+              <Button type="submit" disabled={eventMutation.isPending} variant="solid" accent="cyan" size="lg" arrow block data-testid="submit-button">
                 {eventMutation.isPending
                   ? "Submitting..."
                   : "Submit claim for review"}

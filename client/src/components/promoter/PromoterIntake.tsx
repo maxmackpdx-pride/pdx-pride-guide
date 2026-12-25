@@ -24,7 +24,7 @@ export type PromoterIntakeProps = {
 };
 
 const VERIFIED_COPY =
-  "You are verified. Everything you submit or claim goes live the moment you hit send. No review queue.";
+  "You are verified. Event submissions and claims each go through review.";
 
 /**
  * Promoter intake surface (deep-glass).

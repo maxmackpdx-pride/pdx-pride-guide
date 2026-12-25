@@ -36,7 +36,7 @@ function Sheet({ item, index, posts }: { item: EventListing; index: number; post
   const paint = /^#[\da-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : paints[index % paints.length];
   const href = eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart));
   return <article className="dbfw-sheet" data-event-id={item.id} style={{ "--dbfw-paper": paint } as CSSProperties}>
-    <Link className="dbfw-art" href={href} state={{ eventFromBrowse: true }} aria-label={["Open " + item.title, date != null && pacific.format(date), item.venueName].filter(Boolean).join(", ")}>
+    <Link className="dbfw-art" href={href} state={{ eventFromBrowse: true, returnToFlyers:true }} aria-label={["Open " + item.title, date != null && pacific.format(date), item.venueName].filter(Boolean).join(", ")}>
       <span className="dbfw-print">
         {art ? <img src={src} alt="" loading={index < 6 ? "eager" : "lazy"} decoding="async"
           onError={() => setFailed(true)} /> : <strong>{item.title}</strong>}
@@ -65,7 +65,7 @@ function Wall({ search }: { search: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [visit] = useState(() => window.history.state?.flyerView);
   const [limit, setLimit] = useState<number>(visit?.limit ?? PAGE_SIZE);
-  const [dateFilter, setDateFilter] = useState<typeof dateFilters[number]>(visit?.dateFilter ?? "All dates");
+  const [dateFilter, setDateFilter] = useState<typeof dateFilters[number]>(visit?.dateFilter ?? (params.has("q") ? "All dates":"Next 7 days"));
   const [tag, setTag] = useState<string>(visit?.tag ?? "");
   const now = Date.now();
   const { data, isPending, isError, refetch } = useQuery<EventListing[]>({
@@ -205,7 +205,7 @@ function Wall({ search }: { search: string }) {
       {!archived && <header className="dbfw-edition">
         {!isPending && !isError && <span>{visible.length} events · {jobs.length} gigs</span>}
         <details>
-          <summary>Filters{dateFilter !== "All dates" || tag ? " •" : ""}</summary>
+          <summary>Filters{dateFilter !== "Next 7 days" || tag ? " •" : ""}</summary>
           <div className="dbfw-filters">
             <div role="group" aria-label="Flyer dates">
               {dateFilters.map(value => <button key={value} type="button" aria-pressed={value === dateFilter}

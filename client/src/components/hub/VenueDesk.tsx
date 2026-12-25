@@ -8,7 +8,7 @@ import { manageHref } from "@shared/workInbox";
 import { parsePacificDateTime } from "@shared/missedConnections";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { useAuth } from "@/context/AuthContext";
-import { assignmentTool } from "../demo-b/hubDestinations";
+
 import type { HostEvent } from "../zaylist/HostCard";
 import { useHubAccess } from "./useHubAccess";
 import "./VenueDesk.css";
@@ -38,7 +38,7 @@ type Receipt = {
 };
 type Back = { back: () => void };
 
-function PanelCard({
+export function PanelCard({
   code,
   title,
   label,
@@ -198,7 +198,8 @@ function Entrance({
   );
 }
 
-function UpdateResult({ venue, receipt, back }: { venue: Venue; receipt: Receipt } & Back) {
+type Audience = {id:number;name:string;attendees?:boolean};
+function UpdateResult({ venue, receipt, back }: { venue: Audience; receipt: Receipt } & Back) {
   const { user } = useAuth();
   const status = useQuery({
     queryKey: ["/api/hub/push/receipt", user?.id, receipt.id],
@@ -211,14 +212,14 @@ function UpdateResult({ venue, receipt, back }: { venue: Venue; receipt: Receipt
   const waiting = data.queued + data.sending;
   return (
     <PanelCard
-      code="B53"
+      code={venue.attendees ? "B50" : "B53"}
       title={waiting ? "Update queued" : data.sent ? "Update sent" : "Check delivery"}
-      label={"Placez / " + venue.name}
+      label={(venue.attendees ? "Eventz / " : "Placez / ") + venue.name}
     >
       <div className="venue-block">
         <h4>One alert per eligible account</h4>
         <p>
-          This update is for {venue.name} subscribers only. Each account gets at most one alert, even with
+          This update is for {venue.name} {venue.attendees ? "attendees" : "subscribers"} only. Each account gets at most one alert, even with
           multiple roles.
         </p>
       </div>
@@ -238,10 +239,12 @@ function UpdateResult({ venue, receipt, back }: { venue: Venue; receipt: Receipt
   );
 }
 
-function VenueUpdate({ venue, back }: { venue: Venue } & Back) {
+export function AudienceUpdate({ venue, back }: { venue: Audience } & Back) {
+  const audience=venue.name+(venue.attendees ? " attendees" : " subscribers");
+  const label=venue.attendees ? "Hub / Organizer" : "Hub / Venue owner";
   const qc = useQueryClient();
   const [body, setBody] = useState("");
-  const path = "/api/hub/push/venues/" + venue.id;
+  const path = "/api/hub/push/" + (venue.attendees ? "events/" : "venues/") + venue.id;
   const preview = useMutation({
     mutationFn: async () =>
       (await apiRequest("POST", path + "/preview", { body })).json() as Promise<Preview>,
@@ -257,9 +260,9 @@ function VenueUpdate({ venue, back }: { venue: Venue } & Back) {
   const review = preview.data;
   if (review)
     return (
-      <PanelCard code="B52" title="Check before sending" label="Hub / Venue owner">
+      <PanelCard code={venue.attendees?"B49":"B52"} title="Check before sending" label={label}>
         <div className="venue-block">
-          <span>To / {venue.name} subscribers</span>
+          <span>To / {audience}</span>
           <p>{review.body}</p>
         </div>
         <p>
@@ -287,11 +290,11 @@ function VenueUpdate({ venue, back }: { venue: Venue } & Back) {
     );
   const issue = pushCopyIssue(venue.name.slice(0, 40), body);
   return (
-    <PanelCard code="B51" title="Send an update" label="Hub / Venue owner">
+    <PanelCard code={venue.attendees?"B48":"B51"} title="Send an update" label={label}>
       <dl className="venue-block">
         <div>
           <dt>Audience</dt>
-          <dd>{venue.name} subscribers</dd>
+          <dd>{audience}</dd>
         </div>
         <div>
           <dt>Delivery</dt>
@@ -317,7 +320,7 @@ function VenueUpdate({ venue, back }: { venue: Venue } & Back) {
             }}
           />
         </label>
-        <p>Only eligible venue subscribers can receive this. An event RSVP alone doesn’t count.</p>
+        <p>{venue.attendees ? "Only eligible attendees can receive this. Following the venue alone doesn’t count." : "Only eligible venue subscribers can receive this. An event RSVP alone doesn’t count."}</p>
         {(issue || preview.isError) && (
           <p role="alert">
             {issue || parseApiError(preview.error, "Couldn’t check this audience. Try again.")}
@@ -417,7 +420,7 @@ function VenueTools({ venue, events, chooser }: { venue: Venue; events: HostEven
   const back = () => setPanel({ code: "B43" });
   if (panel.code === "H68")
     return <Entrance venue={venue} room={panel.room} path={path} owner={owner} back={back} />;
-  if (panel.code === "B51" && owner && canPush) return <VenueUpdate venue={venue} back={back} />;
+  if (panel.code === "B51" && owner && canPush) return <AudienceUpdate venue={venue} back={back} />;
   const state = { fromDrawer: true };
   return (
     <PanelCard code="B43" label={venue.roomOnly ? "Placez / Room editor" : "Hub / Manage"} title={venue.name}>
@@ -456,7 +459,7 @@ function VenueTools({ venue, events, chooser }: { venue: Venue; events: HostEven
               <Link
                 className="venue-primary"
                 state={state}
-                href={"/hub?tab=work&tool=" + assignmentTool(event) + "&event=" + event.id}
+                href={manageHref("events") + "&event=" + event.id + "&night=1"}
               >
                 Run tonight
               </Link>

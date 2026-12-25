@@ -72,8 +72,8 @@ export function EventFrontHeart({ listing, className }: { listing: EventListing;
   </>;
 }
 
-export function EventGoingButton({ eventId, past, poster = false }: { eventId: number; past: boolean; poster?: boolean }) {
-  const rsvp = useEventRsvp();
+export function EventGoingButton({ eventId, past, poster = false, onRecorded }: { eventId: number; past: boolean; poster?: boolean; onRecorded?:(going:boolean)=>void }) {
+  const rsvp = useEventRsvp(onRecorded);
   const [options, setOptions] = useState(false);
   const going = rsvp.myEventIds.has(eventId);
   const pending = rsvp.isRsvpPending(eventId);

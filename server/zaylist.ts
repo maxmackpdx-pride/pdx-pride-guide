@@ -1,4 +1,5 @@
 import { ownedVenueMatch } from "./hostWorkspace";
+import { nightRole, registerNightShifts } from "./nightShifts";
 import { createGuestListOperations, internationalPhone } from "./guestListOperations";
 import { appleGuestPass, googleGuestPass, guestPassPdf, walletAvailability } from "./guestPass";
 import { randomBytes } from "node:crypto";
@@ -20,9 +21,9 @@ import type { IStorage } from "./storage";
  * row per fact — and every count a surface shows derives from these tables.
  *
  * Permission model (ask 54):
- * - team (event hosts, allowance holders, event talent, grant holders) can
- *   VIEW the list and SCAN at the door.
- * - editors (event owner, full-access holders, promoters) can EDIT the list.
+ * - V9 B46/47 reserves scanning for operators or an explicit door/bar shift.
+ * - editors are owners, event hosts and full-access holders. A promotional
+ *   allowance alone only covers guests added under that person's authority.
  * - allocators (event owner, full-access holders) set the pool/cap/timing,
  *   allowances, grants, privileges and run draws.
  * - adding a name is bounded by the adder's own allowance unless the adder
@@ -931,7 +932,7 @@ export function registerZaylist(
       store.isTalent(eventId, userId) || allowance?.role === "talent";
     const promoter = allowance?.role === "promoter" || (isHost && !isOwner);
     const team = isOwner || isHost || fullAccess || !!allowance || talent;
-    const editor = isOwner || fullAccess || promoter;
+    const editor = isOwner || fullAccess || isHost;
     const allocator = isOwner || fullAccess;
     return {
       userId,
@@ -995,6 +996,8 @@ export function registerZaylist(
     res.locals.viewer = viewer;
     next();
   };
+
+  registerNightShifts(app,db,storage,[requireAuth,viewerGuard,scope],store,accessFor);
 
   function spotError(res: Response, error: string) {
     const messages: Record<string, string> = {
@@ -1096,9 +1099,10 @@ export function registerZaylist(
       store.entries(event.id) as {
         id: number;
         userId: number | null;
+        authorityUserId: number;
         state: EntryState;
       }[]
-    ).map((row) => ({
+    ).filter(row=>access.editor || row.authorityUserId===viewer.id).map((row) => ({
       ...row,
       important: row.userId ? isTalentGuest(event.id, row.userId) : false,
       drinks: serializeDrinks(row.id),
@@ -1777,7 +1781,8 @@ export function registerZaylist(
   app.post(entryPath + "/drinks", requireAuth, viewerGuard, entryScope, (req, res) => {
     const viewer = res.locals.viewer;
     const entry = res.locals.entry;
-    if (!accessFor(entry.event_id, viewer.id).canGrantDrinks) {
+    const access = accessFor(entry.event_id, viewer.id);
+    if (!access.canGrantDrinks || (!access.editor && access.allowance?.role==="promoter" && entry.authority_user_id!==viewer.id)) {
       res.status(403).json({ error: "You do not hold the drink-comp privilege for this event" });
       return;
     }
@@ -1823,9 +1828,8 @@ export function registerZaylist(
       res.status(404).json({ error: "Drink comp unavailable" });
       return;
     }
-    if (
-      !accessFor(grant.eventId, viewer.id).canGrantDrinks
-    ) {
+    const access = accessFor(grant.eventId, viewer.id);
+    if (!access.canGrantDrinks || (!access.editor && access.allowance?.role==="promoter" && store.entry(grant.entryId)?.authority_user_id!==viewer.id)) {
       res.status(403).json({ error: "You cannot revoke this drink comp" });
       return;
     }
@@ -1833,8 +1837,8 @@ export function registerZaylist(
     res.json({ ok: true });
   });
 
-  // ---- The door: scanning (whole team) ----
-  function scanAccess(req: { body?: { token?: unknown; eventId?: unknown } }, res: Response) {
+  // Recheck the exact event and assignment even on a scan retry.
+  function scanAccess(req: { body?: { token?: unknown; eventId?: unknown } }, res: Response, mode:"door"|"bar") {
     const viewer = res.locals.viewer;
     const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
     const entry = token ? store.entryByToken(token) : undefined;
@@ -1843,38 +1847,40 @@ export function registerZaylist(
       res.status(404).json({ error: "Code not recognized for this event" });
       return undefined;
     }
-    if (!accessFor(entry.event_id, viewer.id).team) {
-      res.status(403).json({ error: "You are not on this event's team" });
+    const role=nightRole(db,storage,accessFor,entry.event_id,viewer.id);
+    if (role!=="operator" && (role!==mode || req.body?.eventId!==entry.event_id)) {
+      res.status(403).json({ error: "This shift cannot check that pass." });
       return undefined;
     }
     if (entry.state !== "accepted" && entry.state !== "redeemed") {
       res.status(409).json({ error: "This spot has no active pass" });
       return undefined;
     }
-    return { viewer, entry };
+    return { viewer, entry, role };
   }
   function scanDetails(entry: NonNullable<ReturnType<ZaylistStore["entry"]>>) {
     const guest = entry.user_id
       ? db.prepare("SELECT username, display_name AS displayName FROM users WHERE id=?").get(entry.user_id)
-      : { username: entry.contact, displayName: entry.contact };
+      : { username: null, displayName: "Guest" };
     return { guest, drinks: serializeDrinks(entry.id) };
   }
   app.post("/api/zaylist/scan/inspect", requireAuth, viewerGuard, (req, res) => {
-    const found = scanAccess(req, res);
+    const found = scanAccess(req, res,"bar");
     if (found) res.json({ state: found.entry.state, ...scanDetails(found.entry) });
   });
   app.post("/api/zaylist/scan", requireAuth, viewerGuard, (req, res) => {
     const receipt = db.transaction(() => {
-      const found = scanAccess(req, res);
+      const found = scanAccess(req, res,"door");
       if (!found) return null;
       const result = store.scanEntry(found.entry, found.viewer.id);
+      if(found.role==="door") return {result:result.result,firstScan:result.firstScan ? {at:result.firstScan.at}:undefined};
       return { ...result, ...scanDetails(found.entry) };
     }).immediate();
     if (receipt) res.json(receipt);
   });
   app.post("/api/zaylist/scan/drink", requireAuth, viewerGuard, (req, res) => {
     const receipt = db.transaction(() => {
-      const found = scanAccess(req, res);
+      const found = scanAccess(req, res,"bar");
       if (!found) return null;
       const grantId = Number.isInteger(req.body?.drinkGrantId) ? req.body.drinkGrantId : undefined;
       const result = store.scanDrink(found.entry, found.viewer.id, grantId);

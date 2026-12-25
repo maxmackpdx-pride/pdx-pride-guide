@@ -45,7 +45,9 @@ import { canSharePublicEvent, hasPublicEventFlags, isPublicEventVisibleUnderPrid
 import { linkAnniversaryOpenCall } from "./seedYesCoachOpenCall";
 import { registerEventPlanning, validateAdminGigEventLink } from "./eventPlanning";
 import { ownedVenueMatch, registerHostWorkspace } from "./hostWorkspace";
+import { publicShowRooms } from "./publicShowRooms";
 import { registerVenueRooms } from "./venueRooms";
+import { registerEventTimeEditor } from "./eventTimeEditor";
 import { eventHostAssignmentConflict } from "./eventCohostInvites";
 import { registerHostPush } from "./hostPush";
 import { registerZaylist } from "./zaylist";
@@ -180,6 +182,7 @@ import { igFromUrl, igGraphPull, igPasteAssist, parseInstagramHandle } from "./q
 import { buildScanCandidates } from "./qsearch/analyze";
 import { saveCandidates } from "./qsearch/store";
 import { createHash, randomUUID } from "node:crypto";
+import { admissionRequiresTicketUrl, isAdmissionType } from "@shared/admission";
 import { runSubmissionIntent } from "./submissionIntent";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -290,6 +293,7 @@ import { buildTipLinks } from "@shared/tipSupport";
 import {
   diffSubmissionMerge,
   findSubmissionMatches,
+  sameOccurrence,
   submissionHasStrongDuplicate,
 } from "@shared/submissionMatch";
 import {
@@ -382,6 +386,10 @@ const ADMIN_USERNAMES = (process.env.ADMIN_USERNAMES || "hello_tuckercasey,tucke
   .filter(Boolean);
 const OWNER_DISPLAY_NAME = process.env.OWNER_DISPLAY_NAME || "Tucker_PDmaX";
 
+function roomLookup(places?: Business[]) {
+  const byId=places && new Map(places.map(p=>[p.id,p]));
+  return publicShowRooms(sqlite, id=>byId ? byId.get(id) : storage.getBusiness(id),ownedVenueMatch);
+}
 function publicEvent(
   evt: any,
   pendingClaimIds: Set<number> = new Set(),
@@ -389,6 +397,7 @@ function publicEvent(
   mapBusinesses?: Business[],
   includeAuthorizedLocation = false,
 ) {
+  if(!mapBusinesses && !isEventLocationWithheld(evt)) evt=roomLookup()(evt);
   const { adminNotes, submittedBy, claimedBy, ...safe } =
     includeAuthorizedLocation && isEventLocationWithheld(evt) ? evt : enrichEventForMap(evt, mapBusinesses);
   const venueWebsite = !includeAuthorizedLocation && isEventLocationWithheld(evt) ? null :
@@ -476,7 +485,7 @@ function enrichSubmissionMatches(sub: { type: string; eventId?: number | null } 
 }
 
 function enrichSubmissionForAdmin(sub: any) {
-  const user = storage.getUserByEmail(sub.submitterEmail);
+  const user = sub.submitterId ? storage.getUserById(sub.submitterId) : storage.getUserByEmail(sub.submitterEmail);
   return {
     ...sub,
     submitterProfile: user ? adminUserSummary(user) : null,
@@ -1354,9 +1363,10 @@ export function registerPublicEventFeedRoute(app: Express, httpServer: Server) {
   const feed = createPublicEventFeedCache(sqlite, async () => {
     // Collapse same-day/same-time duplicates so the public board never shows the
     // same event twice (non-destructive — nothing is deleted from the DB).
-    const evts = dedupeEvents(expandMultiDayEvents(storage.getEvents({ status: "LIVE" })));
-    const pendingClaimIds = new Set(storage.getPendingClaimEventIds());
     const mapBusinesses = storage.getBusinesses();
+    const withRoom=roomLookup(mapBusinesses);
+    const evts = dedupeEvents(expandMultiDayEvents(storage.getEvents({ status: "LIVE" }).map(withRoom)));
+    const pendingClaimIds = new Set(storage.getPendingClaimEventIds());
     const websites = buildVenueWebsiteIndex(mapBusinesses as any);
     // Batch public lineup names; pending invitations never enter the search payload.
     const searchTalent = new Map<number, string[]>();
@@ -1481,20 +1491,24 @@ export function registerRoutes(httpServer: Server, app: Express) {
     if (!event || isEventLocationWithheld(event)) return null;
     const startsAt = parsePacificDateTime(event.dateStart);
     if (startsAt === null) return null;
-    return { id: event.id, title: event.title, venue: event.venueName, startsAt,
+    return { id: event.id, title: event.title, venue: [event.venueName,event.roomName].filter(Boolean).join(" · "), startsAt,
       day: pacificDayOfWeek(startsAt), poster: resolveEventPosterUrl(event.id, event.posterImageUrl) };
   };
   registerFriendPlans(app, sqlite, requireAuth, {
     sameOrigin, stopTime: afterzPrivateStopTime, inbox: decisionInbox, moderate: moderationGate,
-    show: (id,day) => planShow(eventPlanning.occurrence(id,day)),
+    show: (id,day) => {
+      const event=eventPlanning.occurrence(id,day);
+      return planShow(event && {...event,roomName:roomLookup()(event).roomName});
+    },
     catalogue: day => expandMultiDayEvents(storage.getEvents({status:"LIVE"})
-      .filter(e => hasPublicEventFlags(e) && isPublicEventVisibleUnderPrideCap(e)))
+      .filter(e => hasPublicEventFlags(e) && isPublicEventVisibleUnderPrideCap(e)).map(roomLookup()))
       .filter(e => pacificCalendarDate(e.dateStart) === day)
       .map(planShow).filter((show): show is NonNullable<typeof show> => show !== null)
       .sort((a,b) => a.startsAt - b.startsAt),
   });
   linkAnniversaryOpenCall(sqlite, (eventId, userId) => storage.setPrimaryEventHost(eventId, userId, null));
   const zaylist = registerZaylist(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate);
+  registerEventTimeEditor(app, sqlite, storage, requireAuth);
   registerVenueRooms(app, sqlite, requireAuth, (venueId,eventId,actor)=>{
     const show=storage.getEvent(eventId), place=storage.getBusiness(venueId);
     return !!show && !!place && canSharePublicEvent(show) && !isEventLocationWithheld(show) &&
@@ -2887,6 +2901,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       if (moderationGate(res, "Event submission", {
         title: req.body.title,
         description: req.body.description,
+        roomName: req.body.roomName,
         entryGuide: typeof req.body.entryGuide?.notes === "string" ? req.body.entryGuide.notes : undefined,
         venueName: req.body.venueName,
         claimReason: req.body.claimReason,
@@ -2950,6 +2965,24 @@ export function registerRoutes(httpServer: Server, app: Express) {
           }
         }
         const source = type === "CLAIM" && claimEvent ? claimEvent : { ...req.body, ...(outdoorPlace ? {venueName:outdoorPlace.name,lat:outdoorPlace.lat??null,lng:outdoorPlace.lng??null,isPublic:true,isPrivate:false,isHouseParty:false}: {}) };
+        if (type === "NEW_EVENT" && !outdoorPlace) {
+          for (const key of ["title","venueName","description"]) {
+            if (typeof source[key] !== "string" || !source[key].trim())
+              throw Object.assign(new Error("Enter the event title, venue and description."), {status:400});
+            source[key] = source[key].trim();
+          }
+          if (source.roomName != null && (typeof source.roomName !== "string" || source.roomName.trim().length > 120))
+            throw Object.assign(new Error("Use a room name of 120 characters or fewer."), {status:400});
+          source.roomName = source.roomName?.trim() || null;
+          if (source.isPrivate || source.isPublic === false)
+            throw Object.assign(new Error("Eventz submissions are public after approval. Choose a private gathering for a private event."), {status:400});
+          source.admission = source.admission ?? "UNKNOWN";
+          if (!isAdmissionType(source.admission)) throw Object.assign(new Error("Check the admission type."), {status:400});
+          if ((admissionRequiresTicketUrl(source.admission) || source.ticketUrl) &&
+            (!publicHttpUrl(source.ticketUrl) || !/^https?:\/\//i.test(String(source.ticketUrl).trim()))) {
+            throw Object.assign(new Error("Provide a valid ticket or information link."), {status:400});
+          }
+        }
         if (type === "NEW_EVENT" || type === "SUGGEST") {
           const dateError = eventDatesError({ dateStart: source.dateStart || "", dateEnd: source.dateEnd || "" }) || validateEventDates(source.dateStart, source.dateEnd);
           if (dateError) throw Object.assign(new Error(dateError), { status: 400 });
@@ -2968,6 +3001,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         }
         const data = insertSubmissionSchema.parse({
           ...source,
+          submitterId: user.id,
+          adminNotes: null,
           entryGuide: type === "NEW_EVENT" ? source.entryGuide : undefined,
           type,
           eventId: type === "CLAIM" ? claimEventId : null,
@@ -2983,17 +3018,27 @@ export function registerRoutes(httpServer: Server, app: Express) {
         });
         const guideError = entryGuideError(data);
         if (guideError) throw Object.assign(new Error(guideError), { status: 400 });
+        if (type === "NEW_EVENT" && !outdoorPlace) {
+          const prior = storage.getSubmissions("PENDING").find(row => row.type==="NEW_EVENT" &&
+            row.submitterId===user.id && sameOccurrence(row, data));
+          if (prior) throw Object.assign(new Error("You already submitted this show. Check My Posts for its status."), {status:409});
+        }
         const sub = storage.createSubmission(data);
         if(outdoorPlace)outdoorHosting.link(sub.id,outdoorPlace.id);
         const potentialMatches = type === "NEW_EVENT" || type === "SUGGEST"
-          ? enrichSubmissionMatches(sub)
+          ? findSubmissionMatches(sub, submissionMatchPool().filter(e => canSharePublicEvent(e) && !isEventLocationWithheld(e)))
           : [];
         const strongDuplicate = type === "NEW_EVENT"
           ? submissionHasStrongDuplicate(potentialMatches)
           : undefined;
 
-        // Approved promoters / admins bypass the review queue unless a likely duplicate exists
-        if (type === "NEW_EVENT" && (promoterStatus === "approved" || isAdminUser) && !strongDuplicate) {
+        if (type === "NEW_EVENT" && !outdoorPlace) {
+          return {id:sub.id, status:sub.status, title:sub.title, potentialMatches,
+            heldForReview:!!strongDuplicate, heldReason:strongDuplicate ? "Possible duplicate of "+strongDuplicate.title : undefined};
+        }
+        // EV1–EV4 always enter the private review queue. The dedicated outdoor
+        // host path has its own separately validated place and permission checks.
+        if (outdoorPlace && type === "NEW_EVENT" && (promoterStatus === "approved" || isAdminUser) && !strongDuplicate) {
           const approved = storage.approveSubmission(sub.id, user.username)!;
           const created = approved.eventId && storage.getEvent(approved.eventId);
           if (created) {
@@ -3011,8 +3056,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
             heldReason: `Possible duplicate of "${strongDuplicate.title}"`,
           };
         }
-        // NEW_EVENT from unapproved user → goes to queue + flags them for promoter review
-        if (type === "NEW_EVENT" && promoterStatus !== "approved" && !isAdminUser) {
+        if (outdoorPlace && type === "NEW_EVENT" && promoterStatus !== "approved" && !isAdminUser) {
           if (promoterStatus === "none") storage.setPromoterStatus(user.id, "pending");
           return { ...sub, pendingPromoterReview: true, potentialMatches };
         }
@@ -3041,8 +3085,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.get("/api/events/mine/submitted", requireAuth, (req, res) => {
     const user = storage.getUserById(req.session.userId!);
     if (!user) return res.status(404).json({ error: "User not found" });
-    if (storage.isSiteOwnerUser(user)) return res.json([]);
-    const mine = storage.getSubmissions().filter(s => s.submitterEmail === user.email);
+    const mine = storage.getSubmissions()
+      .filter(s => s.submitterId != null ? s.submitterId === user.id : s.submitterEmail === user.email)
+      .map(({adminNotes, approvals, submitterEmail, submitterId, ...receipt}) => receipt);
+    res.set("Cache-Control","private, no-store");
     res.json(mine);
   });
 
@@ -7346,7 +7392,12 @@ export function registerRoutes(httpServer: Server, app: Express) {
    */
   app.get("/api/admin/queue", requireAdmin, (req, res) => {
     try {
-      res.json(getAdminQueueAggregate(Boolean(req.session?.userId && storage.isPrimarySiteOwner(storage.getUserById(req.session.userId)))));
+      const queue = getAdminQueueAggregate(Boolean(req.session?.userId && storage.isPrimarySiteOwner(storage.getUserById(req.session.userId))));
+      const pool = queue.raw.submissions.some(s=>s.type==="NEW_EVENT")
+        ? submissionMatchPool().filter(e=>canSharePublicEvent(e) && !isEventLocationWithheld(e)) : [];
+      const submissions = queue.raw.submissions.map(s=>s.type!=="NEW_EVENT" ? s :
+        {...s,potentialMatches:findSubmissionMatches(s,pool,{minScore:72})});
+      res.json({...queue,raw:{...queue.raw,submissions}});
     } catch (err) {
       console.error("[admin/queue]", err);
       res.status(500).json({ error: "Could not load admin queue" });

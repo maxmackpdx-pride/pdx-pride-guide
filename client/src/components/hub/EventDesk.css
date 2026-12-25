@@ -1,0 +1,36 @@
+.v9-manage .night-scan,
+.v9-manage .night-scan form,
+.v9-manage .night-worker {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.v9-manage .night-worker {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.v9-manage .night-scan video {
+  display: block;
+  width: 100%;
+  max-height: 192px;
+  background: var(--z-oled);
+  border-radius: 16px;
+  object-fit: cover;
+}
+.v9-manage .night-scan :is(p, input) {
+  color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.v9-manage .night-scan p.zl-person-meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.v9-manage .night-scan button.zl-btn {
+  min-height: 44px;
+  font: 700 16px/1.1 var(--v9-type);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

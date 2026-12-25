@@ -11,7 +11,7 @@ import {askAfterzConsent} from "@/components/afterz/NightConsent";
 export function confirmAttendanceRemoval() {
   return window.confirm("Remove your attendance and take this event out of your heart stack?");
 }
-export function useEventRsvp() {
+export function useEventRsvp(onRecorded?:(going:boolean)=>void) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [showAuth, setShowAuth] = useState(false);
@@ -45,8 +45,9 @@ export function useEventRsvp() {
           return nextGoing ? [...others, { eventId }] : others;
         });
       }
+      if(viewer.current===actor) onRecorded?.(nextGoing);
       if(nextGoing && viewer.current===actor) askAfterzConsent(eventId,"rsvp");
-      if(viewer.current===actor) toast({ title: nextGoing ? "Public attendance recorded" : removal === "un-rsvp" ? "lame :(" : removal === "cannot-go" ? "thanks for letting me know" : "Attendance removed" });
+      if(viewer.current===actor && (!onRecorded || !nextGoing)) toast({ title: nextGoing ? "Public attendance recorded" : removal === "un-rsvp" ? "lame :(" : removal === "cannot-go" ? "thanks for letting me know" : "Attendance removed" });
     },
     onError: (_, {actor}) => {if(viewer.current===actor) toast({ title: "Attendance could not be updated", description: "Check your connection and try again.", variant: "destructive" });},
     onSettled: (_, __, { eventId, actor }) => {

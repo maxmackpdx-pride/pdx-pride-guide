@@ -12,6 +12,7 @@ import { eventMatchesBusiness, normalizeVenueKey } from "./venueCoordinates";
 import { ensureEventCohostInvitesSchema, ensurePrimaryHostForRoster, eventHostAssignmentConflict, eventHostSeatsTaken } from "./eventCohostInvites";
 import { createMemberInbox } from "./memberInbox";
 import { roomEditorVenues } from "./venueRooms";
+import { nightRole } from "./nightShifts";
 
 class CohostInboxError extends Error {}
 
@@ -116,6 +117,7 @@ export function registerHostWorkspace(app:Express, db:Database.Database, storage
     const mine=storage.getUserOwnedBusinesses(viewer.id);
     const explicit=new Set((db.prepare(`SELECT event_id FROM event_hosts WHERE user_id=@id
       UNION SELECT event_id FROM zaylist_allowances WHERE user_id=@id
+      UNION SELECT event_id FROM zaylist_shifts WHERE user_id=@id
       UNION SELECT event_id FROM zaylist_access_grants WHERE user_id=@id AND revoked_at IS NULL
       UNION SELECT event_id FROM event_talent WHERE user_id=@id AND status='LIVE'`).all({id:viewer.id}) as {event_id:number}[]).map(r=>r.event_id));
     const legacy = db.prepare(`SELECT id FROM events WHERE status='LIVE' AND (
@@ -129,11 +131,12 @@ export function registerHostWorkspace(app:Express, db:Database.Database, storage
     const rows=[...explicit].map(id=>storage.getEvent(id)).filter((e):e is Event=>!!e && e.status==="LIVE" && visible(e) && hasPublicEventFlags(e));
     const events=rows.flatMap(e=>{
       const access=accessFor(e.id,viewer.id);
-      if (!access.team) return [];
+      const night=nightRole(db,storage,accessFor,e.id,viewer.id,access);
+      if (!access.team && !night) return [];
       return [{id:e.id,title:e.title,venueName:e.venueName,address:e.address,neighborhood:e.neighborhood,dateStart:e.dateStart,dateEnd:e.dateEnd,
         admission:e.admission,ticketUrl:e.ticketUrl,description:e.description,posterImageUrl:e.posterImageUrl,
-        canEditEvent:access.isHost,canManageTeam:access.isOwner,canManageList:access.editor,role:access.isOwner ? "Owner" : access.fullAccess ? "List manager" : access.isHost ? "Host" : access.allowance?.role || "Talent",
-        metrics:stats(e.id)}];
+        canEditEvent:access.isHost,canManageTeam:access.isOwner,canManageList:access.editor,role:access.isOwner ? "Owner" : access.fullAccess ? "List manager" : access.isHost ? "Host" : access.allowance?.role || (night==="door" ? "Door" : night==="bar" ? "Bar" : "Talent"),
+        night,metrics:access.editor ? stats(e.id) : undefined}];
     }).sort((a,b)=>{
       const now=new Date().toISOString().slice(0,10);
       const pastA=a.dateStart.slice(0,10)<now, pastB=b.dateStart.slice(0,10)<now;

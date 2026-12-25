@@ -28,7 +28,15 @@ const when = new Intl.DateTimeFormat("en-US", {
 const clock = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
 const get = async <T,>(url: string): Promise<T> => (await apiRequest("GET", url)).json();
 
-type View = { id: string; gatheringId?: string };
+type ShowPair = { date: string; start: number; shows: [number,number] };
+type View = { id: string; gatheringId?: string; pair?: ShowPair };
+export function openShowVote(date:string, start:number, shows:[number,number]) {
+  window.dispatchEvent(new CustomEvent<View>(openEvent, { detail: { id:"pair",pair:{date,start,shows} } }));
+}
+function localStart(start:number) {
+  const time = new Intl.DateTimeFormat("en-GB", {timeZone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(start);
+  return pacificTodayDate(start)+"T"+time;
+}
 type Act = (id: string, payload: Record<string, unknown>) => void;
 const openEvent = "zaylist:friend-plan";
 export function openPlan(id: string, gatheringId?: string) {
@@ -107,7 +115,7 @@ export function AddPrivateStop({ gatheringId }: { gatheringId: string }) {
   );
 }
 
-function StartPlan({ act }: { act: Act }) {
+function StartPlan({ act, pair }: { act: Act; pair?: ShowPair }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<PlanFriend[]>([]);
   const [requestId] = useState(() => crypto.randomUUID());
@@ -125,6 +133,7 @@ function StartPlan({ act }: { act: Act }) {
   const invitees = selected.map((f) => f.id);
   if (choosing && draft) return (
     <NewPoll
+      pair={pair}
       name={draft.name}
       url={path + "/shows?day=" + draft.startsAt.slice(0, 10)}
       people={selected}
@@ -162,7 +171,7 @@ function StartPlan({ act }: { act: Act }) {
       </label>
       <label>
         Starts · Pacific time
-        <input type="datetime-local" name="startsAt" required defaultValue={draft?.startsAt} />
+        <input type="datetime-local" name="startsAt" required defaultValue={draft?.startsAt ?? (pair && localStart(pair.start))} min={pair && pair.date+"T00:00"} max={pair && pair.date+"T23:59"} />
       </label>
       <label>
         City
@@ -206,8 +215,8 @@ function StartPlan({ act }: { act: Act }) {
         })}
       </div>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" className="fp-cta" disabled={!selected.length}>Choose a show</button>
-      <button type="submit" value="invite" disabled={!selected.length}>Invite without a vote</button>
+      <button type="submit" className="fp-cta" disabled={!selected.length}>{pair ? "Review both shows" : "Choose a show"}</button>
+      {!pair && <button type="submit" value="invite" disabled={!selected.length}>Invite without a vote</button>}
     </form>
   );
 }
@@ -229,14 +238,16 @@ function Show({ show }: { show: PlanShow }) {
       <span>
         {show.title}
         <small>
-          {show.venue} · {clock.format(show.startsAt)}
+          {show.venue} · {clock.format(show.startsAt).replace(" ","\u00a0")}
         </small>
       </span>
     </>
   );
 }
 
-function NewPoll({ name, url, people, back, send }: {
+function NewPoll({ name, url, people, back, send, pair, existing }: {
+  existing?: boolean;
+  pair?: ShowPair;
   name: string;
   url: string;
   people: PlanFriend[];
@@ -251,6 +262,23 @@ function NewPoll({ name, url, people, back, send }: {
   if (shows.isLoading) return <><p role="status">Looking for shows…</p>{returnButton}</>;
   if (shows.isError) return <><Retry retry={() => void shows.refetch()} />{returnButton}</>;
   const options = shows.data || [];
+  if(pair){
+    const picks=pair.shows.map(id=>options.find(show=>show.id===id));
+    if(picks.some(pick=>!pick))return <><p role="alert">One of these shows is no longer available for this date. Choose another pair in Eventz.</p>{returnButton}</>;
+    return <form data-plan="U8" onSubmit={e=>{
+      e.preventDefault();
+      send({closesAt:String(new FormData(e.currentTarget).get("deadline")),events:pair.shows});
+    }}>
+      <p className="fp-k">{name} / Group vote</p>
+      <h2>Which show?</h2>
+      {picks.map(show=><div key={show!.id} className="fp-choice"><Show show={show!}/></div>)}
+      <p>{new Intl.ListFormat("en-US").format(people.map(p=>p.name))} {existing ? "are on this plan." : "can vote after joining."} Voting does not reserve tickets.</p>
+      <label>Voting closes · Pacific time
+        <input type="datetime-local" name="deadline" required max={localStart(Math.min(...picks.map(s=>s!.startsAt))-60000)}/>
+      </label>
+      <button type="submit" className="fp-cta">Send vote</button>{returnButton}
+    </form>;
+  }
   if (options.length < 2) return <><p>A poll needs at least two upcoming public shows for this date.</p>{returnButton}</>;
   const recipients = people.length > 3 ? "Your friends" : new Intl.ListFormat("en-US").format(people.map(p => p.name));
   const matches = options.filter(
@@ -632,6 +660,8 @@ function Reader({
     return () => window.clearTimeout(timer);
   }, [client, userId, plan?.poll?.closesAt, plan?.poll?.closed]);
   const rows = (plans.data || []).filter((p) => !view.gatheringId || !p.invited);
+  const pair=view.pair;
+  const eligible=pair?rows.filter(p=>!p.invited && !p.poll && p.creator.id===userId && pacificTodayDate(p.startsAt)===pair.date && p.members.some(m=>m.id!==userId && m.status!=="declined")):[];
   return (
     <dialog className="fp fp-panel" ref={dialog} aria-label="Plan with friends" onCancel={close}>
       <header>
@@ -656,11 +686,22 @@ function Reader({
         )}
         {feedback && <p role="status">{feedback}</p>}
         {view.id === "new" ? (
-          <StartPlan act={act} />
+          <StartPlan act={act} pair={pair} />
         ) : plans.isError ? (
           <Retry retry={() => void plans.refetch()} />
         ) : plans.isLoading ? (
           <p role="status">Loading your plans…</p>
+        ) : pair && view.id==="pair" ? (
+          <>
+            <p className="fp-k">Eventz / Group vote</p><h2>Choose a plan</h2>
+            <p>Use a plan you started for {when.format(pair.start).split(", ").slice(0,2).join(", ")} with no poll yet, or invite friends to a new plan.</p>
+            {eligible.map(p=><Row key={p.id} plan={p} select={()=>go({id:p.id,pair})}/>)}
+            <button type="button" className="fp-cta" onClick={()=>go({id:"new",pair})}>Plan with friends</button>
+          </>
+        ) : pair && eligible.some(p=>p.id===view.id) && plan ? (
+          <NewPoll existing name={plan.name} people={plan.members.filter(m=>m.id!==userId && m.status!=="declined")} pair={pair}
+            url={path+"/"+plan.id+"/shows"} back={()=>go({id:"pair",pair})}
+            send={data=>act(plan.id,{action:"send",...data})}/>
         ) : view.id === "all" ? (
           <>
             {view.gatheringId ? (

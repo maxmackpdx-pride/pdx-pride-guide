@@ -9,6 +9,7 @@ export const events = sqliteTable("events", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   venueName: text("venue_name").notNull(),
+  roomName: text("room_name"),
   address: text("address"),
   neighborhood: text("neighborhood"),
   lat: real("lat"),
@@ -54,7 +55,7 @@ export const events = sqliteTable("events", {
 
 export const insertEventSchema = createInsertSchema(events, { entryGuide: eventEntryGuideSchema.nullish() }).omit({ id: true, createdAt: true, updatedAt: true, lastChangeLabel: true, lastChangeAt: true });
 export type InsertEvent = z.infer<typeof insertEventSchema>;
-export type Event = Omit<typeof events.$inferSelect, "entryGuide"> & {entryGuide?: EventEntryGuide | null};
+export type Event = Omit<typeof events.$inferSelect, "entryGuide" | "roomName"> & {roomName?: string | null; entryGuide?: EventEntryGuide | null};
 
 // Submissions (user-submitted events awaiting approval)
 export const submissions = sqliteTable("submissions", {
@@ -64,6 +65,7 @@ export const submissions = sqliteTable("submissions", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   venueName: text("venue_name").notNull(),
+  roomName: text("room_name"),
   address: text("address"),
   neighborhood: text("neighborhood"),
   lat: real("lat"),
@@ -84,6 +86,7 @@ export const submissions = sqliteTable("submissions", {
   posterImageUrl: text("poster_image_url"),
   submitterName: text("submitter_name").notNull(),
   submitterEmail: text("submitter_email").notNull(),
+  submitterId: integer("submitter_id"),
   submitterOrg: text("submitter_org"),
   claimReason: text("claim_reason"),
   status: text("status").notNull().default("PENDING"),
@@ -94,7 +97,7 @@ export const submissions = sqliteTable("submissions", {
 
 export const insertSubmissionSchema = createInsertSchema(submissions, { entryGuide: eventEntryGuideSchema.nullish() }).omit({ id: true, createdAt: true, approvals: true, status: true });
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
-export type Submission = Omit<typeof submissions.$inferSelect, "entryGuide"> & {entryGuide?: EventEntryGuide | null};
+export type Submission = Omit<typeof submissions.$inferSelect, "entryGuide" | "roomName" | "submitterId"> & {roomName?: string | null; submitterId?: number | null; entryGuide?: EventEntryGuide | null};
 
 // Gig posts (GIGZ)
 export const gigPosts = sqliteTable("gig_posts", {

@@ -167,7 +167,7 @@ test(
     await check("B43");
     assert.match(
       await card.getByRole("link", { name: /Run tonight/i }).getAttribute("href"),
-      /tool=team&event=7$/,
+      /section=events&event=7&night=1$/,
     );
     assert.match(
       await card.getByRole("link", { name: /Phase/i }).getAttribute("href"),

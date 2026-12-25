@@ -463,3 +463,5 @@
   border-color: var(--neon-orange);
   color: var(--z-oled);
 }
+.fp [data-plan="U8"] .fp-choice{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--ink-border-strong);font:900 17px/1.05 "Barlow Semi Condensed",sans-serif;text-transform:uppercase;letter-spacing:.015em}
+.fp [data-plan="U8"] .fp-choice small{display:block;margin-top:4px;text-transform:none;font:400 16px/1.55 Barlow,sans-serif;letter-spacing:normal}

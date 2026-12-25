@@ -22,7 +22,8 @@ export interface HostEvent {
   canEditEvent: boolean;
   canManageTeam: boolean;
   canManageList: boolean;
-  metrics: { interested:number; going:number; accepted:number; arrived:number; pending:number; drinksServed:number; gifted:number };
+  night?: "door"|"bar"|"operator"|null;
+  metrics?: { interested:number; going:number; accepted:number; arrived:number; pending:number; drinksServed:number; gifted:number };
   title: string;
   venueName: string | null;
   address: string | null;
@@ -97,7 +98,7 @@ export default function HostCard({
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const counts = event.metrics;
-  const going = counts.going;
+  const going = counts?.going;
   useEffect(() => {
     if (startInEdit && event.canEditEvent) {setEditing(true);setOpen(true);}
   }, [startInEdit,event.canEditEvent]);
@@ -280,13 +281,13 @@ export default function HostCard({
               )}
 
               {event.canManageList && <HostSignal event={event} onEdit={()=>{setEditing(true);dialogRef.current?.scrollTo({top:0});}} onDoor={openDoor}/>}
-              <details className="zl-tool"><summary>Night in numbers</summary>
+              {counts && <details className="zl-tool"><summary>Night in numbers</summary>
                 <dl className="zl-stat-strip">{[
                   ["Interested",counts.interested],["Going",counts.going],["Expected",counts.accepted],
                   ["Checked in",counts.arrived],["Drinks served",counts.drinksServed],["Gifted spots",counts.gifted],
                 ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
                 <p className="zl-note">Interested counts event follows. Going counts active RSVPs. Checked in and drinks served come from door scans.</p>
-              </details>
+              </details>}
               {event.canManageList && <ScanLedger eventId={event.id}/>}
               {(event.canEditEvent || event.canManageTeam) && <OrganizerPlanning eventId={event.id}/>}
               <EventTeam event={event} otherEvents={otherEvents}/>

@@ -4,7 +4,7 @@ import { normalizeTitleKey } from "./submissionMatch";
 // (e.g. the same party scraped/added twice). Non-destructive: this only affects
 // what a read path returns — nothing is deleted, RSVPs and admin views are intact.
 //
-// Dedupe identity = normalized title + normalized venue + day + start HH:MM.
+// Dedupe identity = normalized title + normalized venue + room + day + start HH:MM.
 // Different day, different start time, or a genuinely different venue all stay
 // separate (two different bars at 9pm are two events, not a duplicate).
 
@@ -12,6 +12,7 @@ type DedupeEvent = {
   id: number;
   title: string;
   venueName: string;
+  roomName?: string | null;
   dateStart: string;
   posterImageUrl?: string | null;
   description?: string | null;
@@ -32,7 +33,8 @@ function dayTimeKey(iso: string | null | undefined): string {
 }
 
 export function eventDedupeKey(e: DedupeEvent): string {
-  return `${normalizeTitleKey(e.title)}|${normVenue(e.venueName)}|${dayTimeKey(e.dateStart)}`;
+  const room = (e.roomName || "").normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+  return `${normalizeTitleKey(e.title)}|${normVenue(e.venueName)}|${dayTimeKey(e.dateStart)}` + (room ? "|" + room : "");
 }
 
 /** Richer record wins a tie: has poster > longer description > has tickets > lower id. */

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useRoute, useSearch } from "wouter";
+import { Redirect, useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
 import { useSavedEvents } from "@/hooks/useSavedEvents";
@@ -22,6 +22,8 @@ import { canSharePublicEvent, hasPublicEventFlags } from "@shared/publicEventVis
 import { eventPath, eventShareImagePath } from "@shared/eventSlug";
 import EventzCalendar, { type CalendarItem } from "./EventzCalendar";
 import { DemoBEventDetail, EventCardRsvp } from "./DemoBEventCards";
+import ShowDay from "./ShowDay";
+import {canCompare} from "./eventDayModel";
 import { calendarTiming, relatedEvents } from "./eventzSchedule";
 
 const Expanded = lazy(() => import("./EventzExpanded"));
@@ -110,6 +112,7 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
   const hearts = useHearts();
   const interested = new Set((hearts.data ?? []).filter(h => h.kind === "event").map(h => h.ref));
   const items = props.items.map(row => ({...row, interested: interested.has(String(row.event.id))}));
+  const [all,setAll]=useState(false);
   const [trail, setTrail] = useState<string[]>([]);
   const key = trail.at(-1);
   const selected = items.find(row => row.key === key);
@@ -123,6 +126,8 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
     setTrail([listingKey(event)]);
   };
   const reading = !!selected;
+  const params=new URLSearchParams(useSearch());
+  const featured=!all && !props.schedule && !["q","period","date","day","sort","type","window","tags","past","view"].some(k=>params.has(k));
   useLayoutEffect(() => {
     const previous = origin.current;
     if (reading || !previous) return;
@@ -132,12 +137,14 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
   }, [reading]);
   return <>
     <div hidden={reading}>
+      {featured ? <ShowDay {...props} items={items} onOpen={open} all={()=>setAll(true)}/> : <>
+      {all && <button className="ez-all-back" type="button" onClick={()=>setAll(false)}>Back to Eventz</button>}
       <EventzCalendar {...props} demoB items={items} onOpen={open}
         scheduleLoading={props.scheduleLoading || hearts.isLoading}
         scheduleError={props.scheduleError || hearts.isError}
-        retrySchedule={() => { props.retrySchedule(); void hearts.refetch(); }} />
+        retrySchedule={() => { props.retrySchedule(); void hearts.refetch(); }} /></>}
     </div>
-    {selected && <DemoBEventDetail key={selected.key} row={selected} related={related} onTools={props.onOpen} onChat={props.onChat}
+    {selected && <DemoBEventDetail key={selected.key} row={selected} compareWith={items.find(r=>canCompare(selected,r,props.now??Date.now()))} related={related} onTools={props.onOpen} onChat={props.onChat}
       onRelated={event => setTrail(previous => [...previous,listingKey(event)])}
       onBack={() => setTrail(previous => previous.slice(0,-1))} />}
   </>;
@@ -210,6 +217,11 @@ export default function GuestEventzDrawer({demoB = false}: {demoB?: boolean} = {
   if (linkedId != null) return <LinkedEvent key={linkedId + ":" + search + ":" + user?.id}
     rawId={linkedId} params={params} items={items} today={pacificTodayDate(now)} makeItem={makeItem} loading={feed.isLoading} reload={() => void feed.refetch()} />;
 
+  if (posters) {
+    const wall=new URLSearchParams(search);
+    wall.delete("drawer");wall.delete("view");
+    return <Redirect to={"/flyer-wall"+(wall.size?"?"+wall:"")} replace/>;
+  }
   const Calendar = demoB ? DiscoveryCalendar : EventzCalendar;
   return <>
     <EventCardRsvp.Provider value={going}>

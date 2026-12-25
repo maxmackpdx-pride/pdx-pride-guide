@@ -39,6 +39,7 @@ export default function HostSignal({event,onEdit,onDoor}:{event:HostEvent;onEdit
   const path=`/api/events/${event.id}/host-signal`;
   const query=useQuery({queryKey:[path,user?.id],enabled:open,queryFn:()=>apiRequest("GET",path).then(r=>r.json() as Promise<Signal>)});
   const signal=query.data, stage=selected||signal?.stage, m=event.metrics;
+  if (!m) return null;
   async function requestTransfer(){
     setBusy(true);
     try{await apiRequest("POST",`/api/events/${event.id}/transfer`,{target});setMessage("Transfer request sent for review.");setTransfer(false);setTarget("");}

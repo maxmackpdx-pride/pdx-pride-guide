@@ -170,6 +170,7 @@ export function mergeMapCoordinates<T extends MapCoordinateFields>(
 ): T {
   if (isEventLocationWithheld(fields)) return {
     ...fields,
+    ...("roomName" in fields ? {roomName:null} : {}),
     venueName: fields.isHouseParty || fields.isPrivate || !registrationOnlyVenueKey(fields.venueName)
       ? "Private venue" : fields.venueName,
     ...("neighborhood" in fields ? { neighborhood: findLocationArea(fields.neighborhood)?.label ?? null } : {}),

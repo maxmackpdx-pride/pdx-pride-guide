@@ -24,6 +24,7 @@ import WorkActivity from "./WorkActivity";
 import "./manage.css";
 
 const PropertyDesk = lazy(() => import("./PropertyDesk"));
+const EventDesk = lazy(() => import("./EventDesk"));
 const VenueDesk = lazy(() => import("./VenueDesk"));
 const GigzDesk = lazy(() => import("../gigz/GigzDesk"));
 const ListingAgreements = lazy(() => import("./ListingAgreements"));
@@ -169,14 +170,10 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
       return venues.length ? <VenueDesk key={user!.id} /> : unavailable;
     }
     if (section === "events") {
-      if (workspace.isPending || push.isPending) return <p role="status">Checking assignments…</p>;
-      if (!canWork) return unavailable;
-      return (
-        <>
-          {events.length > 0 && <h3>Run tonight</h3>}
-          {work}
-        </>
-      );
+      if (workspace.isPending || push.isPending) return <p role="status">Loading team access…</p>;
+      if (workspace.isError) return <p role="alert">Access unavailable. <button onClick={()=>void workspace.refetch()}>Try again</button></p>;
+      if (!events.length) return <><p role="status">No assigned events.</p>{canWork && work}</>;
+      return <EventDesk key={user!.id} work={work}/>;
     }
     if (section) return unavailable;
     return (

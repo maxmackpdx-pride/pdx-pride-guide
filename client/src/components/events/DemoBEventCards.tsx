@@ -1,6 +1,9 @@
 import { createContext, useContext, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
 import { Link } from "wouter";
+import { openShowVote } from "../plans/FriendPlans";
+import { useAuth } from "@/context/AuthContext";
+import AuthModal from "@/components/AuthModal";
 import { roomPath } from "@shared/discoveryRooms";
 import { eventPath } from "@shared/eventSlug";
 import { pacificCalendarDate, parsePacificDateTime } from "@shared/missedConnections";
@@ -43,7 +46,7 @@ function postingTime(minutes: number) {
     minutes > 60 ? hours + "h" : minutes + "m") + " left";
 }
 
-function Art({row, fit = false, onMissing}: {row: Item; fit?: boolean; onMissing?: () => void}) {
+export function Art({row, fit = false, onMissing}: {row: Item; fit?: boolean; onMissing?: () => void}) {
   "use memo";
   const [failed, setFailed] = useState("");
   const src = row.poster !== failed ? row.poster : undefined;
@@ -231,12 +234,17 @@ function DetailClock({row}: {row: Item}) {
   return <Countdown start={row.start} end={parsePacificDateTime(row.event.dateEnd)} now={now} live={row.live} />;
 }
 
-export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelated}: {
+export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelated, compareWith}: {
+  compareWith?:Item;
   row: Item; related: Item[]; onBack: () => void; onTools: (event: Item["event"]) => void;
   onChat: (event: Item["event"]) => void; onRelated: Open;
 }) {
   "use memo";
   const {event} = row;
+  const {user}=useAuth();
+  const [ask,setAsk]=useState(false);
+  const [receipt,setReceipt]=useState<number>();
+  const fromWall=!!window.history.state?.returnToFlyers;
   const [inspect, setInspect] = useState(false);
   const [missing, setMissing] = useState(false);
   // Profile-only archive records have no live chat, tools or participation endpoints.
@@ -271,7 +279,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
       }
     }}>
     <header className="ezb-head">
-      <button ref={back} type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden/>Back</button>
+      <button ref={back} type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden/>{fromWall?"Back to Flyer Wall":"Back"}</button>
       <span>Eventz</span>
     </header>
     <div className="ezb-hero pdx-glass-rebind" data-fit={inspect && !missing || undefined}>
@@ -288,16 +296,23 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
     <h2>{event.title}</h2>
     <div className="ezb-meta">{row.time}{end != null && end > row.start && " to " +
       (nextDate !== row.day ? eventDateLabel(event.dateEnd) + " · " : "") + eventTimeLabel(event.dateEnd)}</div>
-    <div className="ezb-venue"><strong>{event.venueName}</strong>{event.address || event.neighborhood}</div>
+    <div className="ezb-venue"><strong>{[event.venueName,event.roomName].filter(Boolean).join(" · ")}</strong>{event.address || event.neighborhood}</div>
     {!row.past && <EventWeather event={event} mode="face" />}
     <div className="ezb-info">{row.facts}{event.neighborhood && event.address ? " · " + event.neighborhood : ""}</div>
     <EntryGuideSummary guide={event.entryGuide} eventTypes={event.eventTypes} />
     {row.minutesLeft && <span className="ezb-until">{postingTime(row.minutesLeft)} to post in Mizzed</span>}
+    {user && receipt===user.id && !row.past && !panel && <section data-eventz="U48" className="ez-receipt" role="status">
+      <h3>Added to your schedule</h3><p>{event.title} · {when(row)}</p><p>You're going publicly. Admission is separate.</p>
+      <button type="button" className="ez-pair" onClick={()=>setPanel("rides")}>Find a ride to {event.title}</button>
+      <Link href={roomPath("eventz")+"&view=schedule"}>See my schedule</Link>
+    </section>}
+    {ask && <AuthModal onClose={()=>setAsk(false)}/>}
+    {!archive && !row.past && !row.going && <p className="ez-rsvp-note">“I'm going” shares your name publicly. Save privately to keep it to yourself.</p>}
     {!archive && <div className="ezb-actions">
       {mizzed && <button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "mizzed")}>
         {showPanel ? "Hide Mizzed connections" : "Find someone in Mizzed"}
       </button>}
-      {!row.past && <EventGoingButton eventId={event.id} past={false} />}
+      {!row.past && <EventGoingButton eventId={event.id} past={false} onRecorded={going=>setReceipt(going?user?.id:undefined)}/>}
       {!row.past && ticket && <a className="ezb-ticket" href={ticket} target="_blank" rel="noopener noreferrer">Tickets &amp; RSVP <ArrowUpRight size={16} aria-hidden /></a>}
       {!row.past && <><button type="button" aria-expanded={showPanel} onClick={() => setPanel(showPanel ? null : "rides")}>Ridez</button>
         <Link href={roomPath("afterz") + "&event=" + encodeURIComponent(String(event.id))} state={{fromDrawer:true}}>Afterz</Link></>}
@@ -313,6 +328,11 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
         type="button" onClick={() => onChat(event)}>Event chat</button>
       <button type="button" className="ezb-tools" onClick={() => onTools(event)}>Lineup &amp; event tools<ChevronRight size={17} aria-hidden/></button>
     </div>}
+    {compareWith && <section className="ez-duo">
+      <p>{event.title} or {compareWith.event.title} at {compareWith.time}?</p>
+      <button type="button" className="ez-pair" onClick={()=>user ?
+        openShowVote(row.day,Math.min(row.start,compareWith.start),[event.id,compareWith.event.id]):setAsk(true)}>Add both to vote</button>
+    </section>}
     {event.description && <p className="ezb-description">{event.description}</p>}
     {related.length > 0 && <><h3>More Eventz</h3>
       <DemoBEventCards view="Posters" rows={related} onOpen={onRelated} />

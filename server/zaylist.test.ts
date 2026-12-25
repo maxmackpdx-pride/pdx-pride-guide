@@ -107,6 +107,7 @@ async function setup(t: { after: (fn: () => unknown) => void }, databasePath = "
       method,
       headers: {
         "fixture-viewer": String(user),
+        Origin: base,
         "content-type": "application/json",
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -312,7 +313,9 @@ test("the door scan redeems once, reports already-in, and token regeneration kil
     (await request("/api/zaylist/scan", 8, "POST", { token })).status,
     403,
   );
-  const first = await request("/api/zaylist/scan", 3, "POST", { token });
+  assert.equal((await request("/api/zaylist/scan",3,"POST",{token,eventId:10})).status,403);
+  assert.equal((await request("/api/events/10/zaylist/night/assignments",1,"PUT",{username:"staff",role:"door",previous:null})).status,200);
+  const first = await request("/api/zaylist/scan", 3, "POST", { token,eventId:10 });
   assert.equal(first.status, 200);
   assert.equal(first.body.result, "admitted");
   const second = await request("/api/zaylist/scan", 1, "POST", { token });
@@ -367,7 +370,8 @@ test("drink comps need the assigned privilege and stop at their limit", async (t
     (await request(`/api/zaylist/entries/${entryId}/drinks`, 10, "POST", { kind: "discount", total: 1, percent: 25 })).status,
     201,
   );
-  const scan = () => request("/api/zaylist/scan/drink", 10, "POST", { token });
+  assert.equal((await request("/api/events/10/zaylist/night/assignments",1,"PUT",{username:"barkeep",role:"bar",previous:null})).status,200);
+  const scan = () => request("/api/zaylist/scan/drink", 10, "POST", { token,eventId:10 });
   assert.equal((await scan()).body.remaining, 1);
   assert.equal((await scan()).body.remaining, 0);
   const third = await scan();
@@ -640,6 +644,8 @@ test("bar inspection and serving preserve admission, separate grant limits, and 
   const b=(await add({kind:"discount",total:1,percent:20})).body.id;
   const token=(await request(`/api/zaylist/entries/${entry}/accept`,7,"POST")).body.token;
   const scan=(suffix:string,user=10,more={})=>request("/api/zaylist/scan"+suffix,user,"POST",{token,eventId:10,...more});
+  assert.equal((await scan("/inspect")).status,403);
+  await request(base+"/night/assignments",1,"PUT",{username:"barkeep",role:"bar",previous:null});
   assert.equal((await scan("/inspect",7)).status,403);
   assert.equal((await scan("/inspect",10,{eventId:11})).status,404);
   assert.equal((await scan("/inspect")).body.state,"accepted");
@@ -647,7 +653,8 @@ test("bar inspection and serving preserve admission, separate grant limits, and 
   assert.deepEqual(served.body.drinks.map((d:{remaining:number})=>d.remaining),[2,0]);
   assert.equal((await scan("/inspect")).body.state,"accepted");
   assert.equal((await scan("/drink",10,{drinkGrantId:b})).status,409);
-  assert.equal((await scan("")).body.result,"admitted");
+  assert.equal((await scan("")).status,403);
+  assert.equal((await scan("",1)).body.result,"admitted");
   assert.equal((await scan("/inspect")).body.state,"redeemed");
   assert.equal((await scan("/drink",10,{drinkGrantId:a})).body.remaining,1);
   await request(base+"/privileges/10",1,"DELETE");
@@ -682,7 +689,10 @@ test("an owner can freeze and reopen the list; admitted guests retain bar servic
   assert.equal(operations.draw(10,1,1,Date.now()).ok,false);
   const token=(await request(`/api/zaylist/entries/${id}/accept`,5,"POST")).body.token;
   const scan=(suffix:string)=>request("/api/zaylist/scan"+suffix,3,"POST",{token,eventId:10});
-  await scan("");await scan("/drink");
+  await request(base+"/night/assignments",1,"PUT",{username:"staff",role:"door",previous:null});
+  await scan("");
+  await request(base+"/night/assignments",1,"PUT",{username:"staff",role:"bar",previous:"door"});
+  await scan("/drink");
   assert.equal((await request(base+"/scans",3)).status,403);
   assert.equal((await request(base+"/scans",5)).status,403);
   const rows=(await request(base+"/scans",2)).body.items;
@@ -851,4 +861,50 @@ test("door and bar scans validate the token while holding the write lock against
   storage.getEvent=readEvent;
   revoke();
   assert.equal((await request("/api/zaylist/scan",1,"POST",{token})).status,404);
+});
+
+test("B45–B47 shift grants stay inside one event, do not unlock messages, and admit exactly once",async t=>{
+  const {request,list,setConfig} = await setup(t);
+  const base="/api/events/10/zaylist", night=base+"/night";
+  await setConfig(1,5);
+  const assign=(actor:number,role:string|null,previous:string|null=null)=>
+    request(night+"/assignments",actor,"PUT",{username:"outsider",role,previous});
+  const entry=(await request(base+"/entries",1,"POST",{userId:5})).body.entry.id;
+  const token=(await request("/api/zaylist/entries/"+entry+"/accept",5,"POST")).body.token;
+  const scan=(id:number,suffix="",eventId=10)=>request("/api/zaylist/scan"+suffix,id,"POST",{token,eventId});
+  assert.equal((await request(night,8)).status,403);
+  assert.equal((await assign(2,"door")).status,403);
+  assert.equal((await assign(1,"door")).status,200);
+  assert.equal((await assign(1,"bar")).status,409);
+  const work=(await request("/api/hub/workspace",8)).body.events;
+  assert.equal(work.length,1);
+  assert.equal(work[0].night,"door");
+  assert.equal(work[0].metrics,undefined);
+  const door=(await request(night,8)).body;
+  assert.deepEqual(Object.keys(door).sort(),["arrived","maxCap","poolSize","role","room"]);
+  assert.equal((await list(8)).status,403);
+  assert.equal((await request(base+"/scans",8)).status,403);
+  assert.equal((await request("/api/hub/roster-chats/events/10",8)).status,404);
+  assert.equal((await request("/api/zaylist/scan",8,"POST",{token})).status,403);
+  assert.equal((await scan(8,"",11)).status,404);
+  assert.equal((await scan(8,"/inspect")).status,403);
+  assert.equal((await scan(8,"/drink")).status,403);
+  assert.equal((await scan(4)).status,403);
+  await request(base+"/allowances/9",1,"PUT",{role:"promoter",spots:2});
+  assert.deepEqual((await list(9)).body.entries,[]);
+  assert.equal((await scan(9)).status,403);
+  const pair=await Promise.all([scan(8),scan(8)]);
+  assert.deepEqual(pair.map(r=>r.body.result).sort(),["admitted","already-in"]);
+  const repeat=pair.find(r=>r.body.result==="already-in")!.body;
+  assert.deepEqual(Object.keys(repeat.firstScan),["at"]);
+  assert.equal(repeat.guest,undefined);
+  assert.equal(repeat.drinks,undefined);
+  assert.equal((await request(night,8)).body.arrived,1);
+  assert.equal((await assign(1,"bar","door")).status,200);
+  assert.equal((await scan(8)).status,403);
+  assert.equal((await scan(8,"/inspect")).status,200);
+  assert.equal((await assign(1,null,"bar")).status,200);
+  assert.equal((await scan(8,"/inspect")).status,403);
+  assert.equal((await request(night,8)).status,403);
+  assert.deepEqual((await request("/api/hub/workspace",8)).body.events,[]);
 });

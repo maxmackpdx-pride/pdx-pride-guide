@@ -30,7 +30,7 @@ test("host push enforces audience, consent, permissions, tier, cooldown and requ
     isMemberInteractionBlocked:(_:number,id:number)=>id===5,getFollowerUserIds:(id:number)=>db.prepare("SELECT follower_user_id FROM follows WHERE following_user_id=?").pluck().all(id),
     getNotificationPrefs:(id:number)=>({my_events:id!==4,account:true}),
     isUserEventHost:(event:number,user:number)=>event===10 && user===2,
-    getEvent:(id:number)=>({id,status:"LIVE",isPublic:visible,isPrivate:false}),
+    getEvent:(id:number)=>({id,title:"Phase",status:"LIVE",isPublic:visible,isPrivate:false}),
     touchPushSubscription:()=>{if(touchFails) throw Error("Simulated accounting interruption");},deactivatePushSubscription:()=>{},
   } as unknown as IStorage;
   const app=express();app.use(express.json());
@@ -45,7 +45,7 @@ test("host push enforces audience, consent, permissions, tier, cooldown and requ
   t.after(()=>new Promise<void>(resolve=>http.close(()=>resolve())));
   const url=`http://127.0.0.1:${(http.address() as AddressInfo).port}/api/hub/push`;
   const req=async (id:number,method="GET",suffix="",body?:unknown)=>{
-    const r=await fetch(url+suffix,{method,headers:{"Content-Type":"application/json","fixture-viewer":String(id)},body:body ? JSON.stringify(body):undefined});
+    const r=await fetch(url+suffix,{method,headers:{"Content-Type":"application/json","fixture-viewer":String(id),Origin:new URL(url).origin},body:body ? JSON.stringify(body):undefined});
     return {status:r.status,data:await r.json().catch(()=>null)};
   };
   const message=(audience:string,eventId?:number)=>({audience,eventId,requestKey:crypto.randomUUID(),title:"Doors",body:"9 pm"});
@@ -129,11 +129,24 @@ test("host push enforces audience, consent, permissions, tier, cooldown and requ
   assert.equal(distinct.find((a:{key:string})=>a.key==="followers").reachable,2);
   assert.equal(distinct.find((a:{key:string})=>a.key==="rsvps").reachable,1);
   const followers=await req(2,"POST","",message("followers"));
-  const rsvps=await req(2,"POST","",message("rsvps",10));
+  const update = {body:"Doors open at eight."};
+  const preview=await req(2,"POST","/events/10/preview",update);
+  assert.equal(preview.data.reachable,1);
+  assert.equal((await req(1,"POST","/events/10/preview",update)).status,403);
+  assert.equal((await req(2,"POST","/events/11/preview",update)).status,403);
+  const proof={...update,requestKey:preview.data.requestKey};
+  assert.equal((await req(2,"POST","/events/10/send",{...proof,venueId:10})).status,400);
+  assert.equal((await req(2,"POST","/events/10/send",{...proof,body:"Changed."})).status,409);
+  db.exec("UPDATE attendances SET is_active=0 WHERE user_id=3");
+  assert.equal((await req(2,"POST","/events/10/send",proof)).status,409);
+  db.exec("UPDATE attendances SET is_active=1 WHERE user_id=3");
+  const rsvps=await req(2,"POST","/events/10/send",proof);
+  assert.equal(rsvps.status,202);
+  assert.equal((await req(2,"POST","/events/10/send",proof)).data.id,rsvps.data.id);
   await ops.drain();
   const acceptedDevices=(id:number)=>db.prepare("SELECT device FROM host_push_deliveries WHERE campaign=? AND status='sent' ORDER BY device").pluck().all(id);
   assert.deepEqual(acceptedDevices(followers.data.id),[3,7,13]);
-  assert.deepEqual(acceptedDevices(rsvps.data.id),[3,13]);
+  assert.deepEqual(acceptedDevices(rsvps.data.id),[13]);
   simulateOffline=true;
   expireClock();
   const rebound=await req(1,"POST","",message("everyone"));

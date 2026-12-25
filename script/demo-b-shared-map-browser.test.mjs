@@ -115,6 +115,7 @@ test("Placez, Needz, Eventz, Ridez and Glitz keep one canvas and honor drawer ge
   await page.waitForFunction(previous => document.querySelector(".mobile-home__sheet")?.dataset.stop !== previous, originalStop);
   await checkCanvas();
   await choose(page,"Eventz","eventz");
+  await page.getByRole("button",{name:/^All events$/i}).tap();
   await page.getByRole("searchbox",{name:"Search events or venues"}).fill("Synthetic missing event");
   await resource.waitFor({state:"detached"});
   await checkCanvas();
@@ -141,7 +142,7 @@ test("Placez, Needz, Eventz, Ridez and Glitz keep one canvas and honor drawer ge
   await page.locator('[data-entity-id="ridez-event-8001"]').waitFor({state:"attached"});
   await checkCanvas();
   await page.goBack();
-  await page.getByRole("searchbox",{name:"Search events or venues"}).waitFor();
+  await page.getByRole("region",{name:"Eventz directory"}).waitFor();
   await checkCanvas();
   await page.goBack();
   await search.waitFor();
@@ -213,4 +214,27 @@ test("Placez bottom world slider follows the finger and commits on release", opt
   await page.locator('.mobile-home__sheet[data-stop="peek"]').waitFor();
   await title.tap();
   await page.getByRole("dialog", {name:"All worlds"}).waitFor();
+});
+
+test("Eventz full map retains the same canvas and camera across date choices and advanced filters", {...options,timeout:180000},async t=>{
+  const page=await previewPage(t);
+  page.setDefaultTimeout(55000);
+  const response=await page.goto("/placez/map?mode=mapz&layer=events&"+cameraQuery,{waitUntil:"domcontentloaded"});
+  assert.equal(response.status(),200);
+  const frame=page.locator('.mobile-home[data-full-map="eventz"]');
+  await frame.waitFor();
+  const canvas=page.locator(".zaylist-maps-root canvas.maplibregl-canvas");
+  await canvas.waitFor();
+  const original=await canvas.elementHandle();
+  const body=frame.getByRole("region",{name:"Eventz directory"});
+  await body.getByRole("button",{name:/^Tomorrow$/i}).tap();
+  await body.getByRole("button",{name:/^This week$/i}).tap();
+  await body.getByRole("button",{name:/^All events$/i}).tap();
+  await body.getByRole("searchbox",{name:"Search events or venues"}).fill("No listing can match 8119185");
+  await body.getByText(/No upcoming events match/i).waitFor();
+  assert.ok(await canvas.evaluate((n,old)=>n===old,original));
+  sameCamera(await page.evaluate(values));
+  await frame.getByRole("button",{name:/^Back to Eventz$/i}).tap();
+  await body.getByRole("button",{name:/^Tomorrow$/i}).waitFor();
+  assert.ok(await canvas.evaluate((n,old)=>n===old,original));
 });

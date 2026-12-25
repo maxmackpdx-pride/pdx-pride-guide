@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { apiRequest } from "@/lib/queryClient";
+import { EventReview, type ReviewItem } from "@/components/events/EventReview";
+import { apiRequest, parseApiError } from "@/lib/queryClient";
 import AdminBoardReject from "@/components/admin/AdminBoardReject";
 import { DIRECTORY_TYPES, DIRECTORY_TYPE_ADMIN_LABELS } from "@shared/directoryTheme";
 import { TERMINAL_GIFTING } from "@shared/boardModeration";
@@ -49,6 +50,7 @@ type QueueRow = {
   body?: string;
   proofUrl?: string;
   eventClaim?: boolean;
+  eventReview?: ReviewItem;
   /** Owner-desk contact/sponsor messages: reply target + file links. */
   replyEmail?: string;
   attachments?: string[];
@@ -159,6 +161,7 @@ function mapSubmission(s: any, completed = false): QueueRow | null {
     note: s.description || "",
     body: s.claimReason || undefined,
     eventClaim: s.type === "CLAIM",
+    eventReview: !completed && s.type === "NEW_EVENT" ? s : undefined,
     proofUrl: s.type === "PROMOTER_APPLICATION" ? publicHttpUrl(s.ticketUrl) || undefined : undefined,
     outcome: completed ? status : undefined,
     completedAt: completed ? String(s.resolvedAt || s.reviewedAt || "") : undefined,
@@ -730,7 +733,12 @@ export default function QueueView({
   const approveSub = useMutation({
     mutationFn: (id: number) =>
       apiRequest("POST", `/api/admin/submissions/${id}/approve`, {adminName: user?.displayName || user?.username || "admin"}),
-    onSuccess: onQueueSuccess,
+    onSuccess: () => {
+      onQueueSuccess();
+      for (const url of ["/api/events","/api/events/mine/submitted","/api/events/unclaimed"]) {
+        void qc.invalidateQueries({queryKey:[url]});
+      }
+    },
   });
   const declineSub = useMutation({
     mutationFn: (id: number) =>
@@ -1328,7 +1336,7 @@ export default function QueueView({
             )}
             {!q.readOnly && (workflowFor(q)?.status !== "escalated" || user?.isPrimaryOwner) && (
               <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                {q.kind === "submission" && (
+                {q.kind === "submission" && !q.eventReview && (
                   <>
                     {btn(q.eventClaim ? "APPROVE THIS EVENT" : "APPROVE", C.green, () => approveSub.mutate(q.entityId))}
                     {btn("DECLINE", C.red, () => declineSub.mutate(q.entityId), true)}
@@ -1503,7 +1511,7 @@ export default function QueueView({
         }}>Unassigned</button>
       </div>}
       {failedSources.length > 0 && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">Could not load {failedSources.join(", ")}. This is not an empty queue. <button type="button" onClick={()=>{void qc.refetchQueries({type:"active"});}}>Retry</button></div>}
-      {mutationError && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">{mutationError instanceof Error ? mutationError.message : "The action could not be saved. Please retry."}</div>}
+      {mutationError && !(focused?.eventReview && (mutationError===approveSub.error || mutationError===declineSub.error)) && <div role="alert" className="inbox-exp-alert inbox-exp-alert--error">{mutationError instanceof Error ? mutationError.message : "The action could not be saved. Please retry."}</div>}
       {loading ? <div className="inbox-exp-empty" role="status">Loading your workspace…</div> : requestedCaseMissing && !failedSources.length ? (
         <div className="inbox-workspace__empty" role="status">
           <h3>This case is no longer in this queue.</h3>
@@ -1533,7 +1541,15 @@ export default function QueueView({
         </section>
         {focused && <section className="inbox-workspace__detail" aria-label="Selected case">
           <button type="button" ref={goBack} className="inbox-workspace__return" onClick={returnToCases}>‹ Back to cases</button>
-          {renderQueueRow(focused)}
+          {focused.eventReview && (workflowFor(focused)?.status !== "escalated" || user?.isPrimaryOwner) &&
+            <EventReview event={focused.eventReview} pending={pending} back={returnToCases}
+              approve={()=>approveSub.mutate(focused.entityId)} decline={()=>declineSub.mutate(focused.entityId)}
+              error={approveSub.isError && approveSub.variables===focused.entityId
+                ? parseApiError(approveSub.error,"Publication not confirmed. Check the queue and try again.")
+                : declineSub.isError && declineSub.variables===focused.entityId ? "Decision not confirmed. Check the queue and try again." : undefined}/>}
+          {focused.eventReview ? <details key={focused.id} className="inbox-workspace__history">
+            <summary>Assignment and submission details</summary>{renderQueueRow(focused)}
+          </details> : renderQueueRow(focused)}
           {focused.kind==="owner_desk" && focused.memberConversation && <ReportConversation key={focused.id} id={focused.entityId} owner/>}
           {!completed && !["owner_desk","logo_request"].includes(focused.kind) && <div className="inbox-workspace__workflow">
             {workflowFor(focused)?.reason && <p><b>{workflowFor(focused)?.status === "escalated" ? "Owner decision requested" : "Waiting on"}:</b> {workflowFor(focused)?.reason}</p>}

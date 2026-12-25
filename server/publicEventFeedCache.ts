@@ -21,7 +21,9 @@ export function createPublicEventFeedCache<T extends PublicRow>(db: Database.Dat
   const triggers: string[] = [];
   db.exec(`CREATE TEMP TABLE ${prefix} (revision INTEGER NOT NULL); INSERT INTO ${prefix} VALUES (0)`);
   try {
-    for (const [table, columns] of [['events', null], ['businesses', null], ['submissions', 'type,status,event_id'], ['event_talent', null], ['users', 'id,username,display_name']] as const) {
+    for (const [table, columns] of [['events', null], ['businesses', null], ['venue_rooms', null], ['venue_show_rooms', null], ['submissions', 'type,status,event_id'], ['event_talent', null], ['users', 'id,username,display_name']] as const) {
+      if ((table==="venue_rooms" || table==="venue_show_rooms") &&
+        !db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) continue;
       for (const operation of ['INSERT', 'UPDATE', 'DELETE']) {
         const name = `${prefix}_${table}_${operation.toLowerCase()}`;
         db.exec(`CREATE TEMP TRIGGER ${name} AFTER ${operation}${operation === 'UPDATE' && columns ? ` OF ${columns}` : ''} ON main.${table} BEGIN UPDATE ${prefix} SET revision = revision + 1; END`);
