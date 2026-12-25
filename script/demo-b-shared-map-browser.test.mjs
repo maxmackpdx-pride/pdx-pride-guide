@@ -238,3 +238,41 @@ test("Eventz full map retains the same canvas and camera across date choices and
   await body.getByRole("button",{name:/^Tomorrow$/i}).waitFor();
   assert.ok(await canvas.evaluate((n,old)=>n===old,original));
 });
+
+test("Scenez full map retains the same canvas and camera across directory and board tabs",
+  {...options,timeout:180000},async t=>{
+    const page=await previewPage(t);
+    page.setDefaultTimeout(55000);
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.route("**/api/communities",route=>route.fulfill({json:[]}));
+    await page.route("**/api/scenez/board/posts",route=>route.fulfill({json:[{
+      id:18,slug:"river-club",name:"River Club",title:"Meet at the fountain",body:"Saturday at noon.",
+    }]}));
+    const res=await page.goto("/placez/map?mode=mapz&mapRoom=scenez&"+cameraQuery,{waitUntil:"domcontentloaded"});
+    assert.equal(res.status(),200);
+    const frame=page.locator('.mobile-home[data-full-map="scenez"]');
+    const body=frame.locator('[data-bdis="scenez"]');
+    const canvas=page.locator(".zaylist-maps-root canvas.maplibregl-canvas");
+    await canvas.waitFor();
+    const original=await canvas.elementHandle();
+    const check=async()=>{
+      assert.equal(await canvas.count(),1);
+      assert.ok(await canvas.evaluate((node,first)=>node===first,original));
+      sameCamera(await page.evaluate(values));
+      sameCamera(await page.evaluate(view));
+    };
+    const tab=name=>body.getByRole("group",{name:"Scenez",exact:true}).getByRole("button",{name});
+    await tab(/^directory$/i).tap();
+    await body.getByRole("searchbox",{name:"Search scenes"}).fill("River");
+    await body.getByLabel("Scene type").selectOption("club");
+    await check();
+    await tab(/^board$/i).tap();
+    await body.getByRole("searchbox",{name:"Search scene posts"}).fill("fountain");
+    await body.getByText("Meet at the fountain",{exact:true}).waitFor();
+    await check();
+    await tab(/^featured$/i).tap();
+    await body.getByRole("searchbox",{name:"Search scenes"}).waitFor();
+    await check();
+    assert.deepEqual(errors,[]);
+  });

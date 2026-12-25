@@ -1,3 +1,4 @@
+import { meetupBody, meetupForPost, meetupLink } from "./communityMeetups";
 import { isPlacezType } from "@shared/directoryTheme";
 import { expireManagedVacancies } from "./housing/vacancy";
 import { canonicalBoardArea, canSharePublicBoardEvent, publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
@@ -16698,9 +16699,10 @@ export const storage: IStorage = {
     if (viewerUserId != null && sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='community_memberships'").get()) {
       const communityRows = sqlite.prepare(`
         SELECT p.id,p.user_id userId,p.title,p.body,p.media_url mediaUrl,p.created_at createdAt,
-               c.slug,c.name communityName,u.display_name displayName,u.username,
+               n.post_id meetupId,c.slug,c.name communityName,u.display_name displayName,u.username,
                u.photo_url photoUrl,u.avatar_choice avatarChoice,u.avatar_ring avatarRing
         FROM community_posts p
+        LEFT JOIN community_meetup_updates n ON n.post_id=p.id
         JOIN community_memberships m ON m.community_id=p.community_id AND m.user_id=? AND m.status='active' AND m.following=1
         JOIN communities c ON c.id=p.community_id
         JOIN users u ON u.id=p.user_id
@@ -16709,10 +16711,13 @@ export const storage: IStorage = {
       `).all(viewerUserId) as any[];
       for(const row of communityRows){
         if(row.userId!==viewerUserId&&storage.isMemberInteractionBlocked(viewerUserId,row.userId))continue;
+        const meetup=row.meetupId?meetupForPost(sqlite,storage.getEvent,row.id,viewerUserId):undefined;
+        if(meetup===null)continue;
+        const link=meetup?meetupLink(row.slug,meetup):`/z/${row.slug}#post-${row.id}`;
         items.push({id:`community-${row.id}`,kind:"community",badge:"Z/LIST",action:`Posted in z/${row.slug}`,
-          title:row.title||null,text:row.body||null,mediaUrl:row.mediaUrl||null,createdAt:row.createdAt,
-          author:hubFeedAuthorFromUser(row),link:`/z/${row.slug}#post-${row.id}`,
-          viewerFollowsSource:true,source:{kind:"community",id:row.slug,label:row.communityName,href:`/z/${row.slug}#post-${row.id}`}});
+          title:row.title||null,text:meetup?meetupBody(meetup):row.body||null,mediaUrl:row.mediaUrl||null,createdAt:row.createdAt,
+          author:hubFeedAuthorFromUser(row),link,
+          viewerFollowsSource:true,source:{kind:"community",id:row.slug,label:row.communityName,href:link}});
       }
     }
 

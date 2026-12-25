@@ -1,3 +1,4 @@
+import { EventMeetup } from "../scenez/EventMeetupNotice";
 import { createContext, useContext, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
 import { Link } from "wouter";
@@ -300,6 +301,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
     {!row.past && <EventWeather event={event} mode="face" />}
     <div className="ezb-info">{row.facts}{event.neighborhood && event.address ? " · " + event.neighborhood : ""}</div>
     <EntryGuideSummary guide={event.entryGuide} eventTypes={event.eventTypes} />
+    {!row.past && <EventMeetup event={event} />}
     {row.minutesLeft && <span className="ezb-until">{postingTime(row.minutesLeft)} to post in Mizzed</span>}
     {user && receipt===user.id && !row.past && !panel && <section data-eventz="U48" className="ez-receipt" role="status">
       <h3>Added to your schedule</h3><p>{event.title} · {when(row)}</p><p>You're going publicly. Admission is separate.</p>

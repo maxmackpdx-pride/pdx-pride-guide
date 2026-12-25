@@ -82,8 +82,10 @@ test("map drawer opens the exact listing and restores camera, filter and scroll 
   assert.ok(Math.abs(await body.evaluate(el => el.scrollTop) - scroll) < 2);
 });
 
-test("directory bookmarks and Scenez links retain exact records even across refresh", options, async t => {
+test("directory bookmarks and Scenez links retain exact records even across refresh", {...options,timeout:290_000}, async t => {
   const page = await phone(t,320);
+  // This path starts six mobile WebGL views when the runner uses software rendering.
+  page.setDefaultTimeout(58_000);
   const venue = (await (await page.request.get("/api/directory")).json()).find(row => row.type === "bar" && row.status !== "CLOSED");
   assert.ok(venue);
   for (const path of ["/directory/" + venue.id + "/venue?type=cafe&q=coffee", "/directory?place=" + venue.id]) {
@@ -108,7 +110,7 @@ test("directory bookmarks and Scenez links retain exact records even across refr
   });
   await open(page, "/scenez?q=" + encodeURIComponent(scene.name));
   await page.locator(".bdis-summary").first().tap();
-  const linked = page.getByRole("link",{name:"View linked place"});
+  const linked = page.getByRole("link",{name:/^View linked place$/i});
   await linked.tap();
   await expectPlace(page, venue.name);
   await page.goBack();

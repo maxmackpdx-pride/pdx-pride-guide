@@ -1,3 +1,4 @@
+import { meetupForOccurrence } from "./communityMeetups";
 import { isEventLocationWithheld, mergeMapCoordinates } from "./venueCoordinates";
 import { chatRooms, registerChatModeration } from "./chatModeration";
 import { entryGuideError, eventEntryGuideSchema } from "@shared/eventEntryGuide";
@@ -2866,7 +2867,10 @@ export function registerRoutes(httpServer: Server, app: Express) {
     const hosts = storage.getEventHosts(evt.id);
     // Host-group connection (SceneZ community) alongside the venue
     // connection — an event at a venue but hosted by a group carries both.
-    const hostGroup = getEventHostCommunity(evt.id, evt);
+    const host = getEventHostCommunity(evt.id, evt);
+    const occurrence=expanded.find(row=>pacificCalendarDate(row.dateStart)===occurrenceDate);
+    const hostGroup=host && occurrence ? {...host,
+      meetup:meetupForOccurrence(sqlite,host.id,occurrence,req.session?.userId,true)} : host;
     // Source link: only computed and included for viewers who pass the
     // gate (see canViewSourceLink / SOURCE_LINK_PUBLIC above). For
     // everyone else the field is absent from the response entirely.

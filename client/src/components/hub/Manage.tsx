@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { CommunitySummary } from "@shared/community";
 import {
   Bell,
   BriefcaseBusiness,
@@ -18,6 +20,8 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useMyGroupChats } from "@/hooks/useMyGroupChats";
+import { apiRequest } from "@/lib/queryClient";
+import { sceneLink } from "../scenez/meetingLinks";
 import { manageHref } from "@shared/workInbox";
 import { useHubAccess } from "./useHubAccess";
 import WorkActivity from "./WorkActivity";
@@ -75,19 +79,28 @@ function Row({
 
 function Teams() {
   const groups = useMyGroupChats();
+  const { user } = useAuth();
+  const clubs = useQuery<CommunitySummary[]>({
+    queryKey: ["/api/communities",user?.id],
+    queryFn: () => apiRequest("GET","/api/communities").then(r=>r.json()),
+    refetchOnMount: "always",
+    enabled: !!user,
+  });
+  const managed = clubs.data?.filter(c=>c.canManage && c.viewerMembershipStatus==="active" &&
+    (c.viewerRole==="owner" || c.viewerRole==="moderator")) ?? [];
   const { openSheet } = useInboxSheet();
   const rows = groups.data?.filter((g) => ["COMMUNITY", "ZAYDARK_GROUP", "SCENE_GROUP"].includes(g.kind));
-  if (groups.isError)
-    return (
-      <p role="alert">
-        Groups unavailable. <button onClick={() => void groups.refetch()}>Retry</button>
-      </p>
-    );
-  if (!rows) return <p role="status">Loading your groups…</p>;
   return (
     <>
-      {!rows.length && <p>You haven’t joined a group yet.</p>}
-      {rows.map((g) => (
+      {clubs.isError ? (
+        <p role="alert">Clubs unavailable. <button onClick={() => void clubs.refetch()}>Retry</button></p>
+      ) : clubs.isFetching ? <p role="status">Checking club access…</p> : managed.map(c=>(
+        <Row key={c.id} title={c.name} icon={Users} detail="Manage club"
+          href={sceneLink(c.slug)} />
+      ))}
+      {groups.isError ? (
+        <p role="alert">Groups unavailable. <button onClick={() => void groups.refetch()}>Retry</button></p>
+      ) : !rows ? <p role="status">Loading your groups…</p> : rows.map((g) => (
         <Row
           key={g.kind + ":" + g.id}
           title={g.title}
@@ -96,6 +109,8 @@ function Teams() {
           action={(el) => openSheet({ view: "chats", account: "personal", group: g }, el)}
         />
       ))}
+      {!groups.isError && rows?.length === 0 && clubs.isSuccess && !managed.length &&
+        <p>You haven’t joined a group yet.</p>}
       <Row
         href="/b?drawer=scenez&tab=chats"
         title="Scenez"

@@ -66,6 +66,11 @@ for(const width of [320,402])test("Eventz date, vote, public attendance and the 
     const poll={revision:1,closesAt:Date.parse(day+"T17:00-08:00"),closed:false,
       choices:picks.map(show=>({eventId:show.id,show,votes:null})),needsAnswer:false,pick:null,myVote:null};
     const fixtures={
+      ...Object.fromEntries(events.slice(0,2).map(show=>["/api/events/"+show.id+"/detail",{
+        hostGroup:{slug:"dance-club",name:"Dance club",
+          meetup:{eventId:show.id,dateStart:show.id===8101?show.dateStart:"2026-11-15T22:00",
+            meetingPoint:"Stage left",arrivalCue:"Look for the silver jackets."}},
+      }])),
       "/api/auth/session":member,"/api/home/stats":{},"/api/hub/feed":{items:[],nextCursor:null},
       "/api/hub/workspace":{events:[],venues:[],personal:{}},"/api/hub/deck":{events:[],places:[]},
       "/api/me/zaylist":{entries:[]},"/api/messages/unread-count":{count:0},
@@ -104,6 +109,17 @@ for(const width of [320,402])test("Eventz date, vote, public attendance and the 
     await button(directory,new RegExp("Open "+title)).click();
     const detail=page.getByRole("region",{name:title,exact:true});
     await button(detail,/Add both to vote/i).waitFor();
+    const point=detail.locator(".sc-event-meet");
+    if(title==="Phase"){
+      await point.waitFor();
+      assert.match(await point.innerText(),/silver jackets/);
+      assert.equal(await point.locator("a").getAttribute("href"),
+        "/b?drawer=scenez&community=dance-club&meetup=8101&date=2026-11-14");
+      await point.scrollIntoViewIfNeeded();
+      await shot("meetup",detail);
+    } else {
+      assert.equal(await point.count(),0,"a later performance cannot supply today's directions");
+    }
     await shot(id,detail);
     await button(detail,/^Back$/i).click();
   }

@@ -31,6 +31,7 @@ export type CommunitySummary = {
 };
 
 export type CommunityPost = {
+  meetup?: CommunityMeetup | null;
   id: number;
   title: string;
   body: string;
@@ -57,7 +58,19 @@ export type CommunityDetail = CommunitySummary & {
   related: Array<{ type: "event" | "sellz" | "gig" | "place" | "guide"; relationshipType: string; id: string | number; name: string; meta: string | null; url: string }>;
 };
 
+export type CommunityMeetup = {
+  postId: number;
+  eventId: number;
+  dateStart: string;
+  meetingPoint: string;
+  arrivalCue: string;
+  authorName: string;
+  updatedAt: string;
+};
+
 export type CommunityEvent = {
+  meetup?: CommunityMeetup | null;
+  canUpdateMeetup?: boolean;
   id: number;
   title: string;
   dateStart: string;

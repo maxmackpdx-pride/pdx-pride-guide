@@ -1,0 +1,130 @@
+/* The club drawer shares the map's scroll port. Keep the world row at its top. */
+.bdis[data-bdis=scenez] {
+  --sc-display: "Barlow Semi Condensed", var(--font-body);
+  --bdis-accent: var(--neon-cyan);
+  background: var(--z-oled);
+  color-scheme: dark;
+  padding-inline: 16px;
+  gap: 12px;
+}
+.bdis[data-bdis=scenez] .bdis-brand { display: none; }
+.bdis[data-bdis=scenez] :is(.bdis-scene-browse:not([hidden]),.bdis-group,.bdis-board) { gap: 12px; }
+.bdis[data-bdis=scenez] .bdis-scene-detail { gap: 16px; }
+.bdis[data-bdis=scenez] :is(.bdis-scene-browse,.bdis-scene-detail,.bdis-tools) :is(button,.bdis-action,.bdis-more,.bdis-tools a,summary,.sc-edit,.sc-about,.sc-view),
+.bdis[data-bdis=scenez] > :is(button,.bdis-more,.bdis-notice button) {
+  font: 700 16px/1.15 var(--sc-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  min-height: 44px;
+}
+.bdis[data-bdis=scenez] :is(.bdis-scene-browse,.bdis-scene-detail) :is(h2,h3,.bdis-summary strong,.sc-meet-link strong) {
+  margin: 0;
+  font: 900 24px/1.05 var(--sc-display);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+}
+.bdis[data-bdis=scenez] :is(.bdis-scene-browse,.bdis-scene-detail) :is(h3,.sc-meet-link strong) { font-size: 21px; }
+.bdis[data-bdis=scenez] :is(.bdis-scene-browse,.bdis-scene-detail) :is(p,label,input,select,textarea,li,time) {
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.bdis[data-bdis=scenez] :is(.bdis-summary > small,.bdis-scene-detail > div > small) {
+  font: 500 11px/1.5 "JetBrains Mono",monospace;
+  letter-spacing: .2em;
+  color: var(--bdis-accent);
+  text-transform: uppercase;
+}
+.bdis[data-bdis=scenez] .bdis-tabs { padding: 0; gap: 0; border-bottom: 1px solid var(--bdis-edge); }
+.bdis[data-bdis=scenez] .bdis-scene-browse .bdis-tabs button {
+  font: 700 15px/1 "Barlow Condensed",var(--sc-display);
+  flex: 1; padding: 0;
+  border: 0; border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent; color: var(--bdis-muted);
+}
+.bdis[data-bdis=scenez] .bdis-tabs button[aria-pressed=true] {
+  color: var(--bdis-accent); border-color: currentColor;
+}
+.bdis[data-bdis=scenez] .bdis-food-types { grid-template-columns: 1fr 1.4fr 1.5fr; gap: 4px; }
+.bdis[data-bdis=scenez] .bdis-scene-browse .bdis-food-types button { font-size: 13.6px; padding: 4px; }
+.bdis[data-bdis=scenez] .bdis-food-types svg { display: none; }
+.bdis[data-bdis=scenez] .bdis-scene {
+  padding: 16px;
+  background: var(--evz-ink-0a0a0e);
+  border: 1px solid var(--bdis-edge);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.bdis[data-bdis=scenez] .bdis-scene :is(.bdis-summary,p) { display: grid; gap: 8px; overflow: visible; }
+.bdis[data-bdis=scenez] .bdis-scene:not([data-layout]) :is(strong,small) { padding: 0; }
+.bdis[data-bdis=scenez] .bdis-scene:not([data-layout]) .bdis-summary span:last-child:not(.sc-view) {
+  font: 400 16px/1.55 var(--font-body); letter-spacing: normal; text-transform: none;
+}
+.bdis[data-bdis=scenez] :is(.sc-view,.sc-edit,.sc-about,.bdis-join summary) {
+  display: inline-flex; width: fit-content; align-items: center;
+  color: var(--bdis-accent); text-decoration: none;
+}
+.bdis[data-bdis=scenez] .bdis-summary .sc-view {
+  background: var(--bdis-accent); color: var(--z-oled);
+  border-radius: 24px; padding: 8px 20px; margin-top: 8px;
+}
+.bdis[data-bdis=scenez] [data-layout=feature] { padding: 0; }
+.bdis[data-bdis=scenez] [data-layout=feature] .bdis-summary {
+  isolation: isolate; position: relative; padding: 64px 16px 16px;
+  align-content: end; min-height: 244px;
+  background: radial-gradient(ellipse at 80% 0%,#0a393f,transparent 78%);
+}
+.bdis[data-bdis=scenez] [data-layout=feature] .bdis-summary img {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2;
+  object-fit: cover; object-position: center 35%; margin: 0;
+}
+.bdis[data-bdis=scenez] [data-layout=feature] .bdis-summary::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(transparent,rgba(0,0,0,.8) 30%,#000 98%);
+}
+.bdis[data-bdis=scenez] [data-layout=feature] .sc-about { padding-inline: 16px; }
+.bdis[data-bdis=scenez] [data-layout=directory] { padding: 12px; }
+.bdis[data-bdis=scenez] [data-layout=directory] .bdis-summary { gap: 4px; padding-right: 40px; }
+.bdis[data-bdis=scenez] [data-layout=directory] .bdis-summary:has(img) {
+  grid-template-columns: 48px minmax(0,1fr); column-gap: 12px;
+}
+.bdis[data-bdis=scenez] [data-layout=directory] .bdis-summary img {
+  width: 48px; height: 48px; border-radius: 12px; margin: 0;
+  grid-row: 1 / span 3; align-self: center; object-fit: cover;
+}
+.bdis[data-bdis=scenez] [data-layout=directory] .bdis-summary :is(small,strong) { padding: 0; }
+.bdis[data-bdis=scenez] .bdis-scene-browse [data-layout=directory] .bdis-summary strong { font-size: 17px; }
+.bdis[data-bdis=scenez] .sc-upcoming > div,.sc-event-meet {
+  display: grid; gap: 4px; padding: 16px;
+  background: var(--evz-ink-0a0a0e); border: 1px solid var(--evz-line-2c2c35);
+  border-radius: 16px;
+}
+.bdis[data-bdis=scenez] .sc-meet-link { display: grid; gap: 4px; text-decoration: none; color: var(--text-hi); }
+.bdis[data-bdis=scenez] .sc-meet-link time { color: var(--bdis-accent); }
+section.sc-event-meet { margin-block: 16px; overflow-wrap: anywhere; text-align: left; }
+section.sc-event-meet > strong {
+  font: 900 21px/1.05 "Barlow Semi Condensed",sans-serif; letter-spacing: .015em; text-transform: uppercase;
+}
+section.sc-event-meet > p { font: 400 16px/1.55 var(--font-body); color: var(--text-hi); margin: 0; }
+section.sc-event-meet > a {
+  display: flex; align-items: center; min-height: 44px;
+  font: 700 16px/1.15 "Barlow Semi Condensed",sans-serif; letter-spacing: .06em;
+  color: var(--neon-cyan); text-transform: uppercase;
+}
+.bdis[data-bdis=scenez] .bdis-detail > [data-scenez] { scroll-margin-top: 64px; }
+.bdis[data-bdis=scenez] :is(.bdis-board > div,.bdis-news) > strong {
+  display: block;
+  font: 900 17px/1.05 var(--sc-display);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  margin-bottom: 8px;
+}
+.bdis[data-bdis=scenez] .bdis-tabs button[aria-pressed=true] { box-shadow: none; }
+.bdis[data-bdis=scenez] .bdis-detail .bdis-notice button {
+  font: 700 16px/1.15 var(--sc-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  min-height: 44px;
+}
+.bdis[data-bdis=scenez] p[role=status] > .bdis-more { display: flex; margin-top: 12px; }

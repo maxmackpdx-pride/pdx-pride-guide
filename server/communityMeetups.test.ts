@@ -1,0 +1,143 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {randomUUID} from "node:crypto";
+import {copyFileSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import express from "express";
+
+test("Scenez uses one public landmark per occurrence, rechecks roles and keeps the roster private",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"scenez-"));
+  process.env.DATABASE_PATH=join(dir,"preview.db");
+  process.env.LOCAL_PREVIEW="1";
+  process.env.DISABLE_MAP_BACKFILL="1";
+  process.env.NODE_ENV="test";
+  copyFileSync("data.db",process.env.DATABASE_PATH);
+  const {storage,sqlite}=await import("./storage");
+  const {registerRoutes}=await import("./routes");
+  const app=express();
+  app.use(express.json());
+  const server=createServer(app);
+  t.after(async()=>{
+    if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));
+    sqlite.close(); rmSync(dir,{recursive:true,force:true});
+  });
+  registerRoutes(server,app);
+  await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const address=server.address();
+  if(!address || typeof address==="string")throw Error("Missing fixture server");
+  const origin="http://127.0.0.1:"+address.port;
+  storage.scheduleMessagePush=()=>{};
+  async function call(path:string,cookie="",data?:object,status=200,method=data?"POST":"GET"){
+    const response=await fetch(origin+path,{method,headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json"},
+      body:data?JSON.stringify(data):undefined});
+    const body=await response.text();
+    assert.equal(response.status,status,method+" "+path+" "+body.slice(0,175));
+    if(path==="/api/auth/login")return response.headers.getSetCookie().find(v=>v.startsWith("connect.sid="))!.split(";")[0];
+    return body && response.headers.get("content-type")?.includes("json") ? JSON.parse(body) : body;
+  }
+  const id="com_test_arrival",slug="studio-runners",root="/api/communities/"+slug;
+  sqlite.prepare("INSERT INTO communities(id,slug,name,description) VALUES(?,?,'Studio runners','A local club')").run(id,slug);
+  async function actor(role:string){
+    const username=role+randomUUID().slice(0,6),email=username+"@example.invalid",password=randomUUID();
+    const user=storage.createUser({username,email,passwordHash:password});
+    sqlite.prepare("INSERT INTO community_memberships(community_id,user_id,role,status) VALUES(?,?,?,'active')").run(id,user.id,role);
+    return {id:user.id,name:username,cookie:await call("/api/auth/login","",{email,password})};
+  }
+  const owner=await actor("owner"),mod=await actor("moderator"),member=await actor("member");
+  const event=(start:string,end:string)=>Number(sqlite.prepare(`INSERT INTO events
+    (title,description,venue_name,date_start,date_end,status) VALUES('Club race','Morning run','Public park',?,?,'LIVE')`)
+    .run(start,end).lastInsertRowid);
+  const eid=event("2031-05-17T10:00","2031-05-18T13:00");
+  const original=storage.getEvent(eid);
+  const write=root+"/events/"+eid+"/meetup",board="/api/scenez/board/posts";
+  const date="2031-05-18",detail="/api/events/"+eid+"/detail?date=";
+  const payload={dateStart:date+"T10:00:00",meetingPoint:"East gate",arrivalCue:"Look for the blue blanket.",previousUpdate:null,requestId:randomUUID()};
+  const link=(eventId:number,kind:string)=>sqlite.prepare("INSERT INTO community_relationships(community_id,target_type,target_id,relationship_type) VALUES(?,'event',?,?)").run(id,String(eventId),kind);
+  const notices=()=>storage.getHubFeed({viewerUserId:member.id,tab:"all",limit:50}).items.filter(r=>r.source?.id===slug);
+  await call(write,"",payload,401);
+  await call(write,mod.cookie,payload,404);
+  link(eid,"related");
+  const before=await call(root,mod.cookie);
+  assert.deepEqual(before.events.upcoming.map((e:any)=>e.dateStart),["2031-05-17T10:00:00",payload.dateStart]);
+  assert.ok(before.events.upcoming.every((e:any)=>e.canUpdateMeetup));
+  assert.equal((await call(root,member.cookie)).nextEvent.canUpdateMeetup,false);
+  await call(root+"/manage",member.cookie,undefined,403);
+  await call(write,member.cookie,payload,403);
+  await call(write,mod.cookie,{...payload,dateEnd:"2099-11-21"},400);
+  await call(write,mod.cookie,{...payload,arrivalCue:" "},400);
+  await call(write,mod.cookie,{...payload,dateStart:"2031-05-18T08:00:00"},409);
+  const notice=await call(write,mod.cookie,payload,201);
+  assert.equal(notice.authorName,mod.name);
+  assert.deepEqual(await call(write,mod.cookie,payload),notice);
+  assert.deepEqual(await call(write,mod.cookie,{...payload,requestId:randomUUID()}),notice);
+  assert.deepEqual(await call(write,owner.cookie,{...payload,requestId:randomUUID(),previousUpdate:notice.updatedAt}),notice);
+  await call(write,mod.cookie,{...payload,arrivalCue:"Different directions"},409);
+  assert.deepEqual(storage.getEvent(eid),original);
+  const visible=await call(root);
+  assert.equal(visible.events.upcoming[0].meetup,null);
+  assert.deepEqual(visible.events.upcoming[1].meetup,notice);
+  assert.equal(visible.posts.length,1);
+  assert.deepEqual(visible.posts[0].meetup,notice);
+  assert.equal(visible.posts[0].canEdit,false);
+  assert.ok(!JSON.stringify(visible).includes(member.name));
+  assert.ok(!JSON.stringify(notice).includes(payload.requestId));
+  const updates=(await call(board)).filter((p:any)=>p.slug===slug);
+  assert.equal(updates.length,1);
+  assert.deepEqual(updates[0].meetup,notice);
+  assert.match(updates[0].body,/East gate.*blue blanket/);
+  assert.equal(notices().length,1);
+  assert.equal(notices()[0].link,"/b?drawer=scenez&community="+slug+"&meetup="+eid+"&date="+date);
+  assert.equal(notices()[0].text,updates[0].body);
+  await call(root+"/follow",member.cookie,{following:false},200,"PUT");
+  assert.equal(notices().length,0);
+  await call(root+"/follow",member.cookie,{following:true},200,"PUT");
+  // Merely adding someone else's public event to a club confers no event authority.
+  assert.equal((await call(detail+date)).hostGroup.meetup,null);
+  link(eid,"qsearch");
+  assert.equal((await call(detail+"2031-05-17")).hostGroup.meetup,null);
+  assert.deepEqual((await call(detail+date)).hostGroup.meetup,notice);
+  const post=root+"/posts/"+notice.postId;
+  for(const user of [member,owner,mod])await call(post,user.cookie,{body:"Unsafe overwrite"},403,"PATCH");
+
+  const change={...payload,requestId:randomUUID(),previousUpdate:notice.updatedAt,meetingPoint:"Blue arch"};
+  await call(write,owner.cookie,{...change,previousUpdate:null},409);
+  const changed=await call(write,owner.cookie,change,201);
+  await call(write,mod.cookie,payload,409);
+  assert.equal(notices().length,1);
+  assert.equal((sqlite.prepare("SELECT user_id FROM community_posts WHERE id=?").get(notice.postId) as any).user_id,mod.id);
+  assert.deepEqual((await call(root)).posts.map((p:any)=>p.id),[changed.postId]);
+  assert.equal((await call(root,mod.cookie)).events.upcoming[1].canUpdateMeetup,true);
+  await call(root+"/members/"+mod.id,owner.cookie,{role:"member"},200,"PATCH");
+  assert.equal((await call(root,mod.cookie)).events.upcoming[1].canUpdateMeetup,false);
+  await call(write,mod.cookie,payload,403);
+  await call(write,mod.cookie,{...change,requestId:randomUUID(),previousUpdate:changed.updatedAt},403);
+  assert.equal((await call(detail+date)).hostGroup.meetup.authorName,owner.name);
+  sqlite.prepare("UPDATE communities SET visibility='private' WHERE id=?").run(id);
+  await call(root,"",undefined,404);
+  assert.ok(!(await call(board)).some((p:any)=>p.slug===slug));
+  assert.equal((await call(detail+date)).hostGroup,null);
+  assert.deepEqual((await call(root,member.cookie)).posts[0].meetup,changed);
+  sqlite.prepare("UPDATE communities SET visibility='public' WHERE id=?").run(id);
+  sqlite.prepare("UPDATE events SET address='Register for address' WHERE id=?").run(eid);
+  assert.equal((await call(root,owner.cookie)).events.upcoming[1].canUpdateMeetup,false);
+  assert.ok(!JSON.stringify(await call(root)).includes(change.meetingPoint));
+  assert.equal((await call(detail+date)).hostGroup.meetup,null);
+  assert.equal(notices().length,0);
+  assert.ok(!(await call(board)).some((p:any)=>p.slug===slug));
+  await call(write,owner.cookie,change,409);
+  sqlite.prepare("UPDATE events SET address=NULL WHERE id=?").run(eid);
+  await call(root+"/posts/"+changed.postId,owner.cookie,undefined,204,"DELETE");
+  assert.equal((await call(detail+date)).hostGroup.meetup,null);
+  assert.equal(notices().length,0);
+
+  const start=new Date(Date.now()-60*1000).toISOString(),end=new Date(Date.now()+60*1000).toISOString();
+  const liveId=event(start,end);
+  link(liveId,"qsearch");
+  const live=await call(root+"/events/"+liveId+"/meetup",owner.cookie,{...payload,dateStart:start,requestId:randomUUID()},201);
+  assert.deepEqual((await call(root)).nextEvent.meetup,live);
+  sqlite.prepare("UPDATE events SET date_start=? WHERE id=?").run(new Date(Date.now()-5000).toISOString(),liveId);
+  assert.equal((await call(root)).nextEvent.meetup,null);
+  assert.equal(notices().length,0);
+});

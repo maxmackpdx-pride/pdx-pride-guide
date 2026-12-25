@@ -12,7 +12,12 @@ import { placePath } from "@shared/placeSlug";
 import { moderateFields, moderationMessage } from "@shared/contentModeration";
 import { redgifsMedia } from "@shared/communityMedia";
 import { eventMentionsDirectoryGroup } from "./qsearch/directoryBrands";
-import { parsePacificDateTime } from "@shared/missedConnections";
+import { pacificCalendarDate, parsePacificDateTime } from "@shared/missedConnections";
+import { expandMultiDayEvents } from "@shared/multiDayEvents";
+import type {CommunityEvent} from "@shared/community";
+import { isEventLocationWithheld } from "./venueCoordinates";
+import { sameOrigin } from "./mapSocialRoutes";
+import { canPostMeetup, ensureCommunityMeetups, meetupBody, meetupForOccurrence, meetupForPost, postMeetup } from "./communityMeetups";
 
 import { ensureCommunityChatTables, communityChatState, registerCommunityChatRoutes } from './communityChat';
 
@@ -37,6 +42,7 @@ export function ensureCommunityTables() {
     CREATE TABLE IF NOT EXISTS community_moderation_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,community_id TEXT NOT NULL,actor_user_id INTEGER NOT NULL,action TEXT NOT NULL,target_type TEXT NOT NULL,target_id TEXT,detail TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL DEFAULT '');
   `);
   ensureCommunityChatTables();
+  ensureCommunityMeetups(sqlite);
   if (!(sqlite.prepare("PRAGMA table_info(communities)").all() as any[]).some(c=>c.name==="scene_category")) sqlite.exec("ALTER TABLE communities ADD COLUMN scene_category TEXT");
   const cols = sqlite.prepare("PRAGMA table_info(community_posts)").all() as any[];
   if (!cols.some(c => c.name === "parent_post_id")) sqlite.exec("ALTER TABLE community_posts ADD COLUMN parent_post_id INTEGER");
@@ -80,7 +86,7 @@ function claimState(row:any){
   const pending=sqlite.prepare("SELECT 1 FROM business_claims WHERE business_id=? AND status='PENDING' LIMIT 1").get(row.source_business_id);
   return {isClaimable:Boolean(source&&!source.owner_id&&!owner),hasPendingClaim:Boolean(pending)};
 }
-function summary(row:any,viewerId?:number){ const count=sqlite.prepare("SELECT COUNT(*) count FROM community_memberships WHERE community_id=? AND status='active'").get(row.id) as any; const viewer=member(row.id,viewerId); return {id:row.id,slug:row.slug,name:row.name,description:row.source_business_id ? row.description.replace(/\s*\u2014\s*/g, " · ") : row.description,imageUrl:row.image_url||null,neighborhood:row.neighborhood||null,visibility:row.visibility,membershipPolicy:row.membership_policy,memberCount:Number(count?.count||0),viewerRole:role(row.id,viewerId),viewerMembershipStatus:viewer?.status||null,viewerFollowing:viewer?.status==="active"&&viewer.following!==0,canManage:isMod(row.id,viewerId),sourcePlaceId:row.source_business_id||null,sceneCategory:row.scene_category||null,nextEvent:readable(row,viewerId)?communityEvents(row.id).upcoming[0]||null:null,chat:communityChatState(row.id,viewerId),...claimState(row)}; }
+function summary(row:any,viewerId?:number){ const count=sqlite.prepare("SELECT COUNT(*) count FROM community_memberships WHERE community_id=? AND status='active'").get(row.id) as any; const viewer=member(row.id,viewerId); return {id:row.id,slug:row.slug,name:row.name,description:row.source_business_id ? row.description.replace(/\s*\u2014\s*/g, " · ") : row.description,imageUrl:row.image_url||null,neighborhood:row.neighborhood||null,visibility:row.visibility,membershipPolicy:row.membership_policy,memberCount:Number(count?.count||0),viewerRole:role(row.id,viewerId),viewerMembershipStatus:viewer?.status||null,viewerFollowing:viewer?.status==="active"&&viewer.following!==0,canManage:isMod(row.id,viewerId),sourcePlaceId:row.source_business_id||null,sceneCategory:row.scene_category||null,nextEvent:readable(row,viewerId)?communityEvents(row.id,viewerId).upcoming[0]||null:null,chat:communityChatState(row.id,viewerId),...claimState(row)}; }
 export function linkQSearchCommunityEvent(eventId:number,brands:Array<{businessId:number;role:string}>){
   if(!Number.isSafeInteger(eventId)||eventId<1)return;
   // Keep approvals linked before publication; the events tab displays only live, public listings.
@@ -110,7 +116,7 @@ export function getEventHostCommunity(
       JOIN communities c ON c.id = r.community_id
       WHERE r.target_type = 'event' AND r.target_id = ?
         AND c.visibility IN ('public', 'discoverable')
-      ORDER BY r.created_at ASC LIMIT 1
+      ORDER BY CASE WHEN r.relationship_type='qsearch' THEN 0 ELSE 1 END,r.created_at ASC LIMIT 1
     `).get(String(eventId)) as EventHostCommunity | undefined;
     if (linked) return linked;
     const groups = sqlite.prepare(`
@@ -133,16 +139,33 @@ export function linkQSearchCandidateEvent(candidateId:string,eventId:number){
   if(!row)return;
   try{const brands=JSON.parse(row.brands_json);if(Array.isArray(brands))linkQSearchCommunityEvent(eventId,brands);}catch{/* Malformed archived candidate. */}
 }
-export function communityEvents(id:string){
-  // Match published listings that never had a QSearch candidate as well as explicit links.
-  const group = sqlite.prepare("SELECT b.name,b.type FROM communities c JOIN businesses b ON b.id=c.source_business_id WHERE c.id=? AND b.active=1").get(id) as {name:string;type:string}|undefined;
-  const linked = new Set((sqlite.prepare("SELECT target_id FROM community_relationships WHERE community_id=? AND target_type='event'").all(id) as Array<{target_id:string}>).map(row=>Number(row.target_id)));
-  const rows = (sqlite.prepare(`SELECT id,title,description,date_start dateStart,date_end dateEnd,venue_name venueName,poster_image_url posterImageUrl FROM events WHERE status='LIVE' AND is_public=1 AND is_private=0 ORDER BY date_start DESC`).all() as Array<{id:number;title:string;description:string;dateStart:string;dateEnd:string;venueName:string;posterImageUrl:string|null}>)
-    .filter(event=>linked.has(event.id)||Boolean(group&&eventMentionsDirectoryGroup(event,group)))
-    .map(({description,...event})=>event);
-  const upcoming:Array<typeof rows[number]&{url:string}>=[],past:typeof upcoming=[];
-  for(const row of rows){const end=parsePacificDateTime(row.dateEnd||row.dateStart)??Date.parse(row.dateEnd||row.dateStart);const entry={...row,url:eventPath(row.id,row.title)};(Number.isFinite(end)&&end<Date.now()?past:upcoming).push(entry);}
-  upcoming.sort((a,b)=>a.dateStart.localeCompare(b.dateStart));
+export function communityEvents(id:string,viewerId?:number) {
+  const group=sqlite.prepare("SELECT b.name,b.type FROM communities c JOIN businesses b ON b.id=c.source_business_id WHERE c.id=? AND b.active=1").get(id) as {name:string;type:string}|undefined;
+  const linked=new Set((sqlite.prepare("SELECT target_id FROM community_relationships WHERE community_id=? AND target_type='event'").all(id) as Array<{target_id:string}>).map(row=>Number(row.target_id)));
+  const upcoming:CommunityEvent[]=[],past:CommunityEvent[]=[];
+  if(!group && !linked.size)return {upcoming,past};
+  const manager=canPostMeetup(sqlite,id,viewerId);
+  // A mention is display-only. Never infer editing authority from title or description.
+  const rows=sqlite.prepare("SELECT id,title,description FROM events WHERE status='LIVE' AND is_public=1 AND is_private=0").all() as Array<{id:number;title:string;description:string}>;
+  for(const row of rows){
+    if(!linked.has(row.id) && !(group && eventMentionsDirectoryGroup(row,group)))continue;
+    const raw=storage.getEvent(row.id);
+    if(!raw)continue;
+    const withheld=isEventLocationWithheld(raw);
+    for(const event of expandMultiDayEvents([raw])){
+      const {title,dateStart,dateEnd,posterImageUrl,venueName}=event;
+      const day=pacificCalendarDate(dateStart);
+      const end=parsePacificDateTime(dateEnd)||parsePacificDateTime(dateStart)||0;
+      const active=!!day && end>Date.now();
+      const eligible=active && !withheld && linked.has(event.id);
+      (active?upcoming:past).push({id:event.id,title,dateStart,dateEnd,posterImageUrl,
+        venueName:withheld?"Private venue":venueName,url:eventPath(event.id,title,null,day),
+        canUpdateMeetup:eligible && manager,meetup:eligible?meetupForOccurrence(sqlite,id,event,viewerId):null});
+    }
+  }
+  const time=(e:CommunityEvent)=>parsePacificDateTime(e.dateStart)??0;
+  upcoming.sort((a,b)=>time(a)-time(b));
+  past.sort((a,b)=>time(b)-time(a));
   return {upcoming:upcoming.slice(0,60),past:past.slice(0,60)};
 }
 function relationships(id:string){ const rels=sqlite.prepare("SELECT target_type targetType,target_id targetId,relationship_type relationshipType FROM community_relationships WHERE community_id=? ORDER BY target_type,created_at").all(id) as any[]; return rels.map(rel=>{ let item:any=null; if(rel.targetType==="event"){item=sqlite.prepare("SELECT id,title name,date_start meta FROM events WHERE id=? AND status='LIVE' AND is_public=1 AND is_private=0").get(Number(rel.targetId));if(item)item.url=eventPath(item.id,item.name);} if(rel.targetType==="place"){item=sqlite.prepare("SELECT id,name,neighborhood meta FROM businesses WHERE id=? AND active=1").get(Number(rel.targetId));if(item)item.url=placePath(item.id,item.name);} if(rel.targetType==="sellz"){item=sqlite.prepare("SELECT id,title name,neighborhood meta FROM sellz_posts WHERE id=? AND status IN ('ACTIVE','RESERVED')").get(Number(rel.targetId));if(item){item.meta=canonicalBoardArea(item.meta);item.url=`/sellz?post=${item.id}`;}} if(rel.targetType==="gig"){item=sqlite.prepare("SELECT id,title name,location meta,is_remote,business_id FROM gig_posts WHERE id=? AND status='LIVE'").get(Number(rel.targetId));if(item){const {is_remote,business_id,...gig}=item;item={...gig,meta:publicGigLocation(gig.meta,is_remote,publicDirectoryVenueName(sqlite,business_id)),url:`/gigz?post=${gig.id}`};}} if(rel.targetType==="guide"){const path=text(rel.targetId,120).replace(/^\//,"");if(path)item={id:path,name:path.split("/").pop()!.replace(/[-_]/g," ").replace(/\b\w/g,c=>c.toUpperCase()),meta:"Guide",url:`/${path}`};} return item?{type:rel.targetType,relationshipType:rel.relationshipType,...item}:null; }).filter(Boolean); }
@@ -152,7 +175,7 @@ function detail(row:any,viewerId?:number){
   if(!readable(row,viewerId))return {...summary(row,viewerId),rules:[],moderators:[],posts:[],events:{upcoming:[],past:[]},related:[]};
   const mod=isMod(row.id,viewerId), active=Boolean(role(row.id,viewerId));
   const moderators=sqlite.prepare("SELECT u.id,u.username,u.display_name displayName,cm.role FROM community_memberships cm JOIN users u ON u.id=cm.user_id WHERE cm.community_id=? AND cm.status='active' AND cm.role IN ('owner','moderator') ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END,u.username").all(row.id);
-  const select="SELECT cp.id,cp.parent_post_id parentPostId,cp.title,cp.body,cp.media_url mediaUrl,cp.created_at createdAt,cp.updated_at updatedAt,u.id userId,u.username,u.display_name displayName,u.photo_url photoUrl FROM community_posts cp JOIN users u ON u.id=cp.user_id";
+  const select="SELECT cp.id,n.post_id meetupId,cp.parent_post_id parentPostId,cp.title,cp.body,cp.media_url mediaUrl,cp.created_at createdAt,cp.updated_at updatedAt,u.id userId,u.username,u.display_name displayName,u.photo_url photoUrl FROM community_posts cp JOIN users u ON u.id=cp.user_id LEFT JOIN community_meetup_updates n ON n.post_id=cp.id";
   const parents=sqlite.prepare(`${select} WHERE cp.community_id=? AND cp.status='published' AND cp.parent_post_id IS NULL ORDER BY cp.created_at DESC,cp.id DESC LIMIT 50`).all(row.id) as any[];
   const repliesByParent=new Map(parents.map(p=>[p.id,sqlite.prepare(`${select} WHERE cp.community_id=? AND cp.parent_post_id=? AND cp.status='published' ORDER BY cp.created_at,cp.id`).all(row.id,p.id) as any[]]));
   const ids=parents.flatMap(p=>[p.id,...(repliesByParent.get(p.id)||[]).map(reply=>reply.id)]);
@@ -161,8 +184,13 @@ function detail(row:any,viewerId?:number){
   const scores=new Map<number,number>(), viewerVotes=new Map<number,-1|1>();
   for(const vote of voteRows){scores.set(vote.postId,(scores.get(vote.postId)||0)+vote.value);if(vote.userId===viewerId)viewerVotes.set(vote.postId,vote.value as -1|1);}
   const serialize=(p:any)=>({id:p.id,title:p.title||"",body:p.body,mediaUrl:p.mediaUrl||null,score:scores.get(p.id)||0,viewerVote:viewerVotes.get(p.id)||0,createdAt:p.createdAt,updatedAt:p.updatedAt||null,canEdit:active&&viewerId===p.userId,canModerate:mod,author:{id:p.userId,username:p.username,displayName:p.displayName,photoUrl:p.photoUrl}});
-  const posts=parents.map(p=>({...serialize(p),replies:(repliesByParent.get(p.id)||[]).map(serialize)}));
-  return {...summary(row,viewerId),rules:rules(row.rules),moderators,posts,events:communityEvents(row.id),related:relationships(row.id).filter(entry=>entry.relationshipType!=="qsearch")};
+  const posts=parents.flatMap(p=>{
+    const meetup=p.meetupId?meetupForPost(sqlite,storage.getEvent,p.id,viewerId):undefined;
+    if(meetup===null)return [];
+    return [{...serialize(p),...(meetup?{meetup,body:meetupBody(meetup),canEdit:false}:{}),
+      replies:(repliesByParent.get(p.id)||[]).map(serialize)}];
+  });
+  return {...summary(row,viewerId),rules:rules(row.rules),moderators,posts,events:communityEvents(row.id,viewerId),related:relationships(row.id).filter(entry=>entry.relationshipType!=="qsearch")};
 }
 export function communityRelationshipFromUrl(value:unknown){
   try {
@@ -185,14 +213,25 @@ export function registerCommunityRoutes(app:Express,requireAuth:RequestHandler){
   registerCommunityBoard(app,sqlite,requireAuth);
   ensureCommunityTables();
   registerCommunityChatRoutes(app,requireAuth);
+  app.use(["/api/communities","/api/scenez"],(_req,res,next)=>{
+    res.set("Cache-Control","private, no-store"); next();
+  });
+  app.post("/api/communities/:slug/events/:eventId/meetup",requireAuth,(req,res)=>{
+    if(!sameOrigin(req))return res.status(403).json({error:"Open the club before posting."});
+    const row=bySlug(req.params.slug);
+    if(!row || !readable(row,req.session.userId))return res.status(404).json({error:"Community not found"});
+    const result=postMeetup(sqlite,storage.getEvent,row.id,Number(req.params.eventId),req.session.userId!,req.body);
+    return res.status(result.status).json(result.body);
+  });
   // One board query, with the same active-membership boundary as a scene.
   // Discoverable groups are listed in Directory, never syndicated to guests.
   app.get("/api/scenez/board/posts", (req, res) => {
     const viewer = req.session?.userId ?? -1;
     res.set("Cache-Control", "private, no-store");
-    res.json(sqlite.prepare(`
-      SELECT cp.id, cp.title, cp.body, c.slug, c.name
+    const rows=sqlite.prepare(`
+      SELECT cp.id, cp.title, cp.body, c.slug, c.name, n.post_id meetupId
       FROM community_posts cp
+      LEFT JOIN community_meetup_updates n ON n.post_id=cp.id
       JOIN communities c ON c.id = cp.community_id
       JOIN users u ON u.id = cp.user_id AND u.status = 'active'
       WHERE cp.status = 'published' AND cp.parent_post_id IS NULL
@@ -207,7 +246,12 @@ export function registerCommunityRoutes(app:Express,requireAuth:RequestHandler){
              OR (b.blocker_user_id = cp.user_id AND b.blocked_user_id = ?)
         )
       ORDER BY cp.created_at DESC, cp.id DESC LIMIT 50
-    `).all(viewer, viewer, viewer, viewer));
+    `).all(viewer, viewer, viewer, viewer) as {id:number;title:string;body:string;slug:string;name:string;meetupId:number|null}[];
+    res.json(rows.flatMap(({meetupId,...post})=>{
+      const meetup=meetupId?meetupForPost(sqlite,storage.getEvent,post.id,viewer):undefined;
+      if(meetup===null)return [];
+      return [meetup?{...post,meetup,body:meetupBody(meetup)}:post];
+    }));
   });
   app.get("/api/communities",(req:any,res)=>{const rows=sqlite.prepare("SELECT * FROM communities WHERE visibility IN ('public','discoverable') OR id IN (SELECT community_id FROM community_memberships WHERE user_id=? AND status='active') ORDER BY name COLLATE NOCASE").all(req.session?.userId||-1);res.json(rows.map(row=>summary(row,req.session?.userId)));});
   app.get('/api/communities/:slug/boardz',(req:any,res)=>{
@@ -280,8 +324,8 @@ export function registerCommunityRoutes(app:Express,requireAuth:RequestHandler){
     else sqlite.prepare("INSERT INTO community_post_votes (post_id,user_id,value) VALUES (?,?,?) ON CONFLICT(post_id,user_id) DO UPDATE SET value=excluded.value").run(postId,req.session.userId,value);
     res.json({ok:true});
   });
-  app.patch("/api/communities/:slug/posts/:postId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug),post=sqlite.prepare("SELECT * FROM community_posts WHERE id=? AND community_id=? AND status='published' AND (parent_post_id IS NULL OR parent_post_id IN (SELECT id FROM community_posts WHERE status='published'))").get(Number(req.params.postId),row?.id||"") as any;if(!row||!readable(row,req.session.userId)||!post)return res.status(404).json({error:"Post not found"});if(!role(row.id,req.session.userId))return res.status(403).json({error:"Active community membership required"});if(post.user_id!==req.session.userId)return res.status(403).json({error:"Only the author can edit this post"});const title=post.parent_post_id?"":text(req.body?.title===undefined?post.title:req.body.title,160),body=text(req.body?.body,2000),mediaRaw=post.parent_post_id?"":String(req.body?.mediaUrl===undefined?post.media_url||"":req.body.mediaUrl||"").trim(),media=redgifsMedia(mediaRaw);if(mediaRaw&&!media)return res.status(400).json({error:"Use a RedGIFs photo or video link"});if(!title&&!body&&!media)return res.status(400).json({error:"A title, post body, or RedGIFs link is required"});if(!allowed({title,post:body},res))return;sqlite.prepare("UPDATE community_posts SET title=?,body=?,media_url=?,updated_at=? WHERE id=?").run(title,body,media?.watchUrl||null,now(),post.id);audit(row.id,req.session.userId,"post_edited","post",post.id);res.json(detail(row,req.session.userId));});
-  app.delete("/api/communities/:slug/posts/:postId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug),post=sqlite.prepare("SELECT * FROM community_posts WHERE id=? AND community_id=? AND status='published' AND (parent_post_id IS NULL OR parent_post_id IN (SELECT id FROM community_posts WHERE status='published'))").get(Number(req.params.postId),row?.id||"") as any;if(!row||!readable(row,req.session.userId)||!post)return res.status(404).json({error:"Post not found"});if(!role(row.id,req.session.userId))return res.status(403).json({error:"Active community membership required"});if(post.user_id!==req.session.userId&&!isMod(row.id,req.session.userId))return res.status(403).json({error:"Post author or moderator access required"});sqlite.prepare("UPDATE community_posts SET status='removed',updated_at=? WHERE id=?").run(now(),post.id);audit(row.id,req.session.userId,"post_removed","post",post.id);res.status(204).end();});
+  app.patch("/api/communities/:slug/posts/:postId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug),post=sqlite.prepare("SELECT * FROM community_posts WHERE id=? AND community_id=? AND status='published' AND (parent_post_id IS NULL OR parent_post_id IN (SELECT id FROM community_posts WHERE status='published'))").get(Number(req.params.postId),row?.id||"") as any;if(!row||!readable(row,req.session.userId)||!post)return res.status(404).json({error:"Post not found"});if(!role(row.id,req.session.userId))return res.status(403).json({error:"Active community membership required"});if(post.user_id!==req.session.userId)return res.status(403).json({error:"Only the author can edit this post"});if(sqlite.prepare("SELECT 1 FROM community_meetup_updates WHERE post_id=?").get(post.id))return res.status(403).json({error:"Use Update the meetup to change the arrival details."});const title=post.parent_post_id?"":text(req.body?.title===undefined?post.title:req.body.title,160),body=text(req.body?.body,2000),mediaRaw=post.parent_post_id?"":String(req.body?.mediaUrl===undefined?post.media_url||"":req.body.mediaUrl||"").trim(),media=redgifsMedia(mediaRaw);if(mediaRaw&&!media)return res.status(400).json({error:"Use a RedGIFs photo or video link"});if(!title&&!body&&!media)return res.status(400).json({error:"A title, post body, or RedGIFs link is required"});if(!allowed({title,post:body},res))return;sqlite.prepare("UPDATE community_posts SET title=?,body=?,media_url=?,updated_at=? WHERE id=?").run(title,body,media?.watchUrl||null,now(),post.id);audit(row.id,req.session.userId,"post_edited","post",post.id);res.json(detail(row,req.session.userId));});
+  app.delete("/api/communities/:slug/posts/:postId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug),post=sqlite.prepare("SELECT * FROM community_posts WHERE id=? AND community_id=? AND status='published' AND (parent_post_id IS NULL OR parent_post_id IN (SELECT id FROM community_posts WHERE status='published'))").get(Number(req.params.postId),row?.id||"") as any;if(!row||!readable(row,req.session.userId)||!post)return res.status(404).json({error:"Post not found"});if(!role(row.id,req.session.userId))return res.status(403).json({error:"Active community membership required"});if(!isMod(row.id,req.session.userId)&&(post.user_id!==req.session.userId||sqlite.prepare("SELECT 1 FROM community_meetup_updates WHERE post_id=?").get(post.id)))return res.status(403).json({error:"Post author or moderator access required"});sqlite.prepare("UPDATE community_posts SET status='removed',updated_at=? WHERE id=?").run(now(),post.id);audit(row.id,req.session.userId,"post_removed","post",post.id);res.status(204).end();});
   app.post("/api/communities/:slug/posts/:postId/report",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug),post=sqlite.prepare("SELECT id FROM community_posts WHERE id=? AND community_id=? AND status='published' AND (parent_post_id IS NULL OR parent_post_id IN (SELECT id FROM community_posts WHERE status='published'))").get(Number(req.params.postId),row?.id||"") as any;if(!row||!readable(row,req.session.userId)||!post)return res.status(404).json({error:"Post not found"});if(!role(row.id,req.session.userId))return res.status(403).json({error:"Active community membership required"});if(limited(row.id,req.session.userId,"community_reports",8))return res.status(429).json({error:"Reporting limit reached. Try again later."});const reason=text(req.body?.reason,500);if(reason.length<5)return res.status(400).json({error:"Tell moderators what is wrong"});sqlite.prepare("INSERT INTO community_reports (community_id,post_id,reporter_user_id,reason,status,created_at) VALUES (?,?,?,?,'pending',?)").run(row.id,post.id,req.session.userId,reason,now());audit(row.id,req.session.userId,"post_reported","post",post.id);res.status(201).json({ok:true});});
   app.patch("/api/communities/:slug/reports/:reportId",requireAuth,(req:any,res)=>{const row=bySlug(req.params.slug);if(!row)return res.status(404).json({error:"Community not found"});if(!moderator(req,res,row))return;const status=req.body?.status==="actioned"?"actioned":"dismissed";sqlite.prepare("UPDATE community_reports SET status=?,resolution_note=?,resolved_by=?,resolved_at=? WHERE id=? AND community_id=?").run(status,text(req.body?.note,500)||null,req.session.userId,now(),Number(req.params.reportId),row.id);audit(row.id,req.session.userId,"report_resolved","report",req.params.reportId,{status});res.json({ok:true});});
 }

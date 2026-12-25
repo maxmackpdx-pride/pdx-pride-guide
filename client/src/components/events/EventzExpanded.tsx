@@ -1,3 +1,4 @@
+import { EventMeetupNotice } from "../scenez/EventMeetupNotice";
 import EventWeather from "@/components/events/EventWeather";
 import EventMizzedBlock from "./EventMizzedBlock";
 import { EventReport } from "./EventReport";
@@ -81,6 +82,7 @@ type SlimPlace = {
 type NearbyEvent = Event & { distanceMi?: number };
 
 type DetailHostGroup = {
+  meetup?: import("@shared/community").CommunityMeetup | null;
   id: string;
   slug: string;
   name: string;
@@ -250,6 +252,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
   const { dialogRef, requestClose } = useOpenCardClose(onClose, true, { origin });
 
   const detailQuery = useQuery<EventDetail>({
+    refetchOnMount: "always",
     queryKey: ["/api/events", event.id, "detail", user?.id, pacificCalendarDate(event.dateStart)],
     queryFn: () => apiRequest("GET", `/api/events/${event.id}/detail?date=${encodeURIComponent(pacificCalendarDate(event.dateStart)??"")}`).then((r) => r.json()),
     staleTime: 60_000,
@@ -407,6 +410,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
               {talent.length > 0 && <div><dt>Lineup</dt><dd>{talent.map(person => person.displayName || person.username).filter(Boolean).join(", ")}</dd></div>}
               {!hostGroup && !talent.length && !music && !event.dateEnd && <div><dt>Event</dt><dd>{admission}</dd></div>}
             </dl>
+            {detailQuery.isSuccess && detailQuery.isFetchedAfterMount && <EventMeetupNotice event={event} host={hostGroup} />}
             {event.description && <h3 className="evz-x__sech">About this night</h3>}
             {ticketFacts.description && <p className="evz-x__desc">{ticketFacts.description}</p>}
             {(ticketFacts.prices || ticketUrl) && <section className="evz-tickets" aria-label="Tickets">
