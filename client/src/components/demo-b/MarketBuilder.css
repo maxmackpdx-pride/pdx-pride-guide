@@ -131,13 +131,51 @@
 .mbuild .boardz-preview-pair > * { max-width: 100%; min-width: 0; }
 .mbuild .mbuild-message { text-align: center; display: grid; justify-items: center; gap: 12px; padding: 32px 6px; }
 .mbuild-message > svg { color: var(--mb-accent); }
-.mbuild[data-builder=mizzed] .mbuild-lead {
-  padding: 16px 18px; background: rgb(231 220 224); color: rgb(38 27 35);
-  border-radius: 3px 10px 6px 4px;
+.mbuild[data-builder=mizzed] {
+  --mb-accent: var(--room-mizzed);
+  padding: 16px;
+  font: 400 16px/1.55 var(--font-body);
 }
-.mbuild[data-builder=mizzed] .mbuild-lead :is(p, span) { color: rgb(112 41 87); }
-.mbuild[data-builder=mizzed] .mbuild-lead h3 { color: inherit; }
+.mbuild[data-builder=mizzed] .mbuild-lead {
+  padding: 0 0 16px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--mb-line);
+}
+.mbuild[data-builder=mizzed] .mbuild-lead > span {
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: .2em;
+  color: var(--mb-accent);
+}
+.mbuild[data-builder=mizzed] h3 {
+  margin: 8px 0;
+  font: 900 24px/1.05 "Barlow Semi Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  color: var(--text-hi);
+}
+.mbuild[data-builder=mizzed] :is(.mbuild-lead p, .board-map-setting p, .room-composer .gifting-rules, .mizzed-note-preview p) {
+  margin: 0;
+  font: 400 16px/1.55 var(--font-body);
+  color: var(--mb-dim);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.mbuild[data-builder=mizzed] :is(.room-composer button, .mbuild-message button, .mbuild-message a, .mizzed-note-preview summary) {
+  min-height: 44px;
+  font: 700 16px/1.2 "Barlow Semi Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.mbuild[data-builder=mizzed] .room-composer > button {
+  min-height: 48px;
+  border-radius: 12px;
+  margin-top: 16px;
+}
 .mbuild[data-builder=mizzed] .board-copy-sm { color: var(--mb-dim) !important; }
+.mizzed-note-preview { margin: 16px 0; border-block: 1px solid var(--mb-line); overflow-wrap: anywhere; }
+.mizzed-note-preview summary { padding: 12px 0; color: var(--mb-accent); cursor: pointer; }
+.mizzed-note-preview > div { margin-bottom: 12px; padding: 16px; border: 1px solid var(--mb-line); border-radius: 16px; background: var(--mb-panel); }
+.mizzed-note-preview p { white-space: pre-wrap; }
 .mbuild .mbuild-housing .hz-sheetwrap {
   display: block; position: static; min-height: 0; padding: 0; backdrop-filter: none; background: transparent;
 }

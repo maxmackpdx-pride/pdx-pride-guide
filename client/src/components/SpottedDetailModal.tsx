@@ -4,6 +4,7 @@ import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentati
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import "@/components/board/BoardOpenReadability.css";
+import MizzedPrivate from "./MizzedPrivate";
 import { MizzedRenewButton } from "./MizzedRenewButton";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
@@ -32,6 +33,8 @@ export type SpottedDetailModalProps = {
   title: string;
   body: string;
   place: string;
+  placeId?: number | null;
+  placeName?: string | null;
   kindLabel: string;
   kindColor: string;
   isMine?: boolean;
@@ -55,6 +58,8 @@ export default function SpottedDetailModal({
   title,
   body,
   place,
+  placeId,
+  placeName,
   kindLabel,
   kindColor,
   onClose,
@@ -68,7 +73,7 @@ export default function SpottedDetailModal({
   const { toast } = useToast();
   const { user } = useAuth();
   const [showAuth,setShowAuth] = useState(false);
-  const [replyBody, setReplyBody] = useState("");
+  const privateView = user && !external && !isDemo && (isMine || status === "ACTIVE");
   const inline = useInlineBoardCard();
   const { dialogRef, requestClose } = useOpenCardClose(onClose, !showAuth);
 
@@ -82,28 +87,6 @@ export default function SpottedDetailModal({
     onError:(error:Error)=>toast({title:"Could not update",description:error.message,variant:"destructive"}),
   });
   const reportMutation=useMutation({mutationFn:()=>apiRequest("POST",`/api/missed-connections/${postId}/report`,{reason:reportReason}),onSuccess:()=>{setReportReason("");toast({title:"Report sent"});},onError:(error:Error)=>toast({title:"Could not report",description:error.message,variant:"destructive"})});
-  const replyMutation = useMutation({
-    mutationFn: () =>
-      fetch(`/api/missed-connections/${postId}/reply`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ body: replyBody }),
-      }).then(async r => {
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.error || "Could not send reply");
-        return data;
-      }),
-    onSuccess: () => {
-      setReplyBody("");
-      queryClient.invalidateQueries({ queryKey: ["/api/messages/unread-count"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/messages/sent"] });
-      toast({ title: "Private reply sent", description: "Share a name in Inbox. Profiles stay private until you both agree." });
-      onClose();
-    },
-    onError: (err: Error) => toast({ title: "Could not send reply", description: err.message, variant: "destructive" }),
-  });
-
   const glassVars = {
     "--listing-accent": MC_GLASS,
     "--spotted-accent": MC_GLASS,
@@ -129,6 +112,9 @@ export default function SpottedDetailModal({
         <span className="board-open-card__rule" aria-hidden="true" />
         <div className="board-open-readable__close"><DetailActions label="listing" onClose={requestClose} /></div>
         <div className="board-card-scroll">
+        {privateView && user ? <MizzedPrivate viewer={user.id} mine={isMine} title={title}
+          body={body} status={status} postId={postId} placeId={placeName ? placeId : null}
+          placeName={placeName} back={requestClose} /> : <>
         <BoardPostFace category="mizzed" post={{id:postId,title,body,venueHint:place,dayOfWeek:kindLabel,status,createdAt:'',isDemo}} hero/>
         <div className="board-detail-modal__meta" style={{ position: "relative", zIndex: 1 }}>
           <span className="board-detail-modal__live-dot" aria-hidden="true" />
@@ -143,6 +129,7 @@ export default function SpottedDetailModal({
         <p className="board-copy-sm board-detail-modal__body" style={{ position: "relative", zIndex: 1 }}>
           {body}
         </p>
+        </>}
         {source && <div className="mizzed-source-link"><span>FROM THE {source.label.toUpperCase()} CARD</span><div>{source.image && <img src={source.image} alt="" />}<div><strong>{source.title}</strong><small>{source.note}</small><Link state={{fromDrawer:true}} href={source.href}>Open source card <ArrowUpRight size={14} aria-hidden="true" /></Link></div></div></div>}
         {status === "EXPIRED" && <p role="status" className="board-demo-notice">Expired. New replies are closed.</p>}
         {isDemo && <p className="board-demo-notice" role="note">Example connection. Private replies are disabled.</p>}
@@ -153,38 +140,7 @@ export default function SpottedDetailModal({
           {status==="ACTIVE" && <Button disabled={ownerMutation.isPending} onClick={()=>ownerMutation.mutate({method:"PUT",data:{status:"ARCHIVED"}})}>Close connection</Button>}
           <Button disabled={ownerMutation.isPending} onClick={()=>{if(confirm("Delete this connection?"))ownerMutation.mutate({method:"DELETE"},{onSuccess:onClose});}}>Delete</Button>
         </div> : status === "EXPIRED" ? null : status !== "ACTIVE" ? <p role="status">This connection is closed.</p> : <div className="board-detail-modal__actions" style={{ position: "relative", zIndex: 1 }}>
-          <textarea
-            className="board-text-field"
-            aria-label="Private reply"
-            maxLength={500}
-            value={replyBody}
-            onChange={e => setReplyBody(e.target.value)}
-            rows={3}
-            placeholder="Was this you, or were you there? Reply privately. Kind and specific goes far."
-          />
-          <div className="board-detail-modal__cta-row">
-            <Button
-              variant="solid"
-              accent="magenta"
-              size="md"
-              disabled={!replyBody.trim() || replyMutation.isPending}
-              onClick={() => user ? replyMutation.mutate() : setShowAuth(true)}
-            >
-              {replyMutation.isPending ? "Sending…" : "This is me"}
-            </Button>
-            <Button
-              variant="outline"
-              accent="magenta"
-              size="md"
-              disabled={!replyBody.trim() || replyMutation.isPending}
-              onClick={() => user ? replyMutation.mutate() : setShowAuth(true)}
-            >
-              Reply anonymously
-            </Button>
-          </div>
-          <p className="board-copy-sm" style={{ marginTop: 12, color: "var(--text-body)", font: "var(--open-card-meta-font)" }}>
-            Replies open a private, anonymous inbox thread. Reveal your profile only when you are both ready.
-          </p>
+          {!user && <Button onClick={() => setShowAuth(true)}>Sign in to reply</Button>}
           <details><summary>Report this connection</summary><label>Reason<input className="board-text-field" value={reportReason} onChange={e=>setReportReason(e.target.value)}/></label><Button disabled={!reportReason.trim()||reportMutation.isPending} onClick={()=>user ? reportMutation.mutate() : setShowAuth(true)}>Send report</Button></details>
         </div>}
         </div>

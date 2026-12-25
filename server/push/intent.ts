@@ -11,7 +11,7 @@ export type NotificationIntent = {
   tag: string;
 };
 
-const privateLocationContexts = new Set(["GIFTING", "SELLZ", "BEACH_CARPOOL", "RIVER_BRATS_CHECKIN", "OUTZ_BUDDY"]);
+const privateLocationContexts = new Set(["MISSED_CONNECTION", "GIFTING", "SELLZ", "BEACH_CARPOOL", "RIVER_BRATS_CHECKIN", "OUTZ_BUDDY"]);
 
 export function messageNotificationIntent(message: Message, unreadCount: number): NotificationIntent {
   const ctx = (message.contextType || "THREAD").toUpperCase();

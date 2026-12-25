@@ -29,6 +29,8 @@ test("contextual forms keep their original route, simple submissions use the exi
 
 test("a post ID selects its board and close preserves the list scope", () => {
   assert.deepEqual(resolve("/boardz?board=housing&mine=1"), {room:"houz"});
+  assert.deepEqual(resolve("/boardz?board=mizzed&compose=1&place=52"), {room:"mizzed", builder:"mizzed"});
+  assert.deepEqual(resolve("/boardz?board=mizzed&compose=1&place=52&event=88"), {room:"mizzed", embedded:true});
   assert.deepEqual(resolve("/boardz?board=mizzed&post=99"), {room:"mizzed"});
   assert.deepEqual(resolve("/boardz?board=giftz&post=outz%3A823"), {room:"outzide"});
   const source = new URLSearchParams("post=gigz%3A52&saved=1&intent=hiring&listing=1");

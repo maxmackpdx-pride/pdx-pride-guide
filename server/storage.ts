@@ -1179,22 +1179,6 @@ function hubPostKarmaForUser(userId: number): number {
   return Number(row?.karma || 0);
 }
 
-function bulkSpottedReplyCounts(ids: number[]): Map<number, number> {
-  const out = new Map<number, number>();
-  if (!ids.length) return out;
-  const unique = Array.from(new Set(ids.filter(id => Number.isFinite(id) && id > 0)));
-  if (!unique.length) return out;
-  const placeholders = unique.map(() => "?").join(",");
-  const rows = sqlite.prepare(`
-    SELECT missed_connection_id AS contentId, COUNT(*) AS cnt
-    FROM missed_connection_threads
-    WHERE missed_connection_id IN (${placeholders})
-    GROUP BY missed_connection_id
-  `).all(...unique) as Array<{ contentId: number; cnt: number }>;
-  for (const row of rows) out.set(Number(row.contentId), Number(row.cnt) || 0);
-  return out;
-}
-
 function bulkGiftingInterestCounts(ids: number[]): Map<number, number> {
   const out = new Map<number, number>();
   if (!ids.length) return out;
@@ -1347,8 +1331,7 @@ function contentIsPubliclyEngagable(contentType: string, contentId: number, view
     return !!row && !["REMOVED", "REJECTED", "PENDING", "EXPIRED"].includes(status);
   }
   if (type === "SPOTTED") {
-    const row = sqlite.prepare(`SELECT id, status FROM missed_connections WHERE id = ?`).get(id) as any;
-    return !!row && String(row.status || "").toUpperCase() === "ACTIVE";
+    return Number.isSafeInteger(id) && storage.getMissedConnections("ACTIVE", viewerUserId, id).length > 0;
   }
   if (type === "HUB") {
     const row = sqlite.prepare(`SELECT id, user_id AS userId, status, audience FROM hub_feed_posts WHERE id = ?`).get(id) as any;
@@ -10161,7 +10144,7 @@ export interface IStorage {
     error?: string;
   };
   getHubPostKarmaForUser(userId: number): number;
-  /** Public thread replies for GIG / HUB. SPOTTED / GIFTING use native private flows for counts only. */
+  /** Public thread replies for GIG / HUB. SPOTTED / GIFTING stay in their native private flows. */
   countContentReplies(contentType: string, contentId: number): number;
   listContentReplies(contentType: string, contentId: number, limit?: number, viewerUserId?: number): Array<{
     id: number;
@@ -10191,8 +10174,8 @@ export interface IStorage {
     replies?: number;
     error?: string;
   };
-  /** Native count for SPOTTED (threads) / GIFTING (interests); content_replies for GIG / HUB. */
-  getContentReplyMeta(contentType: string, contentId: number): {
+  /** SPOTTED links to the board without disclosing any private thread metadata. */
+  getContentReplyMeta(contentType: string, contentId: number, viewerUserId?: number): {
     count: number;
     mode: "thread" | "native";
     nativeHref: string | null;
@@ -12243,7 +12226,7 @@ export const storage: IStorage = {
       return { liked: false, likes: 0, error: "Invalid content id" };
     }
 
-    if (!contentIsPubliclyEngagable(type, id)) {
+    if (!contentIsPubliclyEngagable(type, id, type === "SPOTTED" ? userId : undefined)) {
       return { liked: false, likes: 0, error: "Not found" };
     }
 
@@ -12396,7 +12379,7 @@ export const storage: IStorage = {
       replies,
     };
   },
-  getContentReplyMeta(contentType, contentId) {
+  getContentReplyMeta(contentType, contentId, viewerUserId) {
     const type = String(contentType || "").toUpperCase();
     const id = Number(contentId);
     if (!(CONTENT_REPLY_TYPES as readonly string[]).includes(type)) {
@@ -12405,7 +12388,7 @@ export const storage: IStorage = {
     if (!Number.isFinite(id) || id <= 0) {
       return { count: 0, mode: "thread" as const, nativeHref: null, error: "Invalid content id" };
     }
-    if (!contentIsPubliclyEngagable(type, id)) {
+    if (!contentIsPubliclyEngagable(type, id, type === "SPOTTED" ? viewerUserId : undefined)) {
       return { count: 0, mode: "thread" as const, nativeHref: null, error: "Not found" };
     }
     if (type === "GIG" || type === "HUB") {
@@ -12416,14 +12399,12 @@ export const storage: IStorage = {
       };
     }
     if (type === "SPOTTED") {
-      // Private missed-connection DMs: count only, never bodies.
-      const row = sqlite.prepare(`
-        SELECT COUNT(*) AS cnt FROM missed_connection_threads WHERE missed_connection_id = ?
-      `).get(id) as { cnt: number } | undefined;
+      // The author reads private previews from the authenticated Mizzed route.
+      const entry = viewerUserId ? "hub&tab=mizzed" : "mizzed";
       return {
-        count: Number(row?.cnt) || 0,
+        count: 0,
         mode: "native" as const,
-        nativeHref: "/mizzed",
+        nativeHref: `/b?drawer=${entry}&board=mizzed&post=mizzed%3A${id}&listing=1`,
       };
     }
     // GIFTING: interest counts are not public reply bodies.
@@ -14361,7 +14342,11 @@ export const storage: IStorage = {
     const peers = new Set<number>(thread.map(row => row.from_user_id === viewerUserId ? row.to_user_id : row.from_user_id));
     if ([...peers].some(id => storage.isMemberInteractionBlocked(viewerUserId, id))) return [];
     const mcThread = storage.getMissedConnectionThread(threadId);
-    const mapped = thread.map(raw => {
+    // A follow-up must not restore the recipient's deleted private messages.
+    const visible = mcThread
+      ? thread.filter(row => !(row.from_user_id === viewerUserId ? row.deleted_by_from : row.deleted_by_to))
+      : thread;
+    const mapped = visible.map(raw => {
       const m = mapMessageRow(raw);
       return mcThread || m.contextType === "MISSED_CONNECTION"
         ? projectMizzedMessage(m, viewerUserId, mcThread)

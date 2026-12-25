@@ -46,3 +46,18 @@ test("pickup and private decision notifications use deep links without private i
     assert.equal(message.body, body);
   }
 });
+
+test("Mizzed notifications open the private thread without the place or reply on screen", () => {
+  const message = {
+    id: 88, contextType: "MISSED_CONNECTION", threadId: "mc_a6ce50e6-f310-41be-8303-239f53bd139a",
+    subject: "Near Holocene", contextLabel: "Near Holocene", body: "Silver stars on my jacket",
+    fromUserId: 1, toUserId: 2,
+  } as Message;
+  const intent = messageNotificationIntent(message, 1);
+  assert.equal(intent.body, undefined);
+  assert.equal(intent.destination, "/inbox?thread=" + message.threadId);
+  const web = buildPushPayloadForMessage(message, 1);
+  assert.doesNotMatch(JSON.stringify([web, intent]), /Holocene|Silver stars/);
+  assert.equal(web.notification.title, "Missed connection reply");
+  assert.equal(web.notification.navigate, "https://www.zaylist.com" + intent.destination);
+});

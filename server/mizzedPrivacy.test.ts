@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createServer } from "node:http";
@@ -47,6 +47,10 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
     }, body: data ? JSON.stringify(data):undefined});
     const session = r.headers.getSetCookie().find(c=>c.startsWith("connect.sid="));
     if (session) jars.set(user, session.split(";")[0]);
+    if (url.endsWith("/replies") && r.ok) {
+      assert.match(r.headers.get("cache-control") || "", /no-store/);
+      assert.match(r.headers.get("vary") || "", /Cookie/i);
+    }
     const result = await r.json().catch(()=>null);
     assert.equal(r.status, status, method+" "+url+" "+JSON.stringify(result).slice(0,180));
     return result;
@@ -67,7 +71,36 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   const url = board + "/" + note.id;
   await call(a,"GET",board+"/invalid-id",undefined,404);
   await call(b,"POST",url+"/reply",{body:"x".repeat(501)},400);
-  const initial = await call(b, "POST",url+"/reply",{body:"Was that me?"});
+  const previews = url + "/replies";
+  assert.deepEqual(await call(a, "GET", previews), []);
+  await call(0, "GET", previews, undefined, 401);
+  await call(b, "GET", previews, undefined, 404);
+  await call(a, "POST", url + "/reply", {body:"My own post"}, 400);
+  await call(b, "POST", url + "/reply", {body:"Wrong audience", toUserId:c}, 400);
+  await call(b, "POST", url + "/reply", {body:"Bad key", requestId:"not-a-uuid"}, 400);
+  const draft = { body:"Was that me?", requestId:randomUUID() };
+  const initial = await call(b, "POST",url+"/reply",draft);
+  assert.deepEqual(await call(b, "POST",url+"/reply",draft), initial);
+  await call(b, "POST",url+"/reply",{...draft,body:"Edited after send"},409);
+  assert.equal(initial.contextId,note.id);
+  assert.equal(initial.contextLabel,note.title);
+  assert.equal(initial.body,draft.body);
+  assert.deepEqual(await call(a, "GET", previews), [{
+    threadId: initial.threadId, body:draft.body, createdAt:initial.createdAt, isRead:false,
+  }]);
+  for (const viewer of [b,c]) await call(viewer, "GET", previews, undefined, 404);
+  const publicReplies = "/api/content/SPOTTED/" + note.id + "/replies";
+  for (const viewer of [0,a,b,c]) {
+    const generic = await call(viewer, "GET", publicReplies);
+    assert.equal(generic.count,0);
+    assert.deepEqual(generic.replies,[]);
+    assert.equal(generic.mode,"native");
+    const href=new URL(generic.nativeHref,origin);
+    assert.equal(href.searchParams.get("drawer"),viewer ? "hub" : "mizzed");
+    assert.equal(href.searchParams.get("post"),"mizzed:"+note.id);
+    assert.ok(!JSON.stringify([generic,await call(viewer,"GET",url)]).includes(draft.body));
+  }
+  await call(b,"POST",publicReplies,{body:"Public comment"},400);
   assert.match(initial.threadId,/^mc_[a-f0-9-]{36}$/);
   const route = "/api/messages/thread/"+initial.threadId;
   function masked(response: unknown) {
@@ -79,6 +112,7 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   masked(initial);
   const followup = await call(a,"POST",route+"/reply",{body:"What color?"});
   masked(followup);
+  assert.equal((await call(a,"GET",previews))[0].body,draft.body);
   for (const viewer of [a,b]) {
     for (const folder of ["inbox","sent"]) masked(await call(viewer,"GET","/api/messages/"+folder));
     const view = await call(viewer,"GET",route);
@@ -129,6 +163,7 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   storage.createMissedConnectionThread(old,note.id,a,b);
   sqlite.prepare("UPDATE missed_connection_threads SET poster_revealed=1 WHERE thread_id=?").run(old);
   await call(a,"PUT","/api/messages/archive/"+old,{});
+  assert.equal((await call(a,"GET",previews)).length,1);
   ensureMizzedPrivacy(sqlite);
   ensureMizzedPrivacy(sqlite);
   const link = "/api/messages/thread/"+old;
@@ -143,7 +178,14 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   masked(oldReply);
   assert.equal(oldReply.threadId,viaOld.threadId);
   await denied(c,link);
+  const migrated = await call(a,"GET",previews);
+  masked(migrated);
+  assert.equal(migrated.length,2);
+  assert.ok(migrated.some((row:any)=>row.threadId===viaOld.threadId));
   storage.blockMember(a,b);
+  assert.deepEqual(await call(a,"GET",previews),[]);
+  await call(b,"POST",url+"/reply",draft,404);
+  await call(b,"GET",publicReplies,undefined,404);
   for (const viewer of [a,b]) {
     await denied(viewer,route);
     await denied(viewer,link);
@@ -158,6 +200,9 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   const expire = (id:number) => sqlite.prepare("UPDATE missed_connections SET closes_at=? WHERE id=?").run(new Date(Date.now()-1000).toISOString(),id);
   expire(note.id);
   await call(b,"POST",url+"/reply",{body:"Too late"},404);
+  await call(b,"GET",publicReplies,undefined,404);
+  assert.equal((await call(a,"GET",previews)).length,2);
+  await call(b,"GET",previews,undefined,404);
   for (const viewer of [0,a,b]) {
     const expired = await call(viewer,"GET",url);
     assert.equal(expired.status,"EXPIRED");
@@ -178,6 +223,53 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   expire(note.id);
   await call(a,"POST",url+"/renew",{},404);
   await call(b,"GET",url,undefined,404);
+  await call(a,"GET",previews,undefined,404);
+  assert.equal((await call(b,"GET",route)).threadId,initial.threadId);
+
+  await t.test("MZ1 private replies stay on their own Placez post and honor blocks and inbox deletion", async () => {
+    const place = sqlite.prepare("SELECT id,name FROM businesses WHERE active=1 ORDER BY id LIMIT 1").get() as {id:number; name:string};
+    const post = await call(a,"POST",board,{title:"By the entrance",body:"The silver jacket",placeId:place.id});
+    const entry = board+"/"+post.id;
+    const listing = await call(b,"GET",entry);
+    assert.equal(listing.placeId,place.id);
+    assert.equal(listing.placeName,place.name);
+    const reply = entry+"/reply", list = entry+"/replies";
+    await call(b,"POST",reply,draft,409);
+    const another = {body:"Was it the jacket with stars?",requestId:randomUUID()};
+    const one = await call(b,"POST",reply,another);
+    const two = await call(c,"POST",reply,{...another,body:"I was by the door."});
+    assert.notEqual(one.threadId,two.threadId);
+    const inbox = "/api/messages/thread/";
+    await call(c,"GET",inbox+one.threadId,undefined,404);
+    await call(b,"GET",inbox+two.threadId,undefined,404);
+    await call(c,"GET",list,undefined,404);
+    masked(await call(a,"GET",list));
+    assert.deepEqual((await call(a,"GET",list)).map((r:any)=>r.threadId),[two.threadId,one.threadId]);
+    const latest = await call(b,"POST",inbox+one.threadId+"/reply",{body:"A detail I remembered"});
+    const rows = await call(a,"GET",list);
+    assert.equal(rows.length,2);
+    assert.equal(rows[0].body,latest.body);
+    assert.equal(rows[0].threadId,one.threadId);
+    await call(a,"PUT","/api/messages/"+latest.id+"/read",{});
+    assert.equal((await call(a,"GET",list))[0].isRead,true);
+    await call(a,"DELETE","/api/messages/"+latest.id+"/inbox");
+    assert.equal((await call(a,"GET",inbox+one.threadId)).messages.length,1);
+    assert.equal((await call(b,"GET",inbox+one.threadId)).messages.length,2);
+    assert.equal((await call(a,"GET",list)).find((r:any)=>r.threadId===one.threadId).body,another.body);
+    storage.blockMember(b,a);
+    assert.deepEqual((await call(a,"GET",list)).map((r:any)=>r.threadId),[two.threadId]);
+    await call(a,"DELETE",inbox+two.threadId);
+    assert.deepEqual(await call(a,"GET",list),[]);
+    storage.unblockMember(b,a);
+    sqlite.prepare("UPDATE users SET status='suspended' WHERE id=?").run(a);
+    await call(b,"POST",reply,{body:"Not deliverable"},404);
+    await call(a,"GET",list,undefined,404);
+    sqlite.prepare("UPDATE users SET status='active' WHERE id=?").run(a);
+    await call(a,"POST","/api/board-archive/mizzed/"+post.id,{});
+    await call(a,"GET",list,undefined,404);
+    await call(b,"POST",reply,{body:"Closed"},404);
+    assert.equal((await call(a,"GET",inbox+one.threadId)).messages[0].contextId,post.id);
+  });
 
   // A post created six days after an event still has a full 30-day lifetime.
   const {id, createdAt, updatedAt, ...fixture} = tuckerHostedArchiveAsEvent(getTuckerHostedArchiveRows()[0]);
@@ -191,6 +283,9 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   storage.updateEvent(evt.id,{dateStart:before(8.1),dateEnd:before(8)});
   await call(a,"POST",board,data,400);
   assert.equal((await call(b,"GET",linkedUrl)).status,"ACTIVE");
+  storage.updateEvent(evt.id,{isHouseParty:true});
+  await call(b,"POST",linkedUrl+"/reply",{body:"A private event"},404);
+  storage.updateEvent(evt.id,{isHouseParty:false});
   expire(linked.id);
   assert.equal((await call(a,"POST",linkedUrl+"/renew",{})).status,"ACTIVE");
   storage.updateEvent(evt.id,{isPrivate:true,isPublic:false});
@@ -240,6 +335,8 @@ test("Mizzed privacy and lifecycle through real HTTP sessions", async t => {
   assert.equal(answer.contextId,crossed.mizzedId);
   const privateThread="/api/messages/thread/"+answer.threadId;
   masked(await call(a,"GET",privateThread));
+  assert.equal((await call(a,"GET",canonical+"/replies"))[0].threadId,answer.threadId);
+  await call(c,"GET",canonical+"/replies",undefined,404);
   await call(c,"GET",privateThread,undefined,404);
   assert.deepEqual((await call(c,"GET",publicWall))[0].comments,[]);
   storage.blockMember(b,a);

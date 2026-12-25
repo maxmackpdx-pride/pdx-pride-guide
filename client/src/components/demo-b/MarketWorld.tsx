@@ -47,7 +47,10 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
   const selection = selectedBoardPost(params);
   function open(post: Listing, button: HTMLElement) {
     const art = button.closest("[data-section=artitz]");
-    const href = detailLink(post) + "&listing=1" + (art ? "&art=1" : "")
+    const destination = world === "mizzed" && user
+      ? "/b?drawer=hub&tab=mizzed&board=mizzed&post=" + encodeURIComponent(post.key)
+      : detailLink(post);
+    const href = destination + "&listing=1" + (art ? "&art=1" : "")
       + (mine ? "&mine=1" : expired ? "&status=expired" : params.get("saved") === "1" ? "&saved=1" : "");
     navigate(href, {state: {fromDrawer:true}});
   }
@@ -114,11 +117,11 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
   const heading = mine ? "My posts" : "Saved";
   return <ListingNavigation.Provider value={open}>
     {(failed.length > 0 || savedError) && <div className="mbm-notice" role="alert">
-      {failed.length ? "Some posts couldn’t load." : "Saved posts couldn’t load."}
+      {failed.length ? world === "mizzed" ? "Board unavailable. Your place is saved." : "Some posts couldn’t load." : "Saved posts couldn’t load."}
       <button type="button" onClick={() => {
         for (const feed of failed) void feed.refetch();
         if (savedError) void bookmarks.refetch();
-      }}>Retry</button>
+      }}>{world === "mizzed" ? "Try again" : "Retry"}</button>
     </div>}
     {save.isError && <p className="mbm-notice" role="alert">Couldn’t update your saved posts. Try again.</p>}
     {!selection && <>
@@ -129,7 +132,7 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     <Body {...{ params, posts: visible, saves, mine, forMember }}
       setMine={show => setOwner(show && user ? user.id : null)}
       ready={!loading && !failed.length && !savedError} />
-    {loading && <p className="mbm-empty" role="status">Loading posts…</p>}
+    {loading && <p className="mbm-empty" role="status">{world === "mizzed" ? "Loading the board…" : "Loading posts…"}</p>}
     </>}
     {selection && (current
       ? <ListingDetail key={current.key} post={current} posts={posts} section={marketSection}
@@ -155,9 +158,9 @@ export default function MarketWorld({ world }: { world: World }) {
     }} />;
   }
   return <section className="mbm" data-market={world} aria-label={room.name}>
-    <header className="mbm-brand">
+    {!(world === "mizzed" && selectedBoardPost(params)) && <header className="mbm-brand">
       <img src={`/brand/tour/rev4/${room.asset}.webp`} alt={room.name} />
-    </header>
+    </header>}
     <MarketFeed key={user?.id ?? "guest"} world={world} params={params} />
   </section>;
 }

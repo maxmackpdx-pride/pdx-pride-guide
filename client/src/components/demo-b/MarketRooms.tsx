@@ -2,6 +2,9 @@ import { artworkPattern as artwork } from "@shared/glitzExchanges";
 import Exchanges from "../glitz/Exchanges";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@/context/AuthContext";
+import { pacificTodayDate } from "@shared/missedConnections";
+import { MizzedVenue } from "../MizzedPrivate";
 import { MizzedRenewButton } from "../MizzedRenewButton";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronDown, MapPin, Plus, Sparkles } from "lucide-react";
@@ -294,43 +297,93 @@ const worlds: Record<string, string> = {
   all: "All worlds", placez: "Placez", outzide: "OutZide", events: "Eventz", spot: "Other",
 };
 
+const initialFilters = { source: "all", within: "all", date: "", place: "" };
+function postAge(value: string) {
+  const days = Math.floor((Date.now() - Date.parse(value)) / 86400000);
+  return !Number.isFinite(days) ? "" : days < 1 ? "Today" : days === 1 ? "Yesterday" : days + " days ago";
+}
+
 export function Mizzed({ posts, saves, ready, mine, params, forMember }: RoomProps) {
   const [, navigate] = useLocation();
+  const { user } = useAuth();
   const view = mine ? "mine" : params.get("status") === "expired" ? "expired" : "active";
+  // Save only the public filter choices on this history entry. Private replies
+  // and text never enter the board, the URL or the navigation state.
+  const [filters, setFilters] = useState((): typeof initialFilters => {
+    const last = history.state?.mizzedFilters;
+    if (last && last.account === user?.id) return last.filters;
+    return { ...initialFilters, place: params.get("mzPlace") || "" };
+  });
+  const [expanded, setExpanded] = useState(false);
+  function change(next: typeof filters) {
+    setFilters(next);
+    history.replaceState({ ...history.state, mizzedFilters: { account: user?.id, filters: next } }, "");
+  }
   function selectView(next:string) {
     if (next === view) return;
-    const show = () => navigate("/b?drawer=mizzed&board=mizzed" + (next === "mine" ? "&mine=1" : next === "expired" ? "&status=expired" : ""),
+    const show = () => navigate((user || next === "mine" ? "/b?drawer=hub&tab=mizzed" : "/b?drawer=mizzed") +
+      "&board=mizzed" + (next === "mine" ? "&mine=1" : next === "expired" ? "&status=expired" : ""),
       { state: {fromDrawer:true} });
     if (next === "mine") forMember(show);
     else show();
   }
-  const [world, setWorld] = useState("all");
-  const [when, setWhen] = useState("all");
-  const [since, setSince] = useState(0);
-  function chooseTime(next: string) {
-    setWhen(next);
-    setSince(next === "all" ? 0 : Date.now() - Number(next.slice(1)) * 86400000);
-  }
-  const results = filterBoardFeatures(posts.filter(p => view === "expired" || !since || Date.parse(p.createdAt) >= since),
-    { source: world === "all" ? "" : world });
-  return <>
-    <Link className="mbm-cta" href={builderHref("mizzed")}>Post a Mizzed</Link>
-    {params.get("saved") !== "1" && <Chips label="Mizzed posts" active={view}
-      select={selectView} options={{active:"Active",mine:"My posts",expired:"Expired"}} />}
-    <Chips label="Connection source" active={world} select={setWorld} options={worlds} />
-    {view !== "expired" && <Chips label="Posted within" active={when} select={chooseTime}
-      options={{ all: "Any time", d1: "24 hours", d7: "7 days", d30: "30 days" }} />}
-    <div className="mbm-row"><h3>Mizzed <span>Connections</span></h3><small>Every world, one board</small></div>
+  const places = new Map(posts.flatMap(p => p.placeId && p.area ? [[String(p.placeId), p.area] as const] : []));
+  const { within, source, place, date } = filters;
+  const since = within === "all" ? 0 : Date.now() - Number(within.slice(1)) * 86400000;
+  const filtered = !!(date || place || since || source !== "all");
+  const results = filterBoardFeatures(posts.filter(p => {
+    const created = Date.parse(p.createdAt);
+    return (!place || String(p.placeId) === place) &&
+      (!date || Number.isFinite(created) && pacificTodayDate(created) === date) &&
+      (!since || created >= since);
+  }), { source: source === "all" ? "" : source });
+  const clear = () => { change(initialFilters); setExpanded(false); };
+  const savedOnly = params.get("saved") === "1";
+  return <section data-mizzed="U38" aria-label="Connections">
+    <div className="mz-tools">
+      <Link href={builderHref("mizzed")}>Post a Mizzed</Link>
+      {!savedOnly && <button type="button" aria-pressed={mine} onClick={() => selectView(mine ? "active" : "mine")}>
+        {mine ? "All posts" : "My posts"}
+      </button>}
+      <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Filters</button>
+      {expanded && <div className="mz-filters">
+        {!savedOnly && <Chips label="Mizzed posts" active={view}
+          select={selectView} options={{active:"Active",mine:"My posts",expired:"Expired"}} />}
+        <Chips label="Connection source" active={source}
+          select={next => change({ ...filters, source: next, place: "" })} options={worlds} />
+        {view !== "expired" && <Chips label="Posted within" active={within}
+          select={next => change({ ...filters, within: next, date: "" })}
+          options={{ all: "Any time", d1: "24 hours", d7: "7 days", d30: "30 days" }} />}
+        <label>By date
+          <input type="date" value={date} onChange={e => change({ ...filters, date: e.target.value, within: "all" })}/>
+        </label>
+        <label>Place
+          <select value={place} onChange={e => change({ ...filters, place: e.target.value, source: "all" })}>
+            <option value="">Any place</option>
+            {place && !places.has(place) && <option value={place}>Selected place</option>}
+            {Array.from(places, ([id,name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+      </div>}
+      {filtered && <button type="button" onClick={clear}>Clear filters</button>}
+      {view === "expired" && <button type="button" onClick={() => selectView("active")}>Show active posts</button>}
+    </div>
     {results.map(post => <article key={post.key} className="mbm-paper" data-source={post.source}>
       <SavePost post={post} saves={saves} />
       <ListingLink post={post}>
+        <MizzedVenue id={post.placeId} name={post.area}/>
+        <small className="mz-kicker">{[postAge(post.createdAt), post.area || worlds[post.source || "spot"],
+          post.value, post.detail].filter(Boolean).join(" / ")}</small>
         <strong>{post.title}</strong>
-        <span>{post.description}</span>
-        <small>{[worlds[post.source || "spot"], post.value, post.area, post.detail].filter(Boolean).join(" · ")}</small>
-        <b>{post.status === "EXPIRED" ? "Expired" : post.isMine ? "My post" : "That was me"} <ArrowUpRight size={15} /></b>
+        <span className="mz-body">{post.description}</span>
+        {post.isMine && <small className="mz-kicker">My post</small>}
+        <b className="mz-reply">{post.isMine ? "Private replies" : post.status === "EXPIRED" ? "Expired" : "Reply privately"}</b>
       </ListingLink>
       {post.status === "EXPIRED" && post.isMine && <MizzedRenewButton postId={post.id} />}
     </article>)}
-    {ready && !results.length && <p className="mbm-empty" role="status">No matching connections yet.</p>}
-  </>;
+    {ready && !results.length && <p className="mbm-empty" role="status">
+      {filtered ? "No connections match these filters." : mine ? "You haven’t posted a Mizzed yet."
+        : savedOnly ? "No saved connections yet." : view === "expired" ? "No expired posts yet." : "No posts yet. Someone has to go first."}
+    </p>}
+  </section>;
 }

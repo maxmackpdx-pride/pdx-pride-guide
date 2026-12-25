@@ -103,6 +103,11 @@ const storefronts: Record<number, string> = {
   121: "echo-theater", 125: "symbiop", 129: "steam-portland",
 };
 
+export function publicStorefront(id: number, name: string) {
+  const slug = storefronts[id];
+  return slug && searchable(name).replaceAll(" ", "-") === slug ? slug : null;
+}
+
 const moodTerms: Record<string, string> = {
   coffee: "coffee and conversation", eat: "food something good to eat",
   night: "night out", different: "explore something different",
@@ -130,8 +135,7 @@ export function discoveryListing(place: Business, time: ReturnType<typeof pacifi
   const logo = resolveDirectoryLogo(place.name, place.imageUrl) || model.wideLogoUrl || model.logoUrl;
   const image = model.wideImageUrl || model.imageUrl;
   const primary = image && !image.includes("/directory-logos/") && image !== logo ? image : null;
-  const slug = storefronts[place.id];
-  const storefront = !primary && slug && searchable(place.name).replaceAll(" ", "-") === slug ? slug : null;
+  const storefront = !primary && publicStorefront(place.id, place.name);
   const photo = storefront ? "/placez-photos/" + storefront + ".webp" : primary;
   const thumbnail = storefront ? "/placez-photos/" + storefront + "-thumb.webp" : photo;
   return {place, model, category, area, tags, community, moods, searchContext, status, locations, open, logo, photo, thumbnail};

@@ -866,9 +866,14 @@ gigs.length === 0 ? (
             {spotted.map(mc => <BoardPostFace key={mc.id} category="mizzed"
               // Directory responses contain only ACTIVE connections matched to this venue.
               post={{...mc, status: "ACTIVE", placeName: place.name}}
-              onOpen={() => { onClose(); navigate(`/mizzed?post=${mc.id}`); }} />)}
+              onOpen={() => {
+                onClose();
+                navigate(user ? "/b?drawer=hub&tab=mizzed&board=mizzed&post=mizzed%3A" + mc.id + "&listing=1"
+                  : "/mizzed?post=" + mc.id, { state: { fromDrawer: true } });
+              }} />)}
           </div>
-          <Link href="/mizzed" onClick={onClose} style={{ ...linkStyle, marginTop: 4 }}>
+          <Link href={user ? "/b?drawer=hub&tab=mizzed&mzPlace=" + place.id : "/mizzed?mzPlace=" + place.id}
+            state={{fromDrawer:true}} onClick={onClose} style={{ ...linkStyle, marginTop: 4 }}>
             View MIZZED CONNECTIONS <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>

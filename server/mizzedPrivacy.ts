@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
+import type { MissedConnection } from "@shared/schema";
+import type { IStorage } from "./storage";
 
 export const newMizzedId = () => "mc_" + randomUUID();
+const opaqueThreadId = /^mc_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export type ConnectionConsent = {
   thread_id: string;
@@ -19,6 +22,12 @@ export function ensureMizzedPrivacy(db: Database.Database) {
     // The migration updates by thread id. The same index serves subsequent
     // participant, archive and conversation reads without scanning all mail.
     db.exec(`CREATE INDEX IF NOT EXISTS messages_thread_history ON messages(thread_id,created_at);
+    CREATE INDEX IF NOT EXISTS mizzed_post_replies ON missed_connection_threads(missed_connection_id,poster_user_id);
+    CREATE TABLE IF NOT EXISTS mizzed_reply_requests (
+      sender_id INTEGER NOT NULL, request_id TEXT NOT NULL,
+      message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+      PRIMARY KEY(sender_id,request_id)
+    );
     CREATE TABLE IF NOT EXISTS mizzed_outz_links (
       wall_id INTEGER PRIMARY KEY, place_id TEXT NOT NULL, mizzed_id INTEGER NOT NULL UNIQUE
     );
@@ -41,7 +50,7 @@ export function ensureMizzedPrivacy(db: Database.Database) {
       WHERE thread_id=? AND poster_revealed!=replier_revealed`);
     const moveMessages = db.prepare("UPDATE messages SET thread_id=?,context_type='MISSED_CONNECTION' WHERE thread_id=?");
     for (const { thread_id: previous } of old) {
-      if (/^mc_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(previous)) continue;
+      if (opaqueThreadId.test(previous)) continue;
       const id = newMizzedId();
       save.run(previous, id);
       resetOptIn.run(previous);
@@ -85,4 +94,74 @@ export function projectMizzedMessage(msg: Record<string, any>, viewer: number, r
     from_username: self ? "You" : "Anonymous", from_display_name: self ? "You" : other,
     to_username: self ? "Anonymous" : "You", to_display_name: self ? other : "You",
   };
+}
+
+/** MZ1 is the poster's private inbox for one post, never a public comment list. */
+export function mizzedReplyPreviews(db: Database.Database, postId: number, viewer: number) {
+  const rows = db.prepare(`
+    SELECT t.thread_id AS threadId, m.body, m.created_at AS createdAt, m.is_read AS isRead
+    FROM missed_connection_threads t
+    JOIN missed_connections p ON p.id=t.missed_connection_id AND p.user_id=t.poster_user_id
+    JOIN users u ON u.id=t.replier_user_id AND u.status='active' AND coalesce(u.shadow_banned,0)=0
+    JOIN messages m ON m.id=(
+      SELECT reply.id FROM messages reply
+      WHERE reply.thread_id=t.thread_id
+        AND reply.from_user_id=t.replier_user_id AND reply.to_user_id=t.poster_user_id
+        AND reply.deleted_by_to=0 AND reply.context_type='MISSED_CONNECTION'
+        AND (reply.context_id IS NULL OR reply.context_id=t.missed_connection_id)
+      ORDER BY reply.created_at DESC, reply.id DESC LIMIT 1
+    )
+    WHERE t.missed_connection_id=@postId AND t.poster_user_id=@viewer AND p.status IN ('ACTIVE','EXPIRED')
+      AND t.replier_user_id<>@viewer
+      AND NOT EXISTS (SELECT 1 FROM member_blocks b
+        WHERE (b.blocker_user_id=@viewer AND b.blocked_user_id=t.replier_user_id)
+           OR (b.blocker_user_id=t.replier_user_id AND b.blocked_user_id=@viewer))
+    ORDER BY m.created_at DESC, m.id DESC
+  `).all({ postId, viewer }) as { threadId: string; body: string; createdAt: string; isRead: number }[];
+  // If a legacy writer is still running during a rolling upgrade, wait for
+  // migration instead of returning a link containing both account IDs.
+  return rows.filter(row => opaqueThreadId.test(row.threadId)).map(({threadId,body,createdAt,isRead}) => ({
+    threadId, body, createdAt, isRead: Boolean(isRead),
+  }));
+}
+
+/** A lost HTTP response must not create a second conversation or notification. */
+export function sendMizzedReply(
+  db: Database.Database,
+  storage: Pick<IStorage, "sendMessage" | "createMissedConnectionThread" | "scheduleMessagePush">,
+  post: Pick<MissedConnection, "id" | "userId" | "title">,
+  sender: number,
+  body: string,
+  requestId?: string,
+) {
+  const result = db.transaction(() => {
+    if (requestId) {
+      const prior = db.prepare(`
+        SELECT m.id, m.subject, m.body, m.created_at AS createdAt, m.thread_id AS threadId,
+          m.context_id AS contextId, m.context_label AS contextLabel, m.is_read AS isRead,
+          m.from_user_id AS fromUserId, m.to_user_id AS toUserId, m.deleted_by_from AS deleted
+        FROM mizzed_reply_requests r JOIN messages m ON m.id=r.message_id
+        WHERE r.sender_id=? AND r.request_id=?
+      `).get(sender, requestId) as {
+        contextId: number; fromUserId: number; toUserId: number; body: string; isRead: number; deleted: number;
+      } | undefined;
+      if (prior) {
+        if (prior.deleted || prior.contextId !== post.id || prior.fromUserId !== sender ||
+          prior.toUserId !== post.userId || prior.body !== body) return null;
+        return { receipt: projectMizzedMessage({ ...prior, isRead: Boolean(prior.isRead) }, sender) };
+      }
+    }
+    // The recipient, source and subject all come from the stored post.
+    const message = storage.sendMessage(sender, post.userId, "MIZZED CONNECTION: " + post.title, body, {
+      contextType: "MISSED_CONNECTION", contextId: post.id, contextLabel: post.title, deferPush: true,
+    });
+    storage.createMissedConnectionThread(message.threadId, post.id, post.userId, sender);
+    if (requestId) {
+      db.prepare("INSERT INTO mizzed_reply_requests(sender_id,request_id,message_id) VALUES(?,?,?)")
+        .run(sender, requestId, message.id);
+    }
+    return { receipt: projectMizzedMessage(message, sender), message };
+  }).immediate();
+  if (result?.message) storage.scheduleMessagePush(result.message);
+  return result?.receipt ?? null;
 }

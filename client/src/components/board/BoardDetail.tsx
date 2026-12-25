@@ -158,6 +158,8 @@ export default function BoardDetail({
       title={p.title}
       body={p.body}
       place={p.placeName || p.venueHint || ""}
+      placeId={p.placeId}
+      placeName={p.placeName}
       kindLabel={p.dayOfWeek || "Missed connections"}
       kindColor={cat.color}
       isMine={p.isMine}

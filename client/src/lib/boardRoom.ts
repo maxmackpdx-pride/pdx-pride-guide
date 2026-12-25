@@ -27,8 +27,10 @@ export function needsBoardPage(params: URLSearchParams) {
   if (board && !Object.hasOwn(rooms, board) && board !== "artitz") return true;
   if (board === "outz" || params.get("archive") === "1") return true;
   if (!board && (params.has("saved") || params.has("mine") || params.has("intent"))) return true;
+  // A Placez handoff now carries its source through the native Mizzed form.
+  // Other contextual forms still use the full composer.
   if (params.get("compose") === "1" &&
-      (!board || ["event", "place", "beach"].some(key => params.has(key)))) return true;
+      (!board || params.has("event") || params.has("beach") || (board !== "mizzed" && params.has("place")))) return true;
   return ["q", "category", "condition", "price", "remote", "source", "neighborhood", "sort", "tags"]
     .some(key => !!params.get(key));
 }

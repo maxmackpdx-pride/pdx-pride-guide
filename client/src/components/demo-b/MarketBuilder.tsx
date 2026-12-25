@@ -93,19 +93,25 @@ function HousingDraft({ intent, onPosted, onClose, displayName }: DraftProps) {
 }
 
 function ConnectionDraft({ onPosted }: DraftProps) {
+  const place = new URLSearchParams(useSearch()).get("place");
+  const source = place === null ? undefined : { placeId: place };
   const events = useQuery<LinkableMissedConnectionEvent[]>({
     queryKey: ["/api/missed-connections/postable-events", "board"],
     queryFn: () => apiRequest("GET", "/api/missed-connections/postable-events?scope=board").then(r => r.json()),
   });
-  if (events.isPending) return <p role="status">Loading events…</p>;
-  if (events.isError) return <Retry retry={() => void events.refetch()}>Couldn’t load event choices.</Retry>;
+  if (place !== null && (!/^[1-9]\d*$/.test(place) || !Number.isSafeInteger(Number(place)))) {
+    return <div className="mbuild-message" role="alert">This place link is incomplete.
+      <Link href="/b?drawer=placez">Back to Placez</Link>
+    </div>;
+  }
   return <div className="room-composer">
     <div className="mbuild-lead">
-      <span>Mizzed Connections</span>
-      <h3>One more chance to say hello.</h3>
-      <p>Replies start in a private, anonymous chat. You can share a name first. Profiles open only if you both agree. After 30 days, your note stays readable and you can renew it.</p>
+      <span>Hub / Mizzed</span>
+      <h3>Where did you meet?</h3>
+      <p>Your note is public. Replies are private. After 30 days, your note stays up and you can renew it to get new replies.</p>
     </div>
-    <Mizzed linkableEvents={events.data} onPosted={onPosted} />
+    <Mizzed key={place} initialSource={source} linkableEvents={events.data ?? []}
+      inlineFeedback eventStatus={events.status} retryEvents={() => void events.refetch()} onPosted={onPosted} />
   </div>;
 }
 
@@ -144,7 +150,10 @@ function MemberBuilder({ builder, onClose, intent, displayName }: Omit<DraftProp
   if (published !== null) return <div className="mbuild-message">
     <Check size={32} aria-hidden />
     <h3 role="status">Posted</h3>
-    <Link state={{fromDrawer:true}} href={listingHref(category, category + ":" + published)}>View your post <ArrowUpRight size={17} /></Link>
+    {builder === "mizzed" && <p>People can reply privately for 30 days. You can renew your post from My posts.</p>}
+    <Link state={builder === "mizzed" ? undefined : {fromDrawer:true}} href={builder === "mizzed"
+      ? "/b?drawer=hub&tab=mizzed&board=mizzed&post=mizzed%3A" + published + "&listing=1"
+      : listingHref(category, category + ":" + published)}>View your post <ArrowUpRight size={17} /></Link>
     <button type="button" onClick={onClose}>Done</button>
   </div>;
   return <RoomComposerFrame.Provider value={InlineForm}>

@@ -14,7 +14,7 @@ export function boardFeaturePosts(category: BoardCategory, payload: BoardPayload
  }).filter(post => !mine || post.isMine);
 }
 
-export function filterBoardFeatures(posts: BoardPost[], filters: {itemCategory?: string; condition?: string; price?: string; remote?: boolean; source?: string; neighborhood?: string; sort?: string; tags?: string[]}): BoardPost[] {
+export function filterBoardFeatures<T extends BoardPost>(posts: T[], filters: {itemCategory?: string; condition?: string; price?: string; remote?: boolean; source?: string; neighborhood?: string; sort?: string; tags?: string[]}): T[] {
  return posts.filter(p => (!filters.itemCategory || p.itemCategory === filters.itemCategory)
   && (!filters.condition || p.condition === filters.condition)
   && (!filters.tags?.length || filters.tags.every(tag=>p.tags?.includes(tag)))

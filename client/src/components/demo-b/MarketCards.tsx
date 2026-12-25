@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { useAuth } from "@/context/AuthContext";
 import { MizzedRenewButton } from "../MizzedRenewButton";
+import MizzedPrivate from "../MizzedPrivate";
+import type { MissedConnectionPost } from "../MissedConnectionsPanel";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { memberProfileHref } from "@/lib/avatarLinks";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
@@ -28,11 +30,17 @@ type PublicFields = {
 export type Listing = BoardPost & {
   seller?: string; handle?: string; avatar?: string; schedule?: string; negotiable?: boolean;
   pickup?: string; interestCount?: number; interested?: boolean; chosen?: boolean; noticePending?: boolean;
+  placeId?: number;
 };
 
 export function listingPosts(category: BoardCategory, data: BoardPayload, userId?: number, mine = false, expired = false): Listing[] {
   const posts = boardFeaturePosts(category, data, userId, mine, expired);
-  if (!Array.isArray(data) || category === "mizzed") return posts;
+  if (!Array.isArray(data)) return posts;
+  if (category === "mizzed") {
+    const venues = new Map((data as MissedConnectionPost[]).filter(p => p.placeName && p.placeId)
+      .map(p => [p.id, p.placeId!]));
+    return posts.map(post => ({ ...post, placeId: venues.get(post.id) }));
+  }
   const rows = new Map((data as PublicFields[]).map(row => [row.id, row]));
   return posts.map(post => {
     const row = rows.get(post.id);
@@ -55,7 +63,8 @@ export function ListingLink({ post, className, children }: {
   post: Listing; className?: string; children: ReactNode;
 }) {
   const open = useContext(ListingNavigation);
-  return <a href={detailLink(post)} className={className} onClick={event => {
+  const label = post.category === "mizzed" ? post.isMine ? "Private replies" : post.status === "ACTIVE" ? "Reply privately" : undefined : undefined;
+  return <a href={detailLink(post)} aria-label={label} className={className} onClick={event => {
     if (!open || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     open(post, event.currentTarget);
@@ -255,7 +264,7 @@ function ShareListing({ post }: { post: Listing }) {
       if (!(e instanceof DOMException && e.name === "AbortError")) setStatus("Couldn’t share this link.");
     }
   };
-  return <button type="button" onClick={() => void share()}><Share2 size={16} />{status || "Share"}</button>;
+  return <button type="button" onClick={() => void share()}><Share2 size={16} />{status || (post.category === "mizzed" ? "Share original post" : "Share")}</button>;
 }
 
 type MessageProps = { post: Listing; endpoint: string; art: boolean; forMember: RoomProps["forMember"] };
@@ -407,6 +416,26 @@ export function ListingDetail({ post, posts, saves, section, forMember, close }:
   const related = posts.filter(other => other.key !== p.key && other.category === p.category &&
     (!art || (p.handle && other.handle === p.handle))).slice(0, 4);
   const missed = p.category === "mizzed";
+  if (missed && available && user && (p.isMine || p.status === "ACTIVE")) {
+    const source = data as MissedConnectionPost;
+    return <section className="mbm-detail" aria-label={p.title} onKeyDown={event => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    }}>
+      <MizzedPrivate viewer={user.id} mine={p.isMine} postId={p.id} title={p.title}
+        body={p.description} status={p.status!} placeName={source.placeName} placeId={p.placeId} back={close}/>
+      <div className="mbm-actions">
+        <Link state={{fromDrawer:true}} href={detailLink(p)}>{p.isMine ? "Manage post" : "Listing options"} <ArrowUpRight size={16}/></Link>
+        <ShareListing post={p} />
+        {canSaveBoardPost(p) && <button type="button" disabled={saves.pending} onClick={() => saves.toggle(p)}>
+          {saves.saved.has(p.key) ? "Unsave post" : "Save post"}
+        </button>}
+      </div>
+    </section>;
+  }
   const facts = [p.schedule, p.area, p.detail, p.category === "sellz" ? p.pickup : null,
     p.housing?.deposit && "Deposit " + p.housing.deposit, p.housing?.rentNote].filter(Boolean);
   return <section className="mbm-detail" data-section={section} data-kind={p.intent}

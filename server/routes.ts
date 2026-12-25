@@ -15,7 +15,7 @@ import {createDecisionNotifier} from "./decisionInbox";
 import {partyMessageReport} from "./partyMessageReport";
 import { pickupPending, reservePickup } from "./pickupReservation";
 import {registerMemberInbox} from "./memberInbox";
-import { connectionConsent, resolveMizzedId } from "./mizzedPrivacy";
+import { connectionConsent, mizzedReplyPreviews, resolveMizzedId, sendMizzedReply } from "./mizzedPrivacy";
 import {registerCardNotificationRoutes} from './cardNotifications';
 import mapRelease from "../shared/mapReleaseLock.json";
 import { registerZayLive } from "./zayLive";
@@ -5170,12 +5170,13 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // List reply thread for board / hub content on public profile Updates.
   // GIG + HUB: public content_replies bodies.
-  // SPOTTED + GIFTING: count-only (private native flows); no reply bodies.
+  // SPOTTED directs to the post only. GIFTING returns a count, never bodies.
   app.get("/api/content/:type/:id/replies", (req: any, res) => {
     const type = String(req.params.type || "").trim().toUpperCase();
     const id = Number(req.params.id);
     if (!Number.isFinite(id) || id <= 0) return res.status(400).json({ error: "Invalid id" });
-    const meta = storage.getContentReplyMeta(type, id);
+    if (type === "SPOTTED") res.set("Cache-Control", "private, no-store").vary("Cookie");
+    const meta = storage.getContentReplyMeta(type, id, req.session?.userId);
     if (meta.error) {
       const status = meta.error === "Not found" ? 404 : 400;
       return res.status(status).json({ error: meta.error });
@@ -5475,28 +5476,44 @@ export function registerRoutes(httpServer: Server, app: Express) {
     res.json(storage.getMissedConnectionsByUser(viewer,id)[0]);
   });
 
+  app.get("/api/missed-connections/:id/replies", requireAuth, (req, res) => {
+    const viewer = req.session.userId!;
+    const id = Number(req.params.id);
+    const post = Number.isSafeInteger(id) && id > 0 ? storage.getMissedConnection(id) : undefined;
+    if (!post || post.userId !== viewer || !["ACTIVE", "EXPIRED"].includes(post.status) ||
+      isBoardArchived(sqlite, "mizzed", id) || storage.getUserById(viewer)?.status !== "active") {
+      return res.status(404).json({ error: "Not found" });
+    }
+    res.vary("Cookie").json(mizzedReplyPreviews(sqlite, id, viewer));
+  });
+
+  const privateReply = z.object({
+    body: z.string().trim().min(1).max(500),
+    requestId: z.string().uuid().optional(),
+  }).strict();
   function replyToMizzed(req: express.Request, res: express.Response, id: number) {
-    const post = storage.getMissedConnection(id);
-    if (!post || post.status !== "ACTIVE") return res.status(404).json({ error: "Not found" });
-    if (post.userId === req.session.userId) return res.status(400).json({ error: "Cannot message yourself" });
-    if (storage.isMemberInteractionBlocked(req.session.userId!, post.userId)) return res.status(404).json({error: "Not found"});
+    const viewer = req.session.userId!;
+    const post = Number.isSafeInteger(id) && id > 0 ? storage.getMissedConnection(id) : undefined;
+    if (!post || post.status !== "ACTIVE" || isBoardArchived(sqlite, "mizzed", id)) {
+      return res.status(404).json({ error: "Not found" });
+    }
+    if (post.userId === viewer) return res.status(400).json({ error: "Cannot message yourself" });
+    const poster = storage.getUserById(post.userId);
+    if (!poster || poster.status !== "active" || poster.shadowBanned || isDemoAuthor({ username: poster.username }) ||
+      storage.isMemberInteractionBlocked(viewer, post.userId)) {
+      return res.status(404).json({ error: "Not found" });
+    }
     if (post.eventId != null) {
       const evt = storage.getEvent(post.eventId);
-      if (!evt || !canSharePublicEvent(evt)) return res.status(404).json({error: "Not found"});
+      if (!evt || !canSharePublicBoardEvent(evt)) return res.status(404).json({error: "Not found"});
     }
-    const body = String(req.body.body || "").trim();
-    if (!body) return res.status(400).json({ error: "body required" });
-    if (body.length > 500) return res.status(400).json({error:"Reply max is 500 characters"});
+    const parsed = privateReply.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({error:"Enter a private reply of 1 to 500 characters."});
+    const { body, requestId } = parsed.data;
     if (moderationGate(res, "MIZZED CONNECTION reply", { body })) return;
-    const viewer = req.session.userId!;
-    const msg = sqlite.transaction(() => {
-      const message = storage.sendMessage(viewer, post.userId, `MIZZED CONNECTION: ${post.title}`, body, {
-        contextType: "MISSED_CONNECTION", contextId: post.id, contextLabel: post.title,
-      });
-      storage.createMissedConnectionThread(message.threadId, post.id, post.userId, viewer);
-      return message;
-    })();
-    res.json(storage.maskMessageParty(msg, viewer, "sent"));
+    const receipt = sendMizzedReply(sqlite, storage, post, viewer, body, requestId);
+    if (!receipt) return res.status(409).json({ error: "That reply was already sent. Check Messages." });
+    res.vary("Cookie").json(receipt);
   }
   app.post("/api/missed-connections/:id/reply", requireAuth, (req, res) =>
     replyToMizzed(req,res,Number(req.params.id)));
