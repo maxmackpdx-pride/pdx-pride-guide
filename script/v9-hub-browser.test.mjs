@@ -40,8 +40,9 @@ for (const width of [320,402]) test("Hub member shortcuts, privacy, schedule and
   const page = await context.newPage();
   await isolateMobilePreview(page);
   await page.route("**/api/directory", route=>route.fulfill({
-    json: ["Willow Cafe","Harbor Cafe","Closed Cafe","Unknown hours"].map((name,index)=>({
+    json: ["Willow Cafe","Harbor Cafe","Closed Cafe","Unknown hours","Iris Cafe"].map((name,index)=>({
       id: 94000+index, name, type:"cafe", hours:index === 3 ? null : "24 hours daily",
+      neighborhood:["Old Town","Old Town","Elsewhere","Elsewhere","SE"][index],
       status: index === 2 ? "CLOSED":"OPEN", description:"Coffee in Portland", active:true,
     })),
   }));
@@ -56,6 +57,7 @@ for (const width of [320,402]) test("Hub member shortcuts, privacy, schedule and
   };
   const proof = async(id,scope)=>{
     await scope.waitFor();
+    if (["U1","U78","W057"].includes(id)) await scope.evaluate(el => el.scrollIntoView({block:"center"}));
     await page.evaluate(()=>document.fonts.ready);
     assert.ok(await scope.evaluate(el=>el.scrollWidth<=el.clientWidth+1),id+" should fit horizontally");
     if(capture) await page.screenshot({path: join(capture,"hub-"+id+"-"+width+".png")});
@@ -71,6 +73,10 @@ for (const width of [320,402]) test("Hub member shortcuts, privacy, schedule and
   await page.locator(".hb-tabs").waitFor();
   await button(/^pick for me$/i).click();
   const pick = page.locator(".hb-pick strong");
+  const area = page.locator(".hb-pick").getByRole("combobox", { name: /choose area/i });
+  await area.waitFor();
+  assert.deepEqual(await area.locator("option").allTextContents(),["All areas","Old Town","SE Portland"]);
+  await area.selectOption({label:"Old Town"});
   const name = await pick.innerText();
   assert.match(name,/^(willow|harbor) cafe$/i);
   await proof("U1",page.locator(".hb-pick"));
@@ -78,6 +84,16 @@ for (const width of [320,402]) test("Hub member shortcuts, privacy, schedule and
   assert.notEqual(await pick.innerText(), name);
   assert.match(await pick.innerText(),/^(willow|harbor) cafe$/i);
   await proof("U78",page.locator(".hb-pick"));
+  assert.equal(await area.inputValue(),"Old Town");
+  await area.selectOption({label:"SE Portland"});
+  assert.match(await pick.innerText(),/^iris cafe$/i);
+  assert.ok((await page.locator(".hb-pick a").first().getAttribute("href")).includes("94004"));
+  assert.equal(await button(/^pick again$/i).count(),0);
+  assert.ok(!page.url().includes("Portland"));
+  assert.equal(await page.evaluate(()=>window.locationRequests),0);
+  await proof("W057",page.locator(".hb-pick"));
+  await area.selectOption({label:"All areas"});
+  await button(/^pick again$/i).waitFor();
   assert.equal(await page.locator(".mobile-home__sheet").getAttribute("data-stop"),"half");
   await openProfile();
   await proof("U82",page.locator('[data-screen="U82"]'));

@@ -1,4 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTheme } from "@/context/ThemeContext";
+import { Link } from "wouter";
+import { FeedbackModal } from "../FeedbackForm";
+import "../hub/HelpTopics.css";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import "@/components/ds/tokens/about-redesign.css";
 import htmlRaw from "./content.html?raw";
@@ -18,6 +22,9 @@ export default function AboutRedesign() {
     "About Zaylist | Queer Portland, connected",
     "From Portland’s first community Pride Guide to what Zaylist is building next.",
   );
+  const { calmMode, toggleCalmMode } = useTheme();
+  const [feedback, setFeedback] = useState(false);
+  const origin = { fromAbout: true, fromDrawer: true };
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = ref.current;
@@ -27,10 +34,21 @@ export default function AboutRedesign() {
     return mountAboutRedesign(root, scroller, BASE);
   }, []);
   return (
-    <div
-      className="abr"
-      ref={ref}
-      dangerouslySetInnerHTML={{ __html: HTML }}
-    />
+    <>
+      <details className="hub-about-topics">
+        <summary>Help and support</summary>
+        <nav aria-label="Help and support">
+          <Link state={origin} href="/hub/help">Help with accounts and posting</Link>
+          <Link state={origin} href="/contact">Contact</Link>
+          <Link state={origin} href="/access">Access and safety</Link>
+          <Link state={origin} href="/legal">Legal</Link>
+          <button type="button" onClick={() => setFeedback(true)}>Send feedback</button>
+          <Link state={origin} href="/hub/help?topic=support">Support Zaylist</Link>
+          <button type="button" onClick={toggleCalmMode} aria-pressed={calmMode}>Calm mode {calmMode ? "on" : "off"}</button>
+        </nav>
+        {feedback && <FeedbackModal onClose={() => setFeedback(false)} />}
+      </details>
+      <div className="abr" ref={ref} dangerouslySetInnerHTML={{ __html: HTML }} />
+    </>
   );
 }

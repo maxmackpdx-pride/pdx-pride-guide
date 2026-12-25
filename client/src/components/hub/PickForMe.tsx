@@ -13,6 +13,7 @@ import { pacificTime } from "../placez/placezDiscovery";
 export default function PickForMe() {
   const { user } = useAuth();
   const clock = usePlacezClock();
+  const [area, setArea] = useState("");
   const [seed, setSeed] = useState(0);
   const [seen, setSeen] = useState<number[] | null>(null);
   const result = useQuery<Business[]>({
@@ -28,7 +29,7 @@ export default function PickForMe() {
   });
   const now = pacificTime(clock);
   // An open location at a different branch is not a reliable recommendation.
-  const options =
+  const available =
     seen === null
       ? []
       : (result.data || [])
@@ -41,6 +42,8 @@ export default function PickForMe() {
               x.locations.length <= 1 &&
               !x.tags.some((t) => ["adult-social", "adult-retail", "kink-gear"].includes(t.id)),
           );
+  const areas = [...new Set(available.map(x => x.area?.trim()).filter((a): a is string => !!a))].sort();
+  const options = area ? available.filter(x => x.area?.trim() === area) : available;
   const pick = options.find((x) => x.place.id === seen?.at(-1)) ?? options[Math.floor(seed * options.length)];
   function again() {
     if (!pick) return;
@@ -68,6 +71,20 @@ export default function PickForMe() {
       ) : (
         <>
           <h3>Pick for me</h3>
+          {result.isSuccess && (areas.length > 0 || !!area) && (
+            <label className="hb-choose-area">
+              Choose area
+              <select value={area} onChange={event => {
+                setArea(event.currentTarget.value);
+                setSeed(Math.random());
+                setSeen([]);
+              }}>
+                <option value="">All areas</option>
+                {area && !areas.includes(area) && <option value={area}>{area}</option>}
+                {areas.map(name => <option value={name} key={name}>{name}</option>)}
+              </select>
+            </label>
+          )}
           {result.isLoading ? (
             <p role="status">Checking posted hours…</p>
           ) : result.isError ? (
@@ -90,7 +107,8 @@ export default function PickForMe() {
               </Link>
             </div>
           ) : (
-            <p role="status">No places with confirmed opening hours right now.</p>
+            <p role="status">{area ? "No places with confirmed hours in this area right now. Try another area." :
+              "No places with confirmed opening hours right now."}</p>
           )}
           {options.length > 1 && result.isSuccess ? (
             <button type="button" className="hb-again" onClick={again}>
@@ -98,7 +116,7 @@ export default function PickForMe() {
               Pick again
             </button>
           ) : result.isSuccess ? (
-            <Link href="/b?drawer=placez">Browse Placez</Link>
+            <Link className="hb-again" href="/b?drawer=placez">Browse Placez</Link>
           ) : null}
         </>
       )}

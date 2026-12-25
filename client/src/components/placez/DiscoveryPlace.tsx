@@ -71,7 +71,7 @@ export function PlaceShare({place, detail = false}: {place: Business; detail?: b
   </>;
 }
 
-function publicWebsite(value: string | null) {
+export function publicWebsite(value: string | null) {
   if (!value?.trim()) return null;
   try {
     const url = new URL(value.includes(":") ? value : "https://" + value);

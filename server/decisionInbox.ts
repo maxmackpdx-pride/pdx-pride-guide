@@ -14,12 +14,13 @@ export type NoticeSource = {
   actor: number;
   ref: string;
   revision: number;
-  kind: "invitation" | "ballot" | "attendance" | "pickup";
+  kind: "invitation" | "ballot" | "attendance" | "pickup" | "dinner";
 };
 export type DecisionNotice = ((input: NoticeInput) => void) & {
   outbox?: {
     checks: Partial<Record<NoticeSource["kind"], (source: NoticeSource, to: number) => string | undefined>>;
     stage: (source: NoticeSource, notice: NoticeInput) => () => boolean;
+    pending?: (source: NoticeSource) => Array<() => boolean>;
   };
 };
 

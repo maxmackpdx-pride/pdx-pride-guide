@@ -1,7 +1,8 @@
 import {useAuth} from "@/context/AuthContext";
 import {useQueryClient} from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 import { createPortal } from "react-dom";
 
 const fieldStyle = {
@@ -9,8 +10,11 @@ const fieldStyle = {
   background: "#050505",
   border: "1px solid #222",
   color: "#fff",
-  padding: "9px 10px",
-  fontSize: "0.82rem",
+  minWidth: 0,
+  minHeight: 44,
+  padding: "8px 12px",
+  colorScheme: "dark",
+  font: "400 16px/1.55 var(--font-body)",
   boxSizing: "border-box" as const,
 };
 
@@ -43,21 +47,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
     email: "",
   });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  const dialogRef = useModalA11y({ onClose });
 
   const update = (key: keyof typeof form, value: string) => setForm(prev => ({ ...prev, [key]: value }));
 
@@ -89,10 +79,11 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
 
   // Portal to body: footer/main stacking (main z-index: 2, footer z-index: 1)
   // trapped fixed overlays on Darkroom and other full-bleed pages.
-  if (!mounted || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Soft launch tech feedback"
@@ -115,7 +106,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
         width: "100%",
         maxHeight: "min(90dvh, 720px)",
         overflowY: "auto",
-        padding: "28px 24px",
+        padding: "24px 16px",
         position: "relative",
         boxShadow: "0 24px 60px rgba(0,0,0,0.65), 0 0 0 1px #000",
       }}>
@@ -124,19 +115,19 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           aria-label="Close feedback"
           style={{
-            position: "absolute", top: 12, right: 14,
+            position: "absolute", top: 8, right: 8, width: 44, height: 44, display: "grid", placeItems: "center",
             background: "none", border: "none", color: "#888",
             fontSize: "1.2rem", cursor: "pointer", lineHeight: 1,
           }}
         ><X size={16} aria-hidden="true" /></button>
-        <div className="display" style={{ color: "#00FFFF", fontSize: "1.1rem", marginBottom: 6 }}>
+        <div className="display" style={{ color: "#00FFFF", font: '900 21px/1.05 "Barlow Semi Condensed", sans-serif', letterSpacing: ".015em", marginBottom: 16, marginRight: 40 }}>
           SOFT LAUNCH TECH FEEDBACK
         </div>
-        <p style={{ color: "#aaa", fontSize: "0.82rem", lineHeight: 1.5, marginBottom: 16 }}>
+        <p style={{ color: "#aaa", font: "400 16px/1.55 var(--font-body)", marginBottom: 16 }}>
           Hit a broken button, weird mobile layout, wrong event detail, login issue, or confusing flow?
         </p>
-        <form onSubmit={submit} style={{ display: "grid", gap: 10 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <form onSubmit={submit} style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0,1fr)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(180px, 100%),1fr))", gap: 8 }}>
             <select value={form.category} onChange={e => update("category", e.target.value)} style={fieldStyle} aria-label="Feedback category">
               <option value="BUG">Bug / broken thing</option>
               <option value="MOBILE">Mobile layout</option>
@@ -155,6 +146,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
           <input
             value={form.email}
             onChange={e => update("email", e.target.value)}
+            aria-label="Email (optional)"
             placeholder="Email (optional)"
             type="email"
             style={fieldStyle}
@@ -163,6 +155,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
             value={form.message}
             onChange={e => update("message", e.target.value)}
             required
+            aria-label="What happened?"
             rows={3}
             placeholder="What broke, looked weird, or felt confusing?"
             style={{ ...fieldStyle, resize: "vertical" }}
@@ -170,7 +163,8 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
           <textarea
             value={form.steps}
             onChange={e => update("steps", e.target.value)}
-            rows={2}
+            aria-label="Steps to reproduce"
+            rows={3}
             placeholder="Steps to reproduce, device/browser, or what you expected."
             style={{ ...fieldStyle, resize: "vertical" }}
           />
@@ -178,7 +172,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
             type="submit"
             disabled={status === "sending"}
             className="btn-neon pdx-glass-rebind"
-            style={{ justifyContent: "center", color: "#00FFFF", borderColor: "#00FFFF", opacity: status === "sending" ? 0.65 : 1 }}
+            style={{ minHeight: 44, font: '700 16px/1.15 "Barlow Semi Condensed", sans-serif', textTransform: "uppercase", letterSpacing: ".06em", justifyContent: "center", color: "#00FFFF", borderColor: "#00FFFF", opacity: status === "sending" ? 0.65 : 1 }}
           >
             {status === "sending" ? "SENDING..." : "SUBMIT FEEDBACK"}
           </button>

@@ -4,21 +4,22 @@ import { ChevronRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { friendPlansPath, type FriendPlan } from "@shared/friendPlans";
-import { expenseCents, sharingMembers, type PlanExpense } from "@shared/planExpenses";
+import { expenseCents, expenseDollars, recordedShareCents, sharingMembers, type PlanExpense } from "@shared/planExpenses";
 import "./FriendPlans.css";
 import "./PlanExpenses.css";
 
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const price = (cents: number) => dollars.format(cents / 100);
+type Split = { members: number[]; participants: number[]; payer: number | null; requestId: string };
+const people = new Intl.ListFormat("en-US", { type: "conjunction" });
 
 export default function PlanExpenses({ plan }: { plan: FriendPlan }) {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const summary = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) summary.current?.focus();
   }, [open]);
-  if (plan.invited) return null;
+  if (plan.invited || !user || !plan.members.some(p => p.id === user.id && p.status === "joined")) return null;
   return (
     <section aria-label="Shared expenses" className="fp-stack">
       <button
@@ -33,6 +34,8 @@ export default function PlanExpenses({ plan }: { plan: FriendPlan }) {
       {open && (
         <div ref={summary} tabIndex={-1} role="group" aria-label="Expense details">
           <Records
+            key={user.id}
+            viewer={user.id}
             plan={plan}
             close={() => {
               setOpen(false);
@@ -45,40 +48,35 @@ export default function PlanExpenses({ plan }: { plan: FriendPlan }) {
   );
 }
 
-function Records({ plan, close }: { plan: FriendPlan; close: () => void }) {
-  const { user } = useAuth();
+function Records({ plan, viewer, close }: { plan: FriendPlan; viewer: number; close: () => void }) {
   const client = useQueryClient();
   const members = sharingMembers(plan);
+  const ids = members.map(person => person.id);
   const url = friendPlansPath + "/" + encodeURIComponent(plan.id) + "/expenses";
-  const queryKey = [url, user?.id, members.map((person) => person.id)];
+  const queryKey = [url, viewer, members.map(person => [person.id, person.name])];
   const records = useQuery<PlanExpense[]>({
     queryKey,
-    queryFn: async () => (await apiRequest("GET", url)).json(),
-    enabled: !!user,
+    queryFn: async () => (await apiRequest("GET", url + "?include=participants")).json(),
     staleTime: 0,
     gcTime: 0,
     refetchInterval: 15000,
     retry: 1,
   });
-  const [adding, setAdding] = useState(false);
+  const [split, setSplit] = useState<Split | null>(null);
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const rosterChanged = !!split && ids.join(",") !== split.members.join(",");
   const cents = expenseCents(amount);
+  const canSave = !!split && !rosterChanged && split.participants.length >= 2 &&
+    split.payer !== null && split.participants.includes(split.payer) && !!cents && !!label.trim();
   const save = useMutation({
-    mutationFn: async () =>
-      apiRequest("POST", url, {
-        label: label.trim(),
-        cents,
-        requestId,
-        members: members.map((p) => p.id),
-      }),
+    mutationFn: (selection: Split) =>
+      apiRequest("POST", url, { label: label.trim(), cents, ...selection }),
     onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: [url] });
       setLabel("");
       setAmount("");
-      setAdding(false);
-      setRequestId(crypto.randomUUID());
-      await client.invalidateQueries({ queryKey: [url] });
+      setSplit(null);
     },
     onError: () => void client.invalidateQueries({ queryKey: [friendPlansPath] }),
   });
@@ -95,38 +93,31 @@ function Records({ plan, close }: { plan: FriendPlan; close: () => void }) {
         <p role="status">Loading expenses…</p>
       ) : (
         <>
-          {records.data.length === 0 ? (
+          {!split && (records.data.length === 0 ? (
             <p>No shared expenses yet.</p>
           ) : (
-            <div className="fp-members">
+            <div className="fp-members" aria-live="polite">
+              <h3 className="fp-expense-total">Your share {expenseDollars(recordedShareCents(records.data))}</h3>
               {records.data.map((row, index) => (
                 <article key={index}>
                   <strong>{row.label}</strong>
                   <p>
-                    {price(row.cents)} shared by {row.people} people
+                    {expenseDollars(row.cents)} shared by {row.people} people
                   </p>
-                  {records.data.length === 1 && <p>Your share {price(row.shareCents)}</p>}
+                  {records.data.length > 1 && <p>{expenseDollars(row.shareCents)} for your share</p>}
+                  {row.paidBy && <p>Paid by {row.paidBy}</p>}
+                  {!!row.sharedWith?.length && <p>Visible to {people.format(["you", ...row.sharedWith])}.</p>}
                 </article>
               ))}
-              {records.data.length > 1 && (
-                <article>
-                  <strong>Your share</strong>
-                  {records.data.map((row, index) => (
-                    <p key={index}>
-                      {price(row.shareCents)} for {row.label}
-                    </p>
-                  ))}
-                </article>
-              )}
             </div>
-          )}
+          ))}
           {members.length < 2 ? (
             <p>You can record an expense once a friend joins.</p>
-          ) : adding ? (
+          ) : split ? (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (cents && label.trim() && !save.isPending) save.mutate();
+                if (canSave && !save.isPending) save.mutate(split);
               }}
             >
               <fieldset disabled={save.isPending}>
@@ -145,11 +136,53 @@ function Records({ plan, close }: { plan: FriendPlan; close: () => void }) {
                   />
                 </label>
                 {amount && !cents && <p role="alert">Enter a positive amount, like 18.50.</p>}
-                <p>Shared equally by {members.map((p) => p.name).join(", ")}.</p>
-                {save.isError && (
+                <fieldset className="fp-expense-people" disabled={rosterChanged}>
+                  <legend>Who’s sharing?</legend>
+                  <p>Split equally. Only the people you select can see this expense.</p>
+                  <div className="fp-expense-list">
+                    {members.map(person => (
+                      <label key={person.id}>
+                        <input
+                          type="checkbox"
+                          disabled={person.id === viewer}
+                          checked={split.participants.includes(person.id)}
+                          onChange={event => setSplit({
+                            ...split,
+                            payer: !event.target.checked && person.id === split.payer ? null : split.payer,
+                            participants: event.target.checked
+                              ? [...split.participants, person.id]
+                              : split.participants.filter(id => id !== person.id),
+                          })}
+                        />
+                        <strong>{person.name}{person.id === viewer ? " (you)" : ""}</strong>
+                      </label>
+                    ))}
+                  </div>
+                  <label>
+                    Paid by
+                    <select required value={split.payer !== null && ids.includes(split.payer) ? split.payer : ""}
+                      onChange={event => setSplit({ ...split, payer: Number(event.target.value) })}>
+                      <option value="" disabled>Choose who paid</option>
+                      {members.filter(person => split.participants.includes(person.id)).map(person => (
+                        <option key={person.id} value={person.id}>
+                          {person.name}{person.id === viewer ? " (you)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </fieldset>
+                {rosterChanged ? <>
+                  <p role="alert">The group changed. Check who’s sharing before saving.</p>
+                  <button type="button" onClick={() => {
+                    save.reset();
+                    setSplit({ ...split, members: ids, participants: ids.filter(id => split.participants.includes(id)),
+                      payer: split.payer !== null && ids.includes(split.payer) ? split.payer : null });
+                  }}>Review participants</button>
+                </> : split.participants.length < 2 && <p role="status">Choose at least one friend.</p>}
+                {save.isError && !rosterChanged && (
                   <p role="alert">{parseApiError(save.error, "Couldn’t save the expense.")}</p>
                 )}
-                <button type="submit" className="fp-cta" disabled={!cents || !label.trim()}>
+                <button type="submit" className="fp-cta" disabled={!canSave}>
                   {save.isPending ? "Saving…" : "Save expense"}
                 </button>
               </fieldset>
@@ -159,7 +192,7 @@ function Records({ plan, close }: { plan: FriendPlan; close: () => void }) {
               type="button"
               onClick={() => {
                 save.reset();
-                setAdding(true);
+                setSplit({ members: ids, participants: ids, payer: viewer, requestId: crypto.randomUUID() });
               }}
             >
               Add expense
@@ -167,7 +200,7 @@ function Records({ plan, close }: { plan: FriendPlan; close: () => void }) {
           )}
         </>
       )}
-      <button className="fp-cta" type="button" disabled={save.isPending} onClick={close}>
+      <button className={split ? undefined : "fp-cta"} type="button" disabled={save.isPending} onClick={close}>
         Back to plan
       </button>
     </div>

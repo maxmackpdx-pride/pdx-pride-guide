@@ -3,11 +3,32 @@
 .page-recovery__panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--neon-lime, #D4FF00), var(--neon-cyan, #00ffff), var(--neon-magenta, #FF1FA0)); }
 .page-recovery__brand { display: inline-block; margin-bottom: 32px; }
 .page-recovery__brand img { display: block; width: 150px; height: auto; }
-.page-recovery__eyebrow { color: var(--text-mid, #b6bbc4); font: 600 11px/1.6 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; }
+.page-recovery__eyebrow { color: var(--text-mid, #b6bbc4); font: 600 11px/1.6 var(--font-mono, monospace); letter-spacing: .2em; text-transform: uppercase; }
 .page-recovery__eyebrow span { margin: 0 8px; color: var(--neon-cyan, #00ffff); }
-.page-recovery h1 { color: var(--text-hi, #fff); font: 800 clamp(36px, 6vw, 68px)/1.02 var(--font-display, sans-serif); letter-spacing: -.025em; margin: 16px 0; text-wrap: balance; }
-.page-recovery__copy { max-width: 52ch; color: var(--text-mid, #b6bbc4); font-size: clamp(16px, 2vw, 18px); line-height: 1.65; }
-.page-recovery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 28px; }
+.page-recovery h1 { color: var(--text-hi, #fff); font: 900 clamp(24px, 5vw, 40px)/1.05 "Barlow Semi Condensed", sans-serif; letter-spacing: .015em; text-transform: uppercase; margin: 16px 0; text-wrap: balance; }
+.page-recovery__copy { max-width: 52ch; color: var(--text-mid, #b6bbc4); font: 400 16px/1.55 var(--font-body); }
+.page-recovery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
 .page-recovery__home, .page-recovery__help a { color: var(--text-hi, #fff); text-decoration: underline; text-underline-offset: 4px; }
 .page-recovery__help { color: var(--text-mid, #b6bbc4); font-size: 13px; line-height: 1.6; margin: 32px 0 0; }
 .page-recovery a:focus-visible { outline: 2px solid var(--neon-cyan, #00ffff); outline-offset: 6px; border-radius: 4px; }
+
+.page-recovery__actions .pdxBtn {
+  display: flex; align-items: center; justify-content: center; min-height: 44px;
+  font: 700 16px/1.15 "Barlow Semi Condensed", sans-serif;
+  letter-spacing: .06em; text-transform: uppercase; white-space: normal;
+}
+.page-recovery__home { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; }
+@media (max-width: 600px) {
+  .page-recovery { padding: 16px; }
+  .page-recovery__panel { padding: 16px; }
+  .page-recovery__brand { margin-bottom: 16px; }
+  .page-recovery__actions { flex-direction: column; text-align: center; align-items: stretch; }
+  .page-recovery__home { justify-content: center; }
+  .page-recovery__help { margin-top: 16px; }
+}
+.page-recovery__actions .pdxBtn.pdxBtn--solid {
+  background: var(--neon-cyan); color: var(--z-oled); border-color: var(--neon-cyan);
+}
+@media (max-width: 600px) {
+  .page-recovery__actions .pdxBtn { width: 100%; }
+}

@@ -1,5 +1,5 @@
 import RideSeat, { OfferList } from "./RideSeat";
-import type { SeatOffer } from "../ridez/seatModel";
+import { matchesPlanRide, rideTime, type PlanRideRoute, type SeatOffer } from "../ridez/seatModel";
 import { locationAreas } from "@shared/locationDisclosure";
 import { DriverPickup, PickupLocation, type DriverResponse } from "../RideMatchControls";
 import { useAdultChatAck } from "@/components/AdultContentGate";
@@ -60,6 +60,7 @@ export default function EventPlanning({
   initialDirection = "arriving",
   initialIntent = "offer",
   initialRideId,
+  planRoute,
   offerGuard,
 }: {
   eventId: number;
@@ -68,6 +69,7 @@ export default function EventPlanning({
   initialDirection?: RideDirection;
   initialIntent?: "offer" | "need";
   initialRideId?: number;
+  planRoute?: PlanRideRoute;
   offerGuard?: RefObject<RideDraftGuard | null>;
 }) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate)
@@ -83,6 +85,7 @@ export default function EventPlanning({
       initialDirection={initialDirection}
       initialIntent={initialIntent}
       initialRideId={initialRideId}
+      planRoute={planRoute}
       offerGuard={offerGuard}
       date={date}
       userId={user?.id}
@@ -123,6 +126,7 @@ function PlanningPanel({
   initialDirection,
   initialIntent,
   initialRideId,
+  planRoute,
   offerGuard,
   section,
 }: {
@@ -133,6 +137,7 @@ function PlanningPanel({
   initialDirection: RideDirection;
   initialIntent: "offer" | "need";
   initialRideId?: number;
+  planRoute?: PlanRideRoute;
   offerGuard?: RefObject<RideDraftGuard | null>;
 }) {
   const base = `/api/events/${eventId}/occurrences/${date}/planning`;
@@ -240,6 +245,15 @@ function PlanningPanel({
         </button>
       ) : (
         <>
+          {planRoute && direction === "arriving" && intent === "need" && matchesPlanRide(planRoute, event) &&
+            !matches.some(ride => ride.mine || ride.myRequest === 1) &&
+            <section className="rz-seat" data-ridez="W209" aria-label="Your plan">
+              <div className="rz-route">
+                <div className="rz-fact"><span className="rz-tag">Dinner</span><strong>{planRoute.origin}</strong></div>
+                <div className="rz-fact"><span className="rz-tag">Show</span><strong>{planRoute.destination}</strong></div>
+              </div>
+              <p>Aim to arrive by <time style={{ whiteSpace: "nowrap" }}>{rideTime(planRoute.arriveBy, date)} PT</time>. The driver confirms the pickup point.</p>
+            </section>}
           <div className="ridez-choices" role="group" aria-label="Ride action">
             <button type="button" aria-pressed={intent === "offer"} onClick={() => setIntent("offer")}>Offer a ride</button>
             <button type="button" aria-pressed={intent === "need"} onClick={() => leaveOffer(() => setIntent("need"))}>I need a ride</button>

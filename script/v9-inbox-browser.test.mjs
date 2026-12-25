@@ -15,6 +15,7 @@ const message={id:14,threadId:"from-sam",fromUserId:901,toUserId:912,contextType
 const work={key:"application-14",title:"Review manager application",target:"applications",
   focus:"application-14",lane:"answer",at:"2030-05-18T18:30:00Z",read:true};
 const pickupAt=Date.parse("2030-05-19T03:20:00Z"), proposedAt=pickupAt+300000;
+const dinner={placeId:9,name:"Sidecar",startsAt:Date.parse("2030-05-19T01:30:00Z"),partySize:3,revision:1,notifyFailed:false};
 const plan={id:"aabb0011-0000-4000-8000-000000000001",name:"Saturday night",startsAt:pickupAt,city:"Portland",
   creator:{id:913,name:"Lee"},invited:false,privateStops:[],members:[],poll:{closed:false,pick:null,
     myVote:null,needsAnswer:false,closesAt:pickupAt-12000000,choices:[]}};
@@ -91,7 +92,11 @@ for (const width of [320,402]) test("Inbox decisions, requests, draft recovery a
       "/api/afterz/gatherings":[{id:"request-1",title:"After the show",role:"pending",closesAt:pickupAt}],
       "/api/hub/work-inbox":{items:manager?[work]:[]},
       "/api/inbox/delivery":{items:delivery?[{id:"out1",title:"Pickup update"}]:[]},
-      "/api/ridez/pickups":[ride,{...ride,driver:true,id:"seat-5",peer:"Lee",title:"Friday dinner",proposedAt}],"/api/friend-plans":[plan,{...plan,id:"p2",name:"Friday dinner",
+      "/api/ridez/pickups":[ride,{...ride,driver:true,id:"seat-5",peer:"Lee",title:"Friday dinner",proposedAt}],
+      "/api/friend-plans":[{...plan,dinner,privateStops:[{at:pickupAt,label:"Private stop"}]},
+        {...plan,id:"p3",name:"Sunday supper",invited:true,poll:null,startsAt:pickupAt+86400000,
+          dinner:{...dinner,name:"Juniper",placeId:23,startsAt:dinner.startsAt+86400000}},
+        {...plan,id:"p2",name:"Friday dinner",
         creator:member,members:[member,{id:913},{id:914}].map(m=>({...m,status:"joined"})),
         poll:{...plan.poll,closed:true,myVote:34,choices:[{eventId:34,votes:3}]}}],
       "/api/chats/mine":[{kind:"COMMUNITY",id:"pups",title:"Portland Pups",state:"OPEN",unreadCount:1}],
@@ -124,7 +129,16 @@ for (const width of [320,402]) test("Inbox decisions, requests, draft recovery a
   if(!await inbox.isVisible())await page.locator(".mobile-lip").getByRole("button",{name:/^Inbox/i}).click();
   await tab("Needs your answer").click();
   await btn(/Open ballot/i).waitFor();
+  const ballot=btn(/Saturday night/i), invitation=btn(/Sunday supper/i);
+  assert.equal(await ballot.count(),1);
+  assert.equal(await invitation.count(),1);
+  assert.match(await ballot.innerText(),/Vote by May 18 · 5:00\sPM\s+Dinner at Sidecar · May 18 · 6:30\sPM PT/i);
+  assert.match(await invitation.innerText(),/Invitation from Lee\s+Dinner at Juniper · May 19 · 6:30\sPM PT/i);
+  assert.doesNotMatch(await invitation.innerText(),/ballot|vote by|private stop/i);
+  assert.doesNotMatch(await ballot.innerText(),/private stop|invitation from/i);
   await shot("U9");
+  await invitation.scrollIntoViewIfNeeded();
+  await shot("W339",invitation);
   await tab("Your asks").click();
   await btn(/Review request/i).waitFor();
   assert.equal(await btn(/Open decision/i).count(),0);

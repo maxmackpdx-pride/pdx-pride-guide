@@ -224,6 +224,8 @@ function AppLayout() {
     ? destination?.room ?? "hub" : null;
   const legacyChrome = !mobileHome && !unifiedMap && !mobileStandalone;
   const hideFooter = mobileHome || mobileStandalone || unifiedMap || mapSurface;
+  const backAbout = active && window.history.state?.fromAbout === true &&
+    ["/hub/help", "/legal", "/access", "/contact"].includes(routePath);
   const mobileFooter = routePath === "/" || routePath === "/about";
   return (
     <div
@@ -248,12 +250,12 @@ function AppLayout() {
           <Suspense fallback={routePath === "/" ? <div dangerouslySetInnerHTML={{ __html: homeBootLogoHtml }} /> : livingMap ? <MapBootLoader map="mapz" /> : routePath === "/outzide" ? <MapBootLoader map="outz" /> : <SpectrumLoader variant="full" label="Loading page" />}>
             {world ? <Home mobile /> : embeddedRoom ? (
               <MobileHome pageRoom={embeddedRoom}>
-                {["/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath) &&
-                  <Link className="z2-account-return" href="/b?drawer=hub" onClick={event => {
+                {(backAbout || ["/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath)) &&
+                  <Link className="z2-account-return" href={backAbout ? "/about" : "/b?drawer=hub"} onClick={event => {
                     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
-                    closeDrawerDestination(navigate, "/b?drawer=hub");
-                  }}>← Back{active && window.history.state?.fromDrawer ? "" : " to Hub"}</Link>}
+                    closeDrawerDestination(navigate, backAbout ? "/about" : "/b?drawer=hub");
+                  }}>← Back{backAbout ? " to About" : active && window.history.state?.fromDrawer ? "" : " to Hub"}</Link>}
                 <PageRoutes mobileHome />
                 {aboutPage && <Footer />}
               </MobileHome>

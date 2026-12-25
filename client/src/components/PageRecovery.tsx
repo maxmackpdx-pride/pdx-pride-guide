@@ -25,7 +25,11 @@ export default function PageRecovery({ section, title, description, href, label,
       <p className="page-recovery__copy">{description}</p>
       <div className="page-recovery__actions">
         {retry && <Button variant="solid" accent="cyan" onClick={retry}>Try again</Button>}
-        <Link href={href}><Button as="span" variant={retry ? "neon" : "solid"} accent="cyan">{label}</Button></Link>
+        <Link state={href === "/hub/help" ? { fromDrawer: true } : undefined} href={href}><Button as="span" variant={retry ? "neon" : "solid"} accent="cyan">{label}</Button></Link>
+        {missing && href !== "/hub/help" &&
+          <Link state={{ fromDrawer: true }} href="/hub/help"><Button as="span" variant="neon" accent="cyan">Open Help</Button></Link>}
+        {missing && href !== "/b?drawer=hub" &&
+          <Link href="/b?drawer=hub"><Button as="span" variant="neon" accent="cyan">Return to Hub</Button></Link>}
         {href !== "/" && <Link href="/" className="page-recovery__home">Back to Zaylist <span aria-hidden="true"><ArrowUpRight size={14} aria-hidden="true" /></span></Link>}
       </div>
       <p className="page-recovery__help">Followed a broken link? <Link href="/contact">Let Tucker know.</Link></p>

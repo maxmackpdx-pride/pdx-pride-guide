@@ -1,6 +1,8 @@
 import { CalendarPlus } from "lucide-react";
 import { CatalogRow } from "@/components/catalog/CatalogRow";
 import RidePickups from "@/components/plans/RidePickups";
+import { planRideRoute } from "@/components/ridez/seatModel";
+import { usePlacezClock } from "@/components/placez/usePlacezClock";
 import PlanExpenses from "./PlanExpenses";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +16,10 @@ import { pacificTodayDate, parsePacificDateTime } from "@shared/missedConnection
 import { friendPlansPath as path, type FriendPlan, type PlanFriend, type PlanShow } from "@shared/friendPlans";
 import EventThumb from "@/components/events/EventThumb";
 import "./FriendPlans.css";
+import { DinnerSlot } from "./PlanDinner";
 
+const ReturnToVenue = lazy(() => import("./ReturnToVenue"));
+const PlanDinnerPicker = lazy(() => import("@/components/placez/PlanDinnerPicker"));
 const EventPlanning = lazy(() => import("@/components/events/EventPlanning"));
 const timeZone = "America/Los_Angeles";
 const when = new Intl.DateTimeFormat("en-US", {
@@ -429,9 +434,10 @@ function Ballot({ plan, poll, act }: { plan: FriendPlan; poll: NonNullable<Frien
   );
 }
 
-function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act: Act }) {
+function Details({ plan, userId, act, close }: { plan: FriendPlan; userId: number; act: Act; close: () => void }) {
   const { poll } = plan;
   const [editing, setEditing] = useState(false);
+  const [dining, setDining] = useState(false);
   const [removedAt, setRemovedAt] = useState<number | "results" | null>(null);
   const [ridesAt, setRidesAt] = useState<number | null>(null);
   const client=useQueryClient();
@@ -441,6 +447,8 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
   const who = plan.members.find((p) => p.id === poll?.confirmedBy);
   const ownReply = plan.members.find((p) => p.id === userId)?.attendance;
   const ridesOpen = !!pick && ridesAt === poll?.revision;
+  const now = usePlacezClock();
+  const planRoute = planRideRoute(plan, now);
   if (!plan.invited && !poll && mine && editing) {
     return <NewPoll
       name={plan.name}
@@ -468,6 +476,7 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
     at: s.at,
     content: s.label,
   }));
+  if (plan.dinner) stops.push({ at: plan.dinner.startsAt, content: "Dinner at " + plan.dinner.name });
   if (pick)
     stops.push({
       at: pick.startsAt,
@@ -477,14 +486,20 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
         </a>
       ),
     });
-  return (
-    <div className="fp-stack">
+  const picker = dining && mine && !plan.invited;
+  const dinner = <DinnerSlot plan={plan} mine={mine} open={() => setDining(true)} />;
+  return <>
+    {picker && <Suspense fallback={<p role="status">Opening Placez…</p>}>
+      <PlanDinnerPicker plan={plan} onBack={() => setDining(false)} />
+    </Suspense>}
+    <div className="fp-stack" hidden={picker}>
       {!poll && <>
         <h2>{plan.name}</h2>
         <p>{when.format(plan.startsAt)} PT · {plan.city}</p>
       </>}
       {plan.invited ? (
         <>
+          {!picker && dinner}
           <p>{plan.creator.name} invited you to a private plan. Joining lets the others see your name.</p>
           <button type="button" className="fp-cta" onClick={() => act(plan.id, { action: "join" })}>
             Join plan
@@ -560,6 +575,7 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
                 ))}
             </div>
           )}
+          {!picker && dinner}
           {!poll && (mine ? (
             <button type="button" className="fp-cta" onClick={() => setEditing(true)}>Choose a show</button>
           ) : <p>Once {plan.creator.name} adds shows, you can vote here.</p>)}
@@ -584,6 +600,9 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
             }}>Unconfirm pick</button>}
             {pick && <section className="fp-arrival" aria-label="Getting there" data-plan="arrival">
               <h3>Getting to {pick.title}</h3>
+              {!ridesOpen && planRoute && <p data-plan="W046">
+                {planRoute.origin} to {planRoute.destination}. Aim to arrive by <time style={{ whiteSpace: "nowrap" }}>{clock.format(planRoute.arriveBy)} PT</time>.
+              </p>}
               {!ridesOpen && poll.myArrival==="own" && <p role="status">
                 You’ll meet them there. No seat or pickup reminder. Your RSVP stays the same.
               </p>}
@@ -605,16 +624,20 @@ function Details({ plan, userId, act }: { plan: FriendPlan; userId: number; act:
             </section>}
             {pick && ridesOpen && <Suspense fallback={<p role="status">Loading Ridez…</p>}>
               <EventPlanning eventId={pick.id} occurrenceDate={pacificTodayDate(pick.startsAt)}
-                section="rides" initialIntent="need" />
+                section="rides" initialIntent="need" planRoute={planRoute} />
             </Suspense>}
             {pick && !ridesOpen && <RidePickups eventId={pick.id} day={pacificTodayDate(pick.startsAt)} />}
           </>}
           <a className="fp-share" href={"/b?drawer=hub&tab=schedule&date=" + pacificTodayDate(plan.startsAt)}>My schedule</a>
           <PlanExpenses key={plan.id} plan={plan} />
+          {pick?.venue && !picker && !ridesOpen && plan.members.some(m => m.id === userId && m.status === "joined") &&
+            <Suspense fallback={null}>
+              <ReturnToVenue key={[pick.id, pick.startsAt, pick.venue].join("/")} venue={pick.venue} viewer={userId} close={close} />
+            </Suspense>}
         </>
       )}
     </div>
-  );
+  </>;
 }
 
 function Reader({
@@ -750,7 +773,7 @@ function Reader({
             ))}
           </>
         ) : plan ? (
-          <Details plan={plan} userId={userId} act={act} key={plan.id} />
+          <Details plan={plan} userId={userId} act={act} close={close} key={plan.id} />
         ) : (
           <p>This plan is no longer available.</p>
         )}
@@ -760,7 +783,7 @@ function Reader({
 }
 
 function SignedInPlans({ userId }: { userId: number }) {
-  const search = useSearch();
+  const linkedPlan = new URLSearchParams(useSearch()).get("plan");
   const [view, setView] = useState<View | null>(null);
   const dismissed = useRef(new Set<string>());
   const prompts = useQuery({
@@ -776,10 +799,11 @@ function SignedInPlans({ userId }: { userId: number }) {
     window.addEventListener(openEvent, open);
     return () => window.removeEventListener(openEvent, open);
   }, []);
+  // After a return to the active place, camera and filter changes must not
+  // reopen a dismissed plan whose link is still part of this visit.
   useEffect(() => {
-    const id = new URLSearchParams(search).get("plan");
-    if (id && /^(new|all|[a-f0-9-]{36})$/.test(id)) setView({ id });
-  }, [search]);
+    if (linkedPlan && /^(new|all|[a-f0-9-]{36})$/.test(linkedPlan)) setView({ id: linkedPlan });
+  }, [linkedPlan]);
   useEffect(() => {
     if (
       view ||

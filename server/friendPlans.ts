@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Express, RequestHandler, Response } from "express";
 import { z } from "zod";
+import { resolveBusinessLocations, type BusinessLocationSource } from "@shared/businessLocations";
 import { decisionThreadId } from "@shared/decisionInbox";
+import { directorySubcategories } from "@shared/directorySubcategories";
+import { isPlacezType } from "@shared/directoryTheme";
 import { friendPlansPath, type FriendPlan, type PlanFriend, type PlanShow } from "@shared/friendPlans";
 import { pacificTodayDate, parsePacificDateTime } from "@shared/missedConnections";
 import { isGuideSystemUsername } from "@shared/peopleHub";
@@ -48,8 +51,14 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("meet-there"), eventId:userId, startsAt:z.number().int().safe(), revision }).strict(),
   z.object({ action: z.literal("answer"), going: z.boolean(), revision }).strict(),
   z.object({ action: z.literal("share"), gatheringId: z.string().trim().min(1).max(128) }).strict(),
+  z.object({
+    action: z.literal("dinner"), placeId: userId, startsAt: localTime,
+    partySize: z.number().int().min(1).max(5), expectedRevision: revision,
+  }).strict(),
+  z.object({ action: z.literal("retryDinner"), expectedRevision: revision }).strict(),
 ]);
 
+type Dinner = Omit<NonNullable<FriendPlan["dinner"]>, "name" | "notifyFailed">;
 type Row = {
   id: string;
   owner: number;
@@ -112,6 +121,11 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
       plan TEXT NOT NULL REFERENCES friend_plans(id) ON DELETE CASCADE,
       member INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       gathering TEXT NOT NULL, PRIMARY KEY(plan, member, gathering)
+    );
+    CREATE TABLE IF NOT EXISTS friend_plan_dinner (
+      plan TEXT PRIMARY KEY REFERENCES friend_plans(id) ON DELETE CASCADE,
+      place_id INTEGER NOT NULL, starts_at INTEGER NOT NULL,
+      party_size INTEGER NOT NULL CHECK (party_size BETWEEN 1 AND 5), revision INTEGER NOT NULL
     );
   `);
   const now = source.now ?? Date.now;
@@ -183,6 +197,27 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     const id = row.choice ?? previous(row);
     return id && (source.show(id, pacificTodayDate(row.starts_at))?.startsAt ?? 0) > time ? id : null;
   }
+  const dinnerQuery = db.prepare(`SELECT place_id AS placeId, starts_at AS startsAt, party_size AS partySize,
+    revision FROM friend_plan_dinner WHERE plan=?`);
+  const readDinner = (plan: string) => dinnerQuery.get(plan) as Dinner | undefined;
+  // Keep only the public place reference. Re-resolve it on reads and retries,
+  // so a closed, ambiguous or delisted place never comes from a stale snapshot.
+  function dinnerName(placeId: number) {
+    const place = db.prepare(`SELECT name,type,address,locations,hours,description FROM businesses
+      WHERE id=? AND active=1 AND status='OPEN'`).get(placeId) as (BusinessLocationSource & { type: string }) | undefined;
+    if (!place || !isPlacezType(place.type) || resolveBusinessLocations(place).length > 1) return;
+    if (place.type === "restaurant" || directorySubcategories(place).some(tag => tag.id === "pub-food"))
+      return place.name.trim();
+  }
+  function dinnerRecipient(row: Row, person: Member, time: number) {
+    return person.id !== row.owner &&
+      (person.status === "joined" || (person.status === "invited" && time < row.starts_at));
+  }
+  function pendingDinner(row: Row, dinner: Dinner) {
+    return source.inbox.outbox?.pending?.({
+      kind: "dinner", actor: row.owner, ref: row.id, revision: dinner.revision,
+    }) ?? [];
+  }
   function project(row: Row, viewer: number, time: number): FriendPlan | null {
     const scope = access(row, viewer);
     if (!scope) return null;
@@ -204,6 +239,8 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     }
     const day = pacificTodayDate(row.starts_at);
     const closed = row.closes_at !== null && row.closes_at <= time;
+    const dinner = readDinner(row.id);
+    const name = dinner && dinnerName(dinner.placeId);
     return {
       id: row.id,
       name: row.name,
@@ -211,6 +248,10 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
       startsAt: row.starts_at,
       creator: { id: creator.id, name: creator.name },
       invited,
+      dinnerRevision: dinner?.revision ?? 0,
+      dinner: dinner && name ? {
+        ...dinner, name, notifyFailed: viewer === row.owner && pendingDinner(row, dinner).length > 0,
+      } : null,
       members: invited
         ? []
         : people
@@ -349,6 +390,12 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
       if (kind === "invitation") {
         return row.owner === actor && time < row.starts_at && participant.status === "invited" ? row.name : undefined;
       }
+      if (kind === "dinner") {
+        const dinner = readDinner(ref);
+        return actor === row.owner && dinnerRecipient(row, participant, time) &&
+          dinner?.revision === revision && dinner.startsAt > time && dinnerName(dinner.placeId)
+          ? "Group plan update" : undefined;
+      }
       if (participant.status !== "joined" || row.revision !== revision) return;
       if (kind === "ballot") {
         return row.owner === actor && row.closes_at && row.closes_at > time && participant.vote == null
@@ -357,20 +404,23 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
       return participant.prompt && activeQuestion(row, time) ? row.name : undefined;
     };
     const checks = source.inbox.outbox.checks;
-    checks.invitation = checks.ballot = checks.attendance = check;
+    checks.invitation = checks.ballot = checks.attendance = checks.dinner = check;
   }
 
   type NoticeKind = Exclude<NoticeSource["kind"], "pickup">;
-  function write(res: Response, run: (tell: (to: number, subject: string, kind: NoticeKind) => void) => string) {
+  type Tell = (to: number, subject: string, kind: NoticeKind) => void;
+  function write(res: Response, run: (tell: Tell, send: Array<() => boolean>) => string) {
     const notices: { to: number; subject: string; kind: NoticeKind }[] = [];
     const send: (() => boolean)[] = [];
     try {
       const id = db.transaction(() => {
-        const ref = run((to, subject, kind) => notices.push({ to, subject, kind }));
+        const ref = run((to, subject, kind) => notices.push({ to, subject, kind }), send);
         if (!notices.length) return ref;
         const row = planById.get(ref) as Row;
+        const dinner = notices.some(n => n.kind === "dinner") ? readDinner(ref) : undefined;
         for (const { to, subject, kind } of notices) {
-          send.push(stageNotice(source.inbox, {actor: res.locals.viewer, ref, revision: row.revision, kind}, {
+          const revision = kind === "dinner" ? dinner!.revision : row.revision;
+          send.push(stageNotice(source.inbox, {actor: res.locals.viewer, ref, revision, kind}, {
             to,
             subject,
             body: "Open your private plan in Hub to review it.",
@@ -436,7 +486,7 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
     const data = input.data;
     const viewer = res.locals.viewer as number;
     const id = String(req.params.id);
-    write(res, (tell) => {
+    write(res, (tell, send) => {
       const row = planById.get(id) as Row | undefined;
       if (!row) throw unavailable();
       const scope = access(row, viewer);
@@ -461,6 +511,31 @@ export function registerFriendPlans(app: Express, db: DB, auth: RequestHandler, 
       if (me.status !== "joined") throw unavailable();
       if ("revision" in data && data.revision !== row.revision) throw changed();
       const day = pacificTodayDate(row.starts_at);
+      if (data.action === "dinner" || data.action === "retryDinner") {
+        if (viewer !== row.owner) throw new PlanError("Only the plan creator can update dinner.", 403);
+        const prior = readDinner(id);
+        if (data.expectedRevision !== (prior?.revision ?? 0)) throw changed();
+        if (data.action === "retryDinner") {
+          const retry = prior && pendingDinner(row, prior);
+          if (!retry?.length) throw new PlanError("This group update is no longer waiting.", 409);
+          send.push(...retry);
+          return id;
+        }
+        const { startsAt, placeId, partySize } = data;
+        if (!startsAt || startsAt <= time || pacificTodayDate(startsAt) !== day)
+          throw new PlanError("Choose a future time on the plan date in Portland.");
+        if (!dinnerName(placeId)) throw new PlanError("That dinner place is unavailable. Choose another place.", 409);
+        if (prior?.placeId === placeId && prior.startsAt === startsAt && prior.partySize === partySize) return id;
+        // The immediate transaction serializes the independent dinner revision.
+        // Changes to it never touch a poll, attendance, ride, or booking.
+        db.prepare(`INSERT INTO friend_plan_dinner(plan,place_id,starts_at,party_size,revision)
+          VALUES(?,?,?,?,1) ON CONFLICT(plan) DO UPDATE SET place_id=excluded.place_id,
+          starts_at=excluded.starts_at, party_size=excluded.party_size, revision=revision+1`)
+          .run(id, placeId, startsAt, partySize);
+        for (const p of people)
+          if (dinnerRecipient(row, p, time)) tell(p.id, "Your group plan changed", "dinner");
+        return id;
+      }
       const options = optionsQuery.all(id) as { id: number }[];
       if ("eventId" in data) {
         if (!options.some((o) => o.id === data.eventId))

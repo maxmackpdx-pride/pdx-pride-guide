@@ -49,6 +49,9 @@ export function registerInboxDelivery(
   const find = db.prepare("SELECT * FROM inbox_pending_notices WHERE id=? AND actor=?");
   const clear = db.prepare("DELETE FROM inbox_pending_notices WHERE id=?");
   const add = db.prepare("INSERT INTO inbox_pending_notices(id,actor,source,notice) VALUES(?,?,?,?)");
+  const pendingFor = db.prepare(`SELECT * FROM inbox_pending_notices WHERE actor=@actor
+    AND json_extract(source,'$.kind')=@kind AND json_extract(source,'$.ref')=@ref
+    AND json_extract(source,'$.revision')=@revision`);
   const active = db.prepare("SELECT 1 FROM users WHERE id=? AND status='active'");
   const checks: NonNullable<DecisionNotice["outbox"]>["checks"] = {};
 
@@ -93,6 +96,13 @@ export function registerInboxDelivery(
   }
   inbox.outbox = {
     checks,
+    // Retry only the original failed recipients. send() checks access again
+    // atomically with inserting the message and removing the pending record.
+    pending(source) {
+      return (pendingFor.all(source) as Pending[])
+        .filter(row => current(row))
+        .map(row => () => send(row.id, source.actor) !== "pending");
+    },
     stage(source, notice) {
       const id = randomUUID();
       add.run(id, source.actor, JSON.stringify(source), JSON.stringify(notice));

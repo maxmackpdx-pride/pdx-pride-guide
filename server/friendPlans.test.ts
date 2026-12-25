@@ -358,7 +358,15 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
   skip: !process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE && "Set PLAYWRIGHT_CHROMIUM_EXECUTABLE for the isolated UI test",
   timeout: 90_000,
 }, async t => {
-  const { request, notices, advance, get } = await fixture(t);
+  const { db, request, notices, advance, get } = await fixture(t);
+  db.exec(`CREATE TABLE businesses (id INTEGER PRIMARY KEY,name TEXT,type TEXT,active INTEGER,status TEXT,
+    address TEXT,locations TEXT,hours TEXT,description TEXT,lat REAL,lng REAL);
+    INSERT INTO businesses(id,name,type,active,status,address,hours,lat,lng) VALUES
+      (6,'Alder Hall','venue',1,'OPEN','1 Test Ave',NULL,45.520,-122.670),
+      (9,'Sidecar','restaurant',1,'OPEN','100 Test Ave','Daily 11am–11pm',45.524,-122.670),
+      (23,'Juniper','restaurant',1,'OPEN','200 Test Ave','Daily 11am–11pm',45.528,-122.670)`);
+  const directory = (db.prepare("SELECT * FROM businesses").all() as Record<string, unknown>[])
+    .map(place => ({ ...place, active: !!place.active }));
   const { chromium } = await import("playwright");
   const { build } = await import("esbuild");
   const { outputFiles } = await build({
@@ -384,8 +392,8 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
         ({path}) => ({path, namespace:"fixture"}));
       builder.onLoad({filter:/.*/, namespace:"fixture"}, () => ({ resolveDir: process.cwd(), loader:"tsx", contents: `
         export function useAuth(){return {user:{id:window.member}}}
-        export default function Rides({eventId,occurrenceDate,initialIntent,section}){
-          return <output>{[eventId,occurrenceDate,initialIntent,section].join("/")}</output>
+        export default function Rides({eventId,occurrenceDate,initialIntent,section,planRoute}){
+          return <output data-route={JSON.stringify(planRoute)}>{[eventId,occurrenceDate,initialIntent,section].join("/")}</output>
         }
       ` }));
     }}],
@@ -406,6 +414,7 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
       if (url.pathname === "/") return route.fulfill({ contentType:"text/html", body:
         '<meta name="viewport" content="width=device-width"><style>body{margin:0;background:black}</style><main></main>' });
       if (url.pathname === "/api/ridez/pickups") return route.fulfill({ json: [] });
+      if (url.pathname === "/api/directory") return route.fulfill({ json: directory });
       if (!url.pathname.startsWith(friendPlansPath)) return route.abort();
       const payload = req.method() === "POST" ? req.postDataJSON() : undefined;
       const status = payload && url.pathname.endsWith("/expenses") ? 201 : 200;
@@ -420,14 +429,32 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
     }
     const panel = page.getByRole("dialog", { name:"Plan with friends" });
     const check = async (screen: string) => {
-      const surface = panel.locator('[data-plan="' + screen + '"]');
+      const expense = screen.startsWith("HP1");
+      const dinner = screen.startsWith("W");
+      const code = screen === "W516-change" ? "W516" : screen;
+      const surface = panel.locator(expense ? '[data-hub="HP1"]' : '[data-plan="' + code + '"]');
       await surface.waitFor();
       await page.evaluate(() => document.fonts.ready);
+      if (expense || dinner) {
+        if (screen === "W044" || screen === "W053") await panel.evaluate(el => el.scrollTo(0, 0));
+        else await surface.evaluate(node => node.scrollIntoView({block:"center"}));
+        assert.ok(await surface.evaluate(el => el.scrollWidth <= el.clientWidth + 1), screen + " too wide");
+      }
+      if (expense) {
+        const title = await surface.locator("h2").evaluate(node => {
+          const css = getComputedStyle(node);
+          return [css.fontFamily.split(",")[0].replaceAll('"', ""), css.fontWeight, css.textTransform];
+        });
+        assert.deepEqual(title, ["Barlow Semi Condensed", "900", "uppercase"]);
+        for (const height of await surface.locator(".fp-expense-list label").evaluateAll(nodes =>
+          nodes.map(node => node.getBoundingClientRect().height))) assert.ok(height >= 44);
+      }
       if (process.env.V9_SCREENSHOTS) await page.screenshot({
         path: process.env.V9_SCREENSHOTS + "/plan-" + screen + "-" + viewer + "-" + width + ".png",
       });
       assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), screen + " overflows at " + width);
-      for (const [font, weight, caps, tracking, height] of await surface.locator("button.fp-cta").evaluateAll(nodes =>
+      const buttons = surface.locator(expense || dinner ? "button:visible" : "button.fp-cta");
+      for (const [font, weight, caps, tracking, height] of await buttons.evaluateAll(nodes =>
         nodes.map(el => {
           const css = getComputedStyle(el);
           return [css.fontFamily.split(",")[0].replaceAll('"', ""), css.fontWeight, css.textTransform,
@@ -527,12 +554,106 @@ test("Hub private plan, both receipts, confirmation, individual replies and undo
   assert.deepEqual((await get(1)).members.map(m=>m.attendance), ["confirmed","confirmed","maybe"]);
   assert.equal(await creator.panel.getByRole("link",{name:/My schedule/i}).getAttribute("href"),
     "/b?drawer=hub&tab=schedule&date=2027-02-13");
+
+  const beforeDinner = await get(1);
+  await creator.check("W044");
+  await creator.click(/^Dinner or drinks$/i);
+  await creator.panel.getByRole("button",{name:/^View Sidecar$/i}).waitFor();
+  assert.equal(await creator.panel.getByLabel("Dinner time").inputValue(), "18:30");
+  assert.equal(await creator.panel.getByLabel("Party size").inputValue(), "3");
+  assert.equal(await creator.panel.getByRole("button",{name:/Near Alder Hall/i}).getAttribute("aria-pressed"), "true");
+  assert.match(await creator.panel.getByRole("button",{name:/^View Sidecar$/i}).innerText(), /0\.3 mi/i);
+  assert.match(await creator.panel.getByRole("button",{name:/^View Juniper$/i}).innerText(), /0\.6 mi/i);
+  await creator.check("W074");
+  await creator.click(/^View Sidecar$/i);
+  await creator.check("W075");
+  await creator.click(/^Add to plan$/i);
+  await creator.panel.getByRole("status").filter({hasText:/Added.*Table for 3/i}).waitFor();
+  await creator.check("W516");
+  await creator.click(/^Back to plan$/i);
+  await creator.panel.getByText("Dinner at Sidecar").waitFor();
+  await creator.check("W053");
+  await confirmer.refresh();
+  await confirmer.panel.getByText("Dinner at Sidecar").waitFor();
+  assert.equal(await confirmer.panel.getByRole("button",{name:/Change dinner/i}).count(), 0);
+  await creator.click(/^Change dinner$/i);
+  await creator.click(/^View Juniper$/i);
+  await creator.check("W076");
+  await creator.click(/^Save to Meet at the show$/i);
+  await creator.panel.getByRole("status").filter({hasText:/Dinner updated/i}).waitFor();
+  await creator.check("W516-change");
+  await creator.click(/^Back to plan$/i);
+  await creator.panel.getByText("Dinner at Juniper").waitFor();
+  await confirmer.refresh();
+  await confirmer.panel.getByText("Dinner at Juniper").waitFor();
+  assert.equal(await confirmer.panel.getByText("Dinner at Sidecar").count(), 0);
+  const nextRide = creator.panel.locator('[data-plan="W046"]');
+  await nextRide.filter({hasText:/Juniper to Alder Hall.*8:45 PM PT/i}).waitFor();
+  await creator.check("W046");
+  await creator.click(/^Find a ride$/i);
+  const ride = creator.panel.locator("output[data-route]");
+  assert.equal(await ride.innerText(), "21/2027-02-13/need/rides");
+  assert.deepEqual(JSON.parse((await ride.getAttribute("data-route"))!), {
+    origin: "Juniper", destination: "Alder Hall", eventId: 21, eventStartsAt: at("21:00"), arriveBy: at("20:45"),
+  });
+  await creator.click(/^Close Ridez$/i);
+  await creator.panel.getByText("Dinner at Juniper").waitFor();
+  for (const id of [1, 2, 3]) {
+    const plan = await get(id);
+    assert.equal(plan.id, beforeDinner.id);
+    assert.deepEqual(plan.members, beforeDinner.members);
+    assert.equal(plan.dinner?.placeId, 23);
+    assert.equal(plan.dinner?.startsAt, at("18:30"));
+    assert.equal(plan.dinner?.partySize, 3);
+    assert.equal(plan.dinner?.revision, 2);
+    assert.equal(plan.poll?.pick, 21);
+    assert.equal(plan.poll?.myArrival, id === 3 ? "open" : "own");
+  }
+
   await creator.click(/^Shared expenses$/i);
+  const expenses = creator.panel.locator('[data-hub="HP1"]');
   await creator.click(/^Add expense$/i);
   await creator.panel.getByLabel("Expense name").fill("Dinner");
-  await creator.panel.getByLabel("Total amount in dollars").fill("42");
+  await creator.panel.getByLabel("Total amount in dollars").fill("90");
+  assert.equal(await expenses.getByRole("checkbox", { checked:true }).count(), 3);
+  const payer = expenses.getByRole("combobox", { name:/Paid by/i });
+  assert.equal(await payer.inputValue(), "1");
   await creator.click(/^Save expense$/i);
-  await creator.panel.getByText(/Your share \$14.00/).waitFor();
+  await expenses.getByText(/Your share \$30.00/).waitFor();
+  await creator.click(/^Add expense$/i);
+  await expenses.getByLabel("Expense name").fill("Parking");
+  await expenses.getByLabel("Total amount in dollars").fill("12");
+  const author = expenses.getByRole("checkbox", { name:/Jordan/i });
+  assert.ok(await author.isChecked() && await author.isDisabled());
+  await expenses.getByRole("checkbox", { name:/Lee/i }).uncheck();
+  assert.equal(await payer.getByRole("option", { name:/Lee/i }).count(), 0);
+  await payer.selectOption({ label:"Sam" });
+  await expenses.getByRole("checkbox", { name:/Sam/i }).uncheck();
+  assert.equal(await payer.inputValue(), "");
+  await expenses.getByRole("checkbox", { name:/Sam/i }).check();
+  assert.ok(await expenses.getByRole("button", { name:/Save expense/i }).isDisabled());
+  await payer.selectOption({ label:"Sam" });
+  assert.ok(await expenses.getByRole("checkbox", { name:/Sam/i }).isChecked());
+  await creator.check("HP1-add");
+  await creator.click(/^Save expense$/i);
+  await expenses.getByText(/Your share \$36.00/).waitFor();
+  await expenses.getByText("$12.00 shared by 2 people").waitFor();
+  const parking = expenses.locator("article").filter({hasText:/Parking/i});
+  await parking.getByText("Paid by Sam").waitFor();
+  await parking.getByText("Visible to you and Sam.").waitFor();
+  await expenses.getByText("Visible to you, Lee, and Sam.").waitFor();
+  await creator.check("HP1");
+  await confirmer.refresh();
+  await confirmer.click(/^Shared expenses$/i);
+  const lee = confirmer.panel.locator('[data-hub="HP1"]');
+  await lee.getByText(/Your share \$30.00/).waitFor();
+  assert.equal(await lee.locator("article").count(), 1);
+  assert.match(await lee.innerText(),/dinner/i);
+  await lee.getByText("Visible to you, Jordan, and Sam.").waitFor();
+  await lee.getByText("Paid by Jordan").waitFor();
+  assert.doesNotMatch(await lee.innerText(),/parking|paid by sam|\$(?:6|12|36)\.00/i);
+  await confirmer.check("HP1");
+  await creator.click(/^Back to plan$/i);
   await creator.click(/^Unconfirm pick$/i);
   await creator.check("XUNDO");
   await creator.click(/^Return to results$/i);

@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { FriendPlan } from "@shared/friendPlans";
 import type { RidePickup } from "@shared/ridePickups";
 import {
   confirmedPickup,
+  planRideRoute,
+  matchesPlanRide,
   pickupInput,
   rideAction,
   rideTime,
@@ -111,4 +114,52 @@ test("New planning evidence immediately revokes a cached meeting point", () => {
     { ...plan, meetingDisclosure: "withheld" as const }]) {
     assert.equal(confirmedPickup([point], event, { ...ride, plan: stale }), undefined);
   }
+});
+
+const showAt = Date.parse("2026-12-27T05:00:00Z");
+const dinnerAt = Date.parse("2026-12-27T02:30:00Z");
+const target = Date.parse("2026-12-27T04:45:00Z");
+const plan: FriendPlan = {
+  id: "private-plan", name: "Saturday night", startsAt: dinnerAt, city: "Portland",
+  creator: { id: 1, name: "Jordan" }, invited: false,
+  members: [{ id: 1, name: "Jordan", status: "joined", attendance: "confirmed" }],
+  privateStops: [{ at: showAt + 7200000, label: "Private stop" }],
+  dinner: { placeId: 33, name: "Sidecar", partySize: 3, startsAt: dinnerAt, revision: 1, notifyFailed: false },
+  poll: {
+    closesAt: dinnerAt, closed: true, revision: 2, myVote: event.eventId, myArrival: "own",
+    pick: event.eventId, confirmedBy: 1, needsAnswer: false,
+    choices: [{ eventId: event.eventId, votes: 2, show: {
+      id: event.eventId, startsAt: showAt, title: event.title, venue: event.venue, day: "SAT", poster: null,
+    } }],
+  },
+};
+
+test("W046/W209 carries only the public plan leg and the arrival goal, independent of driver information", () => {
+  const route = planRideRoute(plan, at);
+  assert.deepEqual(route, {
+    origin: "Sidecar", destination: "Alder Hall", arriveBy: target, eventId: event.eventId, eventStartsAt: showAt,
+  });
+  assert.equal(rideTime(route!.arriveBy, event.date), "8:45 PM");
+  assert.equal(planRideRoute({ ...plan, dinner: { ...plan.dinner!, name: "Juniper" } }, at)?.origin, "Juniper");
+  const live = { ...event, eventStartsAt: showAt };
+  assert.ok(matchesPlanRide(route!, live));
+  assert.ok(matchesPlanRide({ ...route!, destination: "Alder Hall · Main Room" }, live));
+  for (const change of [
+    { open: false }, { venue: "Another venue" }, { destination: "Private venue" }, { date: "2026-12-27" },
+    { eventStartsAt: null }, { eventStartsAt: showAt + 3600000 }, { eventId: 822 },
+  ]) assert.equal(matchesPlanRide(route!, { ...live, ...change }), false);
+  assert.deepEqual(routeLabels(live, ride), { from: ride.area, to: "Downtown" });
+  assert.equal(confirmedPickup([seat], live, ride), seat);
+});
+
+test("W209 never infers a goal from a lone show, an unresolved vote or an existing ride", () => {
+  const poll = plan.poll!;
+  for (const change of [
+    { dinner: null }, { invited: true }, { poll: null }, { poll: { ...poll, pick: null } },
+    { poll: { ...poll, myArrival: "ride" as const } },
+    { poll: { ...poll, choices: [{ eventId: event.eventId, show: null, votes: null }] } },
+    { dinner: { ...plan.dinner!, startsAt: target } },
+    { dinner: { ...plan.dinner!, startsAt: dinnerAt - 86400000 } },
+  ]) assert.equal(planRideRoute({ ...plan, ...change }, at), undefined);
+  assert.equal(planRideRoute(plan, target), undefined);
 });

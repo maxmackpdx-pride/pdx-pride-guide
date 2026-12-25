@@ -21,6 +21,16 @@ export type FriendPlan = {
     attendance: "confirmed" | "maybe" | null;
   })[];
   privateStops: { at: number; label: "Private stop" }[];
+  /** Retain the edit token when a listing leaves the public directory. */
+  dinnerRevision?: number;
+  dinner?: {
+    placeId: number;
+    name: string;
+    startsAt: number;
+    partySize: number;
+    revision: number;
+    notifyFailed: boolean;
+  } | null;
   poll: {
     closesAt: number;
     closed: boolean;

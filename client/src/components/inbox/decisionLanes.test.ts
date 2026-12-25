@@ -36,6 +36,16 @@ test("plan owner may have a ballot to answer and an outgoing ask. Other voters s
   assert.equal(decisionLanes(2,[],[chosen],[],[],when).answer.length,1);
   assert.equal(decisionLanes(2,[],[{...chosen,poll:{...chosen.poll,needsAnswer:false}}],[],[],when).answer.length,0);
 });
+test("W339 dinner context never adds another decision before or after joining",()=>{
+  const dinner={placeId:9,name:"Sidecar",startsAt:when+5000,partySize:3,revision:1,notifyFailed:false};
+  const invited={...plan,dinner,invited:true,poll:null};
+  const joined={...plan,dinner};
+  const pending=(item:FriendPlan)=>decisionLanes(2,[],[item],[],[],when).answer;
+  assert.deepEqual(pending(invited),[{kind:"plan",item:invited}]);
+  assert.deepEqual(pending(joined),[{kind:"plan",item:joined}]);
+  assert.deepEqual(pending({...joined,poll:{...plan.poll!,myVote:12}}),[]);
+  assert.deepEqual(pending({...joined,poll:null}),[]);
+});
 test("only a pending pickup appears, on different sides for the driver and passenger",()=>{
   const driver={...seat,driver:true},done={...seat,proposedAt:null};
   const lanes=decisionLanes(1,[],[],[seat,driver,done],[],when);

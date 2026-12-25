@@ -68,7 +68,7 @@ export function InboxLanes({lane,select,find,children,close}:Props) {
   },[current,find,lane,loading,select]);
   const back = () => {setDetail(null);action.reset();};
   const open = (item:Detail) => {select(current);setDetail(item);};
-  const row = (key:string,label:string,title:string,subtitle:string,cta:string,run:()=>void,screen?:string) =>
+  const row = (key:string,label:string,title:string,subtitle:ReactNode,cta:string,run:()=>void,screen?:string) =>
     <button type="button" className="il-row" key={key} onClick={run} disabled={action.isPending} data-inbox={screen}>
       <span>
         <span className="il-kicker">{label}</span>
@@ -152,7 +152,12 @@ export function InboxLanes({lane,select,find,children,close}:Props) {
           const subtitle = p.invited ? "Invitation from "+p.creator.name : poll?.needsAnswer ? "Are you going?"
             : id==="answer" && poll ? "Vote by "+moment(poll.closesAt)
             : status || (voted!==null ? voted+" of "+joined+" voted" : poll?.myVote ? "Vote recorded" : moment(p.startsAt));
-          return row("plan"+p.id,"Plan with friends",p.name,subtitle,p.invited || !poll ? "Open plan"
+          // W339 uses only the shared stop already visible to this viewer.
+          // Joining and voting remain sequential decisions on the same plan.
+          const dinner = id==="answer" && (p.invited || (poll && !poll.closed && !poll.pick && !poll.needsAnswer))
+            ? p.dinner : null;
+          const details = dinner ? <>{subtitle}<br/>Dinner at {dinner.name} · {moment(dinner.startsAt)} PT</> : subtitle;
+          return row("plan"+p.id,"Plan with friends",p.name,details,p.invited || !poll ? "Open plan"
             : poll.needsAnswer ? "Answer RSVP" : !poll.closed && !poll.pick ? "Open ballot" : "See results",()=>openPlan(p.id));
         })}
         {loading && <p role="status"><Clock3 size={16} aria-hidden/> Checking requests…</p>}

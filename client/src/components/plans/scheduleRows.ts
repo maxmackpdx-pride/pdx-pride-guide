@@ -73,7 +73,11 @@ export function scheduleRows(
     const pick = poll?.choices.find((c) => c.eventId === poll.pick)?.show;
     if (today(plan.startsAt)) {
       openPlans.push({ id: plan.id, name: plan.name });
-      if (plan.startsAt !== pick?.startsAt) rows.push({ at: plan.startsAt, label: plan.name });
+      if (plan.startsAt !== pick?.startsAt && plan.startsAt !== plan.dinner?.startsAt)
+        rows.push({ at: plan.startsAt, label: plan.name });
+    }
+    if (plan.dinner && today(plan.dinner.startsAt)) {
+      rows.push({ at: plan.dinner.startsAt, label: "Dinner at " + plan.dinner.name });
     }
     if (pick) addShow(pick.id, pick.title, pick.venue, pick.startsAt, pick.day, pick.poster);
     for (const { at } of plan.privateStops) {

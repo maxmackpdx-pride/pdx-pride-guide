@@ -1,0 +1,117 @@
+.fp .fp-stack[hidden] { display: none; }
+.fp-dinner, .fp-dinner-slot, .fp-dinner-delivery { min-width: 0; }
+.fp-dinner-slot, .fp-dinner-delivery, .fp-dinner-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fp-dinner-slot .fp-row span { flex: 1; }
+.fp .fp-dinner-top, .fp .fp-dinner-visit { display: grid; gap: 8px; }
+.fp .fp-dinner :is(h2,h3), .fp .fp-dinner-slot h3 { color: var(--text-hi); }
+.fp-panel .fp-dinner h2 { font-size: 24px; }
+.fp .fp-dinner h2:focus { outline: none; }
+.fp-panel .fp-dinner input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 16px;
+  min-height: 48px;
+  border: 1px solid var(--evz-mist-9aa7b0);
+  border-radius: 24px;
+  background: var(--fbx-chip-bg);
+}
+.fp-panel .fp-dinner input[type="search"]::placeholder { color: var(--evz-mist-cfd8de); opacity: 1; }
+.fp-panel .fp-dinner input:focus-visible { outline: 2px solid var(--text-hi); outline-offset: 2px; }
+.fp .fp-dinner .fp-k { color: var(--neon-orange); }
+.fp-dinner-controls { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+.fp .fp-dinner-controls label { font: 400 16px/1.55 var(--font-body); }
+.fp .fp-dinner-controls :is(input, select) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 8px;
+  border: 1px solid var(--evz-mist-9aa7b0);
+  border-radius: 12px;
+  color: var(--text-hi);
+  background: var(--fbx-chip-bg);
+  font: 400 16px/1.55 var(--font-body);
+}
+.fp .fp-dinner :is(select,a):focus-visible { outline: 2px solid var(--text-hi); outline-offset: 2px; }
+.fp .fp-dinner-near[aria-pressed=true] { --c: var(--neon-orange); }
+.fp button.fp-dinner-option {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  text-align: left;
+  background: var(--fbx-chip-bg);
+  border: 1px solid var(--ink-border-strong);
+  border-radius: 16px;
+  color: var(--text-hi);
+  box-shadow: none;
+}
+.fp .fp-dinner :is(.fp-dinner-thumb, .fp-dinner-art) {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--neon-orange);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--neon-orange) 24%, var(--z-oled)), var(--fbx-chip-bg));
+}
+.fp .fp-dinner .fp-dinner-art { height: clamp(108px, 18dvh, 172px); }
+.fp .fp-dinner .fp-dinner-art:not(:has(img)) { height: 96px; }
+.fp .fp-dinner :is(.pzr-art,.pzr-d-art) { position: absolute; inset: 0; display: grid; place-items: center; }
+.fp .fp-dinner .pzr-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fp .fp-dinner :is(.pzr-logo, .pzr-d-logo) { display: grid; place-items: center; max-width: 90%; }
+.fp .fp-dinner :is(.pzr-logo, .pzr-d-logo) img { max-width: 100%; max-height: 64px; object-fit: contain; }
+.fp .fp-dinner .pzr-no-logo, .fp .fp-dinner :is(.pzr-art, .pzr-d-art):has(img) + svg { display: none; }
+.fp .fp-dinner-option svg, .fp .fp-dinner-share svg { color: var(--neon-orange); }
+.fp .fp-dinner-option small { margin-top: 4px; }
+.fp .fp-dinner-share, .fp .fp-dinner-added {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fp .fp-dinner-share svg, .fp .fp-dinner-added svg { flex-shrink: 0; margin-top: 4px; }
+.fp .fp-dinner-visit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 700 16px/1.15 var(--heading);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--action);
+}
+.fp .fp-dinner-delivery { padding: 16px; border: 1px solid var(--neon-orange); border-radius: 16px; }
+.fp .fp-dinner-delivery p[role=status] { color: var(--text-hi); }
+
+/* Ridez opens inside the plan, outside the night drawer's form styles. */
+.fp-panel .event-planning .ridez-choices { gap: 8px; }
+.fp-panel .event-planning .ridez-choices button {
+  min-height: 44px;
+  min-width: 0;
+  padding-inline: 4px;
+  font: 700 13.6px/1.15 "Barlow Semi Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.fp-panel .event-planning :is(form, label) { min-width: 0; }
+.fp-panel .event-planning select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--ink-750);
+  border-radius: 12px;
+  background: var(--ink-750);
+  color: var(--text-hi);
+  font: 500 16px/1.25 var(--font-body);
+}

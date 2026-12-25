@@ -145,3 +145,17 @@ test("A removed group pick cannot return to the schedule unless independently sa
     true,
   );
 });
+
+test("W048 and W053 keep only the chosen dinner alongside the original pickup and private time", () => {
+  const dinner = { placeId: 9, name: "Sidecar", partySize: 3, startsAt: at("18:30"), revision: 1, notifyFailed: true };
+  const current = { ...plan, dinner };
+  const rows = scheduleRows(sat, [current], [seat], []).rows;
+  assert.deepEqual(rows.map(row => row.label),
+    ["Dinner at Sidecar", "Pickup reminder", "Pickup with Sam", "Phase at Alder Hall", "Private stop"]);
+  assert.deepEqual(rows[0], { at: at("18:30"), label: "Dinner at Sidecar" });
+  const revised = { ...plan, dinner: { ...dinner, name: "Juniper", placeId: 23, revision: 2 } };
+  assert.deepEqual(scheduleRows(sat, [revised], [seat], []).rows,
+    [{ at: at("18:30"), label: "Dinner at Juniper" }, ...rows.slice(1)]);
+  assert.deepEqual(scheduleRows(sat, [{ ...current, invited: true }], [], []).rows, []);
+  assert.deepEqual(scheduleRows(sun, [current], [], []).rows, []);
+});
