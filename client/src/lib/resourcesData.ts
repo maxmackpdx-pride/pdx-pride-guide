@@ -1095,7 +1095,8 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
           "Resource referrals",
           "Utility help"
         ],
-        "scope": "Oregon & Southwest Washington",
+        "scope": "Oregon",
+        "categorySourceUrl": "https://www.211info.org/2026/01/sw-washington-211-services/",
         "desc": "A free, confidential starting point for finding local help with housing, food, utilities, child care, health care and other everyday needs. 211info connects you with community providers; eligibility, appointments and funding vary.",
         "howToStart": "Call 211 or 866-698-6155 and share your ZIP code and what you need. You can also text your ZIP code to 898211, email help@211info.org, or search online. Ask for an interpreter if needed. If a utility shutoff is pending, also contact your utility directly.",
         "phone": "tel:211",
@@ -1319,6 +1320,22 @@ const RESOURCE_CATEGORY_SOURCE: ResourceCategory[] = [
             "sourceChecked": "October 13, 2026"
           }
         ]
+      },
+      {
+        "name": "Washington 211",
+        "sub": "Find local help",
+        "scope": "Vancouver, WA · Southwest Washington",
+        "aliases": ["WA 211", "WA211", "211 Washington"],
+        "serviceTags": ["Resource referrals", "Housing", "Food"],
+        "desc": "Find housing, food and other community services in Washington. Check availability with each provider.",
+        "howToStart": "Call 211 in Washington or search the Washington 211 directory.",
+        "phone": "tel:211",
+        "phoneLabel": "Call 211 in Washington",
+        "url": "https://wa211.org/",
+        "cta": "Find local resources",
+        "sourceUrl": "https://wa211.org/",
+        "sourceChecked": "December 24, 2026",
+        "categorySourceUrl": "https://www.211info.org/2026/01/sw-washington-211-services/"
       },
       {
         "name": "Energy & utility assistance",

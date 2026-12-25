@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { FoodResource, FoodType } from "@shared/foodResources";
+import { Check, LocateFixed, MessageCircle } from "lucide-react";
 import "./FoodPickup.css";
 
 type Visit = { place: FoodResource; zip: string; type: FoodType; stale: boolean };
@@ -24,10 +25,11 @@ export function FoodPickup({ place, zip, type, stale }: Visit) {
     <>
       <button
         type="button"
-        className="needz-visit"
+        className="needz-visit nz-food-fill"
         aria-haspopup="dialog"
         onClick={() => {
           panel.current?.showModal();
+          if (panel.current) panel.current.scrollTop = 0;
           heading.current?.focus({ preventScroll: true });
         }}
       >
@@ -36,6 +38,7 @@ export function FoodPickup({ place, zip, type, stale }: Visit) {
       <dialog
         ref={panel}
         className="needz-pickup"
+        data-needz={questions ? "U117" : "U116"}
         aria-labelledby={label}
         onClose={() => setQuestions(false)}
         onKeyDown={(event) => {
@@ -48,48 +51,66 @@ export function FoodPickup({ place, zip, type, stale }: Visit) {
         }}
       >
         <div className="needz-pickup__body">
-          <h3 ref={heading} tabIndex={-1} id={label}>
-            {questions ? "Before pickup" : place.name}
-          </h3>
+          <div>
+            <span className="nz-food-tag">{questions ? place.name : "Food / Listed service"}</span>
+            <h3 ref={heading} tabIndex={-1} id={label}>
+              {questions ? "Before pickup" : place.name}
+            </h3>
+          </div>
           {stale && <p role="status">Earlier results. Check with the provider before traveling.</p>}
           {questions ? (
             <>
-              <p>Questions to ask {place.name}</p>
+              <div className="nz-visit-intro">
+                <img src="/brand/needz/food.png" width={48} height={56} alt="" />
+                <div><h4>Questions to ask</h4><p>{place.name}</p></div>
+              </div>
               <ul>
-                <li>Can I pick up {food} today?</li>
-                <li>What should I bring?</li>
-                <li>Which entrance should I use?</li>
+                <li><MessageCircle size={16} aria-hidden />Can I pick up {food} today?</li>
+                <li><MessageCircle size={16} aria-hidden />What should I bring?</li>
+                <li><MessageCircle size={16} aria-hidden />Which entrance should I use?</li>
               </ul>
             </>
           ) : (
             <>
-              <p>{place.distance ? place.distance + " from " + zip : "Near " + zip}</p>
-              {place.address && <p>{place.address}</p>}
-              <div>
-                <h4>Listed hours</h4>
-                {place.hours.length ? (
-                  place.hours.map((row, index) => <p key={index}>{row}</p>)
-                ) : (
-                  <p>Hours aren’t listed.</p>
-                )}
-              </div>
-              {place.notes && <p>{place.notes}</p>}
-              {place.serviceArea && (
+              <div className="nz-visit-intro">
                 <div>
-                  <h4>Service area</h4>
-                  <p>{place.serviceArea}</p>
+                  <span className="nz-food-tag">Listed hours</span>
+                  {place.hours.length ? (
+                    place.hours.map((row, index) => <p key={index} className="nz-visit-hours">{row}</p>)
+                  ) : (
+                    <p>Hours aren’t listed.</p>
+                  )}
+                  <p>{place.distance ? place.distance + " from " + zip : "Near " + zip}</p>
                 </div>
+                <img src="/brand/needz/food.png" width={64} height={74} alt="" />
+              </div>
+              {place.address && <p>{place.address}</p>}
+              <div className="nz-visit-prompt">
+                <LocateFixed size={20} aria-hidden />
+                <div><h4>Public entrance</h4><p>Ask which entrance to use for pickup.</p></div>
+              </div>
+              <div className="nz-visit-prompt">
+                <Check size={20} aria-hidden />
+                <div>
+                  <h4>What to bring</h4>
+                  <p>{type === "meals" ? "Ask the provider what you’ll need." : "Bring a bag if you have one."}</p>
+                </div>
+              </div>
+              {place.notes && (type === "meals" || place.notes.trim().toLowerCase() !== "bring a bag if you have one.") && (
+                <div><h4>Provider notes</h4><p>{place.notes}</p></div>
               )}
-              <div>
-                <h4>Public entrance</h4>
-                <p>Ask which entrance to use for pickup.</p>
-              </div>
-              <div>
-                <h4>What to bring</h4>
-                <p>Bring a bag if you have one.</p>
-              </div>
+              {place.serviceArea && <div><h4>Service area</h4><p>{place.serviceArea}</p></div>}
               <p>Confirm hours and pickup availability before heading out.</p>
             </>
+          )}
+          {questions ? (
+            <button className="needz-visit nz-food-fill" type="button" onClick={() => setQuestions(false)}>
+              {type === "groceries" ? "Back to pantry" : "Back to details"}
+            </button>
+          ) : (
+            <button className="needz-visit nz-food-fill" type="button" onClick={() => setQuestions(true)}>
+              Prepare for pickup
+            </button>
           )}
           {phone && (
             <a className="needz-visit" href={"tel:" + phone}>
@@ -100,15 +121,6 @@ export function FoodPickup({ place, zip, type, stale }: Visit) {
             <a className="needz-visit" href={provider} target="_blank" rel="noopener noreferrer">
               Provider details
             </a>
-          )}
-          {questions ? (
-            <button className="needz-visit" type="button" onClick={() => setQuestions(false)}>
-              {type === "groceries" ? "Back to pantry" : "Back to details"}
-            </button>
-          ) : (
-            <button className="needz-visit" type="button" onClick={() => setQuestions(true)}>
-              Prepare for pickup
-            </button>
           )}
           <button className="needz-visit" type="button" onClick={() => panel.current?.close()}>
             Back to results

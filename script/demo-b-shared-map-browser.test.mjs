@@ -302,3 +302,64 @@ test("Ridez full map retains the same canvas and camera across Need a ride, Offe
     }
     assert.deepEqual(errors,[]);
   });
+
+test("Needz full map retains camera and canvas across area, private search and provider return",
+  {...options,timeout:210000},async t=>{
+    const page=await previewPage(t,402);
+    page.setDefaultTimeout(55000);
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.addInitScript(()=>{
+      window.locationCalls=0;
+      const denied=(_ok,fail)=>{window.locationCalls++;fail?.({code:1});return 1;};
+      Object.defineProperty(navigator,"geolocation",{value:{getCurrentPosition:denied,watchPosition:denied,clearWatch(){}}});
+    });
+    await page.route("**/api/**",route=>{
+      const req=route.request(),path=new URL(req.url()).pathname;
+      if(req.method()!=="GET")return route.fulfill({json:{ok:true}});
+      if(path==="/api/auth/session")return route.fulfill({status:401,json:{}});
+      const fixtures={
+        "/api/home/stats":{},"/api/hub/feed":{items:[],nextCursor:null},
+        "/api/needz/map-waypoints":[{id:"fixture-needz",resource:"Prism Health",name:"Synthetic public clinic",
+          coordinates:[-122.649,45.526],category:"health",accent:"var(--neon-cyan)",logo:"/mapz-map/icons/types/healthcare.svg"}],
+      };
+      return route.fulfill({json:fixtures[path]??[]});
+    });
+    const res=await page.goto("/placez/map?mode=mapz&mapRoom=needz&layer=rezources&"+cameraQuery,
+      {waitUntil:"domcontentloaded"});
+    assert.equal(res.status(),200);
+    const room=page.locator('.mobile-home[data-full-map="needz"] [data-bdis="needz"]');
+    const search=room.getByRole("searchbox",{name:"Search services or organizations"});
+    const area=room.getByRole("combobox",{name:"Service area"});
+    const pin=page.locator('[data-entity-id="fixture-needz"]');
+    const canvas=page.locator(".zaylist-maps-root canvas.maplibregl-canvas");
+    await canvas.waitFor();
+    const original=await canvas.elementHandle();
+    const check=async()=>{
+      assert.equal(await canvas.count(),1);
+      assert.ok(await canvas.evaluate((node,first)=>node===first,original));
+      sameCamera(await page.evaluate(values));
+      sameCamera(await page.evaluate(view));
+      assert.equal(await page.evaluate(()=>window.locationCalls),0);
+      assert.equal(new URL(page.url()).searchParams.has("q"),false);
+    };
+    await pin.waitFor({state:"attached"});
+    await area.selectOption("OR");
+    await search.fill("No service matches 590172");
+    await pin.waitFor({state:"detached"});
+    await check();
+    await search.fill("Prism");
+    await pin.waitFor({state:"attached"});
+    await room.locator(".bdis-service").getByRole("button",{name:/Prism Health/i}).first().tap();
+    await page.getByRole("dialog",{name:"Prism Health",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Close resource"}).tap();
+    await search.waitFor();
+    assert.equal(await search.inputValue(),"Prism");
+    assert.equal(await area.inputValue(),"OR");
+    await check();
+    await page.locator(".mobile-home__grip").press("Enter");
+    await page.locator('.mobile-home__sheet[data-stop="peek"]').waitFor();
+    await pin.waitFor({state:"attached"});
+    await check();
+    assert.deepEqual(errors,[]);
+  });

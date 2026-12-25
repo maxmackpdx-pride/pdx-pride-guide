@@ -88,7 +88,8 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     (!mapRoom && (new URLSearchParams(query).has("place") || new URLSearchParams(query).has("event")));
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
   if (drawer === "needz") {
-    for (const key of ["door", "resource", "resourcePin", "community", "find"]) content.delete(key);
+    // Food Finder removes legacy ZIP prefills from the URL without discarding its live form.
+    for (const key of ["door", "resource", "resourcePin", "community", "find", "zip"]) content.delete(key);
   }
   const drawerIndex = drawer === "mizzed" ? 0 : worlds.findIndex(([id]) => id === drawer);
   const guest = !loading && !user;

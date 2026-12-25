@@ -206,7 +206,8 @@ for (const width of [390,320]) test("Needz food and provider titles at " + width
   await page.route("**/api/food-resources?*", route => {
     const query = new URL(route.request().url()).searchParams;
     assert.equal(query.get("zip"),"97215");
-    return route.fulfill({json:{resources:[resource],page:1,totalPages:1,total:1,zip:"97215",type:query.get("type")}});
+    return route.fulfill({json:{resources:[resource],page:1,totalPages:1,total:1,zip:"97215",
+      fetchedAt:"2026-12-24T18:00:00Z",stale:false,type:query.get("type")}});
   });
   await open(page,"/?drawer=needz");
   const drawer = page.locator("#home-drawer");
@@ -214,16 +215,20 @@ for (const width of [390,320]) test("Needz food and provider titles at " + width
   const food = drawer.getByRole("region",{name:"Food Finder"});
   const input = food.getByLabel("ZIP code");
   await input.fill("972");
-  assert.equal(await input.evaluate(node => node.validity.valid),false);
+  await food.getByRole("button",{name:/^find food$/i}).tap();
+  await food.getByRole("alert").waitFor();
+  assert.equal(await input.getAttribute("aria-invalid"),"true");
   await input.fill("97215");
   await food.getByRole("button",{name:"Find food"}).tap();
   await food.getByRole("link",{name:"Order online"}).waitFor();
   await page.evaluate(() => document.fonts.ready);
-  const name = food.locator(".bdis-food-stop h3");
+  const name = food.locator(".nz-food-result h3");
   const lines = await name.evaluate(node => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight));
   assert.ok(lines > 1.8 && lines < 2.2, "Expected two lines, got " + lines);
-  assert.equal(await food.locator('a[href="https://preview.invalid/order"]').count(),1);
-  await food.getByRole("button",{name:"Use SNAP"}).tap();
+  // Check the result card separately from its closed pickup dialog.
+  assert.equal(await food.locator('a[href="https://preview.invalid/order"]:not(dialog a)').count(),1);
+  assert.equal(await food.locator('a[href="https://preview.invalid/order"]:visible').count(),1);
+  await food.getByRole("button",{name:/^SNAP$/i}).tap();
   await food.getByRole("link",{name:"Washington Basic Food"}).waitFor();
   await food.getByText(/SNAP provides monthly/).waitFor();
   assert.equal(await food.evaluate(el => el.scrollWidth > el.clientWidth + 1),false);

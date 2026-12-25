@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import "./AuthModal.css";
 
@@ -48,7 +48,13 @@ export function AccessFrame({ screen, label, kicker, title, intro, children, onC
           </svg>
         </div>
         <div className="access-sheet">
-          <div className="access-kicker">{kicker}</div>
+          <div className="access-step">
+            <div className="access-kicker">{kicker}</div>
+            <a href="/needz?door=talk" target="_blank" rel="noopener noreferrer"
+              aria-label="Talk to someone in Needz (opens a new tab)">
+              Talk to someone <ArrowUpRight size={16} aria-hidden />
+            </a>
+          </div>
           <h2 ref={heading} tabIndex={-1} data-modal-initial-focus>{title}</h2>
           <p className="access-intro">{intro}</p>
           {children}

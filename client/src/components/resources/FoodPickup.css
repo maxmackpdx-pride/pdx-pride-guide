@@ -21,61 +21,66 @@
   overflow-wrap: anywhere;
   gap: 16px;
 }
-.needz-pickup .needz-pickup__body :is(h3, h4),
-.bdis .bdis-food .bdis-food-stop h3 {
-  font:
-    900 21px/1.05 "Barlow Semi Condensed",
-    sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.015em;
+.needz-pickup .needz-pickup__body h3 { font-size: 24px; }
+.needz-pickup .needz-pickup__body h4 { margin-bottom: 4px; }
+.needz-pickup .nz-visit-intro, .needz-pickup .nz-visit-prompt,
+.needz-pickup .needz-pickup__body li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.needz-pickup .nz-visit-intro { justify-content: space-between; }
+.needz-pickup .nz-visit-intro img { flex: none; }
+.needz-pickup .nz-visit-intro .nz-visit-hours {
+  color: var(--text-hi);
+  font: 700 20px/1.2 "Barlow", sans-serif;
+}
+.needz-pickup .nz-visit-prompt {
+  border-top: 1px solid var(--food-border);
+  padding-top: 16px;
+}
+.needz-pickup .needz-pickup__body :is(p, li) { white-space: pre-line; }
+.needz-pickup .needz-pickup__body ul {
+  display: grid;
+  gap: 12px;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.needz-pickup .needz-pickup__body h4 {
-  font-size: 17px;
-  margin-bottom: 4px;
+.needz-pickup .needz-pickup__body li {
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--ink-800, var(--ink-900));
+  border: 1px solid var(--food-border);
 }
-.needz-pickup .needz-pickup__body :is(p, li),
+.needz-pickup .needz-pickup__body svg { flex: none; color: var(--food-green); }
 .needz-prep :is(p, li) {
-  white-space: pre-line;
-  font:
-    400 16px/1.55 "Barlow",
-    sans-serif;
-  color: var(--text-hi, white);
   margin: 0;
+  white-space: pre-line;
+  font: 400 16px/1.55 "Barlow", sans-serif;
+  color: var(--text-hi);
 }
-.needz-pickup .needz-pickup__body ul,
 .needz-prep ul {
   display: grid;
-  margin: 0;
   gap: 12px;
   padding-inline-start: 20px;
+  margin: 0;
   list-style: disc;
 }
-.bdis .bdis-food .needz-visit,
-.nf .needz-visit,
-.needz-pickup .needz-visit,
 .needz-prep summary {
-  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px;
-  text-align: center;
-  text-decoration: none;
+  border-radius: 24px;
+  min-height: 44px;
   cursor: pointer;
+  background: var(--z-black);
   border: 1px solid currentColor;
-  background: var(--z-black, black);
-  color: var(--bdis-accent, var(--neon-cyan, white));
-  border-radius: 16px;
-}
-.bdis .bdis-food :is(button, .bdis-contacts a, .needz-visit),
-.nf .needz-visit,
-.needz-pickup .needz-visit,
-.needz-prep summary {
-  font-family: "Barlow Semi Condensed", sans-serif;
-  font-weight: 700;
+  color: var(--green-acid);
+  padding: 8px 12px;
+  font: 700 16px/1.1 "Barlow Semi Condensed", sans-serif;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: .06em;
 }
 .needz-prep {
   margin: 12px 0;

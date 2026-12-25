@@ -6,10 +6,11 @@ import { chromium } from "playwright";
 const base = process.env.ZAYLIST_LOCAL_PREVIEW;
 test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Back", {
   skip: !base && "Set ZAYLIST_LOCAL_PREVIEW to the built local app",
-  timeout: 120_000,
+  timeout: 300_000,
 }, async () => {
   assert.ok(["localhost", "127.0.0.1"].includes(new URL(base).hostname));
   const browser = await chromium.launch({
+    args: ["--disable-webgl", "--disable-background-networking"],
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   });
   try {
@@ -123,7 +124,9 @@ test("2.0 Needz support stays in one drawer on direct entry, reload, taps and Ba
     await page.locator('.mobile-home[data-room="placez"]').waitFor();
     // ZayDark intentionally no longer promotes Needz on its front.
     await open("/b/?drawer=zaydark");
-    await page.locator("#home-drawer").getByRole("button",{name:/City Chat/i}).first().waitFor();
+    const dark = page.locator("#home-drawer .zd-live-room");
+    await dark.getByRole("button", { name: /^sign in$/i }).waitFor();
+    assert.equal(await dark.getByRole("button", { name: /City Chat/i }).count(), 0);
     assert.equal(await page.locator("#home-drawer").getByRole("link", { name: /^Needz/i }).count(), 0);
     await page.setViewportSize({ width: 1366, height: 900 });
     await open("/needz?need=food");

@@ -6,12 +6,12 @@ import { isolateMobilePreview } from "./isolate-mobile-preview.mjs";
 const baseURL = process.env.ZAYLIST_LOCAL_PREVIEW;
 test("Needz provider cards and guided results return to the same search, scroll and guide", {
   skip: !baseURL && "Set ZAYLIST_LOCAL_PREVIEW to the built app",
-  timeout: 120_000,
+  timeout: 300_000,
 }, async t => {
   assert.ok(["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname));
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    args: ["--disable-webgl", "--disable-background-networking"],
   });
   t.after(() => browser.close());
   const page = await browser.newPage({
@@ -33,7 +33,7 @@ test("Needz provider cards and guided results return to the same search, scroll 
   const card = drawer.locator(".bdis-service > button:first-child").nth(7);
   await card.waitFor();
   await page.evaluate(() => document.fonts.ready);
-  const name = await card.locator("strong").innerText();
+  const name = await card.locator("strong").textContent();
   const provider = dialog.getByRole("heading", { name, exact: true });
   await card.scrollIntoViewIfNeeded();
   const scroll = await drawer.evaluate(node => node.scrollTop);

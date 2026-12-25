@@ -14,8 +14,14 @@ const previewOnly = !baseURL || process.env.LOCAL_PREVIEW !== "1";
 async function checkScreen(page, width, id) {
   const screen = page.locator('[data-access="' + id + '"]:visible');
   await screen.waitFor();
+  if (id !== "A07") {
+    const help = screen.getByRole("link", { name: /talk to someone in needz/i });
+    assert.equal(await help.getAttribute("href"), "/needz?door=talk");
+    assert.equal(await help.getAttribute("target"), "_blank");
+    assert.match(await help.getAttribute("rel"), /noreferrer/);
+  }
   await page.evaluate(() => document.fonts.ready);
-  const buttons = await screen.locator(".access-primary:visible, .access-secondary:visible, .hub-access__back:visible").evaluateAll(nodes => nodes.map(el => {
+  const buttons = await screen.locator(".access-primary:visible, .access-secondary:visible, .hub-access__back:visible, .access-step a:visible").evaluateAll(nodes => nodes.map(el => {
     const s = getComputedStyle(el);
     const box = el.getBoundingClientRect();
     const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

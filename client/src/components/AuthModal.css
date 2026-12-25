@@ -51,6 +51,11 @@
   padding: 0 20px max(32px, calc(env(safe-area-inset-bottom) + 16px));
 }
 .access-sheet::before { content: ""; display: block; width: 44px; height: 4px; border-radius: 4px; margin: 12px auto 20px; background: var(--text-hi); opacity: .38; }
+.access-step { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-block: -12px; }
+.pdx-auth-panel .access-step a {
+  flex: none; display: inline-flex; align-items: center; gap: 4px;
+  color: var(--text-body); font-size: 13.6px;
+}
 .access-kicker { font: 600 11px/1.4 var(--font-mono); text-transform: uppercase; color: var(--access-accent); letter-spacing: .2em; }
 .pdx-auth-panel h2 { margin: 8px 0; font: 900 32px/1.05 var(--access-face); letter-spacing: .015em; text-transform: uppercase; outline: 0; }
 .pdx-auth-panel p { color: var(--text-body); font: inherit; text-transform: none; letter-spacing: normal; margin: 0; }

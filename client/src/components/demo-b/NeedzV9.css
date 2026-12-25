@@ -1,0 +1,127 @@
+/* Keep the four primary choices and safety door above directory tools. */
+.bdis[data-bdis=needz] {
+  --nz-display: "Barlow Semi Condensed", sans-serif;
+  --nz-accent: var(--green-acid);
+  --nz-line: var(--evz-line-2c2c35);
+  --nz-muted: var(--evz-mist-cfd8de);
+  --nz-card: var(--evz-ink-0a0a0e);
+  padding-inline: 16px;
+  color-scheme: dark;
+}
+.bdis[data-bdis=needz] > .bdis-brand { display: none; }
+.bdis[data-bdis=needz] .nz-view {
+  min-width: 0; padding-top: 12px; color: var(--text-hi);
+  font: 400 16px/1.55 var(--font-body);
+  text-transform: none; letter-spacing: normal;
+}
+.bdis[data-bdis=needz] :is(.nz-view,.nz-cards,.nz-directory,.nz-offline,.nz-intake > div) {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px;
+}
+.bdis[data-bdis=needz] .nz-view[hidden] { display: none; }
+.bdis[data-bdis=needz] :is(.nz-cards,.nz-directory,.nz-offline) { gap: 12px; }
+.bdis[data-bdis=needz] .nz-view :is(button,a,summary):not(:where(.needz-food *)) {
+  min-height: 44px; min-width: 0; max-width: 100%;
+  font: 700 16px/1.15 var(--nz-display); letter-spacing: .06em; text-transform: uppercase;
+  text-decoration: none;
+}
+.bdis[data-bdis=needz] .nz-view :is(h2,h3,h4,strong):not(:where(.needz-food *)) {
+  font: 900 21px/1.05 var(--nz-display); letter-spacing: .015em;
+  text-transform: uppercase; color: var(--text-hi); margin: 0;
+}
+.bdis[data-bdis=needz] .nz-view h2:not(:where(.needz-food *)) { font-size: 24px; }
+.bdis[data-bdis=needz] .nz-view :is(p,small):not(:where(.needz-food *)) {
+  margin: 0; color: var(--nz-muted); font: 400 16px/1.55 var(--font-body);
+  letter-spacing: normal; text-transform: none;
+}
+.bdis[data-bdis=needz] .nz-view .nz-label {
+  display: block; color: var(--nz-accent); font: 500 10px/1.4 "JetBrains Mono", monospace;
+  letter-spacing: .2em; text-transform: uppercase;
+}
+.bdis[data-bdis=needz] .nz-home-title {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px;
+}
+.bdis[data-bdis=needz] .nz-heading { display: flex; align-items: center; gap: 12px; }
+.bdis[data-bdis=needz] .nz-heading > div { min-width: 0; }
+.bdis[data-bdis=needz] .nz-heading .nz-label { margin-bottom: 4px; }
+.bdis[data-bdis=needz] .nz-heading .nz-return,
+.bdis[data-bdis=needz] .nz-view i {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border: 1px solid var(--nz-line); border-radius: 50%;
+  color: var(--text-hi); background: var(--fbx-pc-hi); padding: 0;
+}
+.bdis[data-bdis=needz] .nz-doors {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px;
+}
+.bdis[data-bdis=needz] .nz-doors > :is(button,a) {
+  display: grid; grid-template-columns: 52px minmax(0,1fr) 16px; grid-template-rows: auto 1fr;
+  align-items: center; gap: 0 4px; padding: 8px; border-radius: 16px;
+  border: 1px solid var(--nz-line); background: var(--nz-card); text-align: left;
+}
+.bdis[data-bdis=needz] .nz-doors .nz-flower { width: 52px; height: 64px; }
+.bdis[data-bdis=needz] .nz-doors small { grid-column: 1/-1; align-self: start; }
+.bdis[data-bdis=needz] .nz-flower { object-fit: contain; display: block; max-width: 100%; }
+.bdis[data-bdis=needz] :is(.nz-doors,.nz-provider,.nz-housing,.nz-support-row,.nz-hint,.nz-tools) svg {
+  color: var(--nz-accent); flex-shrink: 0;
+}
+.bdis[data-bdis=needz] .nz-view .nz-action,
+.bdis[data-bdis=needz] .nz-tools :is(a,button) {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 16px; border-radius: 28px; border: 1px solid var(--nz-line);
+  color: var(--text-hi); background: var(--z-oled); min-height: 48px; width: 100%; text-align: center;
+}
+.bdis[data-bdis=needz] .nz-view .nz-safe { border-color: var(--nz-accent); color: var(--nz-accent); }
+.bdis[data-bdis=needz] .nz-view .nz-primary,
+.bdis[data-bdis=needz] .nz-view[data-needz=U119] > .nz-safe {
+  background: var(--nz-accent); border-color: var(--nz-accent); color: var(--z-black);
+}
+.bdis[data-bdis=needz] .nz-view .nz-provider {
+  display: grid; align-items: center; text-align: left;
+  grid-template-columns: 60px minmax(0,1fr) 16px; gap: 12px;
+  border: 1px solid var(--nz-line); border-radius: 16px;
+  background: var(--nz-card); color: var(--text-hi); padding: 12px;
+}
+.bdis[data-bdis=needz] .nz-view :is(.nz-provider,.nz-housing,.nz-support-row) :is(small,strong) { display: block; }
+.bdis[data-bdis=needz] .nz-view :is(.nz-provider,.nz-housing,.nz-support-row) small { margin-top: 4px; }
+.bdis[data-bdis=needz] .nz-view .nz-hint { display: flex; gap: 8px; align-items: center; color: var(--text-hi); }
+.bdis[data-bdis=needz] .nz-view .nz-hint + p { margin-top: -12px; }
+.bdis[data-bdis=needz] .nz-view > details > summary { color: var(--nz-accent); padding-block: 12px; cursor: pointer; }
+.bdis[data-bdis=needz] .nz-view :is(.nz-support-row,.nz-housing > a,.nz-housing > button) {
+  width: 100%; display: flex; align-items: center; gap: 12px; background: none;
+  color: var(--text-hi); border: 0; border-bottom: 1px solid var(--nz-line); padding: 12px 0;
+  border-radius: 0; text-align: left;
+}
+.bdis[data-bdis=needz] .nz-view :is(.nz-support-row,.nz-housing) span { flex: 1; min-width: 0; }
+.bdis[data-bdis=needz] .nz-view :is(.nz-urgent,.nz-offline,.nz-intake article) {
+  background: var(--fbx-pc-hi); border: 1px solid var(--nz-line); border-radius: 16px; padding: 16px;
+}
+.bdis[data-bdis=needz] .nz-urgent { display: grid; gap: 12px; }
+.bdis[data-bdis=needz] .nz-intake {
+  width: min(440px,100%); position: fixed; inset: auto 0 0; margin: 0 auto;
+  max-width: 100%; max-height: 96dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0; background: var(--nz-card); color: var(--text-hi);
+  border: 1px solid var(--nz-line); padding: 20px 16px max(24px,env(safe-area-inset-bottom));
+}
+.bdis[data-bdis=needz] .nz-intake::backdrop { background: rgb(0 0 0 / .76); }
+.bdis[data-bdis=needz] .nz-intake h2 { margin: 8px 0; }
+.bdis[data-bdis=needz] .nz-intake article h3 { font-size: 17px; margin-bottom: 4px; }
+.bdis[data-bdis=needz] .nz-directory { padding-top: 32px; }
+.bdis[data-bdis=needz] .nz-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bdis[data-bdis=needz] .nz-tools select { flex: 1 1 200px; }
+.bdis[data-bdis=needz] .nz-tools :is(a,button) { flex: 1 1 auto; width: auto; padding-inline: 12px; }
+.bdis[data-bdis=needz] .nz-tools [aria-pressed=true] { border-color: var(--nz-accent); }
+.bdis[data-bdis=needz] .nz-view .bdis-service > button:first-child strong { font-size: 21px; }
+.bdis[data-bdis=needz] .nz-view .needz-guides .ng-menu svg { color: var(--nz-accent); }
+.bdis[data-bdis=needz] .bdis-support :is(.rg-talk-option,.rg-support,.rg-safety-open,.rg-safety-open-body,.rg-safety-content) {
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+@container (max-width: 353px) {
+  .bdis[data-bdis=needz] .nz-doors > :is(button,a) { grid-template-columns: 40px minmax(0,1fr) 12px; padding: 8px; gap: 0 4px; }
+  .bdis[data-bdis=needz] .nz-doors .nz-flower { width: 40px; height: 52px; }
+  .bdis[data-bdis=needz] .nz-doors strong { font-size: 17px; }
+}
+@container (max-width: 299px) {
+  .bdis[data-bdis=needz] .nz-doors > :is(button,a) { grid-template-columns: 36px minmax(0,1fr); }
+  .bdis[data-bdis=needz] .nz-doors svg { display: none; }
+  .bdis[data-bdis=needz] .nz-provider { grid-template-columns: 48px minmax(0,1fr) 12px; gap: 8px; }
+  .bdis[data-bdis=needz] .nz-view .nz-provider strong { font-size: 17px; }
+}

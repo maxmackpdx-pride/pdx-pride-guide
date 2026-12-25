@@ -4938,3 +4938,52 @@ html.calm-mode .rg-options button,
 .needz-crisis-pin li strong { color: var(--text-hi); }
 .needz-crisis-pin li span { color: var(--text-mid, var(--text-hi)); font-size: .82rem; }
 .needz-crisis-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+
+/* Needz service details keep the directory note, source and timing together. */
+.rg-resource-detail .rg-detail-meta .nz-provider-facts {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+  padding-block: 16px;
+  overflow-wrap: anywhere;
+}
+.rg-resource-detail .rg-detail-meta .nz-provider-facts .rg-eyebrow {
+  font: 500 11px/1.5 "JetBrains Mono", monospace;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+.rg-resource-detail .rg-detail-meta .nz-provider-facts p {
+  font: 400 16px/1.55 "Barlow", sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0;
+}
+.rg-resource-detail .rg-detail-meta .nz-provider-facts .rg-source-check {
+  font: 700 16px/1.15 "Barlow Semi Condensed", sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  min-height: 44px;
+  margin: 0;
+}
+
+/* The shared open-card styles distinguish metadata by class. In Needz
+   these source links are actions, alongside the service contact buttons. */
+.event-modal.event-modal--reference.rg-resource-detail {
+  --open-card-title-font: 900 24px/1.05 "Barlow Semi Condensed", sans-serif;
+  --open-card-heading-font: 900 17px/1.05 "Barlow Semi Condensed", sans-serif;
+  --open-card-body-font: 400 16px/1.55 "Barlow", sans-serif;
+  --open-card-action-font: 700 16px/1.15 "Barlow Semi Condensed", sans-serif;
+}
+.event-modal.event-modal--reference.rg-resource-detail :is(.event-modal__title, .rg-org-section h4, .event-modal__section-label) {
+  text-transform: uppercase;
+  letter-spacing: .015em !important;
+}
+.event-modal.event-modal--reference.rg-resource-detail :is(
+  .rg-detail-actions > a, .rg-org-section > a.pdxBtn, .rg-food-finder, .rg-source-check,
+  .rg-detail-disclosure > summary, .needz-prep > summary, a[href^="tel:"], .rg-org-section > summary
+) {
+  font: var(--open-card-action-font) !important;
+  text-transform: uppercase !important;
+  letter-spacing: .06em !important;
+  min-height: 44px;
+}

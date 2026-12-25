@@ -1,0 +1,151 @@
+.needz-food {
+  color-scheme: dark;
+  --food-green: var(--green-acid);
+  --food-border: var(--ink-border-strong);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 640px;
+  gap: 16px;
+  margin-inline: auto;
+  width: 100%;
+  text-align: left;
+  color: var(--text-hi);
+  font: 400 16px/1.55 "Barlow", sans-serif;
+  overflow-wrap: anywhere;
+}
+.needz-food :is(p, li) {
+  margin: 0;
+  font: 400 16px/1.55 "Barlow", sans-serif;
+  text-transform: none;
+  color: var(--text-body, var(--evz-mist-cfd8de));
+}
+.needz-food .nz-food-tag {
+  display: block;
+  font: 500 10px/1.55 "JetBrains Mono", monospace;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--food-green);
+}
+.needz-food :is(h2,h3,h4) {
+  color: var(--text-hi);
+  margin: 0;
+  text-transform: uppercase;
+  font: 900 24px/1.05 "Barlow Semi Condensed", sans-serif;
+  letter-spacing: .015em;
+}
+.needz-food h3 { font-size: 21px; margin-block: 4px; }
+.needz-food h4 { font-size: 17px; }
+.needz-food .nz-food-head,
+.needz-food .nz-food-pages,
+.needz-food .nz-food-lookup,
+.needz-food .nz-food-lookup div,
+.needz-food #needz-food-private,
+.needz-food .nz-food-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.needz-food .nz-food-pages { justify-content: space-between; }
+.needz-food form label { margin: 4px 0 8px; }
+.needz-food .nz-food-lookup div {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 12px;
+  border: 1px solid var(--food-green);
+  border-radius: 12px;
+  background: var(--ink-850);
+}
+.needz-food .nz-food-lookup input {
+  color: var(--text-hi);
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  min-height: 46px;
+  font: 700 20px/1.1 "Barlow", sans-serif;
+  letter-spacing: .06em;
+}
+.needz-food :is(.nz-food-lookup, #needz-food-private) svg { color: var(--food-green); flex: none; }
+.needz-food #needz-food-private,
+.needz-food #needz-food-error { margin-top: 8px; }
+.needz-food #needz-food-error { color: var(--text-hi); }
+.needz-food .nz-food-types {
+  display: grid;
+  grid-template-columns: 1.23fr .87fr 1.2fr .8fr;
+  gap: 4px;
+}
+.needz-food :is(button, a, summary) {
+  cursor: pointer;
+  font: 700 16px/1.1 "Barlow Semi Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-decoration: none;
+  border-radius: 32px;
+  background: transparent;
+  color: var(--food-green);
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid currentColor;
+}
+.needz-food :is(button,a,summary,input):focus-visible { outline: 2px solid var(--text-hi); outline-offset: 2px; }
+.needz-food :is(summary,a) { border: none; padding-inline: 0; }
+.needz-food summary { display: list-item; padding-block: 12px; }
+.needz-food button:disabled { cursor: default; opacity: .6; }
+.needz-food .nz-food-head button {
+  width: 44px;
+  flex: none;
+  padding: 0;
+  color: var(--text-hi);
+  background: var(--ink-850);
+  border-color: var(--food-border);
+}
+.needz-food .nz-food-types button {
+  white-space: nowrap;
+  background: var(--ink-850);
+  color: var(--text-hi);
+  border: 1px solid var(--food-border);
+  font-size: 13.6px;
+  min-height: 48px;
+  padding: 4px 0;
+}
+.needz-food .nz-food-types button[aria-pressed=true],
+.needz-food button.nz-food-fill {
+  min-height: 48px;
+  background: var(--food-green);
+  border-color: var(--food-green);
+  color: var(--z-black);
+}
+.needz-food .nz-food-lookup button { min-height: 48px; }
+.needz-food article { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.needz-food .nz-food-result {
+  gap: 16px;
+  padding: 16px;
+  background: var(--ink-900);
+  border: 1px solid var(--food-border);
+  border-radius: 16px;
+}
+.needz-food img { mix-blend-mode: screen; }
+.needz-food .nz-food-result img { flex: none; width: 56px; }
+.needz-food .nz-food-result .nz-food-tag { color: var(--neon-yellow); }
+.needz-food .nz-food-result p { margin-top: 4px; }
+.needz-food details p { white-space: pre-line; margin-bottom: 8px; }
+.needz-food [role=alert] button { margin-top: 12px; }
+@media (max-width: 319px) {
+  .needz-food .nz-food-types { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .needz-food .nz-food-result { gap: 8px; padding: 12px; }
+}
+.needz-food .nz-food-result h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

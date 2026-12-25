@@ -193,7 +193,7 @@ function ResourcePhone({ org, href, label }: { org: ResourceOrg; href?: string; 
   </div>;
 }
 
-function SafetyNotice({ openCard = false }: { openCard?: boolean }) {
+function SafetyNotice({ openCard = false, emergencyActionsShown = false }: { openCard?: boolean; emergencyActionsShown?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   return (
@@ -204,7 +204,7 @@ function SafetyNotice({ openCard = false }: { openCard?: boolean }) {
         {!openCard && <ResourceCardMotif glass name="Immediate danger safety support" category="safety" />}
         {!openCard && <div className="rg-card-vignette" aria-hidden="true" />}
         <div className="rg-safety-content">
-      <div className="rg-safety-heading">
+      {!emergencyActionsShown && <><div className="rg-safety-heading">
         {openCard && <ShieldAlert size={28} aria-hidden="true" />}
         <div>
           {openCard ? <span className="pdxPlace__cat pdx-glass-rebind"><Badge color="var(--neon-orange)" size="sm">Immediate safety</Badge></span> : <span className="rg-safety-kicker"><ShieldAlert size={24} aria-hidden="true" />Immediate safety</span>}
@@ -220,8 +220,8 @@ function SafetyNotice({ openCard = false }: { openCard?: boolean }) {
         </div>}
       </div>
       <p className="rg-safety-lead">If you or someone else is in danger right now, call 911 if you can do so safely.</p>
-      <a className="pdx-glass-rebind pdxBtn pdxBtn--solid rg-safety-emergency" href="tel:911"><Phone size={18} aria-hidden="true" /> Call 911</a>
-      {openCard && <><a className="pdx-glass-rebind pdxBtn rd-emergency-text" href="sms:911">Text 911 if you can’t call <ArrowUpRight size={18} /></a><p className="rd-safety-text-guide">Call if you can. If speaking is unsafe or impossible, text 911 with your exact location and a short description of the emergency. Send it only to 911, not a group, and follow the dispatcher’s instructions. Washington has statewide text-to-911; Oregon availability varies. If you receive a message that texting is unavailable, call if you can do so safely. Texts can be delayed or fail to arrive.</p><div className="rg-safety-law-links"><a href="https://www.oregon.gov/OEM/911/Pages/Text-to-9-1-1.aspx" target="_blank" rel="noopener noreferrer">Oregon text-to-911 guidance ↗</a><a href="https://m.mil.wa.gov/texting911" target="_blank" rel="noopener noreferrer">Washington text-to-911 guidance ↗</a></div></>}
+      <a className="pdx-glass-rebind pdxBtn pdxBtn--solid rg-safety-emergency" href="tel:911"><Phone size={18} aria-hidden="true" /> Call 911</a></>}
+      {openCard && <>{!emergencyActionsShown && <a className="pdx-glass-rebind pdxBtn rd-emergency-text" href="sms:911">Text 911 if you can’t call <ArrowUpRight size={18} /></a>}<p className="rd-safety-text-guide">Call if you can. If speaking is unsafe or impossible, text 911 with your exact location and a short description of the emergency. Send it only to 911, not a group, and follow the dispatcher’s instructions. Washington has statewide text-to-911; Oregon availability varies. If you receive a message that texting is unavailable, call if you can do so safely. Texts can be delayed or fail to arrive.</p><div className="rg-safety-law-links"><a href="https://www.oregon.gov/OEM/911/Pages/Text-to-9-1-1.aspx" target="_blank" rel="noopener noreferrer">Oregon text-to-911 guidance ↗</a><a href="https://m.mil.wa.gov/texting911" target="_blank" rel="noopener noreferrer">Washington text-to-911 guidance ↗</a></div></>}
       {!openCard && <button type="button" className="rg-safety-expand" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>
         <span className="rg-safety-expand-copy">
           <strong>{expanded ? "Hide safety & support options" : "Show safety & support options"}</strong>
@@ -308,7 +308,7 @@ const TALK_GROUPS = [
   { title: "OHP & local services", lines: [
     { name: "OHP member support", number: "800-273-0557", tel: "18002730557", note: "Oregon Health Plan member questions, concerns, and complaints. For plan-specific care, contact your CCO.", hours: "TTY 711 · See official site for availability", source: "https://www.oregon.gov/oha/OHP/Pages/Contact-Us.aspx" },
     { name: "Apply for OHP", number: "800-699-9075", tel: "18006999075", note: "Help applying for Oregon Health Plan coverage.", hours: "Mon–Fri 7am–6pm PT · TTY 711", source: "https://www.oregon.gov/oha/OHP/Pages/Contact-Us.aspx" },
-    { name: "211info", number: "211", tel: "211", note: "Find local housing, food, health care, and other services.", hours: "Check official site for current hours", source: "https://www.211info.org/" },
+    { name: "211info · Oregon", number: "211", tel: "211", note: "Find housing, food, health care and other services in Oregon.", hours: "Check official site for current hours", source: "https://www.211info.org/" },
   ] },
 ];
 
@@ -386,10 +386,10 @@ function Support({ showSafety = true, openCard = false }: { showSafety?: boolean
       {showSafety && <SafetyNotice openCard={openCard} />}
       {!openCard && <div className="rg-talk">
         <span className="rg-eyebrow">Find local services</span>
-        <h3>Start with 211info.</h3>
+        <h3>Start with 211.</h3>
         <p>
           A connection to housing, food, health care, and other services in
-          Oregon and SW Washington.
+          Oregon through <a href="https://www.211info.org/">211info</a> and in Vancouver through <a href="https://wa211.org/">Washington 211</a>.
         </p>
         <a className="pdx-glass-rebind pdxBtn pdxBtn--solid" href="tel:211">
           Call 211 <ArrowUpRight size={16} />
@@ -411,7 +411,31 @@ function Support({ showSafety = true, openCard = false }: { showSafety?: boolean
 
 // Reuse the same provider data, hours and actions without mounting the browse page.
 export function NeedzSupportOptions({ door }: { door: "talk" | "urgent" }) {
-  return door === "talk" ? <TalkOptions /> : <Support openCard />;
+  return door === "talk" ? <TalkOptions /> :
+    <div className="rg-support rg-support-open"><SafetyNotice openCard emergencyActionsShown /></div>;
+}
+
+// A contact check is narrower than a review of the service page. Keep its date separate.
+function ProviderFacts({ org }: { org: ResourceOrg }) {
+  const source = org.sourceUrl || org.url;
+  const contact = org.contactSourceUrl;
+  return <section className="nz-provider-facts" aria-label="Service information">
+    <span className="rg-eyebrow">Directory description</span>
+    <Dialog.Description>{org.desc}</Dialog.Description>
+    {source ? <a className="rg-source-check" href={source} target="_blank" rel="noopener noreferrer">
+      {source === org.url && org.cta ? org.cta : "Read source"} <ArrowUpRight size={16} aria-hidden />
+    </a> : <p>Source unknown</p>}
+    <p>Last checked · {org.sourceChecked || "Unknown"}</p>
+    <span className="rg-eyebrow">Hours</span>
+    <p>{org.hours || "Unknown"}</p>
+    <p>Availability unconfirmed. Check with the provider before visiting.</p>
+    {contact && contact !== source && contact !== org.url &&
+      <a className="rg-source-check" href={contact} target="_blank" rel="noopener noreferrer">
+        Contact source <ArrowUpRight size={16} aria-hidden />
+      </a>}
+    {org.contactChecked && (contact !== source || org.contactChecked !== org.sourceChecked) &&
+      <p>Contact details checked · {org.contactChecked}</p>}
+  </section>;
 }
 
 function FoodPantryList() {
@@ -727,7 +751,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = 
           </section>
         </div>
         <footer className="eb-footer"><h2>Know someone we should know?</h2><Link className="eb-tool pdx-glass-rebind" href="/contact">Suggest a resource<ArrowUpRight size={16} /></Link></footer>
-        <div className="rg-reassurance"><p>Not sure? <a href="tel:211">Call 211info</a> for help finding a starting point.</p></div>
+        <div className="rg-reassurance"><p>Not sure? <a href="tel:211">Call 211</a> for help finding a starting point.</p></div>
       </div>
 
       {supportMounted && <>
@@ -809,11 +833,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = 
                 <details open className="rg-detail-disclosure event-modal__disclosure"><summary>Getting started & service details<ChevronDown size={20} aria-hidden="true" /></summary><div className="rg-detail-meta rg-disclosure-content">
                   <span className="rg-eyebrow">How to start</span>
                   <p>{detail.org.howToStart || detail.category.use}</p>
-                  {detail.org.hours && <>
-                    <span className="rg-eyebrow">Hours</span>
-                    <p>{detail.org.hours}</p>
-                  </>}
-                  {detail.org.contactSourceUrl && <a className="rg-source-check" href={detail.org.contactSourceUrl} target="_blank" rel="noopener noreferrer">Contact details checked {detail.org.contactChecked} <ArrowUpRight size={13} /></a>}
+                  <ProviderFacts org={detail.org} />
                   {detail.org.mailingAddress && <>
                     <span className="rg-eyebrow">Mailing address</span>
                     <p>{detail.org.mailingAddress}</p>
@@ -829,7 +849,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = 
                 </div></details>
                 <div className="rg-detail-actions">
                   {detail.org.email && <a className="pdx-glass-rebind pdxBtn" href={`mailto:${detail.org.email}`}>Email {detail.org.email} <ArrowUpRight size={16} /></a>}
-                  {detail.org.url && (
+                  {detail.org.url && detail.org.sourceUrl && detail.org.sourceUrl !== detail.org.url && (
                     <a
                       className="pdx-glass-rebind pdxBtn pdxBtn--solid"
                       style={
@@ -858,18 +878,6 @@ export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = 
                   )}
                 </div>
                 {detail.org.sub && <p>{detail.org.sub}</p>}
-                <Dialog.Description>{detail.org.desc}</Dialog.Description>
-                {detail.org.sourceChecked && (
-                  <a
-                    className="rg-source-check"
-                    href={detail.org.sourceUrl || detail.org.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Service page checked {detail.org.sourceChecked}{" "}
-                    <ArrowUpRight size={13} />
-                  </a>
-                )}
                 {detail.org === FOOD_RESOURCE && (
                   <>
                     <a className="pdx-glass-rebind pdxBtn pdxBtn--solid rg-food-finder" href="https://foodfinder.oregonfoodbank.org/" target="_blank" rel="noopener noreferrer">

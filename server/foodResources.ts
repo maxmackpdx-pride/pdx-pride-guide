@@ -1,7 +1,7 @@
 import type {Express} from 'express';
 import rateLimit from 'express-rate-limit';
 import {z} from 'zod';
-import {FOOD_TYPES, type FoodType, type FoodResource, type FoodResults} from '../shared/foodResources';
+import {FOOD_TYPES, NEEDZ_ZIP_ERROR, needzZipArea, type FoodType, type FoodResource, type FoodResults} from '../shared/foodResources';
 
 const ORIGIN = 'https://foodfinder.oregonfoodbank.org';
 const TTL = 30 * 60_000;
@@ -30,7 +30,7 @@ function externalUrl(value: unknown): string | null {
   try {const url=new URL(value);if(!/^https?:$/.test(url.protocol)||url.username||url.password)return null;return url.href;}catch{return null;}
 }
 function time(value?: string | null) {
-  const match=value?.match(/T(\d{2}):(\d{2})/);if(!match)return '';
+  const match=value?.match(/T([01]\d|2[0-3]):([0-5]\d)/);if(!match)return '';
   const h=Number(match[1]);return `${h%12||12}${match[2]==='00'?'':`:${match[2]}`} ${h>=12?'pm':'am'}`;
 }
 export function foodFinderUrl(zip:string,type:FoodType='groceries') {
@@ -38,6 +38,8 @@ export function foodFinderUrl(zip:string,type:FoodType='groceries') {
 }
 export function normalizeFoodResource(input: unknown): FoodResource | null {
   const result=schema.safeParse(input);if(!result.success)return null;const row=result.data;
+  const name=foodText(row.name);
+  if(!name || !row.id.trim())return null;
   const website=row.website.map(externalUrl).find(Boolean) || null;
   const notes=[foodText(row.hours_comment),foodText(row.comment)].filter(Boolean).join('\n');
   const sourceUrl=`${ORIGIN}/locations/${encodeURIComponent(row.id)}`;
@@ -53,7 +55,7 @@ export function normalizeFoodResource(input: unknown): FoodResource | null {
   }).filter(Boolean);
   // Closures remain text, with no inferred "open now" status.
   const closures=row.location_closures.map(c=>typeof c==='string'?foodText(c):c&&typeof c==='object'?Object.entries(c).filter(([k,v])=>/date|start|end|comment|reason|description/.test(k)&&typeof v==='string').map(([,v])=>foodText(v as string)).join(' · '):'').filter(Boolean);
-  return {id:row.id,name:row.name,address:row.address.replace(/\s+/g,' ').trim(),distance:row.distance||null,categories:row.location_categories.map(c=>categoryNames[c.id]).filter(Boolean),hours,notes:[notes,...closures.map(c=>`Closure: ${c}`)].filter(Boolean).join('\n'),serviceArea:row.served_areas.join('; '),phone:row.phone||null,website,sourceUrl,onlineUrl,onlineLabel:onlineUrl?(csc?'Appointments & delivery':'Order online'):null};
+  return {id:row.id,name,address:foodText(row.address).replace(/\s+/g,' '),distance:foodText(row.distance)||null,categories:row.location_categories.map(c=>categoryNames[c.id]).filter(Boolean),hours,notes:[notes,...closures.map(c=>`Closure: ${c}`)].filter(Boolean).join('\n'),serviceArea:row.served_areas.map(foodText).filter(Boolean).join('; '),phone:foodText(row.phone)||null,website,sourceUrl,onlineUrl,onlineLabel:onlineUrl?(csc?'Appointments & delivery':'Order online'):null};
 }
 
 export function createFoodFinder(fetcher: typeof fetch = fetch, now:()=>number=Date.now) {
@@ -72,8 +74,9 @@ export function createFoodFinder(fetcher: typeof fetch = fetch, now:()=>number=D
         const res=await fetcher(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10_000)});
         if(!res.ok)throw new Error('Food Finder unavailable');
         const data=responseSchema.parse(await res.json());const meta=data.meta.pagination;
-        // Food Finder returns map pins for every match, but details for this page only.
-        const start=(meta.page-1)*meta.count;
+        // The normal feed includes every map pin. A page containing only
+        // detailed rows must not be paginated a second time.
+        const start=data.locations.length<=meta.count?0:(meta.page-1)*meta.count;
         const resources=data.locations.slice(start,start+meta.count).map(normalizeFoodResource).filter((row):row is FoodResource=>Boolean(row));
         const value:FoodResults={resources,zip,type,page:meta.page,totalPages:meta.total_pages,total:meta.total_count,fetchedAt:new Date(now()).toISOString(),stale:false,sourceUrl:foodFinderUrl(zip,type)};
         if(cache.size>=120)cache.delete(cache.keys().next().value!);
@@ -83,12 +86,20 @@ export function createFoodFinder(fetcher: typeof fetch = fetch, now:()=>number=D
     })();pending.set(key,task);return task;
   };
 }
-export function registerFoodResources(app: Express) {
-  const finder=createFoodFinder();
-  app.get('/api/food-resources',rateLimit({windowMs:60_000,limit:30,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
-    const zip=String(req.query.zip||''),type=String(req.query.type||'groceries') as FoodType,page=Number(req.query.page||1);
-    if(!/^\d{5}$/.test(zip)||!FOOD_TYPES.includes(type)||!Number.isInteger(page)||page<1||page>100){res.status(400).json({error:'Enter a five-digit ZIP Code and choose a food type.'});return;}
-    res.setHeader('Cache-Control','no-store');
-    try{res.json(await finder(zip,type,page));}catch{res.status(503).json({error:'Food Finder is taking longer than usual. Try again or search directly on Oregon Food Bank.',sourceUrl:foodFinderUrl(zip,type)});}
-  });
+export function registerFoodResources(app: Express, finder=createFoodFinder()) {
+  app.get('/api/food-resources',
+    (_req,res,next)=>{ res.set('Cache-Control','no-store'); next(); },
+    rateLimit({windowMs:60_000,limit:30,standardHeaders:true,legacyHeaders:false}),
+    async(req,res)=>{
+      const { zip, type='groceries', page='1' }=req.query;
+      if(typeof zip!=='string'||!needzZipArea(zip)){
+        res.status(400).json({error:NEEDZ_ZIP_ERROR});return;
+      }
+      const foodType=FOOD_TYPES.find(choice=>choice===type);
+      if(!foodType||typeof page!=='string'||!/^(?:[1-9]\d?|100)$/.test(page)){
+        res.status(400).json({error:'Choose a food type and a page from 1 to 100.'});return;
+      }
+      try{res.json(await finder(zip,foodType,Number(page)));}
+      catch{res.status(503).json({error:'Food Finder is taking longer than usual. Try again or search directly on Oregon Food Bank.',sourceUrl:foodFinderUrl(zip,foodType)});}
+    });
 }
