@@ -12,6 +12,8 @@ import {accent, categories, type Listing} from "./discoveryListing";
 import {openPlaceShare} from "./placezShare";
 import {builderHref} from "../demo-b/builders";
 import { takePlacezClaimIntent } from "./nativeModel";
+import {BuildingDirectory} from "./BuildingDirectory";
+import {dinnerDistance,dinnerSummary,type Dinner} from "./dinner";
 import VenueClaimForm from "./VenueClaimForm";
 
 function Logo({item}: {item: Listing}) {
@@ -93,11 +95,13 @@ type DetailProps = SaveProps & {
   onClose: () => void;
   onMore: (page: number) => void;
   saveFailed: boolean;
-  retryDetails?: () => void;
+  loading:boolean;refresh:()=>void;
+  dinner: Dinner|null;
+  results: Listing[];
   onRequireAuth: () => void;
 };
 
-export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onMore, onRequireAuth, saveFailed, retryDetails}: DetailProps) {
+export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onMore, onRequireAuth, saveFailed, dinner, results, loading, refresh}: DetailProps) {
   "use memo";
   const {user} = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,7 +120,7 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
   const destination = !multiple && (model.address || (model.latitude != null && model.longitude != null
     ? model.latitude + "," + model.longitude : null));
   const map = fullMapHref("placez", "/placez/map?mode=mapz&place=" + place.id);
-  const related = items.filter(other => other.place.id !== place.id && other.category === category)
+  const related = (dinner ? results : items).filter(other => other.place.id !== place.id && (dinner || other.category === category))
     .sort((a, b) => Number(b.area === item.area) - Number(a.area === item.area))
     .slice(0, 3);
   useEffect(() => {
@@ -132,18 +136,25 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
     onCancel={e => {e.preventDefault(); onClose();}}
     onClick={e => {if (e.target === e.currentTarget) onClose();}}>
     <div className="pzr-sheet" style={accent(category)}>
-      <PlaceArt item={item} detail/>
       <SavePlace place={place} onSave={onSave} saving={saving}/>
       <button type="button" className="pzr-d-close" aria-label={"Close " + place.name} onClick={onClose}><X size={20}/></button>
-      <div className="pzr-d-main">
+      <BuildingDirectory loading={loading} refresh={refresh} item={item} items={items} onSelect={onSelect} art={<PlaceArt item={item} detail/>}>
         <PlaceShare place={place} detail/>
         <p className="pzr-d-kick">{categories[category]}{item.community && " · Community"}</p>
-        <h2 className="pzr-d-name" id="pzrDName">{place.name}</h2>
         <p className="pzr-d-kind">{place.description || model.descriptor}</p>
-        <PlaceStatus item={item} detail/>
-        {retryDetails && <div role="alert" className="pzr-d-retry">Some details may be out of date.
-          <button type="button" className="pzr-btn" onClick={retryDetails}>Try again</button>
-        </div>}
+        {dinner ? <>
+          <p className="pzr-fact">{[dinnerDistance(item,items,dinner),dinnerSummary(dinner,items)].filter(Boolean).join(" · ")}</p>
+          <p className="pzr-note">Based on posted hours. Contact the venue to reserve a table.</p>
+          <button type="button" className="pzr-route" onClick={onClose}>More dinner picks</button>
+        </> : <>
+          <PlaceStatus item={item} detail/>
+          {!!place.gigs?.length && <Link className="pzr-route" state={{fromDrawer:true}}
+            href={"/b?drawer=gigz&board=gigz&post=gigz%3A"+place.gigs[0].id+"&listing=1"}>Browse Gigz</Link>}
+          {!!place.spotted?.length && <Link className="pzr-route" state={{fromDrawer:true}}
+            href={"/b?drawer=hub&tab=mizzed&board=mizzed&post=mizzed%3A"+place.spotted[0].id+"&listing=1"}>Mizzed at {place.name}</Link>}
+          {!place.gigs?.length && !!related.length && <button type="button" className="pzr-route"
+            onClick={()=>onSelect(related[Math.floor(Math.random()*related.length)].place.id)}>Pick again</button>}
+        </>}
         <div className="pzr-d-acts">
           {destination ? <a className="pzr-act" href={directions(destination)} target="_blank" rel="noopener noreferrer">
             <Navigation/>Directions</a> : !multiple && website ?
@@ -195,11 +206,11 @@ export function PlaceDetail({item, items, onSelect, onClose, onSave, saving, onM
         <button type="button" className="pzr-more" onClick={() => onMore(1)}>
           <span><b>Venue details</b><small>Locations and upcoming events</small></span><ChevronRight size={20}/>
         </button>
-        {!!related.length && <h3 className="pzr-kicker">More {categories[category]}</h3>}
+        {!!related.length && <h3 className="pzr-kicker">{dinner ? "Also open" : "More "+categories[category]}</h3>}
         {related.map(other => <button className="pzr-related" key={other.place.id} type="button" onClick={() => onSelect(other.place.id)}>
           <Logo item={other}/><span>{other.place.name}<small>{other.area}</small></span><ChevronRight/>
         </button>)}
-      </div>
+      </BuildingDirectory>
     </div>
   </dialog>, document.body);
 }

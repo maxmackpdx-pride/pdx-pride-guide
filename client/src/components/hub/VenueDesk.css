@@ -1,0 +1,107 @@
+.v9-manage .venue-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--v9-edge);
+  border-radius: 20px;
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--neon-cyan) 8%, var(--zg-2)),
+    var(--z-oled) 40%
+  );
+  scroll-margin-top: 40px;
+  outline: 0;
+}
+.venue-desk header > span,
+.venue-desk .venue-block > span {
+  display: block;
+  color: var(--neon-cyan);
+  font:
+    500 11px/1.4 "JetBrains Mono",
+    monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.v9-manage .venue-desk h3 {
+  font-size: 24px;
+  margin-top: 8px;
+}
+.venue-desk h4 {
+  margin: 0;
+  font: 900 17px/1.05 var(--v9-type);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+.venue-desk .venue-block {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--v9-edge);
+  border-radius: 16px;
+  background: var(--v9-surface);
+}
+.venue-desk .venue-block p {
+  color: var(--text-hi);
+}
+.v9-manage .venue-desk a,
+.v9-manage .venue-desk button:has(svg) {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
+  color: var(--text-hi);
+  text-decoration: none;
+  font: 700 16px/1.1 var(--v9-type);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: none;
+  border-bottom: 1px solid var(--v9-edge);
+  border-radius: 0;
+  padding: 0 0 12px;
+  background: none;
+}
+.v9-manage .venue-desk a strong,
+.venue-desk button span {
+  flex: 1;
+  min-width: 0;
+}
+.v9-manage .venue-desk a strong {
+  font-weight: 700;
+}
+.venue-desk svg {
+  flex: none;
+  color: var(--neon-cyan);
+  width: 20px;
+}
+.venue-desk small {
+  display: block;
+  color: var(--v9-secondary);
+  text-transform: none;
+  font: 400 16px/1.55 var(--font-body);
+  letter-spacing: normal;
+}
+.v9-manage .venue-desk a.venue-primary {
+  padding: 8px 16px;
+  justify-content: center;
+  background: var(--neon-cyan);
+  color: var(--z-black);
+  border-radius: 24px;
+}
+.v9-manage .venue-desk select {
+  max-width: 100%;
+  min-width: 0;
+}
+.v9-manage .venue-desk label {
+  min-width: 0;
+}
+.v9-manage .venue-desk .venue-show-room {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}

@@ -1,3 +1,4 @@
+import { isPlacezType } from "@shared/directoryTheme";
 import { expireManagedVacancies } from "./housing/vacancy";
 import { canonicalBoardArea, canSharePublicBoardEvent, publicDirectoryVenueName, publicGigLocation } from "./boardLocationPolicy";
 import { chatRooms, chatRestriction, ensureChatModeration, recordChatActivity } from "./chatModeration";
@@ -471,6 +472,8 @@ try {
     ["hours", "TEXT"],
     ["phone", "TEXT"],
     ["locations", "TEXT"],
+    ["building_name", "TEXT"],
+    ["entrance", "TEXT"],
     ["owner_id", "INTEGER"],
     ["ingest_events", "INTEGER NOT NULL DEFAULT 1"],
   ];
@@ -1404,6 +1407,14 @@ function ensureBusinessSubmissionsSchema() {
         created_at TEXT NOT NULL DEFAULT ''
       )
     `);
+    const columns = new Set(sqlite.prepare("PRAGMA table_info(business_submissions)").all().map((row:any)=>row.name));
+    for (const [name,spec] of [
+      ["building_name","TEXT"], ["entrance","TEXT"], ["request_id","TEXT"],
+      ["queer_owned","INTEGER NOT NULL DEFAULT 0"], ["queer_friendly","INTEGER NOT NULL DEFAULT 1"],
+    ]) {
+      if (!columns.has(name)) sqlite.exec(`ALTER TABLE business_submissions ADD COLUMN ${name} ${spec}`);
+    }
+    sqlite.exec("CREATE UNIQUE INDEX IF NOT EXISTS place_request ON business_submissions(user_id,request_id) WHERE request_id IS NOT NULL");
   } catch (e) {
     console.error("[business_submissions] schema migration failed:", e);
   }
@@ -10587,11 +10598,11 @@ export interface IStorage {
   getRecentResolvedBusinessClaims(): any[];
   approveBusinessClaim(id: number, adminName: string): { ok?: boolean; error?: string };
   rejectBusinessClaim(id: number, reason?: string): void;
-  createBusinessSubmission(userId: number, data: Omit<InsertBusiness, "active" | "isNew" | "queerOwned" | "queerFriendly"> & { logoImageUrl?: string | null }): BusinessSubmission;
+  createBusinessSubmission(userId: number, data: Omit<InsertBusiness, "active" | "isNew"> & { logoImageUrl?: string | null; requestId?: string }): BusinessSubmission;
   getPendingBusinessSubmissions(): BusinessSubmission[];
   getRecentResolvedBusinessSubmissions(): BusinessSubmission[];
   approveBusinessSubmission(id: number, adminName: string, overrideImageUrl?: string): { business?: Business; error?: string };
-  rejectBusinessSubmission(id: number, reason?: string): void;
+  rejectBusinessSubmission(id: number, reason?: string): boolean;
   getPromotersForBusiness(businessId: number): { id: number; username: string; displayName: string | null }[];
   getPromotersForBusinesses(
     businesses: Business[],
@@ -15342,22 +15353,39 @@ export const storage: IStorage = {
     }).immediate();
   },
   createBusinessSubmission(userId, data) {
-    ensureBusinessSubmissionsSchema();
-    return db.insert(businessSubmissions).values({
+    const values = {
       userId,
       name: data.name,
       type: data.type || "bar",
       description: data.description,
       address: data.address ?? null,
+      buildingName: data.buildingName ?? null,
+      entrance: data.entrance ?? null,
       neighborhood: data.neighborhood ?? null,
       hours: data.hours ?? null,
       phone: data.phone ?? null,
       website: data.website ?? null,
       instagram: data.instagram ?? null,
       logoImageUrl: data.logoImageUrl ?? null,
-      status: "PENDING",
-      createdAt: new Date().toISOString(),
-    }).returning().get();
+      queerOwned: data.queerOwned ?? false,
+      queerFriendly: data.queerFriendly ?? true,
+      requestId: data.requestId ?? null,
+    };
+    return sqlite.transaction(() => {
+      if (values.requestId) {
+        const existing = db.select().from(businessSubmissions).where(and(
+          eq(businessSubmissions.userId,userId), eq(businessSubmissions.requestId,values.requestId),
+        )).get();
+        if (existing) {
+          if ((Object.keys(values) as (keyof typeof values)[]).some(k=>existing[k]!==values[k]))
+            throw Error("This request is already associated with a different place.");
+          return existing;
+        }
+      }
+      return db.insert(businessSubmissions).values({
+        ...values, status: "PENDING", createdAt: new Date().toISOString(),
+      }).returning().get();
+    }).immediate();
   },
   getPendingBusinessSubmissions() {
     return db.select().from(businessSubmissions).where(eq(businessSubmissions.status, "PENDING")).all();
@@ -15370,54 +15398,55 @@ export const storage: IStorage = {
       .slice(0, 60);
   },
   approveBusinessSubmission(id, adminName, overrideImageUrl) {
-    const sub = db.select().from(businessSubmissions).where(eq(businessSubmissions.id, id)).get();
-    if (!sub) return { error: "Submission not found" };
-    if (sub.status !== "PENDING") return { error: "Submission already resolved" };
-    const business = db.insert(businesses).values({
-      name: sub.name,
-      type: sub.type,
-      description: sub.description,
-      address: sub.address,
-      neighborhood: sub.neighborhood,
-      hours: sub.hours,
-      phone: sub.phone,
-      website: sub.website,
-      instagram: sub.instagram,
-      imageUrl: overrideImageUrl ?? null,
-      queerOwned: false,
-      queerFriendly: true,
-      active: true,
-      isNew: false,
-      ownerId: sub.userId,
-      createdAt: new Date().toISOString(),
-    }).returning().get();
-    db.update(businessSubmissions).set({
-      status: "APPROVED",
-      adminNotes: `Approved by ${adminName}`,
-      createdBusinessId: business.id,
-    }).where(eq(businessSubmissions.id, id)).run();
-    notifyGuideInbox(
-      sub.userId,
-      "New venue approved",
-      `${sub.name} is now live in the directory, and you're its owner.`,
-      { contextType: "GUIDE_UPDATE" },
-    );
-    return { business };
+    return sqlite.transaction(() => {
+      const sub = db.select().from(businessSubmissions).where(eq(businessSubmissions.id, id)).get();
+      if (!sub) return { error: "Submission not found" };
+      if (sub.status !== "PENDING") return { error: "Submission already resolved" };
+      // Approving a community suggestion publishes the place only. Authority
+      // remains with the separate, independently reviewed venue claim process.
+      const suggestion = isPlacezType(sub.type) && sub.type !== "campground";
+      const business = db.insert(businesses).values({
+        name: sub.name,
+        type: sub.type,
+        description: sub.description,
+        address: sub.address,
+        buildingName: sub.buildingName,
+        entrance: sub.entrance,
+        neighborhood: sub.neighborhood,
+        hours: sub.hours,
+        phone: sub.phone,
+        website: sub.website,
+        instagram: sub.instagram,
+        imageUrl: overrideImageUrl ?? null,
+        queerOwned: sub.queerOwned,
+        queerFriendly: sub.queerFriendly,
+        active: true,
+        isNew: false,
+        ownerId: suggestion ? null : sub.userId,
+        createdAt: new Date().toISOString(),
+      }).returning().get();
+      db.update(businessSubmissions).set({
+        status: "APPROVED", adminNotes: `Approved by ${adminName}`, createdBusinessId: business.id,
+      }).where(eq(businessSubmissions.id, id)).run();
+      notifyGuideInbox(sub.userId, "New venue approved", suggestion
+        ? `${sub.name} is now live on Placez. Management access requires a separate claim.`
+        : `${sub.name} is now live in the directory, and you're its owner.`, { contextType: "GUIDE_UPDATE" });
+      return { business };
+    }).immediate();
   },
   rejectBusinessSubmission(id, reason) {
-    db.update(businessSubmissions).set({
+    const sub = db.update(businessSubmissions).set({
       status: "REJECTED",
       adminNotes: reason ?? null,
-    }).where(eq(businessSubmissions.id, id)).run();
-    const sub = db.select().from(businessSubmissions).where(eq(businessSubmissions.id, id)).get();
-    if (sub) {
-      notifyGuideInbox(
-        sub.userId,
-        "New venue submission update",
-        "Your new-business submission wasn't approved. Reach out via Contact for details.",
-        { contextType: "GUIDE_UPDATE" },
-      );
-    }
+    }).where(and(eq(businessSubmissions.id, id),eq(businessSubmissions.status, "PENDING"))).returning().get();
+    if (!sub) return false;
+    notifyGuideInbox(
+      sub.userId,
+      "New venue submission update",
+      "Your new-business submission wasn't approved. Reach out via Contact for details.",
+      { contextType: "GUIDE_UPDATE" },
+    );
+    return true;
   },
   getPromotersForBusiness(businessId) {
     const business = storage.getBusiness(businessId);

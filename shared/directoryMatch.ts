@@ -15,6 +15,7 @@ type MatchableDirectoryListing = {
   name: string;
   type?: string | null;
   address?: string | null;
+  buildingName?: string | null;
   neighborhood?: string | null;
 };
 
@@ -110,6 +111,15 @@ export function scoreDirectoryListingAgainstBusiness(
   if (addressesMatch(listing.address, business.address)) {
     score += 40;
     reasons.push("Same address");
+  }
+
+  // Distinct rooms in the same building can have unrelated names and
+  // different public entrances. Show the building for comparison, not a merge.
+  if (listing.buildingName && (namesMatch(listing.buildingName, business.name)
+      || (business.buildingName && namesMatch(listing.buildingName, business.buildingName))
+      || addressesMatch(listing.buildingName, business.address))) {
+    score += 40;
+    reasons.push("Same building");
   }
 
   if (neighborhoodsMatch(listing.neighborhood, business.neighborhood)) {

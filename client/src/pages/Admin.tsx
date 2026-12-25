@@ -3080,6 +3080,8 @@ function AdminWorkspace() {
                         <div className="min-w-0 flex-1">
                           <p className="text-white text-sm font-semibold">{sub.name} <span className="text-white/40 font-normal">· {sub.type}</span></p>
                           <p className="text-white/50 text-xs mt-1">{sub.address || "No address given"} {sub.neighborhood ? `· ${sub.neighborhood}` : ""}</p>
+                          {sub.buildingName && <p>Building · {sub.buildingName}</p>}
+                          {sub.entrance && <p>Entrance · {sub.entrance}</p>}
                           <p className="text-white/50 text-xs mt-1">{sub.description}</p>
                           {sub.logoImageUrl && (
                             <img src={sub.logoImageUrl} alt="Candidate logo" style={{ height: 48, marginTop: 8, borderRadius: 4, border: "1px solid #333" }} />

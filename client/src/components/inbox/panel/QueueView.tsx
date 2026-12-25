@@ -385,6 +385,8 @@ function mapBusinessSubmission(r: any, completed = false): QueueRow | null {
   if (!completed && status !== "PENDING") return null;
   const fields: Array<[string, string]> = [];
   if (r.type) fields.push(["Type", String(r.type)]);
+  if (r.buildingName) fields.push(["Building", String(r.buildingName)]);
+  if (r.entrance) fields.push(["Entrance", String(r.entrance)]);
   if (r.address) fields.push(["Where", String(r.address) + (r.neighborhood ? ` · ${r.neighborhood}` : "")]);
   if (r.phone) fields.push(["Phone", String(r.phone)]);
   if (r.website) fields.push(["Web", String(r.website)]);

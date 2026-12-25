@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { createHash, randomUUID } from "node:crypto";
 import type { Express, RequestHandler, Response } from "express";
 import type { Event } from "@shared/schema";
 import type { IStorage } from "./storage";
@@ -6,8 +7,12 @@ import { pushAllowance, pushCopyIssue, type PushAudience, type PushTier } from "
 import { buildDeclarativePayload, sendPushToSubscription } from "./push/send";
 import { isPushConfigured } from "./push/vapid";
 import { hasPublicEventFlags } from "@shared/publicEventVisibility";
+import { placePath } from "@shared/placeSlug";
+import { claimPlatformBroadcast } from "./push/platformBroadcast";
+import { isPlacezType } from "@shared/directoryTheme";
+import { sameOrigin } from "./mapSocialRoutes";
 
-type Campaign = { id: number; sender: number; audience: PushAudience; event_id: number | null; title: string; body: string; created: number };
+type Campaign = { id: number; sender: number; audience: PushAudience; event_id: number | null; venue_id: number | null; title: string; body: string; created: number };
 type User = NonNullable<ReturnType<IStorage["getUserById"]>>;
 
 export function registerHostPush(app: Express, db: Database.Database, storage: IStorage, auth: RequestHandler,
@@ -31,8 +36,14 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
       PRIMARY KEY(campaign,device)
     );
     CREATE INDEX IF NOT EXISTS idx_host_push_pending ON host_push_deliveries(status,lease);
+    CREATE TABLE IF NOT EXISTS host_venue_previews (
+      sender INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, venue INTEGER NOT NULL,
+      request_key TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY(sender,venue)
+    );
   `);
   db.transaction(() => {
+    if (!(db.pragma("table_info(host_push_campaigns)") as {name:string}[]).some(column => column.name === "venue_id"))
+      db.exec("ALTER TABLE host_push_campaigns ADD COLUMN venue_id INTEGER");
     if ((db.pragma("table_info(host_push_deliveries)") as {name:string}[]).some(column => column.name === "recipient")) return;
     db.exec("ALTER TABLE host_push_deliveries ADD COLUMN recipient INTEGER");
     // Old leases did not distinguish a rejected handoff from a lost reply.
@@ -45,7 +56,8 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
     db.exec("UPDATE host_push_deliveries SET status='skipped' WHERE status='queued' AND recipient IS NULL");
   }).immediate();
   function recipientAllows(sender: number, recipient: number, audience: PushAudience) {
-    return (recipient !== sender || audience === "everyone") && storage.getUserById(recipient)?.status === "active" &&
+    const user = storage.getUserById(recipient);
+    return (recipient !== sender || audience === "everyone") && user?.status === "active" && !user.calmMode &&
       !storage.isMemberInteractionBlocked(sender,recipient) && storage.getNotificationPrefs(recipient)[audience === "everyone" ? "account" : "my_events"];
   }
   function tierFor(user: User): PushTier | null {
@@ -81,6 +93,30 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
     const event = storage.getEvent(id);
     return !!event && event.status === "LIVE" && hasPublicEventFlags(event) && mayAddressEvent(event,user);
   }
+  function ownedVenue(venueId: number, sender: number) {
+    if (!Number.isSafeInteger(venueId) || venueId <= 0) return;
+    const venue = storage.getBusiness(venueId);
+    if (venue?.active && venue.status === "OPEN" && venue.ownerId === sender &&
+        isPlacezType(venue.type) && venue.type!=="campground") return venue;
+  }
+  function venueFollower(venue: number, recipient: number) {
+    return storage.isFollowingBusiness(recipient, venue) && !storage.isPromoterBlockedFromBusiness(venue, recipient);
+  }
+  // One push per eligible account. Event RSVPs, personal follows and room grants
+  // are never inputs to the venue audience.
+  function venueDevices(sender: number, venue: number) {
+    // Resolve only device IDs at preview. The worker checks consent again and
+    // reads an endpoint only when handing off that account's one notification.
+    const devices = db.prepare(`SELECT id,userId FROM (
+      SELECT p.id,p.user_id AS userId,ROW_NUMBER() OVER (
+        PARTITION BY p.user_id ORDER BY p.last_used_at DESC,p.id DESC
+      ) AS recent
+      FROM business_follows f JOIN push_subscriptions p ON p.user_id=f.follower_user_id
+      WHERE f.business_id=? AND p.active=1 AND p.user_id<>?
+    ) WHERE recent=1`).all(venue,sender) as {id:number;userId:number}[];
+    return devices.filter(d=>!storage.isPromoterBlockedFromBusiness(venue,d.userId) &&
+      recipientAllows(sender,d.userId,"followers"));
+  }
   const actor: RequestHandler = (req,res,next) => {
     res.set("Cache-Control","private, no-store");
     const user = storage.getUserById(req.session.userId!);
@@ -109,18 +145,76 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
       COALESCE(SUM(status='unconfirmed'),0) AS unconfirmed FROM host_push_deliveries WHERE campaign=?`).get(id) as Record<string,number>;
     return {id,...totals};
   }
+  const venueScope = scope + "/venues/:id";
+  app.post([venueScope+"/preview", venueScope+"/send"],auth,actor,(req,res) => {
+    if (!sameOrigin(req) || !req.is("application/json")) return res.sendStatus(403);
+    const sender = res.locals.actor as User, tier = res.locals.tier as PushTier | null;
+    const venue = ownedVenue(Number(req.params.id),sender.id);
+    if (!tier || !venue) return res.status(403).json({error:"You can’t notify this venue’s followers."});
+    const preview = req.path.endsWith("/preview");
+    const {body,requestKey} = req.body ?? {};
+    if (typeof body!=="string" || !body.trim() || body.length>110 ||
+        Object.keys(req.body).some(k=>k!=="body" && (preview || k!=="requestKey")) ||
+        (!preview && (typeof requestKey!=="string" || !/^[a-f0-9-]{36}$/.test(requestKey))))
+      return res.status(400).json({error:"Use a venue update of 1 to 110 characters."});
+    const title = venue.name.trim().slice(0,40), text = body.trim().replace(/\s+/g," ");
+    const issue = pushCopyIssue(title,text);
+    if (issue) return res.status(400).json({error:issue});
+    // Keep one preview per owner and venue without saving an unsent message.
+    const digest = createHash("sha256").update(JSON.stringify([venue.name,text])).digest("hex");
+    const result = db.transaction(()=>{
+      if (!preview) {
+        const prior = db.prepare("SELECT * FROM host_push_campaigns WHERE sender=? AND request_key=?")
+          .get(sender.id,requestKey) as Campaign | undefined;
+        if (prior) return prior.venue_id===venue.id && prior.title===title && prior.body===text
+          ? res.json(receipt(prior.id)) : res.sendStatus(409);
+        if (!db.prepare("SELECT 1 FROM host_venue_previews WHERE sender=? AND venue=? AND request_key=? AND digest=?")
+          .get(sender.id,venue.id,requestKey,digest))
+          return res.status(409).json({error:"Preview the current update before sending."});
+      }
+      if (!transport.configured()) return res.status(503).json({error:"Device push is unavailable."});
+      if (remaining(sender.id,tier,"followers")===0)
+        return res.status(429).json({error:"You’ve used your follower sends for this period."});
+      const devices = venueDevices(sender.id,venue.id);
+      if (!devices.length) return res.status(409).json({error:"No venue subscribers can receive this update right now."});
+      if (preview) {
+        const key = randomUUID();
+        db.prepare("INSERT OR REPLACE INTO host_venue_previews(sender,venue,request_key,digest) VALUES(?,?,?,?)")
+          .run(sender.id,venue.id,key,digest);
+        return res.json({title,body:text,requestKey:key,reachable:devices.length});
+      }
+      if (moderate(res,"Venue update",{title,body:text})) return;
+      const id = enqueue(sender.id,"followers",null,venue.id,title,text,requestKey,devices);
+      db.prepare("DELETE FROM host_venue_previews WHERE sender=? AND venue=?").run(sender.id,venue.id);
+      return id;
+    }).immediate();
+    if (typeof result==="number") accepted(res,result);
+  });
+  function enqueue(sender: number, audience: PushAudience, event: number|null, venue: number|null,
+    title: string, body: string, requestKey: string, devices: {id:number;userId:number}[]) {
+    const info = db.prepare(`INSERT INTO host_push_campaigns(sender,audience,event_id,venue_id,title,body,created,request_key)
+      VALUES(?,?,?,?,?,?,?,?)`).run(sender,audience,event,venue,title,body,Date.now(),requestKey);
+    const add = db.prepare("INSERT INTO host_push_deliveries(campaign,device,recipient) VALUES(?,?,?)");
+    for (const device of devices) add.run(info.lastInsertRowid,device.id,device.userId);
+    return Number(info.lastInsertRowid);
+  }
+  function accepted(res: Response,id: number) {
+    res.status(202).json(receipt(id));
+    void drain().catch(() => console.warn("[host-push] queued delivery will retry"));
+  }
   app.post(scope,auth,actor,(req,res) => {
     const user = res.locals.actor as User, tier = res.locals.tier as PushTier | null;
     const {audience,title,body,requestKey} = req.body ?? {};
     const eventId = Number(req.body?.eventId) || null;
     if (!tier || audience === "everyone" && tier !== "owner") return res.sendStatus(403);
+    if (req.body?.venueId!==undefined) return res.status(400).json({error:"Preview the venue update from My venues."});
     if (!["followers","rsvps","everyone"].includes(audience) || typeof title !== "string" || !title.trim() || title.length>40 ||
       typeof body !== "string" || !body.trim() || body.length>110 || typeof requestKey !== "string" || !/^[a-z\d-]{20,80}$/i.test(requestKey)) return res.status(400).json({error:"Choose an audience, title and message within the limits"});
     const copyIssue = pushCopyIssue(title, body);
     if (copyIssue) return res.status(400).json({error:copyIssue});
     if ((audience === "rsvps" && !eventId) || eventId && !eventAllowed(eventId,user)) return res.status(403).json({error:"Choose one of your hosted events"});
     const replay = (previous: Campaign) => {
-      if (previous.audience !== audience || previous.title !== title.trim() || previous.body !== body.trim() || previous.event_id !== eventId) return res.sendStatus(409);
+      if (previous.venue_id != null || previous.audience !== audience || previous.title !== title.trim() || previous.body !== body.trim() || previous.event_id !== eventId) return res.sendStatus(409);
       return res.json(receipt(previous.id));
     };
     const previousRequest = () => db.prepare("SELECT * FROM host_push_campaigns WHERE sender=? AND request_key=?").get(user.id,requestKey) as Campaign | undefined;
@@ -134,16 +228,20 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
       const prior = previousRequest();
       if (prior) return {prior};
       if (remaining(user.id,tier,audience) === 0) return null;
-      const info = db.prepare("INSERT INTO host_push_campaigns(sender,audience,event_id,title,body,created,request_key) VALUES(?,?,?,?,?,?,?)")
-        .run(user.id,audience,eventId,title.trim(),body.trim(),Date.now(),requestKey);
-      const add = db.prepare("INSERT INTO host_push_deliveries(campaign,device,recipient) VALUES(?,?,?)");
-      for (const device of devices) add.run(info.lastInsertRowid,device.id,device.userId);
-      return {id:Number(info.lastInsertRowid)};
+      if (audience==="everyone") {
+        const clock = claimPlatformBroadcast(db,process.env.PLATFORM_BROADCAST_COOLDOWN_SECONDS);
+        if (!clock.ok) return {clock};
+      }
+      return {id:enqueue(user.id,audience,eventId,null,title.trim(),body.trim(),requestKey,devices)};
     }).immediate();
     if (result == null) return res.status(429).json({error:"You used all sends for this audience in the current window"});
     if (result.prior) return replay(result.prior);
-    res.status(202).json(receipt(result.id!));
-    void drain().catch(() => console.warn("[host-push] queued delivery will retry"));
+    if (result.clock) {
+      if (result.clock.reason==="unconfigured") return res.status(503).json({error:"Check the platform broadcast cooldown."});
+      res.set("Retry-After",String(result.clock.retryIn));
+      return res.status(429).json({error:"Please wait before sending another announcement.",retryAfterSeconds:result.clock.retryIn});
+    }
+    accepted(res,result.id!);
   });
   app.get(scope+"/:id/receipt",auth,actor,(req,res) => {
     const id = Number(req.params.id);
@@ -172,7 +270,8 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
     for (const c of campaigns) {
       const batch = db.prepare("SELECT device,recipient FROM host_push_deliveries WHERE campaign=? AND status='queued' AND lease<=? ORDER BY device LIMIT 100")
         .all(c.id,Date.now()) as {device:number;recipient:number|null}[];
-      const payload = buildDeclarativePayload({title:c.title,body:c.body,navigate:c.event_id ? `/events/${c.event_id}` : "/events",tag:`host-push-${c.id}`});
+      const navigate = c.venue_id ? placePath(c.venue_id,c.title) : c.event_id ? `/events/${c.event_id}` : "/events";
+      const payload = buildDeclarativePayload({title:c.title,body:c.body,navigate,tag:`host-push-${c.id}`});
       for (const {device,recipient} of batch) {
         const sender = storage.getUserById(c.sender);
         const tier = sender?.status === "active" ? tierFor(sender) : null;
@@ -180,7 +279,9 @@ export function registerHostPush(app: Express, db: Database.Database, storage: I
         const user = recipient;
         const target = user != null && allowed && recipientAllows(c.sender,user,c.audience) && (
           c.audience === "everyone" ||
-          (c.audience === "followers" && db.prepare("SELECT 1 FROM follows WHERE following_user_id=? AND follower_user_id=?").get(c.sender,user)) ||
+          (c.audience === "followers" && (c.venue_id!=null
+            ? ownedVenue(c.venue_id,c.sender) && venueFollower(c.venue_id,user)
+            : db.prepare("SELECT 1 FROM follows WHERE following_user_id=? AND follower_user_id=?").get(c.sender,user))) ||
           (c.audience === "rsvps" && db.prepare(`SELECT 1 FROM attendances WHERE event_id=? AND user_id=? AND is_active=1
             AND (expires_at IS NULL OR julianday(expires_at)>julianday('now'))`).get(c.event_id,user))
         ) ? storage.getActivePushSubscriptions(user).find(sub => sub.id===device) : undefined;

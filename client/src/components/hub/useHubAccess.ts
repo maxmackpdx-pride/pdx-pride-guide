@@ -5,7 +5,7 @@ import type { HostEvent } from "@/components/zaylist/HostCard";
 
 type Workspace = {
   events: HostEvent[];
-  venues: {id: number; name: string; logoImageUrl: string | null}[];
+  venues: {id: number; name: string; type?: string; logoImageUrl?: string | null; eventIds?: number[]; roomOnly?: boolean}[];
   personal: {interested: number; going: number; admitted: number};
 };
 
@@ -27,7 +27,7 @@ export function useHubAccess() {
   });
   const canPush = !!user && push.data?.allowed === true;
   const canWork = !!user && (canPush || !!workspace.data?.events.length ||
-    !!workspace.data?.venues.length || user.promoterStatus === "approved");
+    !!workspace.data?.venues.some(venue=>!venue.roomOnly) || user.promoterStatus === "approved");
   const canAdmin = !!(user?.isAdmin || user?.isSuperAdmin);
   return { canWork, canAdmin, canPush, workspace, push };
 }

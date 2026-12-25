@@ -77,8 +77,13 @@ test("host push enforces audience, consent, permissions, tier, cooldown and requ
   await ops.drain();
   assert.deepEqual(sent,[3,3,3,3]);
   assert.equal((await req(2,"GET",`/${result.data.id}/receipt`)).data.sent,1);
-  assert.equal((await req(1,"POST","",message("everyone"))).status,202);
-  assert.equal((await req(1,"POST","",message("everyone"))).status,202);
+  const everyone=message("everyone");
+  assert.equal((await req(1,"POST","",everyone)).status,202);
+  assert.equal((await req(1,"POST","",everyone)).status,200);
+  const limited=await req(1,"POST","",message("everyone"));
+  assert.equal(limited.status,429);
+  assert.ok(limited.data.retryAfterSeconds>=3590);
+  const expireClock=()=>db.prepare("UPDATE platform_broadcast_clock SET until_ms=0").run();
   db.prepare("UPDATE host_push_campaigns SET created=created-? WHERE sender=?").run(86400000*3,2);
   assert.equal((await req(2,"POST","",message("followers"))).status,202);
   simulateOffline=true;
@@ -110,6 +115,7 @@ test("host push enforces audience, consent, permissions, tier, cooldown and requ
   await ops.drain();
   assert.equal(attempts,beforeRetry,"a lost provider reply never triggers another handoff");
   loseReply=false; touchFails=true;
+  expireClock();
   const bookkeeping=await req(1,"POST","",message("everyone"));
   await req(1,"GET",`/${bookkeeping.data.id}/receipt`);
   touchFails=false;
@@ -129,6 +135,7 @@ test("host push enforces audience, consent, permissions, tier, cooldown and requ
   assert.deepEqual(acceptedDevices(followers.data.id),[3,7,13]);
   assert.deepEqual(acceptedDevices(rsvps.data.id),[3,13]);
   simulateOffline=true;
+  expireClock();
   const rebound=await req(1,"POST","",message("everyone"));
   await req(1,"GET",`/${rebound.data.id}/receipt`);
   push.find(sub=>sub.id===13)!.userId=7;
@@ -158,4 +165,97 @@ test("upgrading prior device queues preserves settled receipts and never replays
   assert.deepEqual(db.prepare("SELECT device,status,recipient FROM host_push_deliveries ORDER BY device").raw().all(),[
     [1,"unconfirmed",null],[2,"queued",8],[3,"skipped",null],[4,"sent",null],
   ]);
+});
+
+test("Placez updates require the venue owner and preview, then recheck subscribers once per account", async t => {
+  const db = new Database(":memory:");
+  t.after(() => db.close());
+  db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY); CREATE TABLE events(id INTEGER PRIMARY KEY); INSERT INTO users VALUES (1),(2),(3)");
+  const venue = { id: 42, name: "Alder Hall", type: "venue", status: "OPEN", active: true, ownerId: 2 };
+  const subscriptions = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 3].map((userId, i) => ({ userId, id: i + 1 }));
+  db.exec(`CREATE TABLE business_follows(business_id INTEGER, follower_user_id INTEGER);
+           CREATE TABLE push_subscriptions(id INTEGER PRIMARY KEY,user_id INTEGER,active INTEGER,last_used_at TEXT);
+           INSERT INTO business_follows VALUES (99,11),(42,12);
+           INSERT INTO push_subscriptions VALUES (12,12,0,NULL)`);
+  for (let id=2; id<=10; id++) db.prepare("INSERT INTO business_follows VALUES(42,?)").run(id);
+  for (const s of subscriptions) db.prepare("INSERT INTO push_subscriptions VALUES(?,?,1,NULL)").run(s.id,s.userId);
+  const unfollow = db.prepare("DELETE FROM business_follows WHERE business_id=42 AND follower_user_id=?");
+  const grants = new Set([2, 3]);
+  const storage = {
+    getUserById: (id: number) => ({ id, status: id === 4 ? "inactive" : "active", calmMode: id === 5 }),
+    isPrimarySiteOwner: (user: { id: number }) => user.id === 1,
+    getBusiness: (id: number) => id === venue.id ? venue : undefined,
+    getNotificationPrefs: (id: number) => ({ my_events: id !== 6, account: true }),
+    isFollowingBusiness: (id: number, venueId: number) =>
+      !!db.prepare("SELECT 1 FROM business_follows WHERE business_id=? AND follower_user_id=?").get(venueId,id),
+    isPromoterBlockedFromBusiness: (_: number, id: number) => id === 7,
+    isMemberInteractionBlocked: (_: number, id: number) => id === 8,
+    getAllActivePushSubscriptions: () => subscriptions,
+    getActivePushSubscriptions: (id: number) => subscriptions.filter(d => d.userId === id),
+    touchPushSubscription: () => {},
+  } as unknown as IStorage;
+  const app = express();
+  app.use(express.json());
+  let rejectCopy = false;
+  const sent: number[] = [];
+  const ops = registerHostPush(app, db, storage, (req, _res, next) => {
+    req.session = { userId: Number(req.header("fixture-viewer")) } as typeof req.session;
+    next();
+  }, user => grants.has(user.id), res => {
+    if (rejectCopy) res.sendStatus(400);
+    return rejectCopy;
+  }, {
+    configured: () => true,
+    send: async (sub, payload) => {
+      assert.match(payload.url, /\/directory\/42\/alder-hall$/);
+      const recipient = (sub as unknown as {userId:number}).userId;
+      if (recipient === 10) return { ok: false, gone: false, statusCode: 429 };
+      sent.push(recipient);
+      return { ok: true, gone: false };
+    },
+  });
+  const http = app.listen(0, "127.0.0.1");
+  await new Promise(resolve => http.once("listening", resolve));
+  t.after(() => new Promise<void>(resolve => http.close(() => resolve())));
+  const base = "http://127.0.0.1:" + (http.address() as AddressInfo).port + "/api/hub/push";
+  const post = async (action: string, data: object, viewer = 2) => {
+    const r = await fetch(base + "/venues/42/" + action, {
+      method: "POST", headers: {"Content-Type":"application/json", "fixture-viewer":String(viewer), Origin: new URL(base).origin}, body: JSON.stringify(data),
+    });
+    return { status: r.status, data: await r.json().catch(() => null) };
+  };
+  const draft = { body: "Use the main entrance at 8 tonight." };
+  for (const other of [1, 3]) assert.equal((await post("preview", draft, other)).status, 403);
+  grants.delete(2);
+  assert.equal((await post("preview", draft)).status, 403);
+  grants.add(2);
+  assert.equal((await post("preview", {...draft, eventId: 12})).status, 400);
+  assert.equal((await post("preview", {body:"Party!"})).status, 400);
+  assert.equal((await post("send", {...draft,requestKey:crypto.randomUUID()})).status, 409);
+  const preview = (await post("preview", draft)).data;
+  assert.deepEqual(Object.keys(preview).sort(), ["body","reachable","requestKey","title"]);
+  assert.equal(preview.reachable, 3);
+  assert.deepEqual(sent, []);
+  const action = {...draft, requestKey: preview.requestKey};
+  assert.equal((await post("send", {...action, audience: "everyone"})).status, 400);
+  assert.equal((await post("send", {...action, body:"Different instructions"})).status, 409);
+  venue.active = false;
+  assert.equal((await post("send", action)).status, 403);
+  venue.active = true;
+  rejectCopy = true;
+  assert.equal((await post("send", action)).status, 400);
+  rejectCopy = false;
+  assert.deepEqual(sent, []);
+  unfollow.run(9);
+  const receipt = await post("send", action);
+  assert.equal(receipt.status, 202);
+  assert.equal(receipt.data.devices, 2);
+  assert.equal((await post("send", action)).data.id, receipt.data.id);
+  assert.equal((await post("preview", draft)).status, 429);
+  assert.deepEqual(sent, [3]);
+  unfollow.run(10);
+  db.exec("UPDATE host_push_deliveries SET lease=0");
+  await ops.drain();
+  assert.equal(db.prepare("SELECT status FROM host_push_deliveries WHERE recipient=10").pluck().get(), "skipped");
+  assert.deepEqual(sent, [3]);
 });

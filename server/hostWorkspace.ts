@@ -11,6 +11,7 @@ import type { ZaylistAccess, ZaylistStore } from "./zaylist";
 import { eventMatchesBusiness, normalizeVenueKey } from "./venueCoordinates";
 import { ensureEventCohostInvitesSchema, ensurePrimaryHostForRoster, eventHostAssignmentConflict, eventHostSeatsTaken } from "./eventCohostInvites";
 import { createMemberInbox } from "./memberInbox";
+import { roomEditorVenues } from "./venueRooms";
 
 class CohostInboxError extends Error {}
 
@@ -138,7 +139,14 @@ export function registerHostWorkspace(app:Express, db:Database.Database, storage
       const pastA=a.dateStart.slice(0,10)<now, pastB=b.dateStart.slice(0,10)<now;
       return pastA!==pastB ? Number(pastA)-Number(pastB) : (pastA ? -1:1)*a.dateStart.localeCompare(b.dateStart);
     });
-    res.json({events,venues:mine.map(p=>({id:p.id,name:p.name,logoImageUrl:p.imageUrl})),
+    // A room assignment is not venue ownership. Append it only after event
+    // authority has been resolved, without granting access to other shows.
+    const assigned = roomEditorVenues(db,viewer.id).filter(r=>!mine.some(p=>p.id===r.id));
+    const byId = new Map(rows.map(e=>[e.id,e]));
+    res.json({events,venues:[...mine.map(p=>({
+      id:p.id,name:p.name,type:p.type,logoImageUrl:p.imageUrl,
+      eventIds:events.filter(e=>ownedVenueMatch(byId.get(e.id)!,p)).map(e=>e.id),
+    })),...assigned],
       personal:{
         interested:numeric("SELECT COUNT(*) AS n FROM card_hearts WHERE user_id=? AND kind='event'",viewer.id),
         going:numeric("SELECT COUNT(DISTINCT event_id) AS n FROM attendances WHERE user_id=? AND is_active=1 AND (expires_at IS NULL OR julianday(expires_at)>julianday('now'))",viewer.id),

@@ -44,7 +44,8 @@ import { homeCatalogCounts } from "./homeStats";
 import { canSharePublicEvent, hasPublicEventFlags, isPublicEventVisibleUnderPrideCap } from "@shared/publicEventVisibility";
 import { linkAnniversaryOpenCall } from "./seedYesCoachOpenCall";
 import { registerEventPlanning, validateAdminGigEventLink } from "./eventPlanning";
-import { registerHostWorkspace } from "./hostWorkspace";
+import { ownedVenueMatch, registerHostWorkspace } from "./hostWorkspace";
+import { registerVenueRooms } from "./venueRooms";
 import { eventHostAssignmentConflict } from "./eventCohostInvites";
 import { registerHostPush } from "./hostPush";
 import { registerZaylist } from "./zaylist";
@@ -297,7 +298,7 @@ import {
   findDirectoryMatches,
   type DirectoryMergePayload,
 } from "@shared/directoryMatch";
-import type { Event, Business } from "@shared/schema";
+import type { Event, Business, BusinessSubmission } from "@shared/schema";
 import {
   beachVenueLabel,
   riverBratsChatAccessFromDates,
@@ -483,8 +484,13 @@ function enrichSubmissionForAdmin(sub: any) {
   };
 }
 
-function directoryMatchPool() {
-  return storage.getBusinesses().filter(b => b.active);
+function communityPlace(type?: string | null) {
+  return (!type || isPlacezType(type)) && type !== "campground";
+}
+
+// A retry may find a resolved submission. Keep reviewer notes and identity private.
+function placeReceipt({id, name, status, createdBusinessId}: BusinessSubmission) {
+  return {id, name, status, createdBusinessId};
 }
 
 function enrichDirectoryMatches(listing: {
@@ -492,13 +498,17 @@ function enrichDirectoryMatches(listing: {
   type?: string | null;
   address?: string | null;
   neighborhood?: string | null;
+  buildingName?: string | null;
 }) {
-  const pool = directoryMatchPool();
-  const matches = findDirectoryMatches(listing, pool);
-  return matches.map(match => ({
-    ...match,
-    business: pool.find(biz => biz.id === match.businessId) ?? null,
-  }));
+  // Keep the match preview public. Never return full business records,
+  // private review submissions, claimants or management metadata here.
+  const pool = storage.getBusinesses().filter(b => b.active && b.status !== "CLOSED"
+    && (!communityPlace(listing.type) || communityPlace(b.type)));
+  const byId = new Map(pool.map(b=>[b.id,b]));
+  return findDirectoryMatches(listing,pool).map(match=>{
+    const b = byId.get(match.businessId)!;
+    return {...match, buildingName:b.buildingName, entrance:b.entrance};
+  });
 }
 
 function enrichModerationForAdmin(req: any) {
@@ -1485,6 +1495,11 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
   linkAnniversaryOpenCall(sqlite, (eventId, userId) => storage.setPrimaryEventHost(eventId, userId, null));
   const zaylist = registerZaylist(app, sqlite, storage, requireAuth, isPublicEventVisibleUnderPrideCap, moderationGate);
+  registerVenueRooms(app, sqlite, requireAuth, (venueId,eventId,actor)=>{
+    const show=storage.getEvent(eventId), place=storage.getBusiness(venueId);
+    return !!show && !!place && canSharePublicEvent(show) && !isEventLocationWithheld(show) &&
+      ownedVenueMatch(show,place) && (actor===undefined || zaylist.accessFor(eventId,actor).team);
+  });
   const hostWorkspace = registerHostWorkspace(app, sqlite, storage, requireAuth, zaylist.store, zaylist.accessFor, isPublicEventVisibleUnderPrideCap, memberInbox);
   const hostPush = registerHostPush(app, sqlite, storage, requireAuth, user => storage.hasOwnerAdminAccess(user) || isMainAdminUser(user), moderationGate, undefined,
     (event,user) => {
@@ -3416,7 +3431,15 @@ export function registerRoutes(httpServer: Server, app: Express) {
     queerFriendly: z.boolean().optional().default(true),
   });
 
+  const placeReviewFields = {
+    buildingName: z.string().trim().max(200).optional().nullable(),
+    entrance: z.string().trim().max(200).optional().nullable(),
+    requestId: z.string().uuid().optional(),
+    reviewedMatches: z.array(z.number().int().positive()).max(5).optional(),
+  };
+
   const directorySubmitSchema = memberBusinessSchema.extend({
+    ...placeReviewFields,
     confirmDistinct: z.boolean().optional().default(false),
     /**
      * Does the submitter run this place, or are they just putting it on the map?
@@ -3428,6 +3451,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
   });
 
   const directoryMatchPreviewSchema = z.object({
+    buildingName: placeReviewFields.buildingName,
     name: z.string().trim().min(2).max(120),
     type: z.enum(["bar", "restaurant", "cafe", "venue", "service", "shop", "hotel", "nonprofit", "healthcare", "realestate", "group", "campground"]).optional(),
     address: z.string().trim().max(200).optional().nullable(),
@@ -3447,6 +3471,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
     try {
       const data = directorySubmitSchema.parse(req.body);
       const potentialMatches = enrichDirectoryMatches(data);
+      if (communityPlace(data.type)) {
+        if (potentialMatches.length && !data.confirmDistinct) {
+          return res.json({ok:false, heldForReview:true, potentialMatches,
+            heldReason:"Check these existing places before submitting a separate venue for review."});
+        }
+        const submission = storage.createBusinessSubmission(req.session.userId!, data);
+        return res.status(201).json({...placeReceipt(submission), ownershipRequested:false});
+      }
       const strongDuplicate = directoryHasStrongDuplicate(potentialMatches);
 
       if (strongDuplicate && !data.confirmDistinct) {
@@ -3462,7 +3494,8 @@ export function registerRoutes(httpServer: Server, app: Express) {
         venueName: data.name,
         address: data.address ?? undefined,
       });
-      const { confirmDistinct: _confirmDistinct, relationship, relationshipNote, ...bizFields } = data;
+      const { confirmDistinct: _confirmDistinct, relationship, relationshipNote,
+        requestId: _requestId, reviewedMatches: _matches, buildingName: _building, entrance: _entrance, ...bizFields } = data;
       const biz = storage.createBusiness({
         ...bizFields,
         address: data.address ?? null,
@@ -3724,6 +3757,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   // ── New-business submission (gig-flow "this address isn't in the system" branch) ──
   const businessSubmissionSchema = z.object({
+    ...placeReviewFields,
+    queerOwned: z.boolean().optional(),
+    queerFriendly: z.boolean().optional(),
     name: z.string().trim().min(2).max(120),
     type: z.enum(["bar", "restaurant", "cafe", "venue", "service", "shop", "hotel", "nonprofit", "healthcare", "realestate", "group", "campground"]).default("bar"),
     description: z.string().trim().min(10).max(2000),
@@ -3739,8 +3775,14 @@ export function registerRoutes(httpServer: Server, app: Express) {
   app.post("/api/directory/new-submission", requireAuth, (req, res) => {
     try {
       const data = businessSubmissionSchema.parse(req.body ?? {});
+      if (communityPlace(data.type)) {
+        const matches = enrichDirectoryMatches(data);
+        // An existing venue can be approved between compare and submit.
+        if (matches.some(match=>!data.reviewedMatches?.includes(match.businessId)))
+          return res.status(409).json({error:"Check the current matches in Add a place before submitting.", potentialMatches:matches});
+      }
       const sub = storage.createBusinessSubmission(req.session.userId!, data);
-      res.status(201).json(sub);
+      res.status(201).json(placeReceipt(sub));
     } catch (e: any) {
       res.status(400).json({ error: e.message || "Invalid business submission" });
     }
@@ -6790,7 +6832,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
 
   app.post("/api/admin/business-submissions/:id/deny", requireAdmin, (req, res) => {
     const id = Number(req.params.id);
-    storage.rejectBusinessSubmission(id, req.body?.reason);
+    if (!storage.rejectBusinessSubmission(id, req.body?.reason)) return res.status(409).json({error:"Submission already resolved or unavailable."});
     auditAdmin(req, "deny_business_submission", { type: "business_submission", id });
     releaseAdminQueueClaim("business_submission", id, getAdminActor(req).id || 0, { force: true });
     res.json({ ok: true });

@@ -79,6 +79,8 @@ export type DirectoryEventSummary = {
 };
 
 export type Business = {
+  buildingName?: string | null;
+  entrance?: string | null;
   id: number;
   name: string;
   type: string;

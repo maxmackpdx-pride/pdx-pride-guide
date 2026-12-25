@@ -311,7 +311,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer === "mizzed" ? "Mizzed" : drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
           // Expanding on focus moves the button between touch-down and click.
-          if (drawer === "placez" && e.target instanceof Element && e.target.closest("#pzrFilter")) setDrawerStop("full");
+          if (drawer === "placez" && e.target instanceof Element && e.target.closest("#pzrFilter, .pzr-dinner button[aria-label='Dinner filters']")) setDrawerStop("full");
         }}
         onFocusCapture={e => {
           if (discovery && drawer === "placez" && e.target.id === "pzSearch") {

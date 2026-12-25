@@ -132,6 +132,8 @@ export const businesses = sqliteTable("businesses", {
   type: text("type").notNull().default("bar"), // bar|restaurant|cafe|venue|service|shop|hotel|nonprofit|healthcare|realestate|group|campground
   description: text("description").notNull(),
   address: text("address"),
+  buildingName: text("building_name"),
+  entrance: text("entrance"),
   neighborhood: text("neighborhood"),
   website: text("website"),
   instagram: text("instagram"),
@@ -329,12 +331,17 @@ export const businessSubmissions = sqliteTable("business_submissions", {
   type: text("type").notNull().default("bar"),
   description: text("description").notNull(),
   address: text("address"),
+  buildingName: text("building_name"),
+  entrance: text("entrance"),
   neighborhood: text("neighborhood"),
   hours: text("hours"),
   phone: text("phone"),
   website: text("website"),
   instagram: text("instagram"),
   logoImageUrl: text("logo_image_url"), // candidate upload, held for admin conversion
+  queerOwned: integer("queer_owned", {mode:"boolean"}).notNull().default(false),
+  queerFriendly: integer("queer_friendly", {mode:"boolean"}).notNull().default(true),
+  requestId: text("request_id"),
   status: text("status").notNull().default("PENDING"), // PENDING | APPROVED | REJECTED
   adminNotes: text("admin_notes"),
   createdBusinessId: integer("created_business_id"), // set once approved

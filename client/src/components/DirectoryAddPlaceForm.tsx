@@ -1,3 +1,4 @@
+import PlaceBuilder from "./demo-b/PlaceBuilder";
 import { ArrowRight } from "lucide-react";
 import {useState} from 'react';
 import {useMutation} from '@tanstack/react-query';
@@ -13,7 +14,14 @@ import {
   type DirectoryMatchPreview, type DirectorySubmitResult,
 } from "./directory/placeSubmission";
 
-export default function DirectoryAddPlaceForm({isSpaces=false,embedded=false,readOnly=false,onClose,onView}:{isSpaces?:boolean;embedded?:boolean;readOnly?:boolean;onClose:()=>void;onView?:(id:number)=>void}) {
+type AddPlaceProps={isSpaces?:boolean;embedded?:boolean;readOnly?:boolean;onClose:()=>void;onView?:(id:number)=>void};
+
+export default function DirectoryAddPlaceForm(props:AddPlaceProps) {
+  if (!props.isSpaces && !props.readOnly) return <PlaceBuilder onClose={props.onClose}/>;
+  return <SquadOrPreview {...props}/>;
+}
+
+function SquadOrPreview({isSpaces=false,embedded=false,readOnly=false,onClose,onView}:AddPlaceProps) {
  const {user}=useAuth();
  const {toast}=useToast();
  const [showAuth,setShowAuth]=useState(false);

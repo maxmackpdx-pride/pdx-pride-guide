@@ -1,5 +1,6 @@
 import { isolateMobilePreview } from "./isolate-mobile-preview.mjs";
 import test from "node:test";
+import {join} from "node:path";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -38,6 +39,11 @@ test("map drawer opens the exact listing and restores camera, filter and scroll 
   const canvas = page.locator(".zaylist-maps-root canvas.maplibregl-canvas");
   await canvas.waitFor();
   const input = page.locator("#pzSearch");
+  await input.waitFor();
+  if (process.env.V9_SCREENSHOTS) {
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:join(process.env.V9_SCREENSHOTS,"placez-U134-390.png")});
+  }
   await input.fill("a");
   const target = page.locator(".pzr-card").nth(5);
   await target.scrollIntoViewIfNeeded();

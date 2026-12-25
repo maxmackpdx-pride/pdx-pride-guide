@@ -44,7 +44,7 @@ export function initialFilters(type: string): DiscoveryFilters {
 // The public OPEN flag describes a listing, not its current opening hours.
 // Normalize the alternate syntax used by the multi-store registry before
 // applying the same Pacific-time, overnight-aware check used by /directory.
-function weeklyHours(value?: string | null) {
+export function weeklyHours(value?: string | null) {
   const hours = typeof value === "string" ? value.trim() : "";
   if (!hours) return null;
   if (/^(?:open )?(?:24 hours|24\/7)(?: daily)?$/i.test(hours)) return "24 hours daily";

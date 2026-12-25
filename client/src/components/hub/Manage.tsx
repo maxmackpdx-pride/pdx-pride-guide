@@ -24,6 +24,7 @@ import WorkActivity from "./WorkActivity";
 import "./manage.css";
 
 const PropertyDesk = lazy(() => import("./PropertyDesk"));
+const VenueDesk = lazy(() => import("./VenueDesk"));
 const GigzDesk = lazy(() => import("../gigz/GigzDesk"));
 const ListingAgreements = lazy(() => import("./ListingAgreements"));
 const titles: Record<string, string> = {
@@ -162,12 +163,17 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
           />
         </>
       );
-    if (section === "events" || section === "venues") {
+    if (section === "venues") {
+      if (workspace.isPending) return <p role="status">Checking venue access…</p>;
+      if (workspace.isError) return <p role="alert">Venues unavailable. <button onClick={() => void workspace.refetch()}>Retry</button></p>;
+      return venues.length ? <VenueDesk key={user!.id} /> : unavailable;
+    }
+    if (section === "events") {
       if (workspace.isPending || push.isPending) return <p role="status">Checking assignments…</p>;
-      if ((section === "venues" && !venues.length) || !canWork) return unavailable;
+      if (!canWork) return unavailable;
       return (
         <>
-          {events.length > 0 && <h3>{section === "venues" ? "Night System" : "Run tonight"}</h3>}
+          {events.length > 0 && <h3>Run tonight</h3>}
           {work}
         </>
       );
@@ -186,7 +192,7 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
           <Row
             icon={Building2}
             title="My venues"
-            detail={venues[0].name + " · Night System"}
+            detail={venues[0].name + (venues[0].roomOnly ? " · Room entrance" : " · Night System")}
             href={manageHref("venues")}
           />
         )}
