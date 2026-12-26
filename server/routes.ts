@@ -1,3 +1,4 @@
+import { getPreMigrationBackupStatus } from "./preMigrationBackup";
 import { meetupForOccurrence } from "./communityMeetups";
 import { isEventLocationWithheld, mergeMapCoordinates } from "./venueCoordinates";
 import { chatRooms, registerChatModeration } from "./chatModeration";
@@ -1894,6 +1895,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       pushSubscriptions,
       maps:{repository:mapRelease.repository,tag:mapRelease.tag,commit:mapRelease.commit,sha256:mapRelease.sha256},
       ...(gitSha ? { gitSha } : {}),
+      ...(getPreMigrationBackupStatus() ? { databaseBackup: getPreMigrationBackupStatus() } : {}),
       ...(railwayEnvironment ? { railwayEnvironment } : {}),
       ...(deploymentId ? { deploymentId } : {}),
     });

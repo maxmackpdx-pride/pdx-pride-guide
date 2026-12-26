@@ -291,3 +291,41 @@
 .v9-manage .v9-row small {
   font: 400 16px/1.55 var(--font-body);
 }
+
+/* B11 / Choice 10: numbered index shortcuts only. Detail rows keep their own icons. */
+.v9-row .v9-index {display:none}
+.v9-manage[data-manage-index] {counter-reset:manage-shortcut;gap:4px}
+.v9-manage[data-manage-index] > .v9-row:not([data-primary]) {
+  counter-increment:manage-shortcut; min-height:64px;
+  grid-template-columns:28px minmax(0,1fr) 20px; gap:12px; padding:12px 4px;
+  border:0; border-bottom:1px solid var(--evz-line-2c2c35); border-radius:0;
+  background:transparent; box-shadow:none;
+}
+.v9-manage[data-manage-index] > .v9-row:not([data-primary]) > .v9-index {
+  display:grid; place-items:center; color:var(--neon-cyan);
+  font:700 20px/1 "Barlow Condensed",sans-serif; font-variant-numeric:tabular-nums;
+}
+.v9-manage[data-manage-index] > .v9-row:not([data-primary]) > .v9-index::before {content:counter(manage-shortcut,decimal-leading-zero)}
+.v9-manage[data-manage-index] > .v9-row:not([data-primary]) > svg:first-of-type {display:none}
+.v9-manage[data-manage-index] > .v9-row[data-review] {
+  padding-inline:4px; border-inline-start:3px solid var(--room-gigz-ink);
+  border-bottom-color:transparent;border-radius:8px;
+  background:color-mix(in srgb,var(--room-gigz) 14%,var(--z-black));
+}
+.v9-manage[data-manage-index] > .v9-row[data-review] > :is(.v9-index,svg) {color:var(--room-gigz-ink)}
+.v9-manage[data-manage-index] .v9-review {
+  display:inline-flex; width:max-content; max-width:100%; padding:4px 8px;
+  border-radius:12px; background:var(--room-gigz-ink);color:var(--z-black);
+  font:700 11.2px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;
+}
+.v9-manage[data-manage-index] > .v9-row[data-primary] {
+  display:flex; justify-content:center; min-height:48px; margin-top:12px;
+  border:0;border-radius:24px; background:var(--neon-cyan);color:var(--z-black); box-shadow:none;
+}
+.v9-manage[data-manage-index] > .v9-row[data-primary] > :is(svg,.v9-index),
+.v9-manage[data-manage-index] > .v9-row[data-primary] small {display:none}
+.v9-manage[data-manage-index] > .v9-row[data-primary] strong {font:700 16px/1.15 var(--v9-type);letter-spacing:.06em}
+.v9-manage[data-manage-index] > .v9-row[data-review] > span:not(.v9-index) {
+  grid-template-columns:minmax(0,1fr) auto;align-items:center;
+}
+.v9-manage[data-manage-index] > .v9-row[data-review] small {grid-column:1/-1}

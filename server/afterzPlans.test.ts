@@ -8,6 +8,7 @@ import { AFTERZ_THEMES } from "@shared/afterzPlans";
 import type { Event } from "@shared/schema";
 import type { IStorage } from "./storage";
 import { registerNightRides } from "./nightRides";
+import { createPlanningStore } from "./eventPlanning";
 import { createRideNeeds } from "./rideNeeds";
 import { registerAfterzInvites } from "./afterzInvites";
 
@@ -159,11 +160,13 @@ test("Neither Afterz guest profile can be used in public Ridez matching", async 
     getUserById: () => ({ photoUrl: "photo.jpg" }),
     isFollowing: () => false, getFollowingList: () => [],
   } as unknown as IStorage;
+  // Production initializes the planning tables before installing Night Ridez triggers.
+  createPlanningStore(db);
   const needs = createRideNeeds(db, storage);
   const rides = registerNightRides(express(),db,storage,(_req,_res,next) => next(),(_req,_res,next) => next(),"/test");
   t.after(() => rides.dispose());
   const now = Date.now(), occurrence = "2026-11-20";
-  const event = { id: 10, dateEnd: new Date(now + 3600000).toISOString() } as Event;
+  const event = { id: 10, dateStart: new Date(now - 1800000).toISOString(), dateEnd: new Date(now + 3600000).toISOString() } as Event;
   db.prepare("INSERT INTO attendances VALUES(10,2,1,NULL)").run();
   db.prepare("INSERT INTO night_venue_presence VALUES(10,?,2,?,'Town')").run(occurrence,now);
   needs.post(2,{eventId:10,occurrence,area:"Town",direction:"departing",lat:null,lng:null,expiresAt:now+3600000});
@@ -180,7 +183,7 @@ test("Neither Afterz guest profile can be used in public Ridez matching", async 
     assert.equal(card.sameAfterz,false);
     const base = {meeting:"Main door",seats:2,leaveBy:now+600000};
     const linked = rides.parse({...base,kind:"afterz",gathering:id},event,occurrence,2);
-    assert.equal(typeof linked,"string");
+    assert.equal(linked,"Private gatherings are excluded from public ride matching.");
     assert.equal(typeof rides.parse({...base,kind:"home"},event,occurrence,2),"object");
   }
 });

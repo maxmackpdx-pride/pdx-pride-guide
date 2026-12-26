@@ -5,11 +5,11 @@ import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { manageHref, workPath, type WorkItem } from "@shared/workInbox";
 import "./manage.css";
 
-export function useWorkItems() {
+export function useWorkItems(enabled = true) {
   const { user } = useAuth();
   return useQuery<WorkItem[]>({
     queryKey: [workPath, user?.id],
-    enabled: !!user,
+    enabled: !!user && enabled,
     gcTime: 0,
     staleTime: 0,
     refetchInterval: 30_000,

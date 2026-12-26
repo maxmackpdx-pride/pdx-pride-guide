@@ -122,6 +122,6 @@
 @container (max-width: 299px) {
   .bdis[data-bdis=needz] .nz-doors > :is(button,a) { grid-template-columns: 36px minmax(0,1fr); }
   .bdis[data-bdis=needz] .nz-doors svg { display: none; }
-  .bdis[data-bdis=needz] .nz-provider { grid-template-columns: 48px minmax(0,1fr) 12px; gap: 8px; }
+  .bdis[data-bdis=needz] .nz-view .nz-provider { grid-template-columns: 48px minmax(0,1fr) 12px; gap: 8px; }
   .bdis[data-bdis=needz] .nz-view .nz-provider strong { font-size: 17px; }
 }

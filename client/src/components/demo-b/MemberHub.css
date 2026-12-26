@@ -269,3 +269,31 @@
   text-overflow: ellipsis;
 }
 .b-member .hb-choose-area select:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 4px; }
+
+/* U77 / Choice 3: the private Hearted collection is a pinned artwork board.
+   The thread and pins are decoration only; saved destinations and focus order stay intact. */
+.b-member .hb-deck .deck-grid {
+  position:relative; isolation:isolate; padding:12px 0 4px; gap:16px 12px;
+  background:repeating-linear-gradient(150deg,transparent 0 112px,color-mix(in srgb,var(--neon-magenta) 75%,transparent) 112px 114px,transparent 114px 224px);
+}
+.b-member .hb-deck .deck-card {
+  position:relative; border:1px solid var(--evz-line-2c2c35); border-radius:8px;
+  padding:8px; background:var(--fbx-pc-hi);
+  box-shadow:0 3px 8px color-mix(in srgb,var(--z-oled) 80%,transparent);
+}
+.b-member .hb-deck .deck-card::before {
+  position:absolute; content:""; width:10px; height:10px; border-radius:50%;
+  left:calc(50% - 5px); top:-5px; z-index:1; pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--neon-magenta) 70%,var(--text-hi));
+  background:radial-gradient(circle at 34% 28%,var(--text-hi) 0 9%,var(--neon-magenta) 25% 62%,var(--z-black) 100%);
+  box-shadow:0 2px 4px var(--z-oled);
+}
+.b-member .hb-deck .deck-art {aspect-ratio:4/3; border-radius:5px}
+.b-member .hb-deck .deck-card:focus-visible {outline:2px solid var(--tint);outline-offset:2px}
+.b-member .hb-deck [data-deck-world="Our Haüz"] {--tint:var(--room-hauz)}
+html.calm-mode .b-member .hb-deck .deck-grid {background:none}
+html.calm-mode .b-member .hb-deck .deck-card::before {background:var(--calm-accent-active);border-color:var(--calm-accent-active)}
+.b-member .hb-deck .deck-card strong {color:var(--tint)}
+
+/* Known local venue photography fills its frame; organization logos keep contain. */
+.b-member .hb-deck [data-deck-world=Placez] .deck-art img:is([src^="/placez-photos/"],[src^="/placez-six/"]) {object-fit:cover;padding:0}

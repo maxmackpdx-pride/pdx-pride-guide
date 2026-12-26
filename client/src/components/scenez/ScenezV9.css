@@ -73,7 +73,7 @@
 .bdis[data-bdis=scenez] [data-layout=feature] .bdis-summary {
   isolation: isolate; position: relative; padding: 64px 16px 16px;
   align-content: end; min-height: 244px;
-  background: radial-gradient(ellipse at 80% 0%,#0a393f,transparent 78%);
+  background: radial-gradient(ellipse at 80% 0%,var(--scenez-feature-halo),transparent 78%);
 }
 .bdis[data-bdis=scenez] [data-layout=feature] .bdis-summary img {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2;
@@ -81,7 +81,7 @@
 }
 .bdis[data-bdis=scenez] [data-layout=feature] .bdis-summary::after {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(transparent,rgba(0,0,0,.8) 30%,#000 98%);
+  background: linear-gradient(transparent,rgba(0,0,0,.8) 30%,var(--z-oled) 98%);
 }
 .bdis[data-bdis=scenez] [data-layout=feature] .sc-about { padding-inline: 16px; }
 .bdis[data-bdis=scenez] [data-layout=directory] { padding: 12px; }

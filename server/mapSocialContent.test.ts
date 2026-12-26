@@ -85,3 +85,45 @@ test('live presence supplies catalog locations and preserves approved demo photo
   assert.doesNotMatch(JSON.stringify(projected), /qa-ghost|qa-not-opted-in|123 Synthetic Street|122\.643289|45\.519981/);
   db.close();
 });
+
+test('public Afterz demo projection never exposes mixed real host profiles or private chat content', () => {
+  const db = new Database(':memory:');
+  try {
+    const demo = seed('afterz');
+    const store = createMapSocialContentStore(db, [demo]);
+    const mixed = structuredClone(demo);
+    mixed.revision = 2;
+    mixed.contentKind = 'mixed';
+    mixed.content.hosts.push({
+      id: 'qa-private-host', synthetic: false, age: 25, adultConfirmed: true,
+      displayName: 'QA PRIVATE HOST', bio: 'QA private host bio',
+    });
+    mixed.content.gatherings.push({
+      ...mixed.content.gatherings[0], id: 'qa-private-room', synthetic: false,
+      hostId: 'qa-private-host', chatId: 'qa-private-chat', title: 'QA PRIVATE ROOM',
+    });
+    // A matching fixture ID and synthetic flag are not a grant to disclose mixed live text.
+    mixed.content.gatherings[0].title = 'QA PRIVATE FIXTURE TITLE';
+    mixed.content.gatherings[0].description = 'QA PRIVATE FIXTURE DESCRIPTION';
+    mixed.content.gatherings[0].extra = 'QA PRIVATE FIXTURE FIELD';
+    mixed.content.gatherings[0].hostId = 'qa-private-host';
+    mixed.content.gatherings[0].chatId = 'qa-private-chat';
+    mixed.content.availability.note = 'QA PRIVATE AVAILABILITY';
+    mixed.content.extra = 'QA PRIVATE COLLECTION';
+    mixed.demoLabel += ' QA PRIVATE LABEL';
+    // The existing fixture can never become a carrier for private member IDs or messages.
+    mixed.content.chats[0].memberIds.push('qa-private-host');
+    mixed.content.chats[0].messages.push({ body: 'QA PRIVATE MESSAGE' });
+    mixed.content.chats.push({
+      id: 'qa-private-chat', synthetic: false, gatheringId: 'qa-private-room',
+      memberIds: ['qa-private-host'], messages: [{ body: 'QA PRIVATE MESSAGE' }],
+    });
+    db.prepare('UPDATE map_social_content SET revision=?,payload=? WHERE mode=?')
+      .run(2, JSON.stringify(mixed), 'afterz');
+    const projected = store.read('afterz')!;
+    assert.deepEqual(projected.content.gatherings, demo.content.gatherings);
+    assert.deepEqual(projected.content.hosts, demo.content.hosts);
+    assert.deepEqual(projected.content.chats, demo.content.chats);
+    assert.doesNotMatch(JSON.stringify(projected), /qa-private-|QA PRIVATE|QA private/);
+  } finally { db.close(); }
+});

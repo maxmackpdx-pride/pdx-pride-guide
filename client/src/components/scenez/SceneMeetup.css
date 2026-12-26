@@ -17,7 +17,7 @@
 }
 /* SC1 organizer controls use the same soft pink as catalog pp. 45 and 118. */
 .scene-meeting[data-scenez="SC1"] {
-  --meet-accent: #ff80ce;
+  --meet-accent: var(--scenez-organizer-pink);
   gap: 12px;
   padding: 20px 16px;
   background: var(--evz-ink-0a0a0e);

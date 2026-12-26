@@ -24,7 +24,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { sceneLink } from "../scenez/meetingLinks";
 import { manageHref } from "@shared/workInbox";
 import { useHubAccess } from "./useHubAccess";
-import WorkActivity from "./WorkActivity";
+import WorkActivity, { useWorkItems } from "./WorkActivity";
 import "./manage.css";
 
 const PropertyDesk = lazy(() => import("./PropertyDesk"));
@@ -49,29 +49,35 @@ function Row({
   icon: Icon,
   href,
   action,
+  review,
+  primary,
 }: {
   title: string;
   detail: string;
   icon: LucideIcon;
   href?: string;
   action?: (el: HTMLButtonElement) => void;
+  review?: boolean;
+  primary?: boolean;
 }) {
   const body = (
     <>
+      <span className="v9-index" aria-hidden="true" />
       <Icon size={22} aria-hidden />
       <span>
         <strong>{title}</strong>
+        {review && <span className="v9-review">Review</span>}
         <small>{detail}</small>
       </span>
       <ChevronRight aria-hidden size={18} />
     </>
   );
   return href ? (
-    <Link className="v9-row" state={{ fromDrawer: true }} href={href}>
+    <Link className="v9-row" data-review={review || undefined} data-primary={primary || undefined} state={{ fromDrawer: true }} href={href}>
       {body}
     </Link>
   ) : (
-    <button type="button" className="v9-row" onClick={(e) => action?.(e.currentTarget)}>
+    <button type="button" className="v9-row" data-review={review || undefined} data-primary={primary || undefined} onClick={(e) => action?.(e.currentTarget)}>
       {body}
     </button>
   );
@@ -132,6 +138,8 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
   const { openSheet } = useInboxSheet();
   const { canWork, canAdmin, workspace, push } = useHubAccess();
   const section = new URLSearchParams(useSearch()).get("section") || "";
+  const workItems = useWorkItems(!section);
+  const gigzReview = workItems.isSuccess && workItems.data.some(item => item.target === "gigz" && item.lane === "answer");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -220,6 +228,7 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
           icon={BriefcaseBusiness}
           title="Gigz"
           detail="Hiring, applications and quotes"
+          review={gigzReview}
           href={manageHref("gigz")}
         />
         <Row icon={FileText} title="My posts" detail="Drafts and scheduled posts" action={posts} />
@@ -264,13 +273,14 @@ export default function Manage({ work, admin }: { work: ReactNode; admin: ReactN
           icon={Bell}
           title="Notification settings"
           detail="Choose how you hear about changes"
+          primary
           href="/settings/notifications"
         />
       </>
     );
   }
   return (
-    <section className="v9-manage" aria-label="Private workspace">
+    <section className="v9-manage" data-manage-index={!section || undefined} aria-label="Private workspace">
       {section && (
         <Link href={manageHref()} state={{ fromDrawer: true }} className="v9-back">
           <ChevronLeft aria-hidden size={18} />

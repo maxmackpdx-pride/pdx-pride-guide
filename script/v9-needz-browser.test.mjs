@@ -250,7 +250,15 @@ for(const width of providerOnly?[402]:[320,402])test((providerOnly?"Needz provid
   // U119, ND1 and U120. Exercise on-screen controls without activating communication links.
   await start();
   await link(room,/talk to someone/i).first().tap();
-  await view("U119").locator(".nz-peer").first().waitFor();
+  const peerCard=view("U119").locator(".nz-peer").first();
+  await peerCard.waitFor();
+  const peerStyle=await peerCard.evaluate(el=>{
+    const computed=getComputedStyle(el);
+    const [art,,arrow]=computed.gridTemplateColumns.split(" ");
+    return {art,arrow,gap:computed.columnGap,width:el.clientWidth,height:el.clientHeight,scrollWidth:el.scrollWidth};
+  });
+  assert.deepEqual([peerStyle.art,peerStyle.arrow,peerStyle.gap],width<=320?["48px","12px","8px"]:["60px","16px","12px"],"Needz provider cards honor the narrow layout without shrinking actions");
+  assert.ok(peerStyle.height>=44 && peerStyle.width>=44 && peerStyle.scrollWidth<=peerStyle.width+1);
   await shot("U119");
   await button(view("U119"),/^before you call$/i).first().tap();
   await shot("ND1");

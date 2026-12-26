@@ -16,7 +16,8 @@ test('desktop Maps retains all five map worlds, separately from outdoor browse',
   const maps = PRIMARY_NAV.find(item => item.type === 'dropdown' && item.id === 'maps');
   assert.ok(maps?.type === 'dropdown');
   assert.equal(maps.items, MAPS_NAV);
-  assert.deepEqual(MAPS_NAV.map(item => item.href), ['/placez/map?mode=mapz', '/map?mode=outzide', '/map?mode=boardz', '/map?mode=afterz', '/map?mode=zaydark']);
+  assert.deepEqual(MAPS_NAV.map(item => item.href), ['/placez/map?mode=mapz', '/map?mode=outzide', '/map?mode=boardz&layer=housing&mapRoom=houz', '/map?mode=afterz', '/map?mode=zaydark']);
+  assert.equal(MAPS_NAV.find(item => item.label === 'My Hoüz')?.href, '/map?mode=boardz&layer=housing&mapRoom=houz');
   assert.equal(MAPS_NAV.some(item => navLinkActive('/outzide/places', item.href)), false);
 });
 

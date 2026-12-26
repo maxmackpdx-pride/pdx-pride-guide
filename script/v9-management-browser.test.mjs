@@ -96,6 +96,14 @@ test(
     await role(mgr, /request manager access/i).click();
     await mgr.getByText(/owner is reviewing/i).waitFor();
     const owner = await as(ownerHandle, 390);
+    // The once-daily owner reminder is deliberately asynchronous. A fresh
+    // fixture can receive it after the application record has opened; use the
+    // same visible Later action the owner can choose, rather than racing it.
+    await owner.addLocatorHandler(owner.getByRole("dialog").filter({
+      has: owner.getByRole("heading", { name: "Your inbox needs you" }),
+    }), async dialog => {
+      await dialog.getByRole("button", { name: "Later", exact: true }).click();
+    });
     await owner.goto(path, { waitUntil: "domcontentloaded" });
     const ownItem = owner
       .locator(".v9-activity")

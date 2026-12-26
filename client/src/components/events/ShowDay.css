@@ -1,5 +1,5 @@
 /* Calendar days carry the approved accent. The primary action remains Eventz cyan. */
-.ez-home {--ed:"Barlow Semi Condensed",sans-serif;--es-line:var(--ink-border-strong,#313137);line-height:1.55}
+.ez-home {--ed:"Barlow Semi Condensed",sans-serif;--es-line:var(--ink-border-strong);line-height:1.55}
 .ez-home.ezb :is(button,a):not(.ez-day-heart),.ez-all-back {
   font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
 }
@@ -16,7 +16,7 @@
 }
 .ez-home.ezb .ezb-head>button {width:auto;min-height:44px;gap:4px}
 .ez-home.ezb.ez-shows {padding:0 16px 32px;--show-color:var(--room-eventz)}
-.ez-home.ezb .ez-days-top {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:sticky;top:0;z-index:4;background:var(--z-oled,#000);border-bottom:1px solid var(--es-line)}
+.ez-home.ezb .ez-days-top {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:sticky;top:0;z-index:4;background:var(--z-oled);border-bottom:1px solid var(--es-line)}
 .ez-home.ezb .ez-days-top button {min-height:48px;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.015em;border-bottom:3px solid transparent}
 .ez-home.ezb .ez-days-top button[aria-pressed=true]{border-color:var(--room-eventz);color:var(--room-eventz)}
 .ez-brief{padding:8px 0 16px;border-bottom:1px solid var(--es-line)}
@@ -26,32 +26,32 @@
 .ez-home.ezb .ez-date-pick{width:44px;min-height:44px;display:grid;place-items:center;color:var(--room-eventz)}
 .ez-day-cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .ez-show-card{min-width:0;position:relative}
-.ez-home.ezb .ez-show-open{display:block;width:100%;position:relative;text-align:left;overflow:hidden;min-height:164px;border:1px solid var(--show-color);border-radius:16px;background:#08080c}
+.ez-home.ezb .ez-show-open{display:block;width:100%;position:relative;text-align:left;overflow:hidden;min-height:164px;border:1px solid var(--show-color);border-radius:16px;background:var(--evz-show-card-surface)}
 .ez-day-cards .ez-show-card:only-child .ez-show-open{min-height:200px}
-.ez-show-copy{display:flex;flex-direction:column;gap:4px;position:absolute;inset:0;justify-content:end;padding:44px 12px 12px;background:linear-gradient(180deg,transparent 10%,#0005 40%,#050508ed 85%);overflow-wrap:anywhere}
+.ez-show-copy{display:flex;flex-direction:column;gap:4px;position:absolute;inset:0;justify-content:end;padding:44px 12px 12px;background:linear-gradient(180deg,transparent 10%,color-mix(in srgb,var(--z-oled) 33.3333%,transparent) 40%,var(--evz-show-caption-scrim) 85%);overflow-wrap:anywhere}
 .ez-show-copy strong{font:900 24px/1.05 var(--ed);text-transform:uppercase;letter-spacing:.015em}
 .ez-show-copy>span{color:white;font:500 16px/1.25 Barlow,sans-serif;text-transform:none;letter-spacing:normal}
-.ez-home.ezb .ez-day-heart{position:absolute;right:4px;top:4px;display:grid;place-items:center;border-radius:50%;width:44px;height:44px;background:#060609cc}
+.ez-home.ezb .ez-day-heart{position:absolute;right:4px;top:4px;display:grid;place-items:center;border-radius:50%;width:44px;height:44px;background:var(--evz-show-control-scrim)}
 .ez-home.ezb .ez-brief>.ez-show-card .ez-show-open{display:grid;align-items:center;grid-template-columns:52px minmax(0,1fr) minmax(44px,22%);gap:12px;min-height:76px;border:0;border-bottom:1px solid var(--es-line);border-radius:0;background:none}
 .ez-brief>.ez-show-card .ezb-art,.ez-brief>.ez-show-card .ez-show-copy{position:relative;padding:0;background:none}
 .ez-brief>.ez-show-card .ezb-art {height:52px;border-radius:8px}
 .ez-brief>.ez-show-card .ez-show-copy strong {font-size:17px}
 .ez-brief>.ez-show-card time {max-width:none}
-.ez-home.ezb .ez-pair,.ez-all-back{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:8px 16px;margin-top:16px;color:#000;background:var(--room-eventz);border-radius:999px;font-size:16px;text-align:center;overflow-wrap:anywhere}
-.ez-home.ezb .ez-receipt,.ez-home.ezb .ez-duo{margin:16px 0;padding:16px;border:1px solid var(--es-line);border-radius:16px;background:var(--ink-850,#121217)}
+.ez-home.ezb .ez-pair,.ez-all-back{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:8px 16px;margin-top:16px;color:var(--z-oled);background:var(--room-eventz);border-radius:999px;font-size:16px;text-align:center;overflow-wrap:anywhere}
+.ez-home.ezb .ez-receipt,.ez-home.ezb .ez-duo{margin:16px 0;padding:16px;border:1px solid var(--es-line);border-radius:16px;background:var(--ink-850)}
 .ez-home.ezb .ez-receipt :is(p,h3),.ez-home.ezb .ez-duo p {margin:0}
 .ez-home.ezb .ez-receipt a {display:grid;min-height:44px;margin-top:8px;place-items:center;color:var(--room-eventz)}
 .ez-home.ezb .ez-day-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-.ez-home.ezb .ez-day-links :is(a,button),.ez-all-back {display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;border:1px solid var(--es-line,#303036);color:var(--room-eventz);background:var(--z-oled);border-radius:24px}
+.ez-home.ezb .ez-day-links :is(a,button),.ez-all-back {display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;border:1px solid var(--es-line,var(--evz-show-standalone-edge));color:var(--room-eventz);background:var(--z-oled);border-radius:24px}
 .ez-home.ezb .ez-choose {padding:16px 0;display:grid;gap:12px}
 .ez-home.ezb .ez-choose :is(p,h2){margin:0}
-.ez-home.ezb .ez-choose button:not(.ez-pair){display:flex;justify-content:space-between;align-items:center;background:var(--ink-850,#141419);padding:16px;border-radius:12px;text-align:left;color:var(--room-eventz)}
+.ez-home.ezb .ez-choose button:not(.ez-pair){display:flex;justify-content:space-between;align-items:center;background:var(--ink-850);padding:16px;border-radius:12px;text-align:left;color:var(--room-eventz)}
 .ez-home.ezb .ez-choose small {display:block;color:var(--text-hi);font:400 16px/1.55 Barlow,sans-serif;text-transform:none;letter-spacing:normal}
 .ez-home.ezb .ez-choose input {display:block;color:var(--text-hi);min-height:48px;padding:8px;border-radius:12px;width:100%;border:1px solid var(--es-line)}
 .ez-home.ezb .ezb-count small {font:700 11px/1 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .ez-home.ezb .ezb-hero:not([data-fit]) {height:clamp(168px,28dvh,280px);aspect-ratio:auto;background:var(--z-oled);border:1px solid var(--es-line)}
 .ez-home.ezb .ezb-hero:not([data-fit]) img {object-fit:contain}
 .ez-home.ezb .ezb-hero .ezb-inspect {top:8px;left:8px;padding:0 12px}
-.ez-home.ezb .ez-rsvp-note {margin:12px 0 0;color:var(--text-lo,#c2c2cb)}
-.ez-home.ezb .ezb-actions>.evz-going {background:var(--room-eventz);color:#000}
+.ez-home.ezb .ez-rsvp-note {margin:12px 0 0;color:var(--text-lo)}
+.ez-home.ezb .ezb-actions>.evz-going {background:var(--room-eventz);color:var(--z-oled)}
 .ez-home.ezb .ezb-actions>.evz-going[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--room-eventz)}

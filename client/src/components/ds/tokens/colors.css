@@ -45,6 +45,14 @@
   --evz-gray-c6c6cf: #C6C6CF;  /* body copy on the expanded card */
   --evz-gray-8a8a94: #8A8A94;  /* tab labels, page counter */
 
+  /* V9 Show Day and Scenez catalog accents, retaining the existing face colors. */
+  --evz-show-card-surface: #08080C;
+  --evz-show-caption-scrim: #050508ED;
+  --evz-show-control-scrim: #060609CC;
+  --evz-show-standalone-edge: #303036;
+  --scenez-organizer-pink: #FF80CE;
+  --scenez-feature-halo: #0A393F;
+
   /* ---- NEON PALETTE (exact hexes) ------------------------ */
   --neon-yellow:  #D4FF00;  /* PRIMARY action (chartreuse) */
   --neon-cyan:    #00FFFF;  /* accent pop, THU, links */

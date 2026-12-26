@@ -51,15 +51,33 @@ function withoutGeography(value: unknown): unknown {
 
 function projectSocialContent(payload: ContentEnvelope, demoSeed: ContentEnvelope | undefined): ContentEnvelope {
   const source = payload.content;
-  const safe = withoutGeography(source) as ContentEnvelope['content'];
+  let safe = withoutGeography(source) as ContentEnvelope['content'];
   if (payload.mode === 'afterz') {
     const demoGatherings = demoSeed?.content.gatherings ?? [];
-    // Real gathering details are served by the Afterz invitation API.
+    // This endpoint is public and its social records are only fictional fixtures.
+    // Real hosts, membership and messages belong to the invitation API, never
+    // this launch-content projection (including when the stored row is mixed).
     safe.gatherings = safe.gatherings.flatMap((gathering: any) => {
       const demo = gathering.synthetic && demoGatherings.find((entry: any) => entry.id === gathering.id);
-      return demo ? [{ ...gathering, location: demo.location, houseFootprint: demo.houseFootprint }] : [];
+      if (!demo) return [];
+      // Editable content remains supported for an explicitly fictional-only
+      // row. Mixed/live rows can carry private text even on an old fixture ID.
+      if (payload.contentKind !== 'fictional-demo') return [demo];
+      const edited = Object.fromEntries(Object.keys(demo)
+        .filter(key => key in gathering).map(key => [key, gathering[key]]));
+      return [{ ...demo, ...edited, hostId: demo.hostId, chatId: demo.chatId, location: demo.location, houseFootprint: demo.houseFootprint }];
     });
-    safe.scene = demoSeed?.content.scene;
+    const hostIds = new Set(safe.gatherings.map((g: any) => g.hostId));
+    const chatIds = new Set(safe.gatherings.map((g: any) => g.chatId));
+    // Use the trusted fictional source rather than stored fields or nested
+    // messages: an existing fixture could otherwise carry private live data.
+    safe = {
+      availability: demoSeed?.content.availability,
+      scene: demoSeed?.content.scene,
+      gatherings: safe.gatherings,
+      hosts: (demoSeed?.content.hosts ?? []).filter((host: any) => hostIds.has(host.id)),
+      chats: (demoSeed?.content.chats ?? []).filter((chat: any) => chatIds.has(chat.id)),
+    };
   } else {
     const demoProfiles = demoSeed?.content.profiles ?? [];
     const demoPoints = demoSeed?.content.mapDemos ?? [];
@@ -91,7 +109,8 @@ function projectSocialContent(payload: ContentEnvelope, demoSeed: ContentEnvelop
   }
   return {
     contract: payload.contract, mode: payload.mode, revision: payload.revision,
-    contentKind: payload.contentKind, demoLabel: payload.demoLabel, notDirections: true,
+    contentKind: payload.contentKind,
+    demoLabel: payload.mode === 'afterz' ? demoSeed?.demoLabel : payload.demoLabel, notDirections: true,
     adultGateRequired: payload.adultGateRequired, content: safe,
   };
 }
