@@ -1,3 +1,4 @@
+import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { worldArt } from "./worldArt";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { X } from "lucide-react";
@@ -34,24 +35,40 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
     current?.addEventListener("zaylist:all-worlds", showPicker);
     return () => current?.removeEventListener("zaylist:all-worlds", showPicker);
   }, []);
-  const drag = useRef<{ x: number; y: number; id: number; moved: boolean; steps: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; id: number; scrubAt: number | null; scrub: boolean; moved: boolean; steps: number } | null>(null);
   const dragged = useRef(false);
   const [turn, setTurn] = useState(0);
   const name = (i: number) => discovery && worlds[i][0] === "boardz" ? "Glitz" : worlds[i][1];
 
   // Drag right-to-left turns toward Eventz. Past an end the drum gives a little, then stops.
-  function turnFor(dx: number) {
-    const raw = -dx / STEP_PX * DEG;
+  function turnFor(dx: number, scrub: boolean) {
+    // One normal swipe steps once. Hold before moving to spin through the list.
+    const raw = scrub ? -dx / STEP_PX * DEG : Math.max(-1, Math.min(1, -dx / 64)) * DEG;
     const min = -index * DEG, max = (count - 1 - index) * DEG;
     if (raw < min) return min - Math.min(DEG / 2, (min - raw) / 4);
     if (raw > max) return max + Math.min(DEG / 2, (raw - max) / 4);
     return raw;
   }
   function down(event: PointerEvent<HTMLElement>) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || touchBusy() ||
+        (event.pointerType === "touch" && edgeStart(event.clientX))) return;
     dragged.current = false;
-    drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false, steps: 0 };
+    // The neighboring names always step once, even after a pause. Hold
+    // the current name to deliberately turn through several worlds.
+    const title = event.target instanceof Element && event.target.closest(".mobile-world-dock__title");
+    drag.current = {
+      x: event.clientX, y: event.clientY, id: event.pointerId,
+      scrubAt: title ? event.timeStamp + 300 : null, scrub: false, moved: false, steps: 0,
+    };
   }
+  function cancel() {
+    if (drag.current) dragged.current = true;
+    drag.current = null;
+    setTurn(0);
+  }
+
+  useEffect(() => onTouchAbort(cancel), []);
+
   function move(event: PointerEvent<HTMLElement>) {
     const d = drag.current;
     if (!d || d.id !== event.pointerId) return;
@@ -65,9 +82,10 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
         return;
       }
       d.moved = true;
+      d.scrub = d.scrubAt !== null && event.timeStamp >= d.scrubAt;
       event.currentTarget.setPointerCapture?.(event.pointerId);
     }
-    const t = turnFor(dx);
+    const t = turnFor(dx, d.scrub);
     const steps = clamp(index + Math.round(t / DEG)) - index;
     if (steps !== d.steps) {
       d.steps = steps;
@@ -83,15 +101,11 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
     dragged.current = true;
     const dx = event.clientX - d.x;
     setTurn(0);
-    if (Math.abs(dx) < 2 * Math.abs(event.clientY - d.y)) return;
-    const target = clamp(index + Math.round(turnFor(dx) / DEG));
+    if (touchBusy() || Math.abs(dx) < 2 * Math.abs(event.clientY - d.y)) return;
+    if (!d.scrub && Math.abs(dx) < 32) return;
+    const target = clamp(index + (d.scrub ? Math.round(turnFor(dx, true) / DEG) : -Math.sign(dx)));
     if (target !== index) choose(target);
   }
-  function cancel() {
-    drag.current = null;
-    setTurn(0);
-  }
-
   const shown = clamp(index + Math.round(turn / DEG));
   const before = index > 0 ? index - 1 : null;
   const after = index < count - 1 ? index + 1 : null;
@@ -105,7 +119,7 @@ export function MobileWorldDock({ index, discovery, choose, openWorld }: Props) 
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
         onClickCapture={event => {
           // A drag ends on whatever sits under the thumb. It is not a tap.
-          if (dragged.current) { event.stopPropagation(); event.preventDefault(); dragged.current = false; }
+          if (event.detail && dragged.current) { event.stopPropagation(); event.preventDefault(); dragged.current = false; }
         }}>
         <div className="mobile-world-dock__drum" aria-hidden>
           {worlds.map(([id], i) => {

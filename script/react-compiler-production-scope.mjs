@@ -17,7 +17,7 @@ const compilerMarker=/react(?:\/|_)compiler-runtime|useMemoCache|memo_cache_sent
 const discoveryProofs = new Map([
   ['components/DirectoryAddPlaceForm.tsx', ['DirectoryAddPlaceForm']],
   ['components/ImageUploader.tsx', ['ImageUploader']],
-  ['components/InboxOverlay.tsx', ['InboxPanelHeader', 'StaffFolders', 'InboxOverlay', 'ThreadDetail']],
+  ['components/InboxOverlay.tsx', ['StaffFolders', 'InboxOverlay', 'ThreadDetail']],
   ['components/Nav.tsx', ['NavLink', 'NavDropdown', 'ProfileMenuPanel', 'ProfileBoardsFolder', 'ProfileMenu', 'NotifyMenu', 'Nav']],
   ['components/PortfolioContactModal.tsx', ['PortfolioContactModal']],
   ['components/WhatsNew2.tsx', ['Welcome', 'WhatsNew2']],
@@ -61,9 +61,15 @@ const discoveryProofs = new Map([
   ['components/demo-b/WorldMap.tsx', ['WorldMap']],
   ['components/events/DemoBEventCards.tsx', ['Art', 'Countdown', 'WideCards', 'MiniGrid', 'DemoBEventCards', 'EventSpotlight', 'DetailClock', 'DemoBEventDetail']],
   ['components/events/EventzCalendar.tsx', ['EventzCalendar', 'Flyer']],
+  ['components/events/ShowDay.tsx', ['ShowDay']],
   ['components/events/GuestEventzDrawer.tsx', ['DiscoveryCalendar', 'GuestEventzDrawer']],
   ['components/home/MobileHome.tsx', ['HomeGlobe', 'MobileHome']],
-  ['components/home/MobileHubBody.tsx', ['Doors', 'Overview', 'MobileHubBody']],
+  // Overview and the inbox header are checked at their current definitions
+  // in MemberHub and MemberInbox. The doors countdown is inline in Overview.
+  ['components/home/MobileHubBody.tsx', ['MobileHubBody']],
+  ['components/home/DrawerHistory.tsx', ['Surface', 'DrawerHistory']],
+  ['components/home/MobileWorldDock.tsx', ['MobileWorldDock']],
+  ['components/home/useWorldSwipe.ts', ['useWorldSwipe']],
   ['components/home/MobileLip.tsx', ['MobileLip']],
   ['components/home/WorldSlider2.tsx', ['WorldSlider2']],
   ['components/home/WorldTour.tsx', ['WorldTour']],

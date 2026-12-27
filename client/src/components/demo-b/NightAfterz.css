@@ -1,6 +1,5 @@
 /* Afterz U22, U60, U144–145 and AF4. Leave Ridez and ZayDark untouched. */
 .b-night[data-night="afterz"] { --bn-gold: var(--room-afterz, var(--yellow)); }
-.b-night[data-night="afterz"]:has(.az-catalog) > .bn-brand { display: none; }
 .b-night .az-catalog {
   --az-display: var(--catalog-display, "Barlow Semi Condensed", sans-serif);
   --afterz-accent: var(--room-afterz, var(--yellow));

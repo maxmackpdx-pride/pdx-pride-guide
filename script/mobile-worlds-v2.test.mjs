@@ -62,20 +62,45 @@ async function roomReady(page,room) {
   if (room === "glitz") await page.locator('section.mobile-home__sheet[aria-label="Glitz"]').waitFor();
 }
 for (const width of [390,320]) for (const member of [false,true]) {
-  test("Home picker, all 12 wheel destinations, cold entrances and refresh at " + width + (member?" signed in":" guest"),options,async t=>{
+  test("Home picker, all 12 wheel destinations, cold entrances and refresh at " + width + (member?" signed in":" guest"),{ ...options, timeout: 300000 },async t=>{
     const page = await phone(t,width);
     if(member) await localUser(page);
     const errors=[];
     page.on("pageerror",err=>errors.push(err.message.slice(0,100)));
+    for (const path of ["/", "/b"]) {
+      await open(page,path);
+      const sheet = page.locator(".mobile-home__sheet");
+      const grip = sheet.locator(".mobile-home__grip");
+      assert.equal(await sheet.getAttribute("data-stop"), "half");
+      for (const kind of ["foreground", "history"]) {
+        await grip.tap();
+        await page.locator(".mobile-home__sheet[data-stop=peek]").waitFor();
+        await page.evaluate(kind => {
+          if (kind === "history") window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
+          else document.dispatchEvent(new Event("visibilitychange"));
+        },kind);
+        await page.locator(".mobile-home__sheet[data-stop=half]").waitFor();
+        assert.equal(await sheet.count(),1);
+      }
+    }
     await open(page,"/");
     for (const [i,room] of rooms.entries()){
       try {
         await page.locator(".mobile-world-dock [aria-haspopup=dialog]").tap();
         const choices=page.locator("dialog.world-picker button:not([aria-label])");
         assert.equal(await choices.count(),rooms.length);
-        if(room==="glitz")assert.equal(await choices.nth(i).innerText(),"Glitz");
+        if (room === "glitz") {
+          assert.equal(await choices.nth(i).textContent(), "Glitz");
+          assert.equal(await choices.nth(i).innerText(), "GLITZ");
+        }
         await choices.nth(i).tap();
         await roomReady(page,room);
+        if (room === "afterz" || room === "ridez") {
+          await page.locator(".mobile-home__grip").tap();
+          await page.locator(".mobile-home__sheet[data-stop=peek]").waitFor();
+          await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+          await page.locator(".mobile-home__sheet[data-stop=half]").waitFor();
+        }
         const reload=await page.reload({waitUntil:"domcontentloaded"});
         assert.equal(reload.status(),200);
         await roomReady(page,room);
@@ -97,6 +122,77 @@ for (const width of [390,320]) for (const member of [false,true]) {
     assert.deepEqual(errors,[]);
   });
 }
+test("ZayDark ends a pending Live session on collapse and retains a City Chat draft",options,async t=>{
+  const page = await phone(t);
+  await localUser(page);
+  const member = await (await page.request.get("/api/auth/session")).json();
+  await page.addInitScript(id => {
+    localStorage.setItem("pgpdx:glow-nudge:v1:"+id,"1");
+    window.EventSource = class extends EventTarget {
+      constructor() { super(); setTimeout(() => this.onmessage?.({data:"[]"}), 20); }
+      close() {}
+    };
+  }, member.id);
+  // Synthetic responses only. No consent, public posts or presence writes.
+  const base = "/api/maps/v1/zaydark";
+  const stub = (path,json) => page.route("**"+path, route => route.fulfill({json}));
+  await stub("/api/auth/session",{...member,displayName:"Test member"});
+  await stub(base+"/consent",{signedIn:true,adultOptIn:true});
+  await stub(base+"/alias",{alias:"Test alias"});
+  await stub(base+"/city-chat/moderation",{limit:3,seats:[],muted:false,moderator:false,restrictions:[]});
+  const actions = [];
+  const pending = Promise.withResolvers();
+  await page.route("**"+base+"/live", async route => {
+    const {action,token} = route.request().postDataJSON();
+    actions.push({action,token});
+    if (action === "start") await pending.promise;
+    await route.fulfill({json:{remaining:60000,swipes:{limit:3,left:3},next:null,matches:[]}});
+  });
+  await open(page,"/?drawer=zaydark");
+  const grip = page.locator(".mobile-home__grip");
+  const go = page.getByRole("button",{name:"Go Live",exact:true});
+  const live = action => request => request.url().endsWith(base+"/live") && request.postDataJSON().action===action;
+  await Promise.all([page.waitForRequest(live("start")),go.tap()]);
+  await Promise.all([page.waitForRequest(live("stop")),grip.tap()]);
+  pending.resolve();
+  await page.locator(".mobile-home__sheet[data-stop=peek]").waitFor();
+  await grip.tap();
+  await go.waitFor();
+  assert.deepEqual(actions.map(x=>x.action),["start","stop"]);
+  assert.equal(actions[0].token,actions[1].token);
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  const city = page.getByRole("navigation",{name:"ZayDark",exact:true}).getByRole("button",{name:"City Chat"});
+  await city.tap();
+  await page.getByRole("button",{name:"New post",exact:true}).tap();
+  const draft = page.locator(".zd-live-room textarea");
+  await draft.fill("Unsent draft");
+  await grip.tap();
+  await page.locator(".mobile-home__sheet[data-stop=peek]").waitFor();
+  await grip.tap();
+  assert.equal(await city.getAttribute("aria-pressed"),"true");
+  assert.equal(await draft.inputValue(),"Unsent draft");
+
+  // Opening the handle must not click a form button now under the finger.
+  const writes = [];
+  await page.route("**/api/member-groups/zaydark", route => {
+    if (route.request().method() !== "GET") writes.push(route.request().method());
+    return route.fulfill({json:{groups:[],alias:"Test alias",monthlyAvailable:true,yearlyRemaining:1}});
+  });
+  await page.getByRole("navigation",{name:"ZayDark",exact:true}).getByRole("button",{name:"Groups"}).tap();
+  await page.getByRole("button",{name:"Create chat",exact:true}).tap();
+  const title = page.locator(".member-groups input[type=text]");
+  const earlier = page.locator(".member-groups input[type=radio]").last();
+  await title.fill("Unsent group");
+  await earlier.check();
+  await grip.tap();
+  await page.locator(".mobile-home__sheet[data-stop=peek]").waitFor();
+  await grip.tap();
+  await page.locator(".mobile-home__sheet[data-stop=half]").waitFor();
+  assert.equal(await title.inputValue(),"Unsent group");
+  assert.ok(await earlier.isChecked());
+  assert.deepEqual(writes,[]);
+});
+
 test("Placez and search lead to Glitz, browser Back restores Placez and the ticket has a real HTTP document",options,async t=>{
   const page=await phone(t);
   await localUser(page);
@@ -158,17 +254,16 @@ test("Ridez driver responses survive refresh without implicit GPS and respect op
   await rider.getByRole("button",{name:/I need a ride now/i}).tap();
   await choose(rider,rider.getByRole("checkbox",{name:/Match me with women/i}),"/api/ridez/preference");
   await nearby(rider);
-  await rider.getByPlaceholder("Destination neighborhood").fill("Hawthorne");
-  await rider.getByRole("button",{name:/Ride to Hawthorne/i}).tap();
-  await rider.getByLabel("From",{exact:true}).fill("Downtown");
-  await rider.getByRole("button",{name:"Use approximate location"}).tap();
+  await rider.getByRole("combobox",{name:"From",exact:true}).selectOption("downtown");
+  await rider.getByRole("combobox",{name:"To",exact:true}).selectOption("hawthorne");
   await rider.getByRole("button",{name:"Post nearby request"}).tap();
   await rider.getByRole("heading",{name:"Your pickup"}).waitFor();
 
   const offer=async()=>{
+    await driver.getByRole("button",{name:"Offer seats",exact:true}).tap();
     await driver.getByRole("button",{name:/offering a ride now/i}).tap();
     await nearby(driver);
-    await driver.getByRole("button",{name:"Search with approximate location"}).tap();
+    await driver.getByRole("combobox",{name:"Search neighborhood",exact:true}).selectOption("downtown");
   };
   await offer();
   const audience=driver.getByRole("checkbox",{name:/I’m a woman, trans or nonbinary/i});

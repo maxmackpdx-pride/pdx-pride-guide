@@ -33,8 +33,8 @@
 .mobile-home[data-room="afterz"]:not([data-full-map]) {
   --az-room-top: clamp(112px, calc(100% - var(--dock) - 632px), 30%);
 }
-.mobile-home[data-room="afterz"]:not([data-full-map]) .mobile-home__sheet[data-stop="half"]:has(.afterz-invite-sheet) {
-  top: var(--az-room-top);
+.mobile-home[data-room="afterz"]:not([data-full-map]):has(.afterz-invite-sheet) {
+  --half-top: var(--az-room-top);
 }
 .mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .b-map {
   bottom: auto;

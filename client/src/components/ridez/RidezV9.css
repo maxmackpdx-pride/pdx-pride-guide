@@ -7,7 +7,6 @@
   color-scheme: dark;
 }
 .b-night[data-night=ridez] { padding-inline: 16px; }
-.b-night[data-night=ridez] .bn-brand { display: none; }
 .b-night[data-night=ridez] :is(.rz-live,.ride-routes,.ride-route,.md-ridez:not([hidden])) {
   display: grid; grid-template-columns: minmax(0,1fr); gap: 12px;
 }

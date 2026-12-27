@@ -108,27 +108,30 @@ export default function UnifiedMap(){
      return response.json();
    },
  });
- const availablePoints=useRef<ReturnType<typeof needzMapMarkers>[number][] | ReturnType<typeof ridezMapMarkers>[number][]>([]);
- const worldStore=useMemo(()=>createMapWorldStore(id=>{
-   const point=availablePoints.current.find(item=>item.id===id);
-   if(!point)return;
-   const target=new URL(window.location.href);
-   target.searchParams.delete('item');
-   const state={...window.history.state};
-   if('resource' in point){
-     target.searchParams.set('resource',point.resource);
-     target.searchParams.set('resourcePin',point.id);
-     target.searchParams.delete('community');
-     state.needzDetailFromBrowse=true;
-   }else{
-     target.searchParams.delete('event');
-     target.searchParams.set('rideEvent',String(point.eventId));
-     target.searchParams.set('rideDate',point.occurrence);
-     state.ridezDetailFromMap=true;
-   }
-   window.history.pushState(state,'',target.pathname+target.search+target.hash);
-   setDrawerOpen(true);
- }),[]);
+ const worldStore=useMemo(()=>{
+   // A tap uses the same committed set of markers as the visible drawer.
+   const store: ReturnType<typeof createMapWorldStore> = createMapWorldStore(id=>{
+     const point=store.getSnapshot().points.find(item=>item.id===id);
+     if(!point)return;
+     const target=new URL(window.location.href);
+     target.searchParams.delete('item');
+     const state={...window.history.state};
+     if('resource' in point){
+       target.searchParams.set('resource',point.resource);
+       target.searchParams.set('resourcePin',point.id);
+       target.searchParams.delete('community');
+       state.needzDetailFromBrowse=true;
+     }else{
+       target.searchParams.delete('event');
+       target.searchParams.set('rideEvent',String(point.eventId));
+       target.searchParams.set('rideDate',point.occurrence);
+       state.ridezDetailFromMap=true;
+     }
+     window.history.pushState(state,'',target.pathname+target.search+target.hash);
+     setDrawerOpen(true);
+   });
+   return store;
+ },[]);
  const ridezPoints=useMemo(()=>isRidez && ridePins.isSuccess ? ridezMapMarkers(ridePins.data) : [],[isRidez,ridePins.data,ridePins.isSuccess]);
  const rideEvent=params.get('rideEvent'),rideDate=params.get('rideDate');
  const selectedRide=ridezPoints.find(point=>String(point.eventId)===rideEvent && point.occurrence===rideDate);
@@ -136,7 +139,6 @@ export default function UnifiedMap(){
  const sharedLayer=entry.room==='placez'||entry.room==='eventz'||entry.room==='needz'||entry.room==='ridez' ? entry.room : null;
  useLayoutEffect(()=>{
    const points=isNeedz ? needzMapMarkers(resourcePins.data ?? [],resourceFilter,selectedPoint) : ridezPoints;
-   availablePoints.current=points;
    worldStore.update({room:sharedLayer,points,selected:selectedPoint,venues:venueFilter,events:eventFilter,desktopChrome:!hostDrawer});
  },[worldStore,sharedLayer,isNeedz,resourcePins.data,ridezPoints,resourceFilter,selectedPoint,venueFilter,eventFilter,hostDrawer]);
  const closeSelectedRide=useCallback(()=>{

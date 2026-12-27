@@ -8,7 +8,8 @@
   padding-inline: 16px;
   color-scheme: dark;
 }
-.bdis[data-bdis=needz] > .bdis-brand { display: none; }
+/* Keep help and search results at the top on every support or service detail. */
+.bdis[data-bdis=needz]:not(:has(> .nz-view:not([hidden]) > .nz-home-title)) > .bdis-brand { display: none; }
 .bdis[data-bdis=needz] .nz-view {
   min-width: 0; padding-top: 12px; color: var(--text-hi);
   font: 400 16px/1.55 var(--font-body);

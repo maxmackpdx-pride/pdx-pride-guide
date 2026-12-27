@@ -21,7 +21,7 @@ const map = fullMapHref("zaydark");
 
 // Only the real account-bound deck exposes a prospect. The public preview
 // never requests a location, public profile grid or city message stream.
-export default function NightDark() {
+export default function NightDark({ collapsed = false }: { collapsed?: boolean }) {
   "use memo";
   const { user } = useAuth();
   const { openSheet, open: inboxOpen } = useInboxSheet();
@@ -60,6 +60,7 @@ export default function NightDark() {
       <button type="button" aria-pressed={view === "nights"} onClick={() => setView("nights")}>Nights</button>
       <button type="button" onClick={e => user ? openSheet({ view: "inbox", account: "personal" }, e.currentTarget) : setLogin(true)}>Inbox</button>
     </nav>
+    {/* Collapse ends Live while preserving the selected tab and unsent drafts. */}
     {view === "groups" ? <MemberGroups key={user.id} world="zaydark"/> : view === "nights" ? <>
       <DarkParties key={user.id+":"+name} account={user.id} name={name} />
       {!inboxOpen && !params.has("night") && <PartyChats hideEmpty />}
@@ -69,7 +70,7 @@ export default function NightDark() {
       </Link>}
     </> : !inboxOpen && (view === "city"
         ? <CityChat key={user.id} userId={user.id} alias={alias}/>
-        : <ZayLive key={user.id} account={user.id} name={alias}/>)}
+        : !collapsed && <ZayLive key={user.id} account={user.id} name={alias}/>)}
     <button className="bn-row" type="button" onClick={e=>openSheet({view:"chats", account:"personal"},e.currentTarget)}>
       <MessageCircle aria-hidden /><span>All chats<small>Your group conversations in Inbox</small></span><ChevronRight aria-hidden />
     </button>

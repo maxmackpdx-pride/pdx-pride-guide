@@ -29,13 +29,16 @@ export const navigateDrawer: NonNullable<RouterProps["aroundNav"]> = (navigate, 
 function Surface({ visit, active, children }: { visit: Visit; active: boolean; children: ReactNode }) {
   const [, navigate] = useLocation();
   const host = useRef<HTMLDivElement>(null);
-  const [container] = useState(() => document.createElement("div"));
+  const [container] = useState(() => {
+    const element = document.createElement("div");
+    element.style.display = "contents";
+    return element;
+  });
   const [ready, setReady] = useState(false);
   const focus = useRef<HTMLElement | null>(null);
   const scroll = useRef<Array<{ element: Element; top: number; left: number }>>([]);
   useLayoutEffect(() => {
     if (!active) return;
-    container.style.display = "contents";
     host.current!.appendChild(container);
     setReady(true);
     focus.current?.focus({preventScroll:true});

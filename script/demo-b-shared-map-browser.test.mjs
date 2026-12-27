@@ -119,7 +119,11 @@ test("Placez, Needz, Eventz, Ridez and Glitz keep one canvas and honor drawer ge
   await page.getByRole("searchbox",{name:"Search events or venues"}).fill("Synthetic missing event");
   await resource.waitFor({state:"detached"});
   await checkCanvas();
+  // A collapsed map still has to open a different world in the same mode.
+  await grip.press("Enter");
+  await page.locator('.mobile-home__sheet[data-stop="peek"]').waitFor();
   await choose(page,"Ridez","ridez");
+  await page.locator('.mobile-home__sheet[data-stop="half"]').waitFor();
   const landmark = page.locator('[data-entity-id="ridez-event-8001"]');
   await landmark.waitFor({state:"attached"});
   assert.equal(await page.locator('[data-entity-id="ridez-event-8002"]').count(), 0);
@@ -150,6 +154,29 @@ test("Placez, Needz, Eventz, Ridez and Glitz keep one canvas and honor drawer ge
   await page.goBack();
   await page.locator("#pzSearch").waitFor();
   await checkCanvas();
+});
+
+test("A sideways swipe on the full-map drawer changes worlds without adding a page", options, async t => {
+  const page = await previewPage(t);
+  await page.goto("/?drawer=afterz", { waitUntil:"domcontentloaded" });
+  await page.locator(".mobile-home[data-room=afterz]").waitFor();
+  await page.goto("/placez/map?mode=mapz&layer=rezources&mapRoom=needz", { waitUntil:"domcontentloaded" });
+  const rail = page.getByRole("slider", {name:"Choose a world"});
+  await page.locator(".mobile-home[data-full-map=needz]").waitFor();
+  const visits = await page.evaluate(() => history.length);
+  for (const [room, dx] of [["houz", 130], ["needz", -130]]) {
+    const box = await rail.boundingBox();
+    const x = box.x + box.width / 2 - dx / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y, { steps: 5 });
+    await page.mouse.up();
+    await page.locator('.mobile-home[data-full-map="' + room + '"] .mobile-home__sheet[data-stop=half]').waitFor();
+    assert.equal(await page.evaluate(() => history.length), visits);
+  }
+  await page.goBack();
+  await page.locator(".mobile-home[data-room=afterz]").waitFor();
 });
 
 test("Ridez bookmarks to an unknown landmark keep the drawer available", options, async t => {
@@ -203,6 +230,8 @@ test("Placez bottom world slider follows the finger and commits on release", opt
   await page.goto("/b?drawer=placez", {waitUntil:"domcontentloaded"});
   await title.waitFor();
   await drag(-64, "Outzide", true);
+  // The same distance without a deliberate hold steps one world at a time.
+  await drag(64, "Afterz");
   await drag(64, "Placez");
   const grip = await page.locator(".mobile-home__grip").boundingBox();
   const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2;

@@ -876,7 +876,7 @@ function ThreadDetail({
       await sendStaffReply(thread.id,reply.trim());
       setReply("");
     } catch { /* Staff mail reports the error. Keep the draft in place. */ }
-    finally { setStaffBusy(false); }
+    setStaffBusy(false);
   }
 
   return (

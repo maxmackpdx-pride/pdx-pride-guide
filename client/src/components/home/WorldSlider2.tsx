@@ -67,7 +67,7 @@ function tone(context: AudioContext | null, hz: number, duration: number, volume
   wave.stop(time + duration);
 }
 
-export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, onOpenWorld, worldIndex, onWorldChange, previewWheel }: Props) {
+export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, discovery, onCloseDrawer, onOpenWorld, worldIndex, onWorldChange, previewWheel: previewWheelRef }: Props) {
   const { calmMode } = useTheme();
   const [localIndex, select] = useState(() =>
     Math.max(0, worlds.findIndex(([name]) => name === (alias[initialWorld] || initialWorld))));
@@ -192,11 +192,11 @@ export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, dis
       sync();
     }
     const unsubscribe = onTouchAbort(abort);
-    if (previewWheel) previewWheel.current = offset => {
+    if (previewWheelRef) previewWheelRef.current = offset => {
       if (offset === null) { abort(); return; }
       if (drag.current || touchBusy()) return;
       returning = false;
-      scrubbing.current ??= Math.round(state.target);
+      if (scrubbing.current === null) scrubbing.current = Math.round(state.target);
       state.target = scrubbing.current + offset;
       sync();
     };
@@ -216,7 +216,7 @@ export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, dis
     return () => {
       disposed = true;
       unsubscribe();
-      if (previewWheel) previewWheel.current = null;
+      if (previewWheelRef) previewWheelRef.current = null;
       state.band = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
@@ -225,7 +225,7 @@ export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, dis
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", updateMotion);
     };
-  }, [calmMode, discovery, previewWheel, rim]);
+  }, [calmMode, discovery, previewWheelRef, rim]);
 
   // Returning to the Glitz tour can leave the wheel on the very same index.
   // Drop the selected tab's metal and wake even a settled or reduced-motion rail.
@@ -313,6 +313,25 @@ export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, dis
     move(d.start - dx / (d.width * 0.2375), false);
   }
 
+  function tap(e: React.MouseEvent<HTMLDivElement>, start: number) {
+    // Invert the renderer's curved stop positions for taps on side droplets.
+    const dx = (e.clientX - e.currentTarget.getBoundingClientRect().left) / e.currentTarget.clientWidth - 0.5;
+    const offset = Math.round(Math.sign(dx) * (0.475 - Math.sqrt(Math.max(0, 0.225625 - 0.2 * Math.abs(dx)))) / 0.05);
+    if (offset) {
+      lastTap.current = null;
+      move(start + Math.max(-2, Math.min(2, offset)));
+    } else {
+      const prev = lastTap.current;
+      if (discovery && onHub && prev && e.timeStamp - prev.at < 350 && Math.abs(prev.x - e.clientX) <= 28) {
+        lastTap.current = null;
+        onHub();
+        return;
+      }
+      lastTap.current = { at: e.timeStamp, x: e.clientX };
+      destination.current?.click();
+    }
+  }
+
   function end(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
@@ -336,25 +355,6 @@ export function WorldSlider2({ rim, initialWorld = "hub", onNavigate, onHub, dis
       return move(Math.round(gel.current.target));
     }
     tap(e, d.start);
-  }
-
-  function tap(e: React.MouseEvent<HTMLDivElement>, start: number) {
-    // Invert the renderer's curved stop positions for taps on side droplets.
-    const dx = (e.clientX - e.currentTarget.getBoundingClientRect().left) / e.currentTarget.clientWidth - 0.5;
-    const offset = Math.round(Math.sign(dx) * (0.475 - Math.sqrt(Math.max(0, 0.225625 - 0.2 * Math.abs(dx)))) / 0.05);
-    if (offset) {
-      lastTap.current = null;
-      move(start + Math.max(-2, Math.min(2, offset)));
-    } else {
-      const prev = lastTap.current;
-      if (discovery && onHub && prev && e.timeStamp - prev.at < 350 && Math.abs(prev.x - e.clientX) <= 28) {
-        lastTap.current = null;
-        onHub();
-        return;
-      }
-      lastTap.current = { at: e.timeStamp, x: e.clientX };
-      destination.current?.click();
-    }
   }
 
   return (

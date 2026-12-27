@@ -40,7 +40,7 @@
 .mobile-home[data-tour][data-room=gigz] .world-tour__position [data-current] {
   background: var(--b-gigz);
 }
-.mobile-home[data-discovery] .mobile-home__sheet[data-stop=header] {
+.mobile-home[data-discovery] .mobile-home__sheet[data-stop=header]:not([data-dragging]) {
   top: max(var(--rim-clearance), calc(100% - var(--peek) - var(--b-header, 150px)));
 }
 .mobile-home[data-discovery] .mobile-home__globe { pointer-events: auto; }
@@ -58,7 +58,7 @@
 }
 .b-map {
   position: absolute;
-  inset: 0 0 max(50%, calc(var(--peek) + var(--room-height, 290px)));
+  inset: 0 0 calc(100% - var(--half-top));
   container: map-preview / size;
   isolation: isolate;
   background: var(--z-oled);
@@ -66,10 +66,10 @@
   place-items: center;
 }
 .mobile-home[data-discovery]:has(.mobile-home__sheet[data-stop=header]) .b-map {
-  bottom: calc(var(--peek) + var(--b-header, 160px));
+  bottom: calc(var(--peek) + var(--b-header, 150px));
 }
-@media (max-height: 795px) {
-  .b-map { --room-height: 236px; }
+.mobile-home[data-discovery]:has(.mobile-home__sheet:is([data-stop=peek], [data-dragging])) .b-map {
+  bottom: var(--peek);
 }
 @media (orientation: landscape) and (max-height: 525px) {
   .mobile-home[data-discovery]:has(.mobile-home__sheet[data-stop=half]) .b-map { display: none; }

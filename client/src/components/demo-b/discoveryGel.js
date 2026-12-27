@@ -72,7 +72,10 @@ let pop,metalTime=0,holding=false,releaseAt=-Infinity
 const capsule='M0 -18H39A18 18 0 0 1 39 18H-39A18 18 0 0 1 -39 -18Z',house='M0 -53L49 -13V39Q49 45 43 45H-43Q-49 45 -49 39V-13Z',pin='M0 -52C66 -52 57 11 0 58C-57 11 -66 -52 0 -52Z',heart='M0 -26C28 -67 93 -18 0 50C-93 -18 -28 -67 0 -26Z',circle='M0 -46A46 46 0 1 1 0 46A46 46 0 1 1 0 -46'
 function sample(d){let p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);let L=p.getTotalLength();return Array.from({length:180},(_,i)=>p.getPointAtLength(L*i/180))}
 const placePin='M0 -56C22.1 -56 40 -38.1 40 -16C40 9 17 29 0 55C-17 29 -40 9 -40 -16C-40 -38.1 -22.1 -56 0 -56Z'
-// The 13th production world (Eventz) keeps its cyan capsule and arrival rings.
+// Keep the neutral capsule at slot 12 as the starting shape for every world.
+// Eventz lands on the notched ticket from its wordmark, with a tear-off stub.
+const ticket=sample('M0 -33H8A6 6 0 0 0 20 -33H49Q56 -33 56 -26V-10A10 10 0 0 0 56 10V26Q56 33 49 33H20A6 6 0 0 0 8 33H-49Q-56 33 -56 26V10A10 10 0 0 0 -56 -10V-26Q-56 -33 -49 -33Z')
+const perforation=new Path2D('M14 -18v5M14 -3v6M14 13v5')
 const shapes=[house,placePin,circle,circle,capsule,circle,pin,capsule,capsule,capsule,capsule,heart,capsule].map(sample)
 const pawUnit=4.55
 const pad=sample(padOutline).map(p=>({x:(p.x-12)*pawUnit,y:(p.y-12)*pawUnit}))
@@ -913,7 +916,7 @@ let d=n-w.x+speed*.28,a=abs(d);if(a>=2.41)continue
 let x=GEL.wheelX(d,span)-span/2,central=1-S(0,.98,a),fade=1-S(1.7,2.41,a)
 if(scene)x*=1-.164*scene.gather*scene.gain*(1-S(1,2,a))
 let r=(7+10*exp(-a*a*.8)+14*central)*fade
-let special=[0,0,0,.95,1.28,.75,.96,1.04,0,1.25,0,0,1][k]
+let special=[0,0,0,.95,1.28,.75,.96,1.04,0,1.25,0,0,0][k]
 r*=1+central*(m*(special-1)+press*.22)
 let stretch=1+v*.5+central*j,rx=r*stretch*(1-coin*central*(1-max(.065,abs(flip.c)))),ry=r/(1+.24*v+central*j)
 let color=colors[wrap(n)],alpha=fade*(1-dim*(1-central))
@@ -923,7 +926,7 @@ else color=GEL.rgba(GEL.hexRgb(color),alpha)
 grad.addColorStop(C(.5+x/span),color);dots.push({x,rx,ry,central})
 }
 grad.addColorStop(1,'transparent')
-let path=new Path2D(),low=[],edge=[],gap=m*([0,0,0,44,0,45,42,0,0,0,64,0,0][k])
+let path=new Path2D(),low=[],edge=[],gap=m*([0,0,0,44,0,45,42,0,0,0,64,0,55][k])
 for(let x=-span/2;x<=span/2;x+=1.25){
 let a=abs(x)/(span*.225),y=a*a*.95,h=railWeight*(2+3.3*exp(-a*a*.55))*(1-.4*v)*(1-.5*dark)
 if(!scene)h+=2.3*exp(-(((a-2*pump)/.16)**2))*(1-pump)+4*exp(-(((a-2.5*t)/.15)**2))*max(0,1-t)
@@ -972,7 +975,7 @@ if(scene){
 }
 if(attached)y*=1-S(1.36,1.9,a)
 h*=1-S(1.96,2.41,a)
-if(gap>0)h*=1-m*(1-S(gap-9,gap+4,abs(x)))*(1-(k===10?0:exp(-((x/32)**4))))
+if(gap>0)h*=1-m*(1-S(gap-9,gap+4,abs(x)))*(1-(k===10||k===12?0:exp(-((x/32)**4))))
 path.lineTo(x,y-h);low.push([x,y+h]);edge.push([x,y-h,h])
 }
 for(let i=low.length-1;i>=0;i--)path.lineTo(...low[i]);path.closePath()
@@ -1059,9 +1062,11 @@ if(feed){
  c.save();if(k===11)c.scale(1+j+.22*v,1-j-.10*v);else c.scale(1+j+v*.29+press*.14,1-j+.11*press)
  if(k===11) pawPrint(t,m,GEL.rgbAt(w.x+.28*speed),scene.pose)
  else{
-   const p=shape(shapes[12],shapes[k===7?0:k],k===7?build(t)*m:m)
+   const target=k===12?ticket:shapes[k===7?0:k]
+   const p=shape(shapes[12],target,k===7?build(t)*m:m)
    const opacity=1-([4,8,10].includes(k)?1:k===9?.9:0)*m
    paint(p,tint,(1.6+m*2.4)*railWeight,opacity,11)
+   if(k===12)paint(perforation,tint,3.6,S(.55,1,m))
  }
  c.restore()
 }

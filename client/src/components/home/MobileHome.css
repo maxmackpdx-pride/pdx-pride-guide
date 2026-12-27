@@ -10,6 +10,8 @@
   --rim-gap: 22px;
   --dock: calc(58px + env(safe-area-inset-bottom, 0px));
   --peek: calc(var(--dock) + 70px + var(--rim-gap));
+  --room-height: 290px;
+  --half-top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - var(--room-height)));
   position: fixed;
   inset: var(--safe-top) 0 0;
   background: var(--z-oled);
@@ -80,7 +82,7 @@
   background: var(--z-oled);
   border-radius: 26px 26px 0 0;
   isolation: isolate;
-  transition: top .3s cubic-bezier(.23,.85,.25,1);
+  transition: top .3s cubic-bezier(.23,.85,.25,1), transform .3s cubic-bezier(.23,.85,.25,1);
 }
 .mobile-home[data-room=needz] { --rim-clearance: 62px; }
 /* Taller phones give the world ribbon room for its dial curve. */
@@ -176,9 +178,13 @@
   font: 800 23px/1.2 var(--font-display,sans-serif);
 }
 @media (prefers-reduced-motion: reduce) { .mobile-home__shade { transition: none; } }
-.mobile-home__sheet[data-stop=half] {
-  top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - 290px));
+.mobile-home__stops {
+  position: absolute;
+  inset: var(--half-top) auto var(--peek) 0;
+  visibility: hidden;
+  pointer-events: none;
 }
+.mobile-home__sheet[data-stop=half] { top: var(--half-top); }
 .mobile-home:has([data-stop=half]) .mobile-home__globe-brand:not([data-hub]) p { opacity: 0; }
 .mobile-home[data-tour]:has([data-stop=half]) .mobile-home__globe-brand:not([data-hub]) p {
   top: clamp(105px, calc(40dvh - 106px), 230px);
@@ -190,10 +196,22 @@
 }
 .mobile-home:has([data-stop=half]) .mobile-home__globe small { visibility: hidden; }
 @media (max-height: 795px) {
-  .mobile-home__sheet[data-stop=half] { top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - 236px)); }
+  .mobile-home { --room-height: 236px; }
 }
 .mobile-home__sheet[data-stop=full] { top: var(--rim-clearance); }
-.mobile-home__sheet[data-dragging], .calm-mode .mobile-home__sheet { transition: none; }
+.mobile-home__sheet[data-dragging] {
+  top: var(--rim-clearance);
+  will-change: transform;
+  transition: none;
+}
+/* Preserve the scroll range while the drag layer fills the available height. */
+.mobile-home__sheet[data-dragging] > .mobile-home__body::after {
+  content: "";
+  display: block;
+  height: var(--drag-space, 0px);
+  pointer-events: none;
+}
+.calm-mode .mobile-home__sheet { transition: none; }
 .mobile-home__grip {
   display: grid;
   place-content: center;
@@ -245,6 +263,6 @@
   }
   .mobile-home__globe p { font-size: 16px; bottom: 12%; }
   .mobile-home__globe small { bottom: 0; }
-  .mobile-home__sheet[data-stop=half] { top: var(--rim-clearance); }
+  .mobile-home { --half-top: var(--rim-clearance); }
 }
 @media (prefers-reduced-motion: reduce) { .mobile-home__sheet { transition: none; } }

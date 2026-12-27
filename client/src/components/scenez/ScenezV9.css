@@ -7,7 +7,7 @@
   padding-inline: 16px;
   gap: 12px;
 }
-.bdis[data-bdis=scenez] .bdis-brand { display: none; }
+.bdis[data-bdis=scenez]:has(> .bdis-detail) > .bdis-brand { display: none; }
 .bdis[data-bdis=scenez] :is(.bdis-scene-browse:not([hidden]),.bdis-group,.bdis-board) { gap: 12px; }
 .bdis[data-bdis=scenez] .bdis-scene-detail { gap: 16px; }
 .bdis[data-bdis=scenez] :is(.bdis-scene-browse,.bdis-scene-detail,.bdis-tools) :is(button,.bdis-action,.bdis-more,.bdis-tools a,summary,.sc-edit,.sc-about,.sc-view),

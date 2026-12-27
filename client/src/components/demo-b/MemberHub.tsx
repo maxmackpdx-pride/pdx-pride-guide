@@ -75,7 +75,7 @@ function Overview({deck,onTab,entries,passes,now}:Pick<Props,"onTab"|"entries"> 
     setPassError(false);
     try { setPass(await zaylistApi.getPass(entryId)); }
     catch { setPassError(true); }
-    finally { setGettingPass(false); }
+    setGettingPass(false);
   }
   return <div className="hb-grid">
     <Suspense fallback={<p role="status">Finding open places…</p>}><PickForMe/></Suspense>

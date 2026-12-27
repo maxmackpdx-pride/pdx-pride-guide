@@ -6,6 +6,24 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
+function ticketVisible() {
+  const canvas = document.querySelector('.mobile-home[data-room="eventz"] canvas[data-rim]');
+  if (!canvas || !canvas.width || !canvas.height) return false;
+  const ctx = canvas.getContext("2d");
+  const dpr = Math.min(2, devicePixelRatio);
+  function cyan(x, y) {
+    const px = Math.round(canvas.width / 2 + x * dpr);
+    const py = Math.round(canvas.height / 2 + y * dpr);
+    const data = ctx.getImageData(px - 2, py - 2, 5, 5).data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 100 && data[i+1] > 165 && data[i+2] > 165 && data[i+3] > 155) return true;
+    }
+    return false;
+  }
+  // Top and bottom edges extend beyond the resting pill. The tear-off stub crosses the middle.
+  return cyan(-14,-17) && cyan(-14,17) && cyan(7,0);
+}
+
 test("Home pairs guest world slides with the dock and /b opens live discovery drawers", { timeout: 360000 }, async t => {
   const root = path.resolve(import.meta.dirname, "../dist/public");
   await stat(path.join(root, "index.html"));
@@ -17,8 +35,8 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   const errors = [], api = new Set();
   page.on("pageerror", error => errors.push(error.message));
   const origin = "https://home.test";
-  // A future date outside the weekend rail gives the wall one unambiguous poster.
-  const eventDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  // The current wall defaults to the next seven days, in Pacific time.
+  const eventDate = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
   const listing = {
     id: 70001, title: "Test Night", venueName: "Test Venue", status: "LIVE",
     isPublic: true, isPrivate: false, admission: "FREE", eventTypes: "[]",
@@ -119,6 +137,9 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   await page.getByRole("link", {name:"Open Eventz"}).tap();
   await page.getByRole("region", {name:"Eventz directory"}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("drawer"), "eventz");
+  await page.getByRole("button", { name:/^This week$/i }).tap();
+  await page.locator('.ez-shows[data-eventz="U47"]').waitFor();
+  await page.getByRole("button", { name:/^All events$/i }).tap();
   await page.getByRole("button", {name:/This weekend/i}).tap();
   await page.getByRole("link", {name:"Close Eventz"}).tap();
   await page.locator('.world-tour article[aria-label="Eventz"][aria-hidden="false"]').waitFor();
@@ -154,7 +175,7 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await detail.waitFor();
     assert.equal(new URL(page.url()).pathname, eventPath);
     assert.equal(new URL(page.url()).searchParams.get("date"), eventDate);
-    await detail.getByRole("button", { name: "Back", exact: true }).click();
+    await detail.getByRole("button", { name: "Back to Flyer Wall", exact: true }).click();
     await poster.waitFor();
     assert.equal(page.url(), origin + "/flyer-wall");
     await page.goBack();
@@ -188,8 +209,8 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.ok(api.has("/api/directory") && api.has("/api/events"));
     // Navigate the published wheel in order, including the multi-metal Glitz
     // animation. A working isolated card can still fail on the moving rim.
-    // Closing a drawer can return to a collapsed Hub. Home alone does
-    // not re-open an already selected world.
+    // Back to Home restores the first open stop before exploring the tour.
+    await page.locator('.mobile-home__sheet[data-stop="half"]').waitFor();
     await grip.press("ArrowUp");
     await page.locator(".world-tour").waitFor();
     await slider.press("Home");
@@ -202,12 +223,19 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
       await slider.press("ArrowRight");
       const body = page.locator('.mobile-home[data-room="' + room + '"] #home-drawer');
       if (room === "afterz") {
-        // The Afterz catalog intentionally hides its old standalone logo.
         const tabs = body.getByRole("navigation", { name: "Afterz" });
         await tabs.waitFor();
         assert.deepEqual(await tabs.getByRole("button").allTextContents(), ["Host", "Going", "Invites", "Info"]);
+      }
+      if (room === "eventz") {
+        await body.locator(".ez-days-top").waitFor();
+        await page.waitForFunction(ticketVisible, null, { polling: 150 });
+        assert.equal(await body.locator(".ez-shows > .ez-logo").count(), 0);
       } else {
-        await body.locator('img[src^="/brand/tour/rev4/"]').first().waitFor();
+        const logo = body.locator('img[src^="/brand/tour/rev4/"]').first();
+        await logo.waitFor({ state: "visible" });
+        await logo.evaluate(img => img.decode());
+        assert.ok((await logo.boundingBox()).height > 0, room + " has visible artwork");
       }
       assert.equal(page.url(), origin + "/b?drawer=" + (room === "boardz" ? "glitz" : room));
       assert.ok(await body.evaluate(n => n.scrollWidth === n.clientWidth), room + " fits at " + width);
@@ -250,6 +278,20 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   const band = page.locator(".mobile-home__band");
   await checkRim();
   const initialBand = await band.getAttribute("style");
+  // An explicit Open or reselect must not leave the selected drawer collapsed.
+  for (const viaPicker of [false, true]) {
+    await grip.press("Enter");
+    await page.locator(".mobile-home__sheet[data-stop=peek]").waitFor();
+    assert.equal(await grip.getAttribute("aria-label"), "Open Needz drawer");
+    if (viaPicker) {
+      await dock.locator("button[aria-haspopup=dialog]").tap();
+      await page.locator(".world-picker button[aria-current=true]").tap();
+    } else {
+      await page.getByRole("link", { name: "Open Needz" }).tap();
+    }
+    await page.locator('.mobile-home[data-room="needz"] [data-stop="half"]').waitFor();
+    await checkRim();
+  }
   // The grip is vertical only. The world wheel handles horizontal swipes.
   await swipe(grip, -72);
   assert.equal(page.url(), origin + "/?drawer=needz");
@@ -412,4 +454,58 @@ test("B builders stay in the app, gate writes and close to the originating room"
   await page.locator(".world-tour").waitFor();
   assert.deepEqual(writes,[]);
   assert.deepEqual(errors,[]);
+});
+
+test("The mobile drawer holds halfway after a pull from either end", { timeout: 75_000 }, async t => {
+  const root = path.resolve(import.meta.dirname, "../dist/public");
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--disable-webgl"] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block",
+  });
+  const origin = "https://home.test";
+  await page.route("**/*", async route => {
+    const { origin: host, pathname } = new URL(route.request().url());
+    if (host !== origin) return route.abort();
+    if (pathname === "/api/auth/session") return route.fulfill({ status: 401, json: {} });
+    if (pathname.startsWith("/api/")) return route.fulfill({ json: [] });
+    const file = path.resolve(root, pathname === "/" ? "index.html" : decodeURIComponent(pathname.slice(1)));
+    if (!file.startsWith(root + path.sep) || !(await stat(file).catch(() => null))?.isFile()) return route.abort();
+    return route.fulfill({ path: file });
+  });
+  const grip = page.locator(".mobile-home__grip");
+  const sheet = page.locator(".mobile-home__sheet");
+  const touch = await page.context().newCDPSession(page);
+  const waitStill = () => sheet.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
+  // The invitation cover has a higher stop than the regular Afterz drawer.
+  // Pull each one back to its actual position from both ends.
+  let regularTop = 0;
+  for (const suffix of ["", "&gathering=fixture"]) {
+    await page.goto(origin + "/?drawer=afterz" + suffix);
+    if (suffix) await page.locator(".afterz-invite-sheet").waitFor({ state: "attached" });
+    await page.locator('.mobile-home__sheet[data-stop="half"]').waitFor();
+    await waitStill();
+    const halfTop = (await sheet.boundingBox()).y;
+    if (suffix) assert.ok(halfTop < regularTop, "Invitation should keep its own half stop");
+    else regularTop = halfTop;
+    for (const [key, from] of [["ArrowUp", "full"], ["Escape", "peek"]]) {
+      await grip.press(key);
+      await page.locator('.mobile-home__sheet[data-stop="' + from + '"]').waitFor();
+      await waitStill();
+      const box = await grip.boundingBox();
+      const delta = halfTop - (await sheet.boundingBox()).y;
+      const start = Date.now() / 1000 - .32;
+      for (let i = 0; i <= 10; i++) {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: i ? "touchMove" : "touchStart", timestamp: start + i * .03,
+          touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 + delta * i / 10 }],
+        });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", timestamp: start + .31, touchPoints: [] });
+      await page.locator('.mobile-home__sheet[data-stop="half"]:not([data-dragging])').waitFor({ timeout: 3000 });
+      await waitStill();
+      assert.equal(await sheet.getAttribute("data-stop"), "half", "Releasing from " + from + " should hold halfway");
+      assert.ok(Math.abs((await sheet.boundingBox()).y - halfTop) <= 1);
+    }
+  }
 });

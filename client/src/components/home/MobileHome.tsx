@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from "react";
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -12,9 +12,10 @@ import { WorldSlider2, worlds, type WorldPreview } from "./WorldSlider2";
 import { useWorldSwipe } from "./useWorldSwipe";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
 import { sharedMapRoomHref, mapContentQuery } from "../demo-b/fullMap";
+import { ActiveDrawer } from "./DrawerHistory";
 import { useHomeDrawer } from "./useHomeEventz";
 import { useInboxHostRef } from "@/context/InboxSheetContext";
-import { settle, type Stop, type Travel } from "../demo-b/sheetMotion";
+import { releaseTop, settle, sheetBounds, visibleHeader, type Stop, type Travel } from "../demo-b/sheetMotion";
 import { roomPath, type DiscoveryRoom } from "@shared/discoveryRooms";
 import "./MobileHome.css";
 import "../demo-b/WorldShell.css";
@@ -40,6 +41,48 @@ function entry(room: DiscoveryRoom | null): Stop {
   return room === "boardz" ? "full" : "half";
 }
 type Tab = "hub" | "deck" | "updates" | "mizzed" | "manage" | "schedule";
+
+// A native fling on a pointer-driven grip can eat the next tap in Chromium.
+// Limit the non-passive listener to this button and leave pinch zoom alone.
+function bindGripTouch(button: HTMLButtonElement | null) {
+  if (!button) return;
+  let start: Touch | undefined;
+  function remember(event: TouchEvent) {
+    start = event.touches.length === 1 ? event.touches[0] : undefined;
+  }
+  function preventFling(event: TouchEvent) {
+    if (!start || !event.cancelable || event.touches.length !== 1 || touchBusy()) return;
+    const finger = event.touches[0];
+    if (Math.max(Math.abs(finger.clientX - start.clientX), Math.abs(finger.clientY - start.clientY)) >= 8) {
+      event.preventDefault();
+    }
+  }
+  button.addEventListener("touchstart", remember, { passive: true });
+  button.addEventListener("touchmove", preventFling, { passive: false });
+  return () => {
+    button.removeEventListener("touchstart", remember);
+    button.removeEventListener("touchmove", preventFling);
+  };
+}
+
+type GripTravel = Travel & { x: number; scrolled: boolean };
+
+function releaseGrip(el: HTMLElement, d: GripTravel, y = d.lastY) {
+  const top = releaseTop(d, y);
+  if (!d.moved) return top;
+  // A scrolled list needs its original viewport until it settles. Keep the
+  // rest of an upward pull in the transform so it can't clamp scrollTop.
+  const origin = d.scrolled ? Math.max(d.top, top) : top;
+  el.style.top = origin + "px";
+  el.style.transform = "translate3d(0," + (top - origin) + "px,0)";
+  // Commit the last finger position before restoring the snap transition.
+  el.getBoundingClientRect();
+  delete el.dataset.dragging;
+  el.style.removeProperty("--drag-space");
+  el.style.removeProperty("top");
+  el.style.removeProperty("transform");
+  return top;
+}
 
 function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
   const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
@@ -98,11 +141,17 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const drawerEntry: Stop = detail ? "full" : mapRoom ? "half" : entry(drawer);
   function swipeEntry(): Stop | undefined {
     const swipe = window.history.state?.worldSwipe as { url: string; stop: Stop } | undefined;
-    return swipe?.url === path + (query ? "?" + query : "") ? swipe.stop : undefined;
+    const url = query ? path + "?" + query : path;
+    return swipe?.url === url ? swipe.stop : undefined;
   }
+  const active = useContext(ActiveDrawer);
+  const landing = !pageRoom && !mapRoom && !builder && (path === "/" || path === "/b" || path === "/b/");
+  const home = landing && !requested;
+  const hubLanding = landing && requested === "hub" && (!hubTab || hubTab === "hub");
+  const worldLanding = landing && !!drawer && /^drawer=[^&]+$/.test(query);
   const welcomeSet = useRef(false);
   const [gripHint, setGripHint] = useState(false);
-  const [homeStop, setHomeStop] = useState<Stop>(() => requested === "hub" ? swipeEntry() ?? homeEntry : "peek");
+  const [homeStop, setHomeStop] = useState<Stop>(() => requested === "hub" ? swipeEntry() ?? homeEntry : home ? "half" : "peek");
   const [drawerStop, setDrawerStop] = useState<Stop>(() => swipeEntry() ?? drawerEntry);
   const stop = mapRoom && mapDrawerOpen === false ? "peek" : drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
@@ -111,18 +160,40 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const [hubVisit, setHubVisit] = useState(0);
   const [joinRequest, setJoinRequest] = useState(0);
   const sheet = useRef<HTMLElement>(null);
+  const stops = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const drag = useRef<(Travel & { min: number; x: number }) | null>(null);
+  const drag = useRef<GripTravel | null>(null);
+  const gripTap = useRef(false);
   const previewWheel = useRef<WorldPreview | null>(null);
   const [previewState, setPreviewState] = useState<{ index: number; moved: boolean } | null>(null);
   const scrub = previewState?.index ?? null;
   const selected = drawer ? drawerIndex : world;
 
+  // A retained route can become active again without a mount. Reopen a
+  // collapsed world on foreground return without disturbing detail links.
+  useLayoutEffect(() => {
+    if (!active || (!home && !hubLanding && !worldLanding)) return;
+    function restore() {
+      if (document.hidden || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      if (worldLanding) setDrawerStop(current => current === "peek" || current === "header" ? "half" : current);
+      else setHomeStop("half");
+    }
+    function show(event: PageTransitionEvent) {
+      if (event.persisted) restore();
+    }
+    if (home) restore();
+    window.addEventListener("pageshow", show);
+    document.addEventListener("visibilitychange", restore);
+    return () => {
+      window.removeEventListener("pageshow", show);
+      document.removeEventListener("visibilitychange", restore);
+    };
+  }, [active, home, hubLanding, worldLanding]);
+
   useLayoutEffect(() => {
     if (loading || welcomeSet.current) return;
     welcomeSet.current = true;
     if (guestTour && discovery && path === "/" && !requested && !builder) {
-      setHomeStop("half");
       try {
         if (!sessionStorage.getItem("zaylist:welcome-grip")) {
           sessionStorage.setItem("zaylist:welcome-grip", "1");
@@ -179,22 +250,22 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   }
 
   function cancelGrip() {
-    if (!drag.current) return;
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
     setPulling(false);
-    sheet.current?.removeAttribute("data-dragging");
-    sheet.current?.style.removeProperty("top");
+    if (sheet.current) releaseGrip(sheet.current, d);
   }
   useEffect(() => onTouchAbort(cancelGrip), []);
 
   function start(event: PointerEvent<HTMLButtonElement>) {
+    gripTap.current = false;
     const el = sheet.current;
     if (!el || !event.isPrimary || event.button !== 0 || touchBusy() ||
       (event.pointerType === "touch" && edgeStart(event.clientX))) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, top: el.offsetTop,
-      min: parseFloat(getComputedStyle(el).getPropertyValue("--rim-clearance")),
-      max: el.offsetTop + el.clientHeight - event.currentTarget.parentElement!.offsetHeight - event.currentTarget.parentElement!.offsetTop - 4,
+      ...sheetBounds(stops.current!), scrolled: !!body.current?.scrollTop,
       lastTime: event.timeStamp, lastY: event.clientY, speed: 0, moved: false };
   }
   function move(event: PointerEvent<HTMLButtonElement>) {
@@ -209,14 +280,21 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
         cancelGrip();
         return;
       }
+      if (d.scrolled) el.style.setProperty("--drag-space", d.top - d.min + "px");
+      el.dataset.dragging = "true";
+      setPulling(true);
     }
-    if (!d.moved) setPulling(true);
+    const elapsed = event.timeStamp - d.lastTime;
+    if (elapsed > 0) {
+      const speed = (event.clientY - d.lastY) / elapsed;
+      d.speed = d.moved && elapsed < 90 ? .6 * speed + .4 * d.speed : speed;
+    }
     d.moved = true;
-    if (event.timeStamp > d.lastTime) d.speed = (event.clientY - d.lastY) / (event.timeStamp - d.lastTime);
     d.lastTime = event.timeStamp;
     d.lastY = event.clientY;
-    el.dataset.dragging = "true";
-    el.style.top = Math.max(d.min, Math.min(d.max, d.top + dy)) + "px";
+    // Keep the content at one height throughout the drag. Only the layer moves.
+    const top = Math.max(d.min, Math.min(d.max, d.top + dy));
+    el.style.transform = "translate3d(0," + (top - d.min) + "px,0)";
   }
   function finish(event: PointerEvent<HTMLButtonElement>) {
     const d = drag.current;
@@ -224,71 +302,77 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (!d || !el || d.id !== event.pointerId) return;
     drag.current = null;
     setPulling(false);
-    const top = el.offsetTop;
-    delete el.dataset.dragging;
-    el.style.removeProperty("top");
+    const header = d.moved && drawer && discovery ? visibleHeader(body.current) : 0;
+    const top = releaseGrip(el, d, event.type === "pointerup" ? event.clientY : d.lastY);
     if (event.type !== "pointerup" || touchBusy()) return;
     const dx = Math.abs(event.clientX - d.x);
     const dy = event.clientY - d.y;
     if (Math.max(dx, Math.abs(dy)) >= 8 && Math.abs(dy) < 2 * dx) return;
     if (!d.moved) {
-      setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek");
+      // A tap must not move the handle until the browser delivers its click.
+      // WebKit can otherwise send it to a newly exposed button underneath.
+      gripTap.current = Math.max(dx, Math.abs(dy)) < 8;
       return;
     }
     if (discovery && drawer) {
-      const art = body.current?.querySelector<HTMLImageElement>('img[src^="/brand/tour/"]');
-      const header = art ? art.offsetHeight + 14 : 0;
-      el.parentElement!.style.setProperty("--b-header", header + "px");
-      setStop(settle(d, top, el.parentElement!.clientHeight, header, event.timeStamp));
+      const next = settle(d, top, header, event.timeStamp);
+      if (next === "header") el.parentElement!.style.setProperty("--b-header", header + "px");
+      setStop(next);
       return;
     }
-    const half = el.parentElement!.clientHeight / 2;
-    let next: Stop = top < half / 2 ? "full" : top < (half + d.max) / 2 ? "half" : "peek";
-    if (next === stop && Math.abs(dy) > 35) {
-      next = stop === "half" ? (dy < 0 ? "full" : "peek") : "half";
-    }
-    setStop(next);
+    setStop(settle(d, top, 0, event.timeStamp, stop));
   }
   function selectWorld(index: number) {
     setWorld(index);
     if (stop !== "peek") body.current?.scrollTo(0, 0);
   }
   const touring = guest && !pageRoom && !drawer && stop !== "peek";
-  function choose(index: number) {
-    if (touring) return selectWorld(index);
-    openWorld(index, stop === "peek" ? undefined : stop);
-  }
   // The dialog and the slide's Open action enter a room, even when its
   // preview is already selected. Only next/previous and swipes browse slides.
-  function openWorld(index: number, swipeStop?: Stop) {
+  function openWorld(index: number, swipeStop?: Stop, swiping = false) {
     const room = worlds[index][0];
     if (room === "hub") return open("hub", true, swipeStop);
     if (mapRoom) {
       if (mapRoom !== room) {
+        if (stop === "peek") onMapDrawerOpenChange?.(true);
         const url = sharedMapRoomHref(room);
-        window.history.pushState({
+        // A swipe stays on this visit. Keep explicit picker choices in Back.
+        const method = swiping ? "replaceState" : "pushState";
+        window.history[method]({
           ...window.history.state,
           worldSwipe: swipeStop ? { url, stop: swipeStop } : undefined,
         }, "", url);
         window.dispatchEvent(new PopStateEvent("popstate", {state:window.history.state}));
       }
-      else if (stop === "peek") setStop("half");
+      else if (stop === "peek" || stop === "header") setStop("half");
       return;
     }
-    if (room === drawer && !pageRoom) return;
+    if (room === drawer && !pageRoom) {
+      if (stop === "peek" || stop === "header") setStop(drawerEntry);
+      return;
+    }
     if (touring) return openRoom(room, undefined, "push");
     openRoom(room, undefined, undefined, swipeStop);
   }
+  function choose(index: number) {
+    if (touring) return selectWorld(index);
+    // A logo-only stop is measured for this room. The next room may not
+    // have a logo (for example, Eventz starts with its date tabs).
+    const next = stop === "header" ? "half" : stop;
+    openWorld(index, next === "peek" ? undefined : next, true);
+  }
   const closeRoom = () => {
     if (mapRoom) return setStop("peek");
-    if (user) { setWorld(0); setHomeStop("peek"); }
+    if (user) setWorld(0);
     closeDrawer();
   };
   const swipe = useWorldSwipe({
     // Mizzed has a route, but lives inside Hub and has no wheel position.
     count: worlds.length,
     index: selected, select: choose, cancelGrip,
-    worldControls: true, hold: stop !== "peek",
+    // Reserve multi-world hold-and-scrub for the rim. Resting a thumb
+    // on room content before swiping must still move a single world.
+    worldControls: true,
     onScrub: (index, origin) => setPreviewState(prev => index === null ? null : {
       index, moved: index !== origin || !!prev?.moved,
     }),
@@ -309,6 +393,8 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       style={lipStyle(scrub ?? selected)}>
       {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
       {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full" || !!preview} />}
+      {/* CSS supplies the actual stop positions, including short screens and invitation covers. */}
+      <span className="mobile-home__stops" ref={stops} aria-hidden />
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer === "mizzed" ? "Mizzed" : drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}
         onClickCapture={e => {
           // Expanding on focus moves the button between touch-down and click.
@@ -333,10 +419,14 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
           <span>{scrub !== selected ? "Release to switch" : previewState?.moved ? "Release to stay" : "Slide to choose"}</span>
         </div>}
         <MobileLip onDeck={() => open("deck")} onHub={() => open("hub")} joinRequest={joinRequest}>
-          <button className="mobile-home__grip" data-grip-lift={gripHint && guestTour && stop === "half" || undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
-            aria-label={stop === "peek" && mapRoom ? "Open " + (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
+          <button ref={bindGripTouch} className="mobile-home__grip" data-grip-lift={gripHint && guestTour && stop === "half" || undefined} type="button" aria-expanded={stop !== "peek"} aria-controls="home-drawer"
+            aria-label={stop === "peek" && drawer ? "Open " + (drawer === "mizzed" ? "Mizzed" : worlds[drawerIndex][1]) + " drawer" : stop === "peek" ? (guest ? "Explore worlds" : "Open Hub") : "Collapse drawer"}
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
-            onClick={e => { if (e.detail === 0) setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek"); }}
+            onClick={e => {
+              if (e.detail && !gripTap.current) return;
+              gripTap.current = false;
+              setStop(stop === "peek" ? (drawer ? drawerEntry : homeEntry) : "peek");
+            }}
             onKeyDown={e => {
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");
@@ -348,7 +438,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
           {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {drawer === "mizzed" ? "Mizzed" : (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1])}…</p>}>
             {drawer === "eventz" ? <EventzDrawer demoB={discovery} />
               : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
-              : <WorldBody key={drawer + content.toString()} room={drawer} collapsed={stop === "header"} />}
+              : <WorldBody key={drawer + content.toString()} room={drawer} collapsed={!active || stop === "header" || stop === "peek"} />}
           </Suspense> : (pulling || stop !== "peek") && (guest
             ? <WorldTour discovery={discovery} index={world} showHubLogo={stop === "full"} select={selectWorld} join={() => setJoinRequest(n => n + 1)} />
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
