@@ -70,18 +70,19 @@
 }
 .dbfw-posters, .dbfw-extras { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 8px; }
 .dbfw-sheet { position: relative; min-width: 0; }
+.dbfw-sheet--wide { grid-column: span 2; }
 .dbfw-art { display: block; color: inherit; }
 .dbfw-print, .dbfw-slot, .dbfw-gig { aspect-ratio: 4/5; border-radius: 4px; overflow: hidden; }
 .dbfw-print {
   position: relative; display: flex; align-items: end; transform: rotate(-1.5deg);
-  border: 1px solid rgb(255 255 255 / .18);
+  aspect-ratio: var(--dbfw-aspect, 4 / 5);
+  border: 0;
   background: color-mix(in srgb, var(--dbfw-paper) 42%, var(--z-black));
 }
-.dbfw-print img { width: 100%; height: 100%; object-fit: contain; background: var(--ink-800); }
+.dbfw-print img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .dbfw-sheet:nth-child(even) .dbfw-print { transform: rotate(1.5deg); }
-.dbfw-sheet:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.dbfw-sheet:last-child:nth-child(odd) .dbfw-print { aspect-ratio: 16 / 9; transform: rotate(-.6deg); }
-.dbfw-sheet:last-child:nth-child(odd) .dbfw-print::before {
+.dbfw-sheet.dbfw-sheet--wide .dbfw-print { transform: rotate(-.6deg); }
+.dbfw-sheet--wide .dbfw-print::before {
   inset: 4px auto auto 8px; width: 48px; height: 12px; border-radius: 0;
   background: var(--dbfw-flag); transform: rotate(-7deg); opacity: .75; box-shadow: none;
 }
@@ -106,7 +107,6 @@
 .dbfw :is(button,a,summary,select):focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 2px; }
 @media (min-width: 720px) {
   .dbfw-posters { grid-template-columns: repeat(4,minmax(0,1fr)); }
-  .dbfw-sheet:last-child:nth-child(odd) { grid-column: span 2; }
   .dbfw-extras { grid-template-columns: repeat(auto-fit,minmax(136px,1fr)); }
 }
 .dbfw-status { padding: 10px 0 24px; }
@@ -121,3 +121,8 @@
 }
 .dbfw-return { margin: 12px 18px 0; }
 .dbfw-return > .dbfw-back { min-height: 48px; background: rgb(255 255 255 / .09); border: 0; }
+
+/* Each variable-height flyer keeps its own controls near its own caption.
+   The pin or tape sits above the full-bleed art, not behind it. */
+.dbfw-posters { align-items: start; }
+.dbfw-print::before { z-index: 1; }
