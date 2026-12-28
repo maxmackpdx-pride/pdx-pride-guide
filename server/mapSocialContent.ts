@@ -3,6 +3,7 @@
 import type { Express, Request } from 'express';
 import { findLocationArea } from '../shared/locationDisclosure';
 import { projectLocation } from './locationProjection';
+import { ZAYDARK_AVATAR_CONTRACT } from '../shared/zaydarkAvatar';
 
 type Mode = 'afterz' | 'zaydark';
 type Sqlite = { exec(sql: string): unknown; prepare(sql: string): { run(...args: any[]): unknown; get(...args: any[]): unknown } };
@@ -106,6 +107,10 @@ function projectSocialContent(payload: ContentEnvelope, demoSeed: ContentEnvelop
       }
     }
     safe.photoUrl = demoSeed?.content.photoUrl;
+    // Presentation contract only: the current map feed is not an opt-in
+    // live avatar publisher. Never import per-account settings or a real
+    // profile photo into this collection from the private preferences API.
+    safe.avatarContract = ZAYDARK_AVATAR_CONTRACT;
   }
   return {
     contract: payload.contract, mode: payload.mode, revision: payload.revision,

@@ -9,7 +9,7 @@ import {registerMapSocialRoutes} from './mapSocialRoutes';
 async function setup(){
  const db=new DatabaseSync(':memory:');
  db.exec("CREATE TABLE users(id INTEGER PRIMARY KEY)");
- const users=new Map([[7,{id:7,status:'active'}],[8,{id:8,status:'active'}]]);
+ const users=new Map([[7,{id:7,status:'active',displayName:'Test Seven'}],[8,{id:8,status:'active',displayName:'Test Eight'}]]);
  const sessions=new session.MemoryStore();
  const app=express();app.use(express.json());app.use(session({secret:'only-local-test-session-secret',store:sessions,resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:'lax'}}));
  // Local harness only: production sign-in remains the site's existing auth API.
@@ -139,4 +139,56 @@ test('Railway-style trusted TLS proxy preserves same-origin adult consent checks
   assert.deepEqual(await accepted.json(),{signedIn:true,adultOptIn:true});
   assert.equal((await h.call(profiles)).status,200,'grant must persist in the signed-in server session');
  }finally{await h.close();}
+});
+
+
+test('ZayDark separate avatar preferences are account-bound, consent-gated, and never publish presence',async()=>{
+  const h=await setup(); try {
+    const path='/api/maps/v1/zaydark/avatar';
+    const input=(account:number,settings:any)=>({method:'PUT',origin:'self',body:{account,settings}});
+    const travel={mode:'anonymous',glyph:4,intent:'travel'};
+    const host={mode:'profile',glyph:6,intent:'host'};
+    assert.equal((await h.call(path)).status,403);
+    await h.call('/_test/login',{method:'POST',body:{userId:7}});
+    assert.equal((await h.call(path)).status,403);
+    await h.call(consent,{method:'POST',origin:'self',body:{confirmed18:true}});
+    assert.equal((await h.call(path)).status,403,'alias required');
+    h.db.exec("INSERT INTO users(id) VALUES(7),(8); INSERT INTO zaydark_aliases(user_id,alias,bio) VALUES(7,'@TEST7',''),(8,'@TEST8','')");
+    const empty=await h.call(path);assert.equal(empty.status,200);
+    assert.equal(empty.headers.get('cache-control'),'private, no-store');
+    const defaults=await empty.json();assert.equal(defaults.configured,false);assert.equal(defaults.appearance.mode,'anonymous');
+    assert.equal(defaults.appearance.ring,'cyan');
+    assert.equal((await h.call(path,input(8,travel))).status,403,'account mismatch');
+    assert.equal((await h.call(path,{...input(7,travel),origin:'https://other.example'})).status,403);
+    for(const malformed of [{...travel,ring:'red'},{...travel,glyph:9},{...travel,glyph:'4'},{...travel,mode:'ghost'},{...travel,coordinates:[-122,45]},{...travel,photoUrl:'https://untrusted.example/id'},{...travel,intent:'cyan'}]) assert.equal((await h.call(path,input(7,malformed))).status,400);
+    for(const [settings,ring] of [[travel,'cyan'],[host,'red']] as const){
+      const accepted=await h.call(path,input(7,settings));assert.equal(accepted.status,200);
+      const saved=await accepted.json();assert.deepEqual(saved.settings,settings);
+      assert.equal(saved.appearance.ring,ring);assert.equal(saved.appearance.photoTreatment,'grayscale');
+      assert.equal(saved.appearance.anonymousTreatment,'white-glyph-on-black');
+      assert.doesNotMatch(JSON.stringify(saved),/latitude|longitude|photoUrl|address|coordinates|user_id/);
+      assert.equal((await (await h.call(path)).json()).appearance.ring,ring);
+    }
+    const social=await (await h.call(profiles)).json();
+    assert.equal(social.content.avatarContract.rings.host,'red');
+    assert.equal(social.content.avatarContract.rings.travel,'cyan');
+    assert.equal(social.content.profiles.length,16,'saving appearance does not create public map presence');
+    assert.doesNotMatch(JSON.stringify(social),/@TEST7|@TEST8/);
+    // An active, privately hosted synthetic test party overrides travel
+    // only in its owner's appearance, with no private party details.
+    const now=Date.now();
+    h.db.prepare("INSERT INTO zd_parties(id,host_id,host_name,title,starts_at,closes_at,address,request_key,ends_at) VALUES(?,?,?,?,?,?,?,?,?)")
+      .run('qa-party',7,'test','TEST PRIVATE PARTY',now-1000,now+60000,'TEST PRIVATE ADDRESS','qa-request',now+60000);
+    const party=await (await h.call(path,input(7,travel))).json();
+    assert.equal(party.settings.intent,'travel');assert.equal(party.appearance.ring,'red');assert.equal(party.hostingParty,true);
+    assert.doesNotMatch(JSON.stringify(party),/TEST PRIVATE|qa-party|qa-request/);
+    h.db.prepare("UPDATE zd_parties SET ends_at=? WHERE id=?").run(now-1,'qa-party');
+    assert.equal((await (await h.call(path)).json()).appearance.ring,'cyan');
+    await h.call('/_test/login',{method:'POST',body:{userId:8}});
+    assert.equal((await h.call(path)).status,403);
+    await h.call(consent,{method:'POST',origin:'self',body:{confirmed18:true}});
+    const other=await (await h.call(path)).json();assert.equal(other.configured,false);
+    assert.equal(other.appearance.mode,'anonymous');assert.equal(other.appearance.ring,'cyan');
+    h.users.get(8)!.status='suspended'; assert.equal((await h.call(path)).status,403);
+  } finally {await h.close();}
 });

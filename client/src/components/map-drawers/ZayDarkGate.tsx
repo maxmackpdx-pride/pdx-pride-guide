@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
+import ZayDarkAvatarSettings from "./ZayDarkAvatarSettings";
 
 const base = "/api/maps/v1/zaydark";
 
@@ -63,7 +64,7 @@ export default function ZayDarkGate({
         Refresh account
       </button>
     );
-  if (access.data.adultOptIn && access.data.alias) return <>{children(access.data.alias)}</>;
+  if (access.data.adultOptIn && access.data.alias) return <><ZayDarkAvatarSettings key={userId} account={userId}/>{children(access.data.alias)}</>;
 
   const today = new Date();
   const latest =
