@@ -19,7 +19,7 @@ jobs:
       - run: node --import tsx --test server/mapSocialRoutes.test.ts server/mapSocialContent.test.ts server/zaydarkParties.test.ts server/zaydarkCityChat.test.ts server/zayLive.test.ts
       - run: |
           mkdir -p /tmp/zd-avatar
-          npx esbuild zaydark-avatar-fixture.tsx --bundle --outfile=/tmp/zd-avatar/ui.js --loader:.svg=dataurl --alias:@=./client/src --alias:@shared=./shared
+          npx esbuild zaydark-avatar-fixture.tsx --bundle --jsx=automatic --outfile=/tmp/zd-avatar/ui.js --loader:.svg=dataurl --alias:@=./client/src --alias:@shared=./shared
           google-chrome --version
           node zaydark-avatar-browser-test.mjs
       - run: npm run build

@@ -16,8 +16,8 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const browser=await chromium.launch({executablePath:"/usr/bin/google-chrome",headless:true,args:["--no-sandbox"]});
 try {
- const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on("pageerror",e=>errors.push(e.message));
- await page.goto("http://127.0.0.1:"+server.address().port);await page.getByRole("button",{name:"Map avatar",exact:true}).click();
+ const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on("pageerror",e=>{errors.push(e.message);console.error("PAGE ERROR",e.message)});page.on("console",m=>{if(m.type()==="error") console.error("BROWSER ERROR",m.text())});page.on("requestfailed",r=>console.error("REQUEST FAILED",r.url(),r.failure()));
+ await page.goto("http://127.0.0.1:"+server.address().port);try{await page.getByRole("button",{name:"Map avatar",exact:true}).click();}catch(e){console.error("BODY:",await page.locator("body").innerText());throw e;}
  await page.getByLabel("Looking to travel").waitFor();
  const av=page.locator(".zdmap-avatar");assert.equal(await av.getAttribute("data-ring"),"cyan");assert.equal(await av.locator("img").count(),0);assert.equal(photos,0);
  await page.getByRole("button",{name:"Moon",exact:true}).click();await page.getByLabel("Can host").check();
