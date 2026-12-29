@@ -1,0 +1,17 @@
+/* ZayDark only: never modify the shared pride-ring avatar or other worlds. */
+.zdmap-avatar,.zdmap-dot{--zd-avatar-ring:var(--neon-cyan)}
+.zdmap-avatar[data-ring="red"],.zdmap-dot[data-ring="red"]{--zd-avatar-ring:var(--neon-red)}
+.zdmap-avatar{width:64px;height:64px;display:inline-grid;place-items:center;overflow:hidden;
+  border-radius:50%;background:var(--z-black);color:var(--text-hi);
+  border:2px solid var(--zd-avatar-ring);box-shadow:0 0 12px color-mix(in srgb,var(--zd-avatar-ring) 75%,transparent)}
+.zdmap-avatar img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);border-radius:50%}
+.zdmap-settings{display:grid;gap:8px;min-width:0}
+.zdmap-settings__panel{display:grid;gap:12px;min-width:0}
+.zdmap-settings__panel fieldset{display:grid;gap:6px;min-width:0;margin:0;border:1px solid var(--zd-line);padding:8px;border-radius:8px}
+.zdmap-settings__panel label{display:flex;align-items:center;gap:8px;min-height:44px}
+.zdmap-settings__glyphs{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:8px}
+.zdmap-settings__glyphs button{min-height:44px;min-width:44px;display:grid;place-items:center;
+  background:var(--z-black);color:var(--text-hi);border:1px solid var(--zd-line);border-radius:8px}
+.zdmap-settings__glyphs button[aria-pressed="true"]{outline:2px solid var(--neon-cyan);outline-offset:1px}
+.zdmap-settings__glyphs button svg{width:25px;height:25px}
+.zdmap-dot{display:inline-block;flex:0 0 12px;width:12px;height:12px;border:2px solid var(--zd-avatar-ring);border-radius:50%;box-shadow:0 0 6px var(--zd-avatar-ring)}

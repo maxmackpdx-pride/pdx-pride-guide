@@ -1,4 +1,5 @@
 import { registerDarkParties } from "./zaydarkParties";
+import { registerZayDarkAvatar } from "./zaydarkAvatar";
 import type { DecisionNotice } from "./decisionInbox";
 import { registerZayDarkProfileShares } from "./zaydarkProfileShares";
 import { registerCityChat } from "./zaydarkCityChat";
@@ -60,6 +61,7 @@ export function registerMapSocialRoutes(app:Express,options:MapSocialRouteOption
  };
  registerCityChat(app,options.db,eligible,sameOrigin,now);
  registerDarkParties(app,options.db,eligible,sameOrigin,now,options.inbox);
+ registerZayDarkAvatar(app,options.db,eligible,sameOrigin,now);
  registerZayDarkProfileShares(app,options.db,eligible,sameOrigin);
  app.get('/api/maps/v1/zaydark/consent',async(req,res)=>{
   noStore(res);

@@ -30,16 +30,28 @@ const paints = ["#f78328", "#b31c34", "#3d9bff", "#f1c447", "#3ddc74", "#6937a8"
 
 function Sheet({ item, index, posts }: { item: EventListing; index: number; posts?: ReturnType<typeof useFlyerConnections>["data"] }) {
   const src = listingPosterUrl(item);
-  const [failed, setFailed] = useState(false);
+  // Store measurements against the actual URL: a refreshed listing can replace
+  // its poster without inheriting a previous flyer’s error or aspect ratio.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [measurement, setMeasurement] = useState<{url: string; aspect: number} | null>(null);
   const date = parsePacificDateTime(item.dateStart);
-  const art = src && !failed;
+  const art = Boolean(src && src !== failedUrl);
+  const aspect = art && measurement && measurement.url === src ? measurement.aspect : undefined;
+  const wide = aspect !== undefined && aspect > 1;
   const paint = /^#[\da-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : paints[index % paints.length];
   const href = eventPath(item.id, item.title, item.dayOfWeek, pacificCalendarDate(item.dateStart));
-  return <article className="dbfw-sheet" data-event-id={item.id} style={{ "--dbfw-paper": paint } as CSSProperties}>
+  return <article className={`dbfw-sheet${wide ? " dbfw-sheet--wide" : ""}`} data-event-id={item.id}
+    style={{ "--dbfw-paper": paint, "--dbfw-aspect": aspect } as CSSProperties}>
     <Link className="dbfw-art" href={href} state={{ eventFromBrowse: true, returnToFlyers:true }} aria-label={["Open " + item.title, date != null && pacific.format(date), item.venueName].filter(Boolean).join(", ")}>
       <span className="dbfw-print">
-        {art ? <img src={src} alt="" loading={index < 6 ? "eager" : "lazy"} decoding="async"
-          onError={() => setFailed(true)} /> : <strong>{item.title}</strong>}
+        {art && src ? <img key={src} src={src} alt="" loading={index < 6 ? "eager" : "lazy"} decoding="async"
+          onLoad={event => {
+            const {naturalWidth, naturalHeight} = event.currentTarget;
+            if (naturalWidth > 0 && naturalHeight > 0) {
+              setMeasurement({url: src, aspect: naturalWidth / naturalHeight});
+            }
+          }}
+          onError={() => setFailedUrl(src)} /> : <strong>{item.title}</strong>}
       </span>
       <span className="dbfw-caption">
         {art && <strong>{item.title}</strong>}
