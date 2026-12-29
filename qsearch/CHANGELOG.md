@@ -6,6 +6,55 @@ source-memory.md, host-watch-list.md, community-registry.md,
 AGENTS-ROSTER.md) are mirrored to GitHub (maxmackpdx-pride/pdx-pride-guide,
 qsearch/ folder) whenever they change.
 
+## 2026-12-29
+- **Mirror sync (Dec 29, 2026, at Tucker's word)**: source-memory.md,
+  host-watch-list.md, community-registry.md, blocked-fixes.md and this
+  changelog pushed to the GitHub mirror, bringing the Dec 22 to 29
+  changes up in one push. Clobber check first: every file's diff
+  against the mirror was additions only, zero remote-side lines, so
+  nothing anyone else landed is overwritten.
+- **Discovery sweep (Dec 29, 2026)**: 12 events published (ids
+  2896–2907). New host Lipstick Divas PNW (@lipstickdivaspnw_) added
+  to the watch list. Poster hunt the same morning filled 12 more
+  posters. Biweekly health check ran the same day: all lanes
+  verified, Partiful signed back in on Tucker's phone browser
+  (3 invites waiting, none answered).
+
+## 2026-12-28
+- **Registry adds (Dec 28, 2026)**: Muse verified and added four
+  bookshops proposed by the venue hunter — Grand Gesture Books,
+  Endless Wonders Books, and Midslumber Media (Dec 21 proposals) and
+  Field Day Books & Bottles (Dec 28 proposal, upgrading its Dec 14
+  hold). Each was verified on its own surfaces (its Bookshop.org page,
+  its own About page, its own homepage) and got the full intake:
+  registry entry with search recipe, finished white SVG logo in
+  directory-logos, front-of-location shot saved for Midslumber Media
+  and Field Day and recorded outstanding for Grand Gesture Books and
+  Endless Wonders Books. Endless Wonders' permanent in-shop status was
+  confirmed against PNBA's stale "Online / Pop-up" tag on its own
+  site. Registry now 85 entries.
+- **Mirror sync (GitHub keeper)**: source-memory.md and this changelog
+  pushed to the GitHub mirror; the entries below cover the Dec 22 to
+  27 source-memory changes and the Dec 23 registry re-verification,
+  which had no changelog entry until this one.
+- **Registry re-verification (Dec 23, 2026)**: monthly re-verification
+  re-verified 69 registry entries (Last verified 2026-12-23), flipped
+  2 to needs verification (Sankofa Collective, PDX Queer Professionals
+  Network), and fixed verify-at pointers for Portland Frontrunners,
+  PDXBackstage, Always Here Bookstore and Yes Coach Productions.
+  Pushed to the mirror Dec 24, 2026 in commit 8eb3279f.
+- **Source memory, Dec 22 to 27**: Dec 22 series keeper (8 created,
+  ids 2797 to 2804; Bye, Bye, Bi cadence reaffirmed; Game Bang
+  sub-series verification nuance); Dec 23 discovery sweep
+  completion-pass lesson (resumable driver, mid-publish stop trap;
+  62 published, ids 2805 to 2866; Partiful signed out, fifth finding);
+  Dec 25 discovery sweep (8 created, ids 2867 to 2874) and poster hunt
+  (3 filled; Partiful signed out, sixth finding); Dec 27 discovery
+  sweep (21 created, ids 2875 to 2895, 37 posterText backfills;
+  Sapphic Speed Dating and Partners in Crime held; Partiful signed
+  out, seventh finding) and poster hunt (15 filled; QSC events JSON
+  as a first-class poster lane).
+
 ## 2026-12-22
 - **Venue hunter (Dec 21, 2026)**: weekly run appended its section to
   source-memory.md — 3 shop proposals for Muse verification (Grand

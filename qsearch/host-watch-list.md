@@ -197,3 +197,6 @@ directly — that's the gap this list closes.
 ## Added Dec 17, 2026 (discovery sweep)
 - **SWANA Rose** — @swanarosepdx — organizer of the SWANA Rose bazaar series at Q Center (Winter Bazaar Dec 18, 2026 published id 2778 from the @qcenter Instagram flyer). Recurring seasonal bazaars; sweep @swanarosepdx and @qcenter each run for new editions.
 - **Watch signal (not yet a host):** **Odd Fox & Fern** — @oddfoxandfern — one sighting (Visible Mending Workshop at Q Center, Dec 20, 2026, published id 2779). Add as a full host only on a second dated edition.
+
+## Added Dec 29, 2026 (discovery sweep — host-discovery pass)
+- **Lipstick Divas PNW** — @lipstickdivaspnw_ — recurring drag brunch at 10 Barrel Brewing Portland (Ugly Sweater Holiday Brunch Dec 2026, catalog id 2417; next edition Sat Jan 16, 2027). Surfaced via the @angelica_dvil feed in the Dec 29 sweep. Coverage: NEW.

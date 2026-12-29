@@ -6,6 +6,7 @@ An item closes only with live evidence.
 
 ## Open
 
+_Last tracker check: 2026-12-22 — all entries below re-checked live against https://www.zaylist.com/api/events (full catalog, 1,977 records) and, for event 502, GET /api/events/502 (404, not in catalog). None closed this week. All open entries are over 14 days old. Sanctuary: 49 upcoming, 12 with description >200 chars, 7 at admission UNKNOWN (ids 2579, 2580, 2582, 2792, 2634, 784, 785) — still deficient, not closed. Eventbrite: 5 upcoming EB-ticketed, 0 at admission UNKNOWN, 0 age UNVERIFIED in the upcoming set — upcoming set is now clean, but ids 2388 and 2615 remain age UNVERIFIED (now past-date Dec 18/19), so the item stays open on the same past-date basis as the QSC/Darcelle stubs. QSC stubs 2367–2369 and Darcelle stubs 2115/2116, 2133/2134 remain past-date and un-backfilled (ticketUrl still index/none, age/admission unchanged). Red Hanky 1909–1912 still have no end time and admission UNKNOWN; upcoming editions 1911 (Jan 14, 2027) and 1912 (Feb 11, 2027) carry the same gap. MELANGE still only Dec 27 (id 2673) in catalog; Jan 31/Feb 28 still absent. Series-keeper gaps from Dec 8/9 remain open as listed below, by design (pattern-only holds)._
 _Last tracker check: 2026-12-15 — all entries below re-checked live against https://www.zaylist.com/api/events (full catalog, 1,976 records) and, for event 502, GET /api/events/502 (404, not in catalog). None closed this week. All open entries are now over 14 days old. Sanctuary: 57 upcoming, 11 with description >200 chars (was 7 of 63), 6 at admission UNKNOWN (was 10) — improving, still deficient, not closed. Eventbrite: 5 upcoming EB-ticketed (was 9), 0 at admission UNKNOWN (was 2), 2 age UNVERIFIED (was 6; ids 2388, 2615) — improving, still deficient, not closed. QSC stubs 2367–2369 and Darcelle stubs 2115/2116, 2133/2134 remain past-date and un-backfilled (ticketUrl still index/none, age/admission unchanged). Red Hanky 1909–1912 still have no end time and admission UNKNOWN; upcoming editions 1911 (Jan 14, 2027) and 1912 (Feb 11, 2027) carry the same gap. Fridays Are A Drag upcoming editions (11, next Dec 18) still read 20:30 in the catalog — decision still pending Tucker. Series-keeper gaps from Dec 8/9 remain open as listed below, by design (pattern-only holds)._
 _Addendum, later on 2026-12-15: Tucker authorized Muse to decide the Fridays Are A Drag start time; it was resolved to 21:30 and landed the same day — see the Closed entry below. A 12th edition (id 2759, Mar 12, 2027) was published by the series keeper the same evening and was included in the fix._
 
@@ -229,3 +230,43 @@ _Last tracker check: 2026-12-08 — all entries below re-checked live against ht
   not proven gaps. Full Moon Friday — editions are org-posted, not
   moon-derived; no January edition posted yet. Velvet Cabaret —
   standing Dec 9 ruling: do not flag, do not publish from pattern.
+- **Series-keeper 90-day blocked gaps (Dec 22, 2026 run 1909f810):**
+  window Dec 22, 2026–Mar 22, 2027. Gaps closed this run: GAYMENIGHT
+  Mar 16 (2797), Emo Dance Party Mar 16 (2798), Bye, Bye, Bi Mar 17
+  (2799), Game Bang: Pajamas Mar 17 (2800, verified on its own series
+  page's upcoming list), Y2GAY Mar 18 (2801, Badlands API-listed),
+  Fridays Are A Drag Mar 19 (2802, Badlands API-listed), AWOO!
+  Mar 19 (2803, Collar Guard Next Up card read in the live browser),
+  Nerd Night Mar 21 (2804). Still NOT closed, by design:
+  (1) MELANGE Jan 31 / Feb 28, 2027 — TicketTomato full calendar
+  re-read Dec 22, 2026: only event/10460 (Dec 27) exists; edition
+  pages appear ~3 weeks out, so re-check ~Jan 10, 2027 for the
+  Jan 31 page.
+  (2) Game Bang: Neon Nights Mar 10, 2027 — the sub-series' own page
+  (pdxsanctuary.com/events/game-bang-neon-nights/, read Dec 22)
+  carries NO upcoming-instances list and the ICS carries no instance;
+  not materialized. (Pajamas Mar 17 WAS on its page's list and closed;
+  Dec 30 / Feb 24 remain confirmed not-gaps per the Dec 9 dig.)
+  (3) QSC series past Dec 27 (T4T Social, Trans Mixer Happy Hour,
+  Queeraoke, Sapphic Sunday at Awesome Beer Bar) — QSC horizon ends
+  Dec 27 for these series; pattern-only holds.
+  (4) Weekly feed series ending in Dec (Trans-UHH-Licious Dec 17,
+  Keyed Up Karaoke! Dec 27, Game On Dec 29, Nu-Glitter Dec 16,
+  FriDaze Jan 8 single, Lucky Star Dec 20, Queer + Trans Community
+  Yoga Dec 25, Amateur Night, Queer Tango Dec 29) — pattern-only
+  extension remains the invention trap; they close through their
+  feed/host lanes in discovery sweeps.
+  (5) Fetch & Frolic past Dec 24 — Collar Guard Next Up re-read in
+  the live browser Dec 22, 2026: the only Fetch & Frolic card is
+  12-24 and the only March card is Awoo! 03-19 (closed as 2803).
+  Collar Guard's other March dates (Come Together Mar 25, Gear
+  Night Mar 27, RUFF Mar 28) fall AFTER this run's Mar 22 horizon —
+  not gaps; they enter the next keeper window.
+  (6) Q Center programs past source coverage and Steam standing
+  themes past Dec 21 — visitor-API / grid lanes in discovery
+  sweeps, never pattern.
+  (7) Fridays Are A Drag Dec 25, 2026 — Christmas Day founder call
+  stands, NOT published (the Badlands API lists it).
+  (8) Back 2 Emo (cadence unconfirmed), Full Moon Friday (org-posted,
+  no January edition posted), Velvet Cabaret (standing Dec 9 ruling:
+  do not flag, do not publish from pattern) — watch items.
