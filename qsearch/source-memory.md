@@ -1511,3 +1511,157 @@ Never store passwords, cookies, or tokens.
 - **Proposals for Muse verification/add (hunter proposes, Muse adds):** (1) Grand Gesture Books, 814 SW 10th Ave — queer Black woman-owned romance bookstore, owner Katherine Morgan; Oregon Arts Watch ("describes itself as a queer Black woman-owned romance bookstore"), Travel Portland Gay Portland guide, PSU Vanguard, Prose City quoting its own description; IG @grandgesturebooks; not in directory/registry. (2) Endless Wonders Books, inside Hungry Heart PDX, 414 SE 80th Ave — own self-description verbatim: "We are a trans, queer, and neurodivergent-owned bookshop in Portland, OR" (Prose City Oct 2026 + its places self-description); owners Zo Nicole and Mags Burke; endlesswondersbooks.com, @endlesswondersbooks; not in directory/registry. (3) Midslumber Media, 1609 NE Alberta St — owner Michaela "Mick" Granger's own GoFundMe (Dec 2026): "Midslumber is proudly queer-woman owned"; corroborated Travel Portland Literary Portland, Autostraddle, Prose City; midslumbermedia.com, @midslumbermedia; opened Mar 22, 2025; not in directory/registry.
 - **Held again:** Mellow Peril (Bookshop.org still "[OPENING FALL 2026]", no storefront/address); Limelight Salon (directory id 148 — "queer-owned" only in a third-party AI summary; own self-description states no identity — fails the provider standard a second run in a row); Two Rivers Bookstore & Weird Sisters (woman-owned only; its in-house Queer Book Club, 2nd Wednesdays, is neither ownership nor an external residency — no entry, no nod); Patchwork Craft Lounge (coming soon, no community evidence).
 - Partiful signed-in lane UNSWEPT this run (signed out, fourth consecutive finding — Dec 17 / Dec 19 sweep / Dec 19 health check / Dec 21 sweep). Full log: ~/workspace/goals/muse-as-qsearch-for-zaylist/hidden_files/venue-hunter-2026-12-21.md
+
+### Series keeper (Dec 22, 2026) — run 1909f810, 8 created (ids 2797–2804)
+- **90-day-horizon keeper run** (window Dec 22, 2026–Mar 22, 2027;
+  catalog pulled live: 1,977 rows, 1,953 unique records, 479 LIVE
+  on/after Dec 22). Ledger series checked against their own rules.
+  Covered with no work: The Locker Room (Jan 22 / Feb 26; Mar 26 is
+  outside the window; Dec 25 Christmas exception stands), Bad Girls
+  Munch (Jan 12 / Feb 9 / Mar 9), Black Magic (Jan 9 / Feb 13 /
+  Mar 13), Red Hanky Social (Jan 14 / Feb 11 / Mar 11), Gear Night
+  (Dec 26 / Jan 23 / Feb 27; Mar 27 outside), RUFF (Dec 27 / Jan 24 /
+  Feb 28; Mar 28 outside), Come Together (Dec 24 / Jan 28 / Feb 25;
+  Mar 25 outside), Drag Camp-ionship (ended Dec 12 by its own source).
+- **Closed this run (each the lone missing occurrence inside the
+  window, mirroring the series' most recent record):** GAYMENIGHT
+  Mar 16 (2797, mirror 2756 incl. series art + posterText), Emo
+  Dance Party Mar 16 (2798, mirror 2445, 3rd Tuesdays), Bye, Bye, Bi
+  Mar 17 (2799, mirror 2443 incl. art + posterText), Game Bang:
+  Pajamas Mar 17 (2800, mirror 2677), Y2GAY Mar 18 (2801, mirror
+  2466 incl. art + posterText; Badlands worker API pulled live
+  Dec 22 lists Mar 18 at 22:00 -07:00), Fridays Are A Drag Mar 19
+  (2802, mirror 2759 incl. art + posterText; API lists Mar 19 at
+  21:30, the settled start), AWOO! Mar 19 (2803, mirror 2452),
+  Nerd Night Mar 21 (2804, mirror 2447, host's 3rd-Sunday rule).
+  All 8 read back LIVE on the public API; posterText applied on
+  2797 / 2799 / 2801 / 2802.
+- **Bye, Bye, Bi cadence REAFFIRMED (repair of the Dec 15 watch
+  reclassification):** the official flyer prints "7 PM 3RD
+  WEDNESDAYS STARTING 11/18" — that is a stated rule on an official
+  surface, and the Dec 1 keeper already created Jan 20 + Feb 17 on
+  it. Mar 17, 2027 closes the same way. The Dec 15 blocked entry's
+  "no stated rule has been read" does not stand against the flyer.
+- **Game Bang sub-series verification nuance:** the Pajamas series
+  page carries an "Upcoming Game Bang: Pajamas" dated list (read
+  Dec 22, 2026: ... Feb 17, Mar 17, Apr 21, 2027 ...) — that list
+  is the dated verification for Pajamas editions, same route as the
+  Dec 9 dig. The Neon Nights series page carries NO upcoming list,
+  so Neon Nights Mar 10, 2027 stays unverified and unmaterialized
+  (ICS absence + no page list). Do not treat the two sub-series'
+  pages as equivalent surfaces.
+- **Collar Guard Next Up re-read (live browser, Dec 22, 2026):**
+  13 cards, 12-24 through 03-19; the ONLY March card is Awoo!
+  Social 03-19 (9pm-close, Eagle, $5 cash cover, 21+). No March
+  Gear Night / RUFF / Come Together / Fetch & Frolic cards exist
+  on the source yet — those series' March dates (Mar 25/27/28)
+  fall after this run's horizon anyway.
+- **Still blocked:** logged in blocked-fixes.md (Dec 22 entry) —
+  MELANGE Jan 31 / Feb 28 (TicketTomato calendar re-read Dec 22:
+  only the Dec 27 page exists), Game Bang: Neon Nights Mar 10,
+  QSC series past Dec 27, the weekly feed-series family, Fetch &
+  Frolic past Dec 24, Q Center / Steam lane series, FAD Dec 25
+  (Christmas call), Back 2 Emo / Full Moon Friday / Velvet Cabaret
+  watch items.
+- Full log: run-2026-12-22-series-keeper/ (publish-set.json,
+  driver-state.json with rollback tokens, catalog-after.json,
+  badlands.json, sanctuary.ics).
+
+## Dec 23, 2026 discovery sweep — completion-pass lesson (fixes into the repair)
+
+- **Mid-publish stop trap:** the scheduled sweep worker stopped after
+  idx 24 of a 62-candidate publish set, leaving the research run open
+  and no RUN-REPORT/PUBLISH-LOG written. The run's driver
+  (run-2026-12-23-sweep/driver.mjs) is RESUMABLE by design: it skips
+  any candidateKey already in driver-state.json, so a completion pass
+  re-runs `node driver.mjs creates <next> <last>` in the SAME run id,
+  then `node driver.mjs finish`. Standing repair for any future
+  partial sweep: (1) check `control` for the still-running run before
+  beginning a new one (only one run can be active); (2) dedupe the
+  remaining candidates against the LIVE catalog before resuming;
+  (3) finish the original run, never a replacement.
+- **Partiful sign-out, fifth finding (Dec 23, 2026):** still signed
+  out; credentials check confirmed NO Partiful login is saved in the
+  Secure Vault, so the Dec 21 secure card was never submitted. The
+  signed-in lane stays unswept until Tucker saves the login or signs
+  in in the live browser. Repeat Behavior's Jan 15, 2027 public
+  edition published from the IG lane as id 2815; the private
+  invitation's RSVP status remains unconfirmed.
+- Dec 23 sweep totals: 62 published (ids 2805–2866), 0 gate blocks,
+  33 posterText applies. Sign-ups 51. Full record:
+  run-2026-12-23-sweep/RUN-REPORT.md + PUBLISH-LOG.md.
+
+### Discovery sweep (Dec 25, 2026) — run 3c31309d, 8 created (ids 2867–2874), 1 change
+- **Partiful SIGNED OUT for the sixth consecutive finding** (Dec 17, Dec 19 sweep, Dec 19 health check, Dec 21, Dec 23, Dec 25). Live browser redirected to the login page; no Partiful login is saved in the Secure Vault (confirmed Dec 23). Signed-in lane UNSWEPT; the Dec 15 Repeat Behavior invitation (John M, Jan 15, 2027) remains UNCONFIRMED, not resolved.
+- **FetLife (signed in as Tucker_PDMax):** 4 scratch-rule qualifiers in window, all already LIVE as series records (TranscenDance Dec 27 = 733, New Year Queer Spa Party Dec 31 = 2806, Sapphic Sunday Jan 3 = 2635, Bi-Night Jan 7 = 760). Zero new.
+- **Badlands API misses one-off showcases:** BLACK EXCELLENCE (Dec 27, 21:00–22:00, Rogue Apostles at Badlands) is absent from the worker API, which lists only Industry Night + Noche Kaliente that night; the FB event + the venue's own @badlandspdx post + the exact dated FB cover flyer published it (2867). Same family as Emo Dance Party: never treat the API as complete for Badlands one-offs.
+- **Big Girls Club is a NEW Badlands series** (Thu Jan 7, 22:00, host La Mama Dora, no cover) with no prior catalog match — found only because the API pull went to Jan 24. Its flyer is the exact dated edition art.
+- **Steam has a dedicated NYE flyer** in the /events flyer matrix (/s/NYE: "New Year's Eve 2027, event starts at 8pm until 5am, 2885 NE Sandy Blvd") — published 2868; Steam NYE was entirely absent from the catalog.
+- **Treasure Trail's bearracuda.com edition page now 404s** (bearracuda.com/events/treasurepdx/ returns "Page not found"); the Jan 23 edition (2873) published from the Sanctuary ICS + detail page only, with NO ticket URL borrowed from a sibling edition (this edition's ICS text says "deets tba").
+- **Gate duplicate net caught a title-dash variant:** Queer Eye for the Magi (Dec 28, Alberta Rose) was prepared as new but blocked as duplicate of id 2628 — the catalog title uses an em dash ("— A Holigay Cabaret"), the candidate an en dash. Local dedupe must normalize dash variants, not just curly apostrophes.
+- **Wrong poster found by the posterText pass:** id 2792 (Bound Rope Experience: Review, Jan 2, Sanctuary) carries a Pickup Play Mixer flyer. posterText set {true, false} so the card prints its own title; the wrong attachment is flagged for the poster hunter, not silently removed by the sweep.
+- **Moxy NYE conflict:** catalog 2774 starts 20:00; its FB event says 21:00 (DJ 22:00, drag at midnight). Flagged, not changed.
+- Sign-up count: newUsers90Days 43 (Dec 25), unchanged from Dec 24 EOD (43).
+- Full log: run-2026-12-25-sweep/ (PUBLISH-LOG.md, RUN-REPORT.md, publish-set.json, driver.mjs).
+
+### Poster hunt (Dec 25, 2026) — run 9ba6b55e, 3 filled, log: poster-hunt-2026-12-25/POSTER-LOG.md
+- **Camp Bar RPDR viewing art lives on the HOST's IG, not the venue's:** @angelica_dvil's Dec 15 post (https://www.instagram.com/p/Dg-UGqbR2dp/) is the exact dated flyer for the Jan 8 Camp Bar premiere ("COMING JAN. 8TH @ 8PM / HOSTED BY ANGELICA DVIL") — filled id 2810. @campbarpdx's own feed had no RPDR flyer. For host-fronted viewing parties, read the host's feed first.
+- **The Dec 23 hunt's "no dedicated flyer" note for Sexy Senior Social 1005 was WRONG** against the Dec 17 verification (the @hawkspdx Nov 25 post DgLSEnZExzZ flyer) — the Dec 25 hunt restored it to 1005 and the Jan 13 occurrence 1015. When a later hunt contradicts an earlier VERIFIED fill on the same series, the verified fill governs; check the flags file / earlier logs before accepting a "no art" verdict.
+- **Darcelle dated Friday Night Show pages now carry an og:image on a raw EC2 hostname** (ec2-100-23-113-20.../Untitled-3.jpeg for Jan 8, 2027) that does not download from the VM — unverifiable art is never attached; re-hunt when it is reachable. Champagne's dated pages still return no og:image at all.
+- **Id 2792 wrong poster stands:** Bound Rope Experience's Sanctuary detail og is the logo only; no real art exists yet. The Pickup Play Mixer attachment remains, posterText {true,false}; removal is Tucker's admin call.
+
+### Discovery sweep (Dec 27, 2026) — run da5121f0, 21 created (ids 2875–2895), 37 posterText backfills
+- **Partiful SIGNED OUT for the seventh consecutive finding** (Dec 17, Dec 19 sweep, Dec 19 health check, Dec 21, Dec 23, Dec 25, Dec 27). Live browser redirected to the login page; no Partiful login is saved in the Secure Vault. Signed-in lane UNSWEPT; the Dec 15 Repeat Behavior invitation (John M, Jan 15, 2027) remains UNCONFIRMED, not resolved.
+- **FetLife (signed in as Tucker_PDMax):** 5 scratch-rule qualifiers in window — 4 already LIVE as series records (TranscenDance Dec 27 = 733, New Year Queer Spa Party Dec 31 = 2806, Sapphic Sunday Jan 3 = 2635, Bi-Night Jan 7 = 760); the 5th, Sapphic Speed Dating Jan 10, is HELD on a time conflict (below). Taste The Rainbiw Jan 2 excluded (password/private); Naked Yoga at Hawks has no LGBTQ statement in its own listing; BroadCast at Sanctuary Jan 7 read and not qualified (not clearly stated as LGBTQ in its own listing).
+- **Sapphic Speed Dating time conflict (HELD):** QSC + FetLife structured listings both say Sun Jan 10, 16:00–18:30 at Peacock, but the QSC body text says doors 18:30, event 19:00, and both prior catalog editions (1433 Sep 30, 2192 Dec 9) ran 18:30 starts. Two structured fields agreeing does not settle it against the event's own body text + series pattern. Held for a settling surface; the body reading (doors 18:30, event 19:00) is the likely truth.
+- **Partners in Crime (Sub Rosa, Jan 7) HELD under the couples-only exclusion:** the QSC listing reads "group coaching experience for couples… each ticket is for two people (duos only)". Tucker's Oct 30 wording ("exclude any and all events that say couples only") covers the duos-only format on its face; it is a class, not a play party, so it is held for a founder call instead of silently excluded or published.
+- **Badlands API photoUrls verified clean this run:** the Jan 24/25 entries' photoUrls (Industry Night, Noche Kaliente, Musical Mondays, Fresh Paint) were downloaded and visually read — all undated series art matching their own events, no crossing. Flyer text set admissions: Noche Kaliente flyer prints $10 → DOOR_FEE; Musical Mondays prints NO COVER → FREE; Industry Night's "NO COVER IN FRONT BAR" keeps UNKNOWN (Dec 19 precedent).
+- **Badlands Saturday Jan 9, 2027 is silent at the source:** the worker API lists nothing that Saturday and neither does the catalog (no Hot Flash Inferno / Saturday Dance Party). A venue-feed hole, not a sweep miss — do not materialize it from the Saturday pattern.
+- **Queeraoke with Sam Cole had lapsed in the catalog after Jan 3** while QSC lists it every Sunday — Jan 10/17/24 published from the dated QSC listings (2893–2895). Same silent-lapse family as Industry Night (Dec 19).
+- **posterText completeness base matters:** the public /api/events expands multi-day records per day and reaches back before the run window, so a naive public-catalog count shows hundreds "missing" posterText; the standing 6d check base is the ADMIN events table from the run date. On that base this run: 37 missing, all backfilled — 36 Midweek Hump occurrences sharing hawks-3.png (downloaded and read: genuine Midweek Hump art, {true,true}; the Nov 18 crossed file was cc-12.png, a different file) + Kaleidoscope Yoga 423 (text-free photo, {false,false}).
+- **Queer Magic Medicine Show venue SOLVED:** held Dec 23/25 for a missing venue name; the FB event's own cover flyer prints "FUSE THEATER 4319 SE HAWTHORNE" — published 2875 with the flyer. When FB details omit the venue, the cover flyer itself is a venue source (read it before holding).
+- **Needz intake gap (new):** Washington 211 was added to the Needz resources since Dec 25 (95 scanned) and has NO logo — carried as a named incomplete under the Intake Gate.
+- **Light Fantastic QSC asset returned empty:** the event-named Squarespace asset (Light+Fantastic+web.png) downloaded 0 bytes from the VM; the event published posterless (2889) and the asset retry is queued with the poster hunter. An empty download is not a no-art verdict.
+- Sign-up count: newUsers90Days 43 (Dec 27), down 1 from Dec 26 EOD (44).
+- Full log: run-2026-12-27-sweep/ (PUBLISH-LOG.md, RUN-REPORT.md, publish-set.json, driver.mjs, lane-feeds.md, lane-fb-ig.md).
+
+### Poster hunt (Dec 27, 2026) — run a662f01d, 15 filled, log: poster-hunt-2026-12-27/POSTER-LOG.md
+- **QSC events JSON is a first-class poster lane for QSC-sourced records:** `queersocialclub.com/events-portland?format=json` carries a per-edition `assetUrl` for every listing — this run it supplied 8 fills (2885, 2886, 2888, 2889, 2890, 2891, 2892, 2893). Squarespace serves WebP bytes regardless of the file extension; convert to JPG before upload. Still visually verify every asset (the Queeriosity generic-photo trap stands): 2554's QSC image was a text-free studio photo and 2743's was a file named logo.webp — both rejected.
+- **Light+Fantastic+web.png retry succeeded** (Dec 27 sweep got 0 bytes from the VM; a plain curl -L with browser UA pulled the full 830×1282 file). A one-time empty download is a retry item, not a dead asset.
+- **Darcelle per-date Tribe images are the show-poster lane:** the Tribe REST events carry a per-date `image` (Friday Night Show = Untitled-3.jpeg, Saturday Night Show = Untitled-4.jpeg, both tall series art). The homepage og (NYE graphic) and index og are NOT the show art. IG @darcellexvshowplace carried no show flyers.
+- **Champagne's Catch A Rising Star is a winter-dark series:** Darcelle's Tribe calendar has NO Dec/Jan editions, and the only series art (CARSdxv.jpeg, the file on the Mar–Sep catalog records) PRINTS "Tuesdays, March ~ September." Never attach season-printed art to out-of-season editions; catalog records 199/200 (Dec 29 / Jan 5) stay posterless pending a founder call, same family as the Dec 25/Jan 1 Friday phantoms.
+- **PDX Collar Guard events page, rendered-browser verdict:** RUFF cards (Dec 27, Jan 24, Feb 28) carry only the site default placeholder img/event/default.jpg — no RUFF flyer exists there. The Nov 29 sibling poster on id 2159 is dated edition art, never reusable.
+- **Queeraoke sibling verdict, settled:** the art on 2770/2825 is the undated series graphic ("QUEERAOKE! at Peacock PDX / Every Sunday / hosted by Sam Cole", no date anywhere); QSC serves the identical Queeraoke.PNG per edition. Reused on 2893/2894/2895.
+- **2890 Queer Speed Friending flyer prints 5:00 PM vs the record's 16:30** — poster attached as-is per the flyer-time rule; the listing time was NOT changed (organizer-vs-flyer conflict, flagged in the log).
+
+### Venue hunter (Dec 28, 2026) — weekly run, 1 new proposal, 0 adds by hunter
+- Registry 81 entries; intake checker Dec 28: registry 80 scanned / 0 incomplete, 0 recipes missing, 0 backfilled. Needz 95 / 1 incomplete (Washington 211, no logo — carried from Dec 27). Directory diff (live, 161 records): all group records registered; Triangle Recreation Camp (id 73, campground, Granite Falls, WA) is the one flagged non-group check — LGBTQ+ owned/operated on its own site (camptrc.org) but Washington, not Portland, so it stays in the standing non-group gap scope, not proposed.
+- **New proposal: Field Day Books & Bottles** — 6836 NE Sandy Blvd, Portland, OR 97213; co-owners Alec Ballweg and Kitty Macleod-Martinez, opened 2025. Its OWN Bookshop.org page (bookshop.org/shop/fielddaybb, read Dec 28, 2026) states "Portland's new queer- and trans-owned book-and-bottle shop"; own self-description "all-ages, queer-focused"; owners' own Indiegogo calls them "two lovable nonbinary... business partners." This upgrades the Dec 14, 2026 hold (then: single-event QSC venue, no ownership evidence). Verify at fielddaybb.com + its Bookshop page. Not in directory/registry.
+- **Dec 21 proposals re-verified, still pending Muse's add:** Grand Gesture Books — its own Bookshop page now states verbatim "a queer Black woman owned romance bookstore located in Portland, Oregon" (stronger than Dec 21's third-party evidence); Endless Wonders Books — Prose City still quotes its trans/queer/neurodivergent-owned self-description, but PNBA now tags it "Online / Pop-up," so confirm permanent in-shop status on add; Midslumber Media — evidence stands.
+- **Held again:** Mellow Peril (Bookshop.org still "[OPENING FALL 2026]", no storefront/address); Ever AFter (own Crowdfundr still frames brick-and-mortar as a future goal; pop-up/residency at Colibri only); Limelight Salon (directory id 148 — "queer-owned" only in a third-party AI summary; own self-description states no identity); Fuse Theater (single event, Dec 27 sweep; no ownership/residency evidence).
+- Partiful signed-in lane UNSWEPT (signed out, seventh consecutive finding Dec 27; no login in the Secure Vault). Full log: ~/workspace/goals/muse-as-qsearch-for-zaylist/hidden_files/venue-hunter-2026-12-28.md
+
+### Health check (Dec 29, 2026) — biweekly audit, all lanes verified, no structural breaks
+- **Partiful session discrepancy RESOLVED:** this check's fresh browser window redirected partiful.com to /login, but that window does not share the session Tucker created the same morning (Dec 29, ~04:57–05:00 PT) in the in-app browser on his iPhone, where sign-in completed by phone + SMS and the invites page loaded as his account. Invites verified there Dec 29: 3 waiting, none answered — Red Hanky Social, New Year New Hanky (Thu Jan 14, 2027, new); Repeat Behavior: Pageant Queens (Fri Jan 15, 2027, still unanswered, now CONFIRMED rather than unknown); Kevin Turns 40 (Wed Mar 17, 2027). Lesson: a fresh-window login wall is not a sign-out verdict for Partiful; check the window the session was created in before reporting the lane down.
+- **FetLife:** signed in as Tucker_PDMax, Portland listings readable. **Facebook Discover:** real results across the keyword set (queer 7, karaoke 20, drag 3, poly 1; zeros on pride/trans/gay/burlesque/lesbian/bisexual match the standing sparse pattern, not an outage). **Instagram:** all 11 core venue handles return posts; zero-post blind spots unchanged (@stagpdx, @pdxpah, @pinkponiespdx, @rosecourtpdx, @blackandbeyondthebinary, @tranzguyspdx, @oregonstateleather), working alternates @pdxpahofficial, @oslcontest, @pdxbadgirls. **Pairing:** read-only control call succeeded; Dec 27 sweep + poster hunt runs complete; no active run held.
+- **Sources:** Badlands worker API 200; Sanctuary site + Sugar ICS 200 (585 VEVENTs, the intermittent VM failure did not reproduce); Steam flyer matrix healthy; Q Center, Darcelle, CC Slaughters 200; Collar Guard rendered page healthy (Awoo! Jan 15, Gear Night Jan 23, RUFF Jan 24, Come Together Jan 28, Feb/Mar cards; no Fetch & Frolic card, consistent with the standing flag). Known-empty unchanged: Stag JSON collection empty, Hawks Squarespace JSON empty, Eagle curl 429 (rendered/IG lane only).
+- **Machinery:** poster hunter fired Dec 27 after the sweep (15 posters) and is spent until the next sweep re-arms it. Sign-ups: /api/home/stats returns 44, matching the log (Dec 27 sweep 43, Dec 28 EOD 44). Recurrence ledger: every series covered in the catalog (486 LIVE upcoming) or explicitly flagged in blocked-fixes.md; no new unflagged gap.
+- **Sanctuary detail-page spot check (rotation):** 51 upcoming LIVE records, no stub descriptions, 0 missing end times; standing backfill family remains: admission UNKNOWN on 11 of 51, only 6 of 51 descriptions at detail-page depth against the fuller ICS text. Carried to the next sweep, unchanged from prior checks.
+- **Hygiene:** protocol, source-memory, and host-watch-list agree (Partiful = discovery + posters; poster hunter after every sweep; sign-up count every sweep; detail-page rule stated). All four Dec 28 registry adds carry their detail-page route in their recipes. Intake checker: registry 84 scanned / 0 incomplete, Needz 95 / 1 incomplete (Washington 211 logo, carried), directory 161 / 120 logo-empty (standing scope), communities 44 / 40 incomplete (standing scope). No protocol edits needed this check.
+
+### Discovery sweep (Dec 29, 2026) — run 62e26edf, 12 created (ids 2896–2907)
+- **Partiful signed out AGAIN in the live browser** (login wall at partiful.com, invites/hosting/mutuals unswept) even though a same-day note elsewhere said a sign-in had been completed — a Partiful sign-in in one browser session does not persist to the sweep's browser session. Treat every run's browser check as the only evidence; the signed-out streak continues. Public Explore signed-out still yields: Sapphic Speed Dating Jan 10 was found there (and stays HELD — Partiful + FetLife say 16:00–18:30, the QSC detail body says arrive 18:30 / dates 19:00, QSC carries two conflicting slugs; also on Tucker's held list).
+- **OCR tool broken in the VM:** ~/workspace/ocr-check/check_text.py dies with ModuleNotFoundError: rapidocr_onnxruntime. Until it is repaired, posterText verdicts rest on Muse's direct visual read of the flyer (Badlands Karaoke + Woman Crush Wednesdays, ids 2905–2907, both {true, true} by eye) and the log must say so.
+- **QSC listing images are not automatically posters:** Clay Play Night's QSC image is a generic photo of people working at tables (published posterless, id 2896 — same trap family as the Nov 12 Queeriosity interior photo), and Puzzle and Board Game Night's QSC asset is a mismatched "Trivia Flyers" file (posterless, id 2897). Visually read every QSC asset before attaching, even on detail pages.
+- **RUGGERCUB (Eagle Portland):** the event title lives only on the flyer ("RUGGERCUB" magazine-cover art); the @eagleportland caption calls it "Giving rugby a New Years try." media-understanding on the post media id recovered the flyer title and facts (Jan 2, 21:00, $10 cash, 21+; published id 2900).
+- **CC Slaughters weekly series lapsed in the catalog after late December** (Drag Queen Bingo, RAGER, Hump Wednesday, Trans-UHH-Licious, Queens Keys, Keyed Up Karaoke! — none Dec 29–Jan 12) while the venue homepage's undated weekly lineup still advertises all six. An undated lineup alone was NOT materialized this run; the gap needs a dated confirmation surface. Same posture for Game On at Camp Bar (Jan 5/12) and Steam's Afterglow / January Kink Week pattern leads.
+- **New host:** Lipstick Divas PNW (@lipstickdivaspnw_) — recurring drag brunch at 10 Barrel; added to host-watch-list.md Dec 29, 2026.
+- **Sign-up count:** newUsers90Days 44 (Dec 29), unchanged from Dec 28 EOD 44.
+
+### Poster hunt (Dec 29, 2026) — run 7a9b3afb, 12 filled, log: poster-hunt-2026-12-29/POSTER-LOG.md
+- **OCR invocation, settled again:** check_text.py works when invoked DIRECTLY (its shebang is the ocr-check venv python, rapidocr installed there). The Dec 29 discovery sweep's "rapidocr module missing in VM" note came from a non-venv invocation — the Nov 29 lesson, relearned. Never report OCR as broken without trying the direct path first.
+- **IG /media/?size=l can 404 for a real, live post** (RUGGERCUB, @eagleportland DhgGJeDigzO): 404 from the shell AND in the signed-in browser. Recovery: the signed-in browser's live post page serves the full original at its native size — for this upload only 579x720 exists (a neighboring post served 1080px in the same view), so a small native original is a complete fill, not a partial one. The og:image center crop remains banned.
+- **FB lookaside delivered this run** for both Sanctuary FB covers (Sapphic Sunday 1086625363836205 = the Sanctuary logo banner, rejected; Kandy 1693458752505674 = the UNDATED "2nd Tuesdays @7pm" series art, filled for Jan 12) — the per-event intermittency cuts both ways; always attempt the download before declaring the lane blocked.
+- **Kandy Coated Karaoke has TWO renditions of the same art:** the Sanctuary detail-page og prints "Tuesday 9/8/26 @9pm" (September-dated, wrong time — never attach) while the FB Event cover is the undated "2nd Tuesdays @7pm" version (attachable to 2nd-Tuesday editions at 19:00). Check which rendition a lane serves before rejecting the series art wholesale.
+- **Q Center detail-page og images are mostly Wix stock photos** (QTF = camellia, BIPOC = hands, QGE = snail — all rejected this run), but real series flyers do occur there (ORPIB Morning Meetup, filled for Jan 13). Read every one; do not assume either way.
+- **Stomptown detail pages still serve the Nov 2024 screenshot** as og:image for the Jan 2027 Polaris/Norse dances — generic series art, rejected; the Jan dances have no flyer on stomptown.org or @stomptownlgbtqcountry yet.
