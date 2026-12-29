@@ -28,25 +28,21 @@
   box-shadow: 0 0 0 1px var(--z-black);
 }
 /* Only a room detail uses the illustrated cover (catalog U30). It has no pin or private coordinates.
-   The full map remains reachable from it; leaving the detail restores the same map instance. */
+   The full map remains reachable from it. Closing the detail restores the same map instance. */
 .catalog-afterz-cover { display: none; }
-.mobile-home[data-room="afterz"]:not([data-full-map]) {
+.mobile-home[data-room="afterz"][data-inline-map] {
   --az-room-top: clamp(112px, calc(100% - var(--dock) - 632px), 30%);
 }
-.mobile-home[data-room="afterz"]:not([data-full-map]):has(.afterz-invite-sheet) {
+.mobile-home[data-room="afterz"][data-inline-map]:has(.afterz-invite-sheet) {
   --half-top: var(--az-room-top);
 }
-.mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .b-map {
-  bottom: auto;
-  height: calc(var(--az-room-top) + 28px);
-}
-.mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .b-map > :not(.catalog-afterz-cover) {
-  visibility: hidden;
-}
-.mobile-home[data-room="afterz"]:not([data-full-map]):has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .catalog-afterz-cover {
+.mobile-home[data-room="afterz"][data-inline-map]:has(.mobile-home__sheet[data-stop="half"] .afterz-invite-sheet) .catalog-afterz-cover {
   display: grid;
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: calc(var(--az-room-top) + 28px);
+  container-type: size;
+  pointer-events: auto;
   align-items: center;
   justify-items: center;
   isolation: isolate;

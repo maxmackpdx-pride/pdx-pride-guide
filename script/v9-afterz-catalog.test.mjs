@@ -127,7 +127,8 @@ test("Afterz catalog U30 to U31, same room, stable controls and private plan", {
     assert.equal(mapHref.searchParams.get("mode"),"afterz");
     for(const key of ["gathering","lat","lng","address"])assert.equal(mapHref.searchParams.has(key),false);
     await mapLink.tap();
-    await page.locator('.mobile-home[data-full-map="afterz"]').waitFor();
+    await page.waitForURL(mapHref.href);
+    await page.locator('.mobile-home[data-full-map="afterz"]:not([data-inline-map])').waitFor();
     assert.equal(await page.locator(".catalog-afterz-cover:visible").count(),0);
     assert.deepEqual(errors,[]);
   } catch(error) {

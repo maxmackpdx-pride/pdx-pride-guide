@@ -188,15 +188,16 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     assert.equal(page.url(), origin + "/b?drawer=eventz");
     await page.goBack();
     await enter("Placez");
-    const flat = page.getByRole("img", {name:"Central Portland map preview"});
-    await flat.locator("circle").first().waitFor();
-    const view = await flat.getAttribute("viewBox");
-    await page.getByRole("button", {name:"Zoom the map in"}).click();
-    assert.notEqual(await flat.getAttribute("viewBox"), view);
-    await page.getByRole("button", {name:"Recenter map"}).click();
-    assert.equal(await flat.getAttribute("viewBox"), view);
-    await page.getByRole("button", {name:"Show public places"}).click();
-    assert.equal(await flat.locator("circle").count(), 0);
+    // WebGL is disabled for this tour. Real pan, zoom, pins and retry
+    // are exercised with the pinned engine in demo-b-shared-map-browser.
+    const unsupported = page.locator('.world-map-status[data-phase="unsupported"]');
+    await unsupported.waitFor();
+    assert.match(await unsupported.innerText(), /WebGL 2/);
+    assert.equal(await page.getByRole("img", {name:"Central Portland map preview"}).count(), 0);
+    assert.equal(await page.getByRole("link", {name:"Open map", exact:true}).count(), 0);
+    await unsupported.getByRole("button", {name:"Retry map"}).click();
+    await unsupported.waitFor();
+    await page.locator('.mobile-home__sheet[data-stop="half"]').waitFor();
     await grip.press("ArrowUp");
     await page.locator("#pzrFilter").click();
     await page.getByRole("button", { name: "Coffee & conversation", exact: true }).click();
@@ -382,11 +383,9 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
   assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), glitzGold);
 
   await page.goto(origin + "/b?drawer=placez");
-  const map = page.getByRole("img", {name:"Central Portland map preview"});
-  await map.locator("circle").first().waitFor();
-  const bounds = await map.getAttribute("viewBox");
-  await swipe(map, -200);
-  assert.notEqual(await map.getAttribute("viewBox"), bounds);
+  await page.locator('.world-map-status[data-phase="unsupported"]').waitFor();
+  // A gesture over the map strip must never navigate the drawer.
+  await swipe(page.locator(".world-map-status"), -144);
   assert.equal(page.url(), origin + "/b?drawer=placez");
   // A mouse or trackpad drag on the masthead used to drag the logo file.
   await grip.press("ArrowUp");

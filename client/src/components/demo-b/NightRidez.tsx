@@ -1,4 +1,5 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
+import { MapShortcut } from "@/components/demo-b/WorldMap";
 import { useContext, useState } from "react";
 import { RidezMapSelection } from "./sharedMapWorld";
 import { useQuery } from "@tanstack/react-query";
@@ -141,8 +142,8 @@ export default function NightRidez() {
   return <>
     <RidezPage launcher={RideLaunch} selection={selected ? { ...selected.selection, kind:"carpool" } : undefined} onSelectionClose={selected?.onClose}/>
     {!selected && <RideVenues/>}
-    {!["/map","/placez/map"].includes(path) && <Link className="bn-row" href={fullMapHref("ridez")}>
+    {!["/map","/placez/map"].includes(path) && <MapShortcut room="ridez" className="bn-row">
       <MapPin aria-hidden />Open Ridez on the map<ArrowUpRight aria-hidden />
-    </Link>}
+    </MapShortcut>}
   </>;
 }

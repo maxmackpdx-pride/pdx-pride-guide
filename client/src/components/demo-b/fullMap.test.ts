@@ -3,6 +3,8 @@ import test from "node:test";
 import { discoveryRooms } from "@shared/discoveryRooms";
 import { outzDestinationSelection, outzDestinationClosedUrl } from "@/lib/mapBookmarks";
 import { directoryBrowseHref, directorySelection } from "@/components/placez/directoryEntry";
+import { mainMapEntry, type MainMapRoom } from "./fullMap";
+import { mainBoardPin } from "./sharedMapWorld";
 import { fullMapHref, adjacentMapHref, mapContentQuery, resolveMapEntry, retainPublicMapCamera, sharedMapRoomHref } from "./fullMap";
 
 const url = (path: string) => new URL(path, "https://www.zaylist.com");
@@ -110,4 +112,28 @@ test("the discontinued bare Board map enters Haüz while Glitz keeps its explici
   assert.equal(entry.normalized?.get("mapRoom"), "houz");
   assert.equal(entry.normalized?.get("zoom"), "13");
   assert.equal(open("/map?mode=boardz&mapRoom=glitz").room, "boardz");
+});
+
+test("a main world remains authoritative over the map's legacy mode and markers", () => {
+  for (const [room,mode] of Object.entries({
+    placez:"mapz", scenez:"mapz", eventz:"mapz", needz:"mapz", ridez:"mapz",
+    houz:"boardz", gigz:"boardz", boardz:"boardz", afterz:"afterz", zaydark:"zaydark", outzide:"outzide",
+  })) {
+    const entry=mainMapEntry(room as MainMapRoom);
+    assert.equal(entry.room,room);
+    assert.equal(entry.record.mode,mode);
+    assert.equal(entry.record.selectedId,undefined);
+    assert.equal(entry.record.native,undefined);
+    assert.equal(entry.normalized,null);
+  }
+});
+
+test("only real server-placed board records in the matching family are eligible on a main map", () => {
+  const gig={boardFamily:"gigz", synthetic:false, coordinates:[-122.67,45.52]};
+  assert.equal(mainBoardPin("gigz", gig),true);
+  assert.equal(mainBoardPin("houz", {...gig,boardFamily:"houz"}),true);
+  for(const room of ["boardz","houz","zaydark","afterz","placez"] as const) assert.equal(mainBoardPin(room, gig),false);
+  for(const bad of [{synthetic:true},{synthetic:undefined},{coordinates:null},{coordinates:[0,NaN]},{boardFamily:"giftz"}]) {
+    assert.equal(mainBoardPin("gigz",{...gig,...bad}),false);
+  }
 });

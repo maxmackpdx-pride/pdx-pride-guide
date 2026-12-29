@@ -1,129 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import PortlandPreview, { frame, initialCity } from "./PortlandPreview";
-import { ArrowUpRight, Crosshair, Layers, Minus, Plus } from "lucide-react";
-import { fullMapHref } from "./fullMap";
-import { visiblePlace } from "../placez/discoveryListing";
+import { createContext, useContext, type ReactNode } from "react";
 import { Link } from "wouter";
-import { acquirePinnedMapModule } from "@/lib/pinnedMapModule";
-import { apiRequest } from "@/lib/queryClient";
-import { useAuth } from "@/context/AuthContext";
-import type { Business } from "@/pages/Directory";
-import type { DiscoveryRoom } from "@shared/discoveryRooms";
+import { fullMapHref, type MainMapRoom } from "./fullMap";
 
-type World = Exclude<DiscoveryRoom, "hub">;
-type Pin = { name: string; lat: number; lng: number };
-type Handle = ReturnType<Awaited<ReturnType<typeof acquirePinnedMapModule>>["module"]["mountMapPicker"]>;
-function camera(world: World) {
-  const outdoor = world === "outzide";
-  const flat = world === "houz" || world === "zaydark";
-  return {
-    center: outdoor ? [45.54, -122.42] : [45.5241, -122.6757],
-    zoom: outdoor ? 9 : flat ? 11 : 13.4, pitch: outdoor ? 35 : flat ? 0 : 45, bearing: flat ? 0 : -12,
-  };
+export const MainMap = createContext<MainMapRoom | undefined>(undefined);
+
+// Only generic shortcuts are redundant. Record-specific links keep their
+// destination, camera and bookmark behavior.
+export function MapShortcut({room, children, className}: {
+  room: MainMapRoom; children: ReactNode; className?: string;
+}) {
+  if (useContext(MainMap) === room) return null;
+  return <Link className={className} href={fullMapHref(room)} state={room === "placez" ? {fromDrawer:true} : undefined}>{children}</Link>;
 }
 
-function locations(rows: Business[], world: World): Pin[] {
-  return rows.flatMap(place => {
-    if (world === "outzide" ? place?.type !== "outzide" || place.status === "CLOSED" : !visiblePlace(place)) return [];
-    const points = place.locations?.length ? place.locations : [place];
-    return points.flatMap(({ lat, lng }) =>
-      typeof lat === "number" && typeof lng === "number" ? [{ name: place.name, lat, lng }] : []);
-  });
-}
+export type WorldMapPhase = "opening" | "slow" | "failed" | "ready" | "unsupported";
 
-let webGL: boolean | undefined;
-function supportsWebGL() {
-  if (webGL !== undefined) return webGL;
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return webGL = !!gl;
-  } catch { return webGL = false; }
-}
-
-// Use the public waypoint surface from the same pinned release as Mapz.
-// No device location, private gathering coordinates or member pins are requested.
-export default function WorldMap({ world }: { world: World }) {
-  const { user } = useAuth();
-  const node = useRef<HTMLDivElement>(null);
-  const handle = useRef<Handle | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [pins, setPins] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
-  const [city, setCity] = useState(initialCity);
-  const flat = failed || unavailable;
-  function zoom(delta: number) {
-    if (flat) setCity(view => frame({...view, zoom:view.zoom * 1.45 ** delta}));
-    else handle.current?.send("zoom", { delta });
-  }
-  const publicVenues = world === "placez" || world === "eventz" || world === "outzide" || world === "scenez";
-  const directory = useQuery<Business[]>({
-    queryKey: ["/api/directory", world === "outzide" ? "outdoor-map" : "browse", user?.id],
-    queryFn: async () => {
-      const rows = await (await apiRequest("GET", "/api/directory")).json();
-      if (!Array.isArray(rows)) throw new Error("Directory unavailable");
-      return world === "outzide" ? rows : rows.filter(visiblePlace);
-    },
-    enabled: publicVenues,
-    staleTime: 60_000,
-  });
-  useEffect(() => {
-    if (flat) return;
-    if (!supportsWebGL()) {
-      setUnavailable(true);
-      return;
-    }
-    let disposed = false;
-    let release: (() => void) | undefined;
-    const fail = () => { if (!disposed) setFailed(true); };
-    const slow = window.setTimeout(fail, 20000);
-    void acquirePinnedMapModule().then(acquired => {
-      if (disposed || !node.current) { acquired.release(); return; }
-      release = acquired.release;
-      handle.current = acquired.module.mountMapPicker(node.current, {
-        initialView: camera(world),
-        waypoints: [],
-        accent: getComputedStyle(node.current).getPropertyValue("--world-ink").trim(),
-        onReady: () => {
-          if (disposed) return;
-          window.clearTimeout(slow);
-          setFailed(false);
-          setReady(true);
-        },
-        onError: fail,
-      });
-    }).catch(fail);
-    return () => {
-      disposed = true;
-      window.clearTimeout(slow);
-      const map = handle.current;
-      handle.current = null;
-      // The renderer owns a separate React root. Dispose after this commit.
-      queueMicrotask(() => { map?.unmount(); release?.(); });
-    };
-  }, [world, flat]);
-  useEffect(() => {
-    if (ready && publicVenues) handle.current?.updateWaypoints(pins && directory.data ? locations(directory.data, world) : []);
-  }, [ready, pins, publicVenues, directory.data, world]);
-  return <div className="b-map" role="region" aria-label="Map preview">
-    {world === "afterz" && <Link className="catalog-afterz-cover" href={fullMapHref(world)} aria-label="Open Afterz map">
-      <img src="/brand/tour/rev4/afterz.webp" alt="" draggable={false}/>
-    </Link>}
-    {flat ? <PortlandPreview view={city} move={setCity}
-      points={publicVenues && pins && directory.data ? locations(directory.data, world) : []} />
-      : <div className="b-map__surface" ref={node} style={{visibility:ready ? "visible" : "hidden"}} />}
-    {failed ? <button className="b-map__retry" onClick={() => {
-      setReady(false); setFailed(false);
-    }}>Retry 3D</button> : !flat && !ready && <span role="status">Opening map…</span>}
-    {(ready || flat) && <div className="b-map__controls" role="group" aria-label="Map controls">
-      <button type="button" aria-label="Zoom the map in" onClick={() => zoom(1)}><Plus /></button>
-      <button type="button" aria-label="Zoom the map out" onClick={() => zoom(-1)}><Minus /></button>
-      <button type="button" aria-label="Recenter map" onClick={() => flat ? setCity(initialCity) : handle.current?.send("view", camera(world))}><Crosshair /></button>
-      {publicVenues && <button type="button" aria-label="Show public places" aria-pressed={pins}
-        onClick={() => setPins(value => !value)}><Layers /></button>}
-    </div>}
-    <Link className="b-map__open" href={fullMapHref(world)}>Open map <ArrowUpRight aria-hidden size={17} /></Link>
+// UnifiedMap owns the only renderer. Keep the status inside the exposed
+// strip, leaving the actual map and the drawer mounted during recovery.
+export function WorldMapStatus({phase, retry}: {phase: WorldMapPhase; retry: () => void}) {
+  if (phase === "ready") return null;
+  const message = phase === "opening" ? "Opening map…"
+    : phase === "slow" ? "Map is taking longer than usual."
+    : phase === "unsupported" ? "This map needs WebGL 2. You can still browse below."
+    : "Map couldn’t load. You can still browse below.";
+  return <div className="world-map-status" role="status" data-phase={phase}>
+    <span>{message}</span>
+    {phase !== "opening" && <button type="button" onClick={retry}>Retry map</button>}
   </div>;
 }

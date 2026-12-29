@@ -3,6 +3,16 @@ import { readRoom, type DiscoveryRoom } from "@shared/discoveryRooms";
 import { mapBookmark, canonicalBoardBookmark, type MapMode } from "@/lib/mapBookmarks";
 
 export type MapRoom = Exclude<DiscoveryRoom, "hub">;
+export type MainMapRoom = Exclude<MapRoom, "mizzed">;
+
+// A drawer URL belongs to the drawer, even when it contains a detail, a
+// legacy mode or a shared pin. Only explicit map URLs use mapBookmark().
+export function mainMapEntry(room: MainMapRoom) {
+  const mode: MapMode = room === "outzide" || room === "zaydark" || room === "afterz" ? room
+    : room === "gigz" || room === "houz" || room === "boardz" ? "boardz" : "mapz";
+  return {room, record: {mode, selectedId: undefined, native: undefined}, normalized: null};
+}
+
 const cameraKeys = ["lat", "lng", "zoom", "pitch", "bearing"];
 const boardLayers = new Set(["boardz", "gigz", "mizzed", "housing", "houz", "giftz", "sellz", "artitz"]);
 const boardForPin = (pin?: string | null) => pin?.match(/^board-([a-z]+)-\d+$/)?.[1];

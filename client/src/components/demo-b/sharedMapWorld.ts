@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { MainMapRoom } from "./fullMap";
 import { directoryResourceName } from "@/lib/directoryResources";
 import { isPlacezType } from "@shared/directoryTheme";
 import type { NeedzWaypoint } from "@shared/needzMap";
@@ -33,7 +34,25 @@ type RideMarker = {
   events: [];
 };
 
+type MainLayer = {
+  room: MainMapRoom;
+  mode: "mapz" | "boardz";
+  veiled: boolean;
+};
+
+// Only public, server-placed board records can appear on a world page.
+// Glitz has no exchange pins. The placement adapter already checks expiry
+// and disclosure. The standalone map retains its own bookmark contract.
+export function mainBoardPin(room: MainMapRoom, point: {
+  boardFamily?: string; synthetic?: boolean; coordinates?: unknown;
+}) {
+  return (room === "gigz" || room === "houz") && point.boardFamily === room &&
+    point.synthetic === false && Array.isArray(point.coordinates) && point.coordinates.length === 2 &&
+    point.coordinates.every(Number.isFinite);
+}
+
 type MapLayer = {
+  main?: MainLayer;
   room: "placez" | "needz" | "eventz" | "ridez" | null;
   points: Array<ResourceMarker | RideMarker>;
   selected: string | null;
@@ -83,8 +102,14 @@ export function ridezMapMarkers(pins: PublicRideWaypoint[]): RideMarker[] {
 export function createMapWorldStore(openMarker: (id: string) => void) {
   let layer: MapLayer = { room: null, points: [], selected: null, venues: null, events: null, desktopChrome: false };
   const subscribers = new Set<() => void>();
+  // This visit only. A private room, geolocation and a different actor must
+  // never contribute a camera to the public URL or a later visit.
+  let camera: unknown;
   return {
     getSnapshot: () => layer,
+    rememberCamera(value: unknown) { if (layer.main && !layer.main.veiled) camera = value; },
+    resumeCamera: () => layer.main && !layer.main.veiled ? camera : undefined,
+    isBoardPin: (point: Parameters<typeof mainBoardPin>[1]) => !!layer.main && mainBoardPin(layer.main.room, point),
     subscribe(listener: () => void) {
       subscribers.add(listener);
       return () => subscribers.delete(listener);

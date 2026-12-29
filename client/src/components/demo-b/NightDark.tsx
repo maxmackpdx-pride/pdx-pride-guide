@@ -1,4 +1,4 @@
-import { fullMapHref } from "@/components/demo-b/fullMap";
+import { MapShortcut } from "@/components/demo-b/WorldMap";
 import { PartyChats } from "./NightRooms";
 import DarkParties from "./DarkParties";
 import DarkVenueEvents from "./DarkVenueEvents";
@@ -17,7 +17,6 @@ import "@/components/map-drawers/zaydark-room.css";
 
 
 
-const map = fullMapHref("zaydark");
 
 // Only the real account-bound deck exposes a prospect. The public preview
 // never requests a location, public profile grid or city message stream.
@@ -53,7 +52,7 @@ export default function NightDark({ collapsed = false }: { collapsed?: boolean }
     </div> : !name ? <Link className="bn-btn bn-primary" href={builderHref("profile")}>Complete your profile</Link> :
     <ZayDarkGate key={user.id} userId={user.id}>{alias=><>
     <nav className="bn-tabs" aria-label="ZayDark">
-      <Link href={map}>Map</Link>
+      <MapShortcut room="zaydark">Map</MapShortcut>
       <button type="button" aria-pressed={view === "swipe"} onClick={() => setView("swipe")}>People</button>
       <button type="button" aria-pressed={view === "city"} onClick={() => setView("city")}>City Chat</button>
       <button type="button" aria-pressed={view === "groups"} onClick={() => setView("groups")}>Groups</button>

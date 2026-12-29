@@ -1,4 +1,4 @@
-import { fullMapHref } from "@/components/demo-b/fullMap";
+import { MapShortcut } from "@/components/demo-b/WorldMap";
 import {ActiveDrawer} from "@/components/home/DrawerHistory";
 import {useContext, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {PlacezMapFilter} from "@/components/demo-b/sharedMapWorld";
@@ -329,7 +329,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
     </>}
     <nav className="pzr-links" aria-label="More Placez">
       <Link href="/directory/a-z" state={{fromDrawer:true}}>A–Z directory</Link>
-      <Link href={fullMapHref("placez")} state={{fromDrawer:true}}>Mapz</Link>
+      <MapShortcut room="placez">Mapz</MapShortcut>
       <Link href="/b?drawer=glitz" state={{fromDrawer:true}}>Glitz</Link>
       <Link href="/b?drawer=needz" state={{fromDrawer:true}}>Needz</Link>
     </nav>

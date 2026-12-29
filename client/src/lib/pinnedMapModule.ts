@@ -7,6 +7,7 @@ export type PinnedMapModule={
  mountMapPicker:(node:HTMLElement,options:Record<string,unknown>)=>{unmount:()=>void;send:(command:string,value:unknown)=>void;updateWaypoints:(points:unknown[])=>void};
 };
 let restoreTokens:(()=>void)|undefined;
+let failedImports=0;
 let users=0;let loaded:Promise<void>|undefined;const styles:HTMLLinkElement[]=[];
 /** Shared native release acquisition: card/picker/map never load an old iframe
  * or remove another mounted consumer's stylesheet. Failed loads are retryable. */
@@ -26,8 +27,12 @@ export async function acquirePinnedMapModule(){
  try {
   await loaded;
   // The pinned ESM must run as served; the dev server adds transform queries to root-relative dynamic imports.
-  const entry=new URL(release.base+mapHost.entry,window.location.origin).href;
-  const module=await import(/* @vite-ignore */ entry) as PinnedMapModule;
+  const url=new URL(release.base+mapHost.entry,window.location.origin);
+  // A failed module fetch can be cached for this document. Only a failed
+  // import needs a new request. Never reload a working shared renderer.
+  if(failedImports)url.searchParams.set("retry",String(failedImports));
+  const entry=url.href;
+  const module=await import(/* @vite-ignore */ entry).catch(reason=>{failedImports++;throw reason;}) as PinnedMapModule;
   return {module,release:releaseOwner};
  } catch(error){releaseOwner();throw error;}
 }

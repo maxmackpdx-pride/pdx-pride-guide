@@ -11,7 +11,7 @@ import WorldTour from "./WorldTour";
 import { WorldSlider2, worlds, type WorldPreview } from "./WorldSlider2";
 import { useWorldSwipe } from "./useWorldSwipe";
 import { edgeStart, onTouchAbort, touchBusy } from "@/lib/touchSafety";
-import { sharedMapRoomHref, mapContentQuery } from "../demo-b/fullMap";
+import { fullMapHref, sharedMapRoomHref, mapContentQuery } from "../demo-b/fullMap";
 import { ActiveDrawer } from "./DrawerHistory";
 import { useHomeDrawer } from "./useHomeEventz";
 import { useInboxHostRef } from "@/context/InboxSheetContext";
@@ -27,7 +27,6 @@ const PlacezDrawer = lazy(() => import("@/pages/PlacezBrowse"));
 const MobileHubBody = lazy(() => import("./MobileHubBody"));
 const BuilderHost = lazy(() => import("../demo-b/BuilderHost"));
 const WorldBody = lazy(() => import("../demo-b/WorldBody"));
-const WorldMap = lazy(() => import("../demo-b/WorldMap"));
 const colors: Record<DiscoveryRoom, string> = {
   hub: "--room-hub", placez: "--placez-label", afterz: "--room-afterz", outzide: "--room-outz",
   zaydark: "--room-zaydark", mizzed: "--room-mizzed", ridez: "--neon-orange", houz: "--room-hauz",
@@ -110,13 +109,15 @@ function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boo
 
 type Props = {
   mapRoom?: Exclude<DiscoveryRoom, "hub">;
+  inlineMap?: boolean;
+  onMapReveal?: () => void;
   mapDrawerOpen?: boolean;
   onMapDrawerOpenChange?: (open: boolean) => void;
   pageRoom?: DiscoveryRoom;
   children?: ReactNode;
 };
 
-export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChange, pageRoom, children }: Props) {
+export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerOpen, onMapDrawerOpenChange, pageRoom, children }: Props) {
   const inboxHost = useInboxHostRef();
   const { user, loading } = useAuth();
   const [path, navigate] = useLocation();
@@ -128,7 +129,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const drawer = requested === "hub" || memberMizzed ? null : requested;
   const hubTab = memberMizzed ? "mizzed" : requested === "hub" ? new URLSearchParams(query).get("tab") : null;
   const detail = pageRoom || path.startsWith("/directory/") || path.startsWith("/events/") ||
-    (!mapRoom && (new URLSearchParams(query).has("place") || new URLSearchParams(query).has("event")));
+    ((!mapRoom || inlineMap) && (new URLSearchParams(query).has("place") || new URLSearchParams(query).has("event")));
   const content = new URLSearchParams(mapRoom ? mapContentQuery(query) : query);
   if (drawer === "needz") {
     // Food Finder removes legacy ZIP prefills from the URL without discarding its live form.
@@ -138,14 +139,18 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const guest = !loading && !user;
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
   const homeEntry: Stop = pageRoom || hubTab==="schedule" || hubTab==="manage" || hubTab==="mizzed" ? "full" : "half";
-  const drawerEntry: Stop = detail ? "full" : mapRoom ? "half" : entry(drawer);
+  const drawerEntry: Stop = detail ? "full" : mapRoom && !inlineMap ? "half" : entry(drawer);
   function swipeEntry(): Stop | undefined {
     const swipe = window.history.state?.worldSwipe as { url: string; stop: Stop } | undefined;
     const url = query ? path + "?" + query : path;
+    if (inlineMap && !detail) {
+      const saved = window.history.state?.returnStop;
+      if (saved === "half" || saved === "full") return saved;
+    }
     return swipe?.url === url ? swipe.stop : undefined;
   }
   const active = useContext(ActiveDrawer);
-  const landing = !pageRoom && !mapRoom && !builder && (path === "/" || path === "/b" || path === "/b/");
+  const landing = !pageRoom && (!mapRoom || inlineMap) && !builder && (path === "/" || path === "/b" || path === "/b/");
   const home = landing && !requested;
   const hubLanding = landing && requested === "hub" && (!hubTab || hubTab === "hub");
   const worldLanding = landing && !!drawer && /^drawer=[^&]+$/.test(query);
@@ -155,6 +160,9 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
   const [drawerStop, setDrawerStop] = useState<Stop>(() => swipeEntry() ?? drawerEntry);
   const stop = mapRoom && mapDrawerOpen === false ? "peek" : drawer ? drawerStop : homeStop;
   const [pulling, setPulling] = useState(false);
+  useLayoutEffect(() => {
+    if (active && (pulling || stop !== "full")) onMapReveal?.();
+  }, [active, pulling, stop, onMapReveal]);
   const [tab, setTab] = useState<Tab>("hub");
   const [world, setWorld] = useState(0);
   const [hubVisit, setHubVisit] = useState(0);
@@ -175,7 +183,10 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (!active || (!home && !hubLanding && !worldLanding)) return;
     function restore() {
       if (document.hidden || document.querySelector('dialog[open], [aria-modal="true"]')) return;
-      if (worldLanding) setDrawerStop(current => current === "peek" || current === "header" ? "half" : current);
+      if (worldLanding) {
+        onMapDrawerOpenChange?.(true);
+        setDrawerStop(current => current === "peek" || current === "header" ? "half" : current);
+      }
       else setHomeStop("half");
     }
     function show(event: PageTransitionEvent) {
@@ -188,7 +199,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
       window.removeEventListener("pageshow", show);
       document.removeEventListener("visibilitychange", restore);
     };
-  }, [active, home, hubLanding, worldLanding]);
+  }, [active, home, hubLanding, worldLanding, onMapDrawerOpenChange]);
 
   useLayoutEffect(() => {
     if (loading || welcomeSet.current) return;
@@ -227,6 +238,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (mapRoom) {
       onMapDrawerOpenChange?.(next !== "peek");
       if (next !== "peek" || !onMapDrawerOpenChange) setDrawerStop(next);
+      else if (inlineMap) setDrawerStop("half");
       return;
     }
     if (drawer) setDrawerStop(next);
@@ -335,12 +347,19 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     if (mapRoom) {
       if (mapRoom !== room) {
         if (stop === "peek") onMapDrawerOpenChange?.(true);
-        const url = sharedMapRoomHref(room);
+        const url = inlineMap
+          ? roomPath(room).replace(/^\/b\?/, path === "/" ? "/?" : "/b?")
+          : sharedMapRoomHref(room);
         // A swipe stays on this visit. Keep explicit picker choices in Back.
         const method = swiping ? "replaceState" : "pushState";
+        const targetStop = swipeStop ?? (inlineMap ? stop === "full" ? "full" : "half" : undefined);
+        if (inlineMap && !swiping) {
+          window.history.replaceState({...window.history.state, returnStop:stop}, "");
+        }
         window.history[method]({
           ...window.history.state,
-          worldSwipe: swipeStop ? { url, stop: swipeStop } : undefined,
+          returnStop: undefined,
+          worldSwipe: targetStop ? { url, stop: targetStop } : undefined,
         }, "", url);
         window.dispatchEvent(new PopStateEvent("popstate", {state:window.history.state}));
       }
@@ -362,7 +381,7 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     openWorld(index, next === "peek" ? undefined : next, true);
   }
   const closeRoom = () => {
-    if (mapRoom) return setStop("peek");
+    if (mapRoom && !inlineMap) return setStop("peek");
     if (user) setWorld(0);
     closeDrawer();
   };
@@ -382,17 +401,18 @@ export default function MobileHome({ mapRoom, mapDrawerOpen, onMapDrawerOpenChan
     <BuilderHost key={builder + ":" + (user?.id ?? (loading ? "loading" : "guest"))}
       builder={builder} onClose={closeBuilder} />
   </Suspense>;
-  const preview = !mapRoom && discovery && drawer && (stop !== "full" || pulling);
   return (
-    <div ref={inboxHost} className="mobile-home" data-discovery={discovery || undefined} data-full-map={mapRoom} data-no-pull-to-refresh
+    <div ref={inboxHost} className="mobile-home" data-discovery={discovery || undefined} data-full-map={mapRoom} data-inline-map={inlineMap || undefined} data-no-pull-to-refresh
       data-guest={discovery && guest || undefined}
       data-page-room={pageRoom}
       data-tour={!pageRoom && discovery && guest && !drawer && stop !== "peek" || undefined}
       {...swipe}
       data-room={discovery ? worlds[selected][0] : undefined} data-scrubbing={scrub !== null || undefined}
       style={lipStyle(scrub ?? selected)}>
-      {preview && <Suspense fallback={null}><WorldMap key={drawer} world={drawer} /></Suspense>}
-      {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full" || !!preview} />}
+      {inlineMap && drawer === "afterz" && <Link className="catalog-afterz-cover" href={fullMapHref("afterz")} aria-label="Open Afterz map">
+        <img src="/brand/tour/rev4/afterz.webp" alt="" draggable={false}/>
+      </Link>}
+      {!mapRoom && <HomeGlobe discovery={discovery} hub={!pageRoom && !drawer && selected === 0} paused={stop === "full"} />}
       {/* CSS supplies the actual stop positions, including short screens and invitation covers. */}
       <span className="mobile-home__stops" ref={stops} aria-hidden />
       <section ref={sheet} className="mobile-home__sheet" data-stop={stop} aria-label={drawer === "mizzed" ? "Mizzed" : drawer ? (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1]) : !pageRoom && guest ? "Explore Zaylist" : "Hub"}

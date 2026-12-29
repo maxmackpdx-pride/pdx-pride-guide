@@ -84,3 +84,77 @@ body:has(.zaylist-unified-map[data-drawer-open=true] .map-room-drawer[data-open=
   color:var(--map-key);
   border-color:var(--map-stroke);
 }
+
+/* A slow map can recover in place. The drawer and its controls stay above this strip. */
+.zaylist-unified-map[data-inline-room] .app .map-error,
+.zaylist-unified-map .world-map-status {
+  position:absolute;
+  z-index:20;
+  top:calc(env(safe-area-inset-top, 0px) + 44px);
+  inset-inline-start:12px;
+  max-width:calc(100% - 84px);
+  display:flex;
+  gap:8px;
+  align-items:center;
+  padding:4px 8px;
+  background:var(--z-black);
+  color:var(--text-body);
+  border:1px solid var(--map-stroke);
+  border-radius:12px;
+  font:500 16px/1.55 var(--font-body);
+}
+.zaylist-unified-map .world-map-status[data-phase=opening] { pointer-events:none; padding:12px; }
+.zaylist-unified-map[data-inline-room] .app .map-error button,
+.zaylist-unified-map .world-map-status button {
+  flex:none;
+  min-height:44px;
+  padding-inline:8px;
+  background:var(--map-face);
+  border:1px solid var(--map-stroke);
+  border-radius:8px;
+  color:var(--map-key);
+  font:700 15px/1.05 "Barlow Semi Condensed",sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+/* Keep the engine's recovery action reachable even with the drawer half open. */
+.zaylist-unified-map[data-inline-room] .app .map-error {
+  inset:calc(env(safe-area-inset-top, 0px) + 44px) 12px auto;
+  transform:none;
+  max-width:min(560px, calc(100% - 24px));
+  max-height:calc(45dvh - 88px);
+  overflow:auto;
+  flex-wrap:wrap;
+}
+.zaylist-unified-map[data-inline-room] .app .map-error button { margin-left:auto; }
+.zaylist-unified-map[data-inline-room]:has(.map-error) .world-map-status { display:none; }
+.zaylist-unified-map[data-inline-room] .map-controls button { min-width:44px; min-height:44px; }
+.zaylist-unified-map[data-inline-room] .app .map-controls[data-collapsible] {
+  top:calc(env(safe-area-inset-top, 0px) + 12px);
+  right:max(8px, env(safe-area-inset-right));
+}
+.zaylist-unified-map[data-inline-room] .app .map-attribution {
+  top:calc(env(safe-area-inset-top, 0px) + 8px);
+  bottom:auto;
+  left:max(8px, env(safe-area-inset-left));
+  right:auto;
+  max-width:calc(100% - 172px);
+  font:500 10px/1.3 var(--font-body);
+}
+.zaylist-unified-map[data-inline-room] [data-map-covered] .map-attribution { top:calc(env(safe-area-inset-top, 0px) + 108px); }
+.zaylist-unified-map[data-inline-room] .app :is(.prototype-settings, .settings-panel, .map-fallback, .world-caption) { display:none; }
+/* Expanded tools must fit above the rim, including the 320×640 viewport. */
+@media (max-height: 839px) {
+  .zaylist-unified-map[data-inline-room] .app.mode-mapz .map-controls[data-collapsible=open],
+  .zaylist-unified-map[data-inline-room] .app.mode-boardz .map-controls[data-collapsible] {
+    display:grid;
+    grid-template-columns:repeat(3,44px);
+    gap:4px;
+  }
+  .zaylist-unified-map[data-inline-room] .map-controls .map-tools-toggle { grid-column:3; grid-row:1; }
+  .zaylist-unified-map[data-inline-room] .map-controls i { display:none; }
+}
+
+/* The public basemap can still pan under a veil. No location tools there. */
+.zaylist-unified-map[data-inline-room] [data-map-covered] :is(.map-controls, .map-error),
+.zaylist-unified-map[data-inline-room] .app:has(.map-fallback, .map-error) .map-controls { display:none !important; }

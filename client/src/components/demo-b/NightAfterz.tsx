@@ -1,5 +1,6 @@
 import VipOptions, { useVipList } from "@/components/afterz/VipOptions";
 import { fullMapHref } from "@/components/demo-b/fullMap";
+import { MapShortcut } from "@/components/demo-b/WorldMap";
 import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, Clock, Copy, Inbox, LockKeyhole, MapPin, Users } from "lucide-react";
@@ -344,7 +345,7 @@ export default function NightAfterz() {
     {user && lists && <GuestLists account={user.id} />}
     <CatalogRow title="Inbox" icon={Inbox} onClick={e => user ? openSheet({ view: "inbox", account: "personal" }, e.currentTarget) : setLogin(true)} />
     {user && tab === "Host" && <EventRail choose={setPlan} exclude={selectedEvent} />}
-    <Link className="bn-row" href={fullMapHref("afterz")}><MapPin aria-hidden />Afterz map<ArrowUpRight aria-hidden /></Link>
+    <MapShortcut room="afterz" className="bn-row"><MapPin aria-hidden />Afterz map<ArrowUpRight aria-hidden /></MapShortcut>
     {login && !user && <AuthModal onClose={() => setLogin(false)}/>}
   </div>;
 }

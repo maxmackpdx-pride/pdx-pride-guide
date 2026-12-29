@@ -20,7 +20,7 @@ import InvitePopupHost from "./components/invites/InvitePopupHost";
 import Nav from "./components/Nav";
 import DrawerHistory, { ActiveDrawer, navigateDrawer } from "./components/home/DrawerHistory";
 import { closeDrawerDestination, drawerRoute } from "./lib/drawerRoutes";
-import type { DiscoveryRoom } from "@shared/discoveryRooms";
+import { readBuilder, readRoom, type DiscoveryRoom } from "@shared/discoveryRooms";
 import MobileBottomNav from "./components/MobileBottomNav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { routeBoundaryKey } from "./lib/routeBoundaryKey";
@@ -76,11 +76,11 @@ function RiverBratsIntroOnBeaches() {
   );
 }
 
-function RouteBoundary({ children }: { children: ReactNode }) {
+function RouteBoundary({ children, worldMap }: { children: ReactNode; worldMap?: boolean }) {
   const [location] = useLocation();
   // Key by room. Opening an event or place must not remount the board.
   // Leaving for another room still recovers a crashed page.
-  return <ErrorBoundary key={routeBoundaryKey(location)}>{children}</ErrorBoundary>;
+  return <ErrorBoundary key={worldMap ? "discovery-map" : routeBoundaryKey(location)}>{children}</ErrorBoundary>;
 }
 
 
@@ -215,6 +215,12 @@ function AppLayout() {
     /^\/directory\/\d+(?:\/[^/]+)?$/.test(routePath) || /^\/z\/[^/]+$/.test(routePath);
   const destination = inDrawer && !unifiedMap ? drawerRoute(routePath, params) : null;
   const world = destination && !destination.embedded;
+  // A direct world address and a selector on Home have the same map owner.
+  // Tools, builders, Hub and its Mizzed tab keep their existing entry points.
+  const selectedRoom = world ? destination.room
+    : routePath === "/" || routePath === "/b" ? readRoom(params.get("drawer")) : null;
+  const inlineRoom = selectedRoom && selectedRoom !== "hub" && selectedRoom !== "mizzed" &&
+    !(world ? destination.builder : readBuilder(selectedRoom, params.get("builder"))) ? selectedRoom : undefined;
   const mobileHome = !!world || routePath === "/b" || routePath === "/events" || routePath.startsWith("/events/") ||
     (inDrawer && (routePath === "/" || routePath === "/inbox"));
   // The wall and maps have their own surfaces. Existing tools, forms and
@@ -246,9 +252,9 @@ function AppLayout() {
       {legacyChrome && <Nav />}
       {legacyChrome && routePath !== "/admin" && <MobileBottomNav />}
       <main className="flex-1">
-        <RouteBoundary>
+        <RouteBoundary worldMap={!!inlineRoom}>
           <Suspense fallback={routePath === "/" ? <div dangerouslySetInnerHTML={{ __html: homeBootLogoHtml }} /> : livingMap ? <MapBootLoader map="mapz" /> : routePath === "/outzide" ? <MapBootLoader map="outz" /> : <SpectrumLoader variant="full" label="Loading page" />}>
-            {world ? <Home mobile /> : embeddedRoom ? (
+            {inlineRoom ? <UnifiedMap inlineRoom={inlineRoom}/> : world ? <Home mobile /> : embeddedRoom ? (
               <MobileHome pageRoom={embeddedRoom}>
                 {(backAbout || ["/hub/help", "/dashboard", "/admin", "/settings/notifications"].includes(routePath)) &&
                   <Link className="z2-account-return" href={backAbout ? "/about" : "/b?drawer=hub"} onClick={event => {
