@@ -152,7 +152,7 @@ test('upgraded host matches privately, keeps old access and history, survives re
    assert.deepEqual(db.pragma('foreign_key_check'),[])
  }
  const inbox='/api/chats/mine',trips='/api/outz/trip-days',groups='/api/member-groups/',day='2027-03-14'
- const submit=(id:number)=>call(id,trips,204,{place:'trail',action:'submit-days',days:[day]})
+ const submit=(id:number)=>call(id,trips,204,{place:'trail',action:'submit-windows',windows:[{day,slot:'Morning'}]})
  const rooms=async(id:number)=>(await call(id,inbox)).filter((r:{kind:string})=>r.kind==='OUTZ_TRIP')
  assert.equal((await call(1,groups+'scenez/x')).messages[0].body,'synthetic')
  await call(3,groups+'scenez/x',403)
@@ -202,7 +202,7 @@ test('failed upgrade leaves public titles and legacy data intact, no scheduling 
  await new Promise<void>(r=>server.once('listening',r))
  t.after(()=>{server.close()})
  const origin='http://127.0.0.1:'+(server.address() as {port:number}).port
- const post={method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({place:'trail',action:'submit-days',days:['2027-03-14']})}
+ const post={method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({place:'trail',action:'submit-windows',windows:[{day:'2027-03-14',slot:'Morning'}]})}
  assert.equal((await fetch(origin+'/api/outz/trip-days',post)).status,404)
  assert.equal((await fetch(origin+'/api/member-groups/outz-trip/x/join',post)).status,404)
  assert.deepEqual(dump(db),before)
@@ -224,7 +224,7 @@ test('fresh host on UTC Sunday, Pacific Saturday to Sunday, distinct destination
  const origin='http://127.0.0.1:'+(server.address() as {port:number}).port
  const headers=(id:number)=>({origin,'content-type':'application/json','x-fixture':String(id)})
  const submit=async(id:number,date:string,place='a',status=204)=>{
-  const r=await fetch(origin+'/api/outz/trip-days',{method:'POST',headers:headers(id),body:JSON.stringify({action:'submit-days',days:[date],place})})
+  const r=await fetch(origin+'/api/outz/trip-days',{method:'POST',headers:headers(id),body:JSON.stringify({action:'submit-windows',windows:[{day:date,slot:'Morning'}],place})})
   assert.equal(r.status,status);await r.text()
  }
  const inbox=async(id:number)=>await (await fetch(origin+'/api/chats/mine',{headers:headers(id)})).json() as {id:string;title:string}[]
@@ -243,4 +243,103 @@ test('fresh host on UTC Sunday, Pacific Saturday to Sunday, distinct destination
  assert.equal(db.prepare("SELECT count(*) FROM member_group_credits").pluck().get(),0)
  assert.equal(db.prepare("SELECT count(*) FROM member_group_people").pluck().get(),2)
  assert.deepEqual(db.pragma('foreign_key_check'),[])
+})
+
+async function windowHost(t:import('node:test').TestContext){
+ const db=legacy(),app=express(),now=Date.parse('2027-01-02T20:00:00Z')
+ t.after(()=>db.close())
+ db.exec("INSERT INTO users(id) VALUES(4),(5);INSERT INTO outz_destination_follows SELECT id,'a','Trail A' FROM users")
+ migrateTripWorld(db)
+ const auth:express.RequestHandler=(req,res,next)=>{req.session={userId:Number(req.get('x-fixture'))} as unknown as typeof req.session;next()}
+ app.use(express.json())
+ registerMemberGroups(app,db,auth,()=>{},()=>now)
+ registerOutzTrips(app,db,auth,()=>now)
+ app.get('/api/chats/mine',auth,(req,res)=>{res.json(memberGroupInbox(db,req,now))})
+ const server=app.listen(0,'127.0.0.1')
+ await new Promise<void>(r=>server.once('listening',r))
+ t.after(()=>{server.close()})
+ const origin='http://127.0.0.1:'+(server.address() as {port:number}).port
+ const url='/api/outz/trip-days',day='2027-01-03'
+ const call=async(id:number,path:string,body?:object,status=body?204:200)=>{
+   const r=await fetch(origin+path,{method:body?'POST':'GET',headers:{origin,'content-type':'application/json','x-fixture':String(id)},body:JSON.stringify(body)})
+   const text=await r.text();assert.equal(r.status,status,path+' '+text.slice(0,140))
+   return status===200?JSON.parse(text):null
+ }
+ const choose=(id:number,...slots:string[])=>call(id,url,{action:'submit-windows',place:'a',windows:slots.map(slot=>({day,slot}))})
+ const rooms=async(id:number)=>(await call(id,'/api/chats/mine')).filter((x:{kind:string})=>x.kind==='OUTZ_TRIP') as {title:string;id:string}[]
+ return {db,call,url,choose,rooms,day}
+}
+test('mixed windows stay separate, exact private date and window only, retries and withdrawal',async t=>{
+ const {db,call,url,choose,rooms,day}=await windowHost(t)
+ await choose(1,'Morning');await choose(2,'Afternoon')
+ assert.deepEqual(await rooms(1),[]);assert.deepEqual(await rooms(2),[])
+ const data={action:'submit-windows',place:'a',windows:[{day,slot:'Afternoon'},{day,slot:'Morning'},{day:'2027-01-05',slot:'Morning'}]}
+ await Promise.all([call(3,url,data),call(3,url,data)])
+ const a=await rooms(1),b=await rooms(2)
+ assert.equal(a.length,1);assert.equal(b.length,1);assert.notEqual(a[0].id,b[0].id)
+ assert.equal((await rooms(3)).length,2)
+ for(const [id,group,other,slot,hidden] of [[1,a[0],b[0],'Morning','Afternoon'],[2,b[0],a[0],'Afternoon','Morning']] as const){
+   const path='/api/member-groups/outz-trip/'
+   const projection=JSON.stringify([await call(id,url),await rooms(id),await call(id,path+group.id)])
+   assert(projection.includes(day)&&projection.includes(slot))
+   assert(!projection.includes(hidden)&&!projection.includes('2027-01-05'))
+   await call(id,path+other.id,undefined,404)
+ }
+ assert.equal(db.prepare('SELECT count(*) FROM member_group_messages').pluck().get(),2)
+ await choose(3,'Morning')
+ await choose(4,'Afternoon')
+ assert.deepEqual(await rooms(4),[])
+ assert.equal((await rooms(3)).length,2)
+ await call(3,url,{place:'a',action:'stop'})
+ assert.equal((await call(3,url))[0].windows.length,0)
+ await call(3,'/api/member-groups/outz-trip/'+a[0].id+'/exit',{action:'leave'})
+ assert.deepEqual(await rooms(3),b)
+ assert(db.prepare('SELECT 1 FROM outz_destination_follows WHERE user_id=3').get())
+})
+test('both choose both, no redundant room, new afternoon match and pairwise blocking',async t=>{
+ const {db,choose,rooms}=await windowHost(t)
+ await Promise.all([choose(1,'Afternoon','Morning'),choose(2,'Morning','Afternoon')])
+ await choose(1,'Morning','Morning','Afternoon')
+ assert.equal((await rooms(1)).length,1)
+ assert.match((await rooms(2))[0].title,/Morning/)
+ db.exec("INSERT INTO member_blocks VALUES(2,3)")
+ await choose(3,'Afternoon')
+ assert.equal((await rooms(1)).length,2)
+ assert.equal((await rooms(2)).length,1)
+ assert.match((await rooms(3))[0].title,/Afternoon/)
+ assert.equal(db.prepare('SELECT count(*) FROM member_group_people').pluck().get(),7)
+ assert.equal(db.prepare('SELECT count(*) FROM member_group_credits').pluck().get(),1)
+})
+test('no old day-only or guessed slot consent, no overnight requests',async t=>{
+ const {db,call,url,choose,rooms,day}=await windowHost(t)
+ db.exec(`CREATE TABLE outz_auto_days(member,place,day,PRIMARY KEY(member,place,day));
+ INSERT INTO outz_auto_days VALUES(1,'a','2027-01-03');
+ INSERT INTO outz_availability VALUES(1,'a','["2027-01-03"]','[]','',1)`)
+ registerOutzTrips(express(),db,(_req,_res,next)=>next(),Date.now)
+ await call(1,url,{action:'submit-days',days:[day],place:'a'},400)
+ for(const slot of ['Day','Overnight','Both','morning','',null])await call(1,url,{action:'submit-windows',place:'a',windows:[{day,slot}]},400)
+ await choose(2,'Morning','Afternoon')
+ assert.deepEqual(await rooms(1),[]);assert.deepEqual(await call(1,url),[])
+ await choose(1,'Afternoon')
+ assert.match((await rooms(1))[0].title,/Afternoon/)
+})
+test('day-only group survives a window upgrade without inheriting consent or accepting newcomers',async t=>{
+ const {db,call,url,choose,rooms,day}=await windowHost(t)
+ db.exec(`INSERT INTO member_chat_groups VALUES('old','outz-trip','Trail A · 2027-01-03 PT',NULL,'from_join');
+ INSERT INTO member_group_people VALUES('old',1,0,0,0),('old',2,0,0,0);
+ INSERT INTO member_group_messages VALUES(101,'old',1,'old group only',55,'oldrequest',NULL);
+ INSERT INTO outz_trips VALUES('rev','old',NULL,'a','2027-01-03','Day','joined',1799049600000,1799049600000);
+ INSERT INTO outz_seats VALUES('rev',1,'p1',1),('rev',2,'p2',1);`)
+ const detail='/api/member-groups/outz-trip/'
+ assert.equal((await call(1,detail+'old')).messages[0].body,'old group only')
+ await choose(3,'Morning','Afternoon')
+ assert.deepEqual(await rooms(3),[])
+ await choose(1,'Morning')
+ const match=(await rooms(3))[0]
+ assert.notEqual(match.id,'old')
+ assert.equal((await call(3,detail+match.id)).messages.length,0)
+ await call(3,detail+'old',undefined,404)
+ assert.equal((await call(2,detail+'old')).members,2)
+ assert.deepEqual((await call(2,url))[0],{place:'a',windows:[],rooms:[{room:'old',day,slot:null}]})
+ assert.equal(db.prepare('SELECT count(*) FROM member_group_messages').pluck().get(),3)
 })

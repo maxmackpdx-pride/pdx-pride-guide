@@ -8,7 +8,10 @@ import {addCalendarDays,pacificTodayDate} from "@shared/riverBrats";
 import "./BuddySheet.css";
 
 const endpoint="/api/outz/trip-days";
-type Saved={place:string;days:string[];rooms:{day:string;room:string}[]};
+const periods=["Morning","Afternoon"] as const;
+type Choice={day:string;slot:typeof periods[number]};
+type Saved={place:string;windows:Choice[];rooms:{day:string;slot:Choice["slot"]|null;room:string}[]};
+const formatDay=(date:string)=>new Date(date+"T12:00Z").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"America/Los_Angeles"});
 type Heart={place:string;name:string;member:number;saved:boolean};
 export function useBuddyHeart(member:number|undefined,update:(id:string,remove:boolean)=>Promise<unknown>){
  const [target,setTarget]=useState<Heart|null>(null);
@@ -46,31 +49,39 @@ export function BuddySheet(props:Props){
 function Editor({place,name,member,close,follow,entry}:Props&{entry?:Saved}){
  const {openSheet}=useInboxSheet(),cache=useQueryClient(),today=pacificTodayDate();
  const dates=Array.from({length:7},(_,i)=>addCalendarDays(today,i+1));
- const [days,D]=useState(()=>entry?.days.filter(d=>dates.includes(d))??[]);
+ const [windows,setWindows]=useState<Choice[]>(()=>entry?.windows?.filter(x=>dates.includes(x.day))??[]);
  const [dirty,setDirty]=useState(false);
  const act=useMutation({mutationFn:async(action:string)=>{
    if(action==="remove")return follow();
-   return apiRequest("POST",endpoint,{action,place,...(action==="submit-days"?{days}:{})});
+   return apiRequest("POST",endpoint,{action,place,...(action==="submit-windows"?{windows}:{})});
  },onSuccess:async(_,action)=>{
    await Promise.all([[endpoint,member],["/api/chats/mine"]].map(queryKey=>cache.invalidateQueries({queryKey})));
    if(action==="remove")close();
-   if(action==="stop")D([]);
+   if(action==="stop")setWindows([]);
    setDirty(false);
  }});
- const toggle=(list:string[],x:string)=>{setDirty(true);return list.includes(x)?list.filter(y=>y!==x):[...list,x]};
+ function toggle(day:string,slot:Choice["slot"]){
+   setDirty(true);
+   setWindows(list=>list.some(x=>x.day===day&&x.slot===slot)
+     ?list.filter(x=>x.day!==day||x.slot!==slot):[...list,{day,slot}]);
+ }
  return <>
  <fieldset disabled={act.isPending} style={{border:0,padding:0,margin:0,minWidth:0}}>
- <div className="ozh-lab">Which days? · Pacific</div><div className="ozh-days">{dates.map(d=><button key={d} aria-label={d} aria-pressed={days.includes(d)} className={"ozh-day"+(days.includes(d)?" on":"")} onClick={()=>D(toggle(days,d))}>
- <span className="d">{new Date(d+"T12:00Z").toLocaleDateString("en-US",{weekday:"short",timeZone:"America/Los_Angeles"})}</span><span className="n">{Number(d.slice(-2))}</span></button>)}</div>
-
+ <legend className="ozh-lab">Pick one or both · Pacific time</legend>
+ <div className="ozh-slots">{dates.map(day=><div className="ozh-row" key={day}>
+   <time dateTime={day}>{formatDay(day)}</time>
+   {periods.map(slot=><button type="button" key={slot} aria-label={day+" "+slot}
+     aria-pressed={windows.some(x=>x.day===day&&x.slot===slot)}
+     onClick={()=>toggle(day,slot)}>{slot}</button>)}
+ </div>)}</div>
  </fieldset>
- <p className="ozh-note"><Lock/><span>Submitting joins you automatically in private Inbox chats with people free here on the same day. They see your profile and the shared day. Other dates stay private. More buddies can join later.</span></p>
+ <p className="ozh-note"><Lock/><span>Submit to join private Inbox chats automatically. Each group sees your profile and the shared date and time of day here. Other choices stay private. More buddies can join later.</span></p>
  <div className="ozh-btns">
- <button className="ozh-primary" disabled={act.isPending||!days.length||!dirty} onClick={()=>act.mutate("submit-days")}><Users/>Submit days &amp; join matching chats</button>
- {entry?.rooms.map(({room,day})=><button key={room} className="ozh-ghost" onClick={e=>{close();openSheet({view:"chats",account:"personal",group:{kind:"OUTZ_TRIP",id:room,title:name+" · "+day+" PT"}},e.currentTarget)}}>Open Inbox · {day}</button>)}
- {!!entry?.days.length&&<><p role="status">{entry.rooms.length?"Matching is on":"Waiting for a match"}. Stopping keeps existing chats. Leave a chat in Inbox.</p>
+ <button className="ozh-primary" disabled={act.isPending||!windows.length||!dirty} onClick={()=>act.mutate("submit-windows")}><Users/>Submit &amp; join matching chats</button>
+ {entry?.rooms.map(({room,day,slot})=><button key={room} className="ozh-ghost" onClick={e=>{close();openSheet({view:"chats",account:"personal",group:{kind:"OUTZ_TRIP",id:room,title:name+" · "+day+(slot?" · "+slot:"")+" PT"}},e.currentTarget)}}>Open Inbox · {formatDay(day)}{slot?" · "+slot:""}</button>)}
+ {!!entry?.windows?.length&&<><p role="status">{entry.rooms.length?"Matching is on":"Waiting for a match"}. Stopping keeps existing chats. Leave a chat in Inbox.</p>
  <button className="ozh-ghost" disabled={act.isPending} onClick={()=>act.mutate("stop")}>Stop matching</button></>}
- <button className="ozh-ghost" onClick={close}>{entry?.days.length?"Done":"Keep saved only"}</button>
+ <button className="ozh-ghost" onClick={close}>{entry?.windows?.length?"Done":"Keep saved only"}</button>
  <button className="ozh-ghost" disabled={act.isPending} onClick={()=>act.mutate("remove")}>Remove save</button>
  {act.isError&&<p role="alert">Could not update. Reopen to check your availability.</p>}
  </div></>
