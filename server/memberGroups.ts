@@ -1,4 +1,4 @@
-import { tripAccess } from "./outzTrips";
+import { leaveTrip, tripAccess } from "./outzTrips";
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Express, Request, RequestHandler } from "express";
@@ -302,7 +302,8 @@ export function registerMemberGroups(
         db.prepare("UPDATE member_chat_groups SET founder=NULL WHERE id=? AND founder=?").run(group.id,viewer);
       } else if (action!=="leave") return 403;
       leaveChatModeration(db,chatRooms.group(group.id),viewer);
-      db.prepare("DELETE FROM member_group_people WHERE group_id=? AND user_id=?").run(group.id,viewer);
+      if (group.world==="outz-trip") leaveTrip(db,group.id,viewer,now());
+      else db.prepare("DELETE FROM member_group_people WHERE group_id=? AND user_id=?").run(group.id,viewer);
       return 204;
     }).immediate();
     if (result===409) return res.status(409).json({error:"Over 15 members. Step down to leave this chat open."});

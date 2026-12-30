@@ -197,3 +197,34 @@ export function registerOutzTrips(app:Express,db:DB,auth:RequestHandler,clock:()
     }).filter(x=>x.windows.length||x.rooms.length));
   });
 }
+
+// Only the explicit exit route may continue a weekly room. The deletion
+// trigger still closes all revisions on every removal, including cascades.
+export function leaveTrip(db:DB,room:string,viewer:number,now:number){
+  if(!db.inTransaction || !tripAccess(db,room,viewer,now))throw Error("Stale trip exit");
+  const prior=db.prepare("SELECT * FROM outz_trips WHERE room=? AND state='joined'").get(room) as Trip;
+  const remaining=seats(db,prior.id).filter(x=>x.member!==viewer);
+  const removed=db.prepare("DELETE FROM member_group_people WHERE group_id=? AND user_id=?").run(room,viewer);
+  if(removed.changes!==1)throw Error("Missing trip membership");
+  if(prior.slot!=="weekly:Morning" && prior.slot!=="weekly:Afternoon")return;
+  if(remaining.length===1){
+    // No one-person room or automatic replacement. Keep unrelated choices.
+    const member=remaining[0].member;
+    db.prepare("DELETE FROM outz_weekly_windows WHERE member=? AND place=? AND day=? AND slot=?")
+      .run(member,prior.place,prior.day,prior.slot.slice("weekly:".length));
+    db.prepare(`UPDATE outz_availability SET seeking=0 WHERE member=? AND place=?
+      AND NOT EXISTS (SELECT 1 FROM outz_weekly_windows WHERE member=? AND place=?)`)
+      .run(member,prior.place,member,prior.place);
+    return;
+  }
+  // Only the roster changes. Keep the same private room, transcript, join
+  // boundaries, read cursors and expiry. Validate again before committing.
+  const revision=randomUUID();
+  db.prepare(`INSERT INTO outz_trips(id,room,prior,place,day,slot,state,deadline,ends)
+    VALUES(?,?,?,?,?,?,'joined',?,?)`)
+    .run(revision,room,prior.id,prior.place,prior.day,prior.slot,prior.deadline,prior.ends);
+  db.prepare(`INSERT INTO outz_seats(revision,member,tag,accepted)
+    SELECT ?,member,tag,accepted FROM outz_seats WHERE revision=? AND member<>?`)
+    .run(revision,prior.id,viewer);
+  if(!tripAccess(db,room,remaining[0].member,now))throw Error("Incomplete trip exit");
+}

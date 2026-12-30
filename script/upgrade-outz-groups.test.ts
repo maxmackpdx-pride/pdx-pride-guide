@@ -364,3 +364,100 @@ test('overlapping weekdays introduce once, different peers may share a second da
  assert.equal((await rooms(3)).length,1)
  assert.match((await rooms(3))[0].title,/Saturday/)
 })
+const tripRoot='/api/member-groups/outz-trip/'
+test('weekly voluntary leave keeps two eligible peers in place and excludes departed member',async t=>{
+ const {db,choose,rooms,call}=await windowHost(t)
+ await choose(1,'Morning');await choose(2,'Morning')
+ const id=(await rooms(1))[0].id,path=tripRoot+id
+ const send=(n:number,body:string,status=200)=>call(n,path+'/messages',{body,requestId:'weekly-message-id-'+body},status)
+ await send(1,'first')
+ await choose(3,'Morning')
+ await send(3,'second')
+ const position=db.prepare('SELECT * FROM member_group_people WHERE group_id=? AND user_id IN (1,2) ORDER BY user_id')
+ db.prepare('UPDATE member_group_people SET last_read_id=(SELECT max(id) FROM member_group_messages),muted=1 WHERE group_id=? AND user_id=1').run(id)
+ const before=position.all(id)
+ await call(3,path+'/exit',{action:'leave'})
+ assert.deepEqual(await rooms(3),[])
+ await call(3,path,undefined,404);await send(3,'forbidden',404)
+ await call(3,path+'/join',{},404);await call(3,path+'/exit',{action:'leave'},404)
+ assert.equal(db.prepare("SELECT seeking FROM outz_availability WHERE member=3 AND place='a'").pluck().get(),0)
+ assert.equal(db.prepare('SELECT count(*) FROM outz_weekly_windows WHERE member=3').pluck().get(),0)
+ assert.deepEqual((await rooms(1)).map(x=>x.id),[id])
+ assert.deepEqual((await rooms(2)).map(x=>x.id),[id])
+ assert.deepEqual(position.all(id),before)
+ await send(2,'third');await send(2,'third')
+ assert.deepEqual((await call(1,path)).messages.map((m:{body:string})=>m.body),['first','second','third'])
+ await send(1,'fourth')
+ assert.equal((await call(2,path)).messages.length,4)
+ await choose(2,'Morning');await choose(4,'Morning')
+ assert.equal((await call(4,path)).messages.length,0)
+ assert.equal((await call(1,path)).members,3)
+ assert.deepEqual(await rooms(3),[])
+ assert.equal(db.prepare("SELECT count(*) FROM member_chat_groups WHERE world='outz-trip'").pluck().get(),1)
+ assert.deepEqual(db.pragma('foreign_key_check'),[])
+})
+test('weekly pair exit retires only that shared window until explicit opt-in, with a fresh transcript',async t=>{
+ const {db,choose,rooms,call,url}=await windowHost(t)
+ await choose(1,'Morning','Afternoon');await choose(2,'Morning')
+ const old=(await rooms(1))[0].id,path=tripRoot+old
+ await call(1,path+'/messages',{body:'private',requestId:'pair-private-message'},200)
+ await call(2,path+'/exit',{action:'leave'})
+ for(const n of [1,2]){assert.deepEqual(await rooms(n),[]);await call(n,path,undefined,404)}
+ await choose(3,'Morning')
+ assert.deepEqual(await rooms(3),[])
+ assert.deepEqual((await call(1,url))[0].windows,[{day:'Monday',slot:'Afternoon'}])
+ await choose(1,'Morning')
+ const fresh=(await rooms(3))[0].id
+ assert.notEqual(fresh,old)
+ assert.deepEqual((await call(1,tripRoot+fresh)).messages,[])
+ await call(3,path,undefined,404)
+ assert.deepEqual(await rooms(2),[])
+ assert.equal(db.prepare('SELECT count(*) FROM member_group_messages WHERE group_id=?').pluck().get(old),1)
+})
+for(const kind of ['block','remove','disabled','deleted','expiry','cascade'] as const){
+ test('weekly continuation fails closed on '+kind,async t=>{
+  const {db,choose,rooms,call}=await windowHost(t)
+  for(const n of [1,2,3,4])await choose(n,'Morning')
+  const id=(await rooms(1))[0].id,path=tripRoot+id
+  await call(4,path+'/exit',{action:'leave'})
+  assert.equal((await call(1,path)).members,3)
+  await call(5,path,undefined,404)
+  if(kind==='block')db.exec("INSERT INTO member_blocks VALUES(2,3); DELETE FROM member_blocks")
+  if(kind==='remove')db.prepare("INSERT INTO chat_mod_restrictions(room,member,action) VALUES(?,3,'remove')").run('group:'+id)
+  if(kind==='disabled')db.exec("UPDATE users SET shadow_banned=1 WHERE id=3;UPDATE users SET shadow_banned=0 WHERE id=3")
+  if(kind==='deleted')db.exec("DELETE FROM users WHERE id=3")
+  if(kind==='expiry')db.prepare("UPDATE outz_trips SET ends=1 WHERE room=?").run(id)
+  if(kind==='cascade')db.prepare("DELETE FROM member_group_people WHERE user_id=3 AND group_id=?").run(id)
+  assert.deepEqual(await rooms(1),[])
+  await call(1,path,undefined,404)
+  await call(2,path+'/exit',{action:'leave'},404)
+  await call(1,path+'/messages',{body:'closed',requestId:'closed-message-test'},404)
+ })
+}
+test('weekly exit rolls back deletion and stop on failed roster write',async t=>{
+ const {db,choose,rooms,call}=await windowHost(t)
+ for(const n of [1,2,3])await choose(n,'Morning')
+ const id=(await rooms(1))[0].id,path=tripRoot+id
+ db.exec("CREATE TEMP TRIGGER failroster BEFORE INSERT ON outz_seats BEGIN SELECT RAISE(ABORT,'synthetic roster failure'); END")
+ await call(3,path+'/exit',{action:'leave'},500)
+ assert.equal((await call(3,path)).members,3)
+ assert.equal(db.prepare('SELECT count(*) FROM outz_weekly_windows WHERE member=3').pluck().get(),1)
+ assert.equal((await rooms(2))[0].id,id)
+})
+test('dated voluntary exit does not authorize a weekly successor or transfer its history',async t=>{
+ const {db,choose,rooms,call}=await windowHost(t)
+ db.exec(`INSERT INTO member_chat_groups VALUES('dated','outz-trip','Trail A · 2027-01-03 · Morning',NULL,'from_join');
+ INSERT INTO member_group_people VALUES('dated',1,0,0,0),('dated',2,0,0,0),('dated',3,0,0,0);
+ INSERT INTO member_group_messages VALUES(101,'dated',1,'legacy only',55,'datedrequest',NULL);
+ INSERT INTO outz_trips VALUES('datedrev','dated',NULL,'a','2027-01-03','window:Morning','joined',1799049600000,1799049600000);
+ INSERT INTO outz_seats VALUES('datedrev',1,'p1',1),('datedrev',2,'p2',1),('datedrev',3,'p3',1);`)
+ const path=tripRoot+'dated'
+ assert.equal((await call(1,path)).members,3)
+ await call(3,path+'/exit',{action:'leave'})
+ await choose(4,'Morning')
+ for(const n of [1,2,3,4]){assert.deepEqual(await rooms(n),[]);await call(n,path,undefined,404)}
+ await choose(1,'Morning')
+ const fresh=(await rooms(1))[0].id
+ assert.notEqual(fresh,'dated')
+ assert.deepEqual((await call(4,tripRoot+fresh)).messages,[])
+})
