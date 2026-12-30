@@ -328,3 +328,14 @@
 #pzr .pzr-grid[data-size=wide] .pzr-body {padding:16px 40px 16px 12px;width:auto;min-width:0;justify-content:center}
 #pzr .pzr-grid .pzr-body .pzr-name {font:900 21px/1.05 "Barlow Semi Condensed",sans-serif;letter-spacing:.015em}
 #pzr .pzr-grid[data-size=small] .pzr-body .pzr-name {font-size:17px}
+
+/* Native Placez uses showModal(). Keep its focus, Back and backdrop intact.
+   Constrain only the sheet, leaving the rest of the dialog dismissible. */
+html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
+  --sheet-top: max(8px, env(safe-area-inset-top, 0px));
+  top: var(--sheet-top);
+  bottom: auto;
+  box-sizing: border-box;
+  max-height: calc(100% - var(--sheet-top) - var(--home-dock-height));
+  border-radius: 26px;
+}

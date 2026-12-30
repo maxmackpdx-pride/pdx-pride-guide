@@ -133,6 +133,13 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
   const params = new URLSearchParams(useSearch());
   const activeId = directorySelection(path, params);
   const current = useContext(ActiveDrawer);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (!current || activeId != null || !opener.current) return;
+    const button = opener.current;
+    opener.current = null;
+    if (button.isConnected) button.focus({preventScroll:true});
+  },[activeId,current]);
   const [source] = useState(()=>crypto.randomUUID());
   useLayoutEffect(()=>()=>{handoffs.delete(source);},[source]);
   const [handoff] = useState(()=>{
@@ -310,7 +317,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
         {shown.slice(0, limit).map(item => <article className="pzr-card" key={item.place.id} data-pzr-id={item.place.id}
           style={accent(filters.category === "community" ? "community" : item.category)}>
           <button type="button" className="pzr-card-open" aria-label={"View details for " + item.place.name}
-            onClick={() => open(item.place)}>
+            onClick={event => { opener.current = event.currentTarget; open(item.place); }}>
             <PlaceArt item={item}/>
             <span className="pzr-body">
               <span className="pzr-kick">{(dinner && dinnerDistance(item,items,dinner)) || item.tags[0]?.label || item.model.category}</span>

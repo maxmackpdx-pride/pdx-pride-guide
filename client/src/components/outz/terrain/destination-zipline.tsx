@@ -21,6 +21,7 @@ export function DestinationZipline({places,title,onOpen,paused}:{places:Entity[]
     rail?.scrollBy({left:direction*(CARD_SIZES.small.width+18),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   };
   return <div ref={host} className="outz-zipline">
+    {cards.buddySheet}
     <LanyardTeam members={members} cardSize={CARD_SIZES.small} event="Outzide" breeze={false} paused={paused}
       railLabel={title+' destination zip line'} renderCard={(_,index)=>{
         const place=places[index];

@@ -770,7 +770,7 @@ export default function Resources({embeddedDetail, onEmbeddedClose, sharedMap = 
         onOpenChange={open => { if (open) setDetailOpen(true); else closeDetail(); }}
       >
         {/* Keep one dialog mounted while the community slug resolves to a display name. */}
-        {detailOpen && <CardDetails key={embeddedDetail?.communitySlug ?? detail?.org.name ?? embeddedDetail?.name ?? "resource"} onClose={() => closeOpenCard(closeDetail)}>
+        {detailOpen && <CardDetails key={embeddedDetail?.communitySlug ?? detail?.org.name ?? embeddedDetail?.name ?? "resource"} drawerDialog="resource" onClose={() => closeOpenCard(closeDetail)}>
           <OpenCardMeta title={detail?.org.name || embeddedDetail?.name || "NEEDZ"} description={detail?.org.desc || ""} />
           <Dialog.Content
             ref={detailPanel}

@@ -72,9 +72,9 @@ type Props = {
  * (same chrome as ThreadDetail - no full-page navigation, no off-screen drawer).
  */
 export default function InboxGroupChat(props: Props) {
-  if (props.target.kind === "SCENE_GROUP" || props.target.kind === "ZAYDARK_GROUP") {
+  if (props.target.kind === "OUTZ_TRIP" || props.target.kind === "SCENE_GROUP" || props.target.kind === "ZAYDARK_GROUP") {
     return <MemberGroupChat key={props.target.id} id={String(props.target.id)}
-      world={props.target.kind === "SCENE_GROUP" ? "scenez" : "zaydark"} onBack={props.onBack}/>;
+      world={props.target.kind === "OUTZ_TRIP" ? "outz-trip" : props.target.kind === "SCENE_GROUP" ? "scenez" : "zaydark"} onBack={props.onBack}/>;
   }
   const zaydark = props.target.kind === "ZAYDARK_PARTY";
   if (props.target.kind === "AFTERZ" || zaydark) {

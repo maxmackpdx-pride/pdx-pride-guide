@@ -45,6 +45,7 @@ export default function MemberGroupChat({world,id,onBack}:{world:GroupWorld;id:s
       if (change.path==="report") setNotice("Sent for review.");
       void cache.invalidateQueries({queryKey:["/api/chats/mine"]});
       if (change.path==="exit") {
+        if(world==="outz-trip")void cache.invalidateQueries({queryKey:["/api/outz/trip-days"]});
         void cache.invalidateQueries({queryKey:[groupsPath("scenez")]});
         void cache.invalidateQueries({queryKey:[groupsPath("zaydark")]});
         onBack();
@@ -61,7 +62,7 @@ export default function MemberGroupChat({world,id,onBack}:{world:GroupWorld;id:s
     if (!chat || action.isPending) return;
     const question = canDelete ? "Delete this chat and its messages for everyone? Your monthly slot returns, but the creation still counts toward this year’s three." :
       chat.founder ? "More than 15 members. Step down and leave? The group stays open and any moderator spot you hold becomes available." :
-        "Leave this group?";
+        world==="outz-trip" ? "Leave this trip and stop matching? Your trail stays saved." : "Leave this group?";
     if (window.confirm(question)) action.mutate({path:"exit",action:canDelete?"delete":chat.founder?"step-down":"leave"});
   };
 
@@ -80,7 +81,7 @@ export default function MemberGroupChat({world,id,onBack}:{world:GroupWorld;id:s
       </>}
     </header>
     {chat && <div className="inbox-group-chat__policy">
-      {historyLabel(chat.history)} {world==="zaydark" && <>Posting as <strong>{chat.alias}</strong>.</>}
+      {world==="outz-trip"&&<div>{chat.title}</div>}{historyLabel(chat.history)} {world==="zaydark" && <>Posting as <strong>{chat.alias}</strong>.</>}
     </div>}
     {desk.panel}
     <div className="inbox-group-chat__messages" ref={list}>

@@ -140,6 +140,8 @@ import { claimPlatformBroadcast, mayReceiveBroadcast, platformDestination } from
 import { registerGigAgreements } from "./gigAgreements";
 import { registerHousingRoutes } from "./housing/routes";
 import { getCommunityChatRoomsForUser } from './communityChat';
+import { outzCheckinResponse } from "./outzCheckinResponse";
+import { registerOutzTrips } from "./outzTrips";
 import { memberGroupInbox, registerMemberGroups } from "./memberGroups";
 import { registerCommunityRoutes, searchCommunities, linkQSearchCandidateEvent, getEventHostCommunity } from "./communities";
 import { registerPlatformV1 } from "./platformV1";
@@ -2455,6 +2457,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
     return known.includes(placeId) ? placeId : null;
   };
 
+  registerOutzTrips(app,sqlite,requireAuth,Date.now);
   app.get("/api/outz/follow", async (req: any, res) => {
     try {
       const placeId = await knownOutzPlace(req.query.place);
@@ -2522,7 +2525,9 @@ export function registerRoutes(httpServer: Server, app: Express) {
       const placeId = await knownOutzPlace(req.query.place);
       const date = String(req.query.date || pacificTodayDate());
       if (!placeId || !isAllowedBeachCheckinDate(date)) return res.status(400).json({ error: "Invalid OUTZ place or date" });
-      res.json(getOutzCheckins(placeId, date, req.session?.userId));
+      res.setHeader("Cache-Control", "private, no-store");
+      const viewer = req.session?.userId;
+      res.json(outzCheckinResponse(getOutzCheckins(placeId, date, viewer), viewer));
     } catch (error) {
       console.error("GET /api/outz/checkins failed:", error);
       res.status(502).json({ error: "Could not load OUTZ check-ins" });

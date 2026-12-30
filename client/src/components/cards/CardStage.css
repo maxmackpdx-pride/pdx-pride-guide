@@ -47,10 +47,78 @@
 .zay-card-stage.placez-stage .place-modal-overlay { display: block; padding: 0; backdrop-filter: none; background: transparent; }
 /* The scroll lock pins the body at its saved scroll offset. Keep its sticky
    header on screen while opening from a poster far down the board. */
-body:has(> .zay-card-stage[data-active]) .site-header.site-header--glass { position: fixed; inset-inline: 0; margin-inline: auto; margin-block-start: 0; }
+body:has(.zay-card-stage[data-active]) .site-header.site-header--glass { position: fixed; inset-inline: 0; margin-inline: auto; margin-block-start: 0; }
 
 .map-place-preview { width: min(380px, calc(100% - 32px)); }
 
 .zay-card-stage--expanded > .evz-x[data-card-motion="shared"] { animation: none; }
 
 .zay-card-stage__scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+/* The raised card shares its visit but sits outside the transformed sheet. */
+body:has(.mobile-home) .zay-card-stage--expanded:has(> .evz-x),
+.zay-card-stage[data-drawer-card].zay-card-stage--expanded {
+  inset-block: max(8px, var(--card-stage-top, 0px), env(safe-area-inset-top, 0px))
+    max(var(--card-stage-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: start;
+}
+body:has(.mobile-home) .zay-card-stage--expanded > .evz-x,
+.zay-card-stage[data-drawer-card].zay-card-stage--expanded > .evz-x { align-self: start; }
+.drawer-stage > .drawer-card-scroll {
+  box-sizing: border-box;
+  width: min(620px, calc(100% - 20px));
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--ink-800);
+  color: var(--text-hi);
+}
+.inbox-profile-stage > .b-profile-cover { position: absolute; inset: 0; }
+.inbox-profile-stage > .b-profile {
+  position: relative; inset: auto; margin: 0; max-height: 100%; box-sizing: border-box;
+}
+.drawer-card-scroll .mc { margin-block: 0; }
+.drawer-card-close {
+  position: sticky; top: 0; z-index: 2; min-height: 44px; padding-inline: 16px;
+  background: var(--ink-800); color: var(--text-hi); border: 0; cursor: pointer;
+}
+
+/* Reuse the event poster's fade while retaining each world's own art,
+   image crop, action controls and surface token. */
+:is(.zay-card-stage[data-drawer-card], #pzrDetail .pzr-sheet) {
+  --card-fade: linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.12) 32%,rgba(3,4,5,.58) 54%,var(--pzr-s1, var(--ink-800)) 88%);
+}
+.zay-card-stage[data-drawer-card] .mc-cover:has(img)::after,
+.zay-card-stage[data-drawer-card] .rg-detail-art::after,
+.zay-card-stage[data-drawer-card] .outz-native-expanded-hero .outz-expanded-identity::before {
+  content:""; position:absolute; inset:0; background:var(--card-fade);
+  pointer-events:none;
+}
+.zay-card-stage[data-drawer-card] .outz-expanded-identity { isolation:isolate; }
+.zay-card-stage[data-drawer-card] .outz-expanded-identity::before { z-index:-1; }
+html:has(.mobile-home) #pzrDetail .pzr-sheet:has(> .pzr-venue-title + .pzr-d-art) {
+  display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > .pzr-d-art {
+  grid-area:1/1; width:100%; margin:0; border-radius:0;
+  height:100%; min-height:clamp(230px,38dvh,370px); max-height:none; aspect-ratio:auto;
+  padding-bottom:80px; box-sizing:border-box;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > .pzr-d-art::after {
+  display:block; inset:0; height:auto;
+  background:var(--card-fade); box-shadow:none;pointer-events:none;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > .pzr-venue-title {
+  grid-area:1/1; align-self:end; z-index:1; text-align:center; padding:96px 22px 18px;
+}
+html:has(.mobile-home) #pzrDetail .pzr-venue-title .pzr-d-name {
+  font:800 clamp(25px,7.7vw,31px)/.98 var(--font-display);
+  overflow-wrap:anywhere; text-wrap:balance;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > button { z-index:3; }
+
+.zay-card-stage[data-drawer-card].outz-family-stage { padding-block:0; }

@@ -1,8 +1,10 @@
+import {useBuddyHeart} from "@/components/outz/BuddySheet";
 import { MapShortcut } from "@/components/demo-b/WorldMap";
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Map as MapIcon, Mountain } from "lucide-react";
 import { Link } from "wouter";
+import { useHistoryState } from "wouter/use-browser-location";
 import { outzPlacesWithCatalog, type OutzBrowseCatalogRow, type OutzSnapshot } from "@shared/outz";
 import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
@@ -94,8 +96,28 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const { user } = useAuth();
   const cache = useQueryClient();
   const [auth, setAuth] = useState(false);
-  const [card,setCard] = useState<{id:string; tab:DestinationSection} | null>(null);
+  const state = useHistoryState<{outzOverlay?:string} | null>();
+  const [overlay,setOverlay] = useState<{id:string; tab:DestinationSection; token:string} | null>(null);
+  const card = overlay && state?.outzOverlay === overlay.token ? overlay : null;
   const trigger = useRef<HTMLElement | null>(null);
+  const listTop = useRef(0);
+  // Preserve the destination list across lazy mount and modal focus changes.
+  useLayoutEffect(() => {
+    const list = trigger.current?.closest<HTMLElement>(".mobile-home__body");
+    if (!card || !list) return;
+    const top = listTop.current;
+    const previous = list.style.overflowAnchor;
+    list.style.overflowAnchor = "none";
+    const restore = () => {
+      if (list.isConnected && list.scrollTop !== top) list.scrollTop = top;
+    };
+    list.addEventListener("scroll",restore,{passive:true});
+    return () => {
+      list.removeEventListener("scroll",restore);
+      list.style.overflowAnchor = previous;
+      restore();
+    };
+  },[card]);
   useLayoutEffect(() => {
     if (!card && trigger.current) {
       if (trigger.current.isConnected) trigger.current.focus({preventScroll:true});
@@ -103,8 +125,11 @@ export default function DiscoverOutzide({ params }: RoomProps) {
     }
   },[card]);
   function open(id:string, node:HTMLElement, tab:DestinationSection = "Conditions") {
+    listTop.current = node.closest<HTMLElement>(".mobile-home__body")?.scrollTop ?? 0;
     trigger.current = node;
-    setCard({id,tab});
+    const token = crypto.randomUUID();
+    window.history.pushState({...window.history.state, outzOverlay:token}, "", window.location.href);
+    setOverlay({id,tab,token});
   }
   function selectCard(event:MouseEvent<HTMLAnchorElement>, id:string, tab:DestinationSection) {
     if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.button !== 0) return;
@@ -138,6 +163,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
         .map(path => cache.invalidateQueries({queryKey:[path]})));
     },
   });
+  const buddy=useBuddyHeart(user?.id,(id,remove)=>follow.mutateAsync({id,remove}));
   const term = search.trim().toLowerCase();
   const showActive = tab === "mates" && counts.isSuccess && !allDestinations;
   const rows = places.filter(row => (!kind || row.kind === kind) && (tab !== "saved" || saved.has(row.id)) &&
@@ -152,6 +178,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const target = tab === "mates" ? "Buddy Finder" : "Conditions";
   const waiting = catalog.isPending || (tab === "saved" && user && hearts.isPending) || (preference && counts.isPending);
   return <>
+    {buddy.sheet}
     <Tabs label="Outzide" value={tab} items={[["browse","Discover"],["mates","Trail Mate"],["saved",user && saved.size ? "Saved · " + saved.size : "Saved"]]}
       select={next => {setTab(next);setAllDestinations(false);setLimit(12);}} />
     <div className="bdis-tools">
@@ -213,18 +240,18 @@ export default function DiscoverOutzide({ params }: RoomProps) {
             </button>
           </div>}
           {counts.data?.saved && <span className="outz-saved-count">{counts.data.saved[spot.id] ?? 0} saved</span>}
-          <CardHeartButton active={saved.has(spot.id)} aria-label={(saved.has(spot.id) ? "Unsave " : "Save ") + spot.name}
+          <CardHeartButton active={saved.has(spot.id)} aria-label={(saved.has(spot.id) ? "Edit save for " : "Save ") + spot.name}
             disabled={follow.isPending || (!!user && !hearts.isSuccess)}
-            onClick={() => user ? follow.mutate({id:spot.id, remove:saved.has(spot.id)}) : setAuth(true)} />
+            onClick={() => user ? buddy.open(spot.id,spot.name,saved.has(spot.id)) : setAuth(true)} />
           {follow.isError && follow.variables.id === spot.id &&
-            <Retry retry={() => follow.mutate({id:spot.id,remove:saved.has(spot.id)})}>Couldn’t update save.</Retry>}
+            <Retry retry={() => follow.mutate(follow.variables)}>Couldn’t update save.</Retry>}
         </article>)}</div>
       {tab === "mates" && !allDestinations && counts.isSuccess && <button type="button" className="bdis-more" onClick={() => {setAllDestinations(true);setLimit(12);}}>See all destinations</button>}
       {rows.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n+12)}>More destinations</button>}
       <Credits rows={visible}/>
     </>}
-    {card && <Suspense fallback={<p role="status">Opening destination…</p>}>
-      <DestinationCard placeId={card.id} initial={card.tab} initialBuddyFilter={card.tab === "Buddy Finder" ? preference : null} onClose={() => setCard(null)} />
+    {card && <Suspense fallback={<p className="sr-only" role="status">Opening destination…</p>}>
+      <DestinationCard placeId={card.id} initial={card.tab} initialBuddyFilter={card.tab === "Buddy Finder" ? preference : null} onClose={() => { if (window.history.state?.outzOverlay === card.token) window.history.back(); }} />
     </Suspense>}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;

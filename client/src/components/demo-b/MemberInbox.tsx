@@ -106,7 +106,7 @@ function rowInk(world:string) {
   return { "--wi-row-ink": `var(${worldInk[world] || "--text-hi"})` } as CSSProperties;
 }
 
-const groupOrigin = {ZAYDARK_GROUP:"ZayDark",SCENE_GROUP:"Scenez",ZAYDARK_PARTY:"ZayDark",AFTERZ:"Afterz",BEACH:"Outzide",OUTZ:"Outzide",COMMUNITY:"Scenez",EVENT:"Eventz"} as const;
+const groupOrigin = {OUTZ_TRIP:"Outzide",ZAYDARK_GROUP:"ZayDark",SCENE_GROUP:"Scenez",ZAYDARK_PARTY:"ZayDark",AFTERZ:"Afterz",BEACH:"Outzide",OUTZ:"Outzide",COMMUNITY:"Scenez",EVENT:"Eventz"} as const;
 export function groupMatches(row:GroupChatRow,query:string) {
   const term=query.trim().toLowerCase();
   return !term || [row.title,groupOrigin[row.kind],"group chat"].some(text=>text.toLowerCase().includes(term));
@@ -120,7 +120,7 @@ export function renderMemberGroup(row:GroupChatRow, status:string, open:()=>void
     <span className="wi-mark" aria-hidden="true">{initial}</span>
     <span className="wi-copy">
       <strong>{row.title}</strong>
-      {row.kind === "COMMUNITY" || row.kind === "SCENE_GROUP" || row.kind === "ZAYDARK_GROUP"
+      {row.kind === "OUTZ_TRIP" || row.kind === "COMMUNITY" || row.kind === "SCENE_GROUP" || row.kind === "ZAYDARK_GROUP"
         ? (row.muted && <span className="wi-preview">Muted</span>)
         : <span className="wi-preview">{status}</span>}
       <span className="wi-world">From {world} · Group chat</span>

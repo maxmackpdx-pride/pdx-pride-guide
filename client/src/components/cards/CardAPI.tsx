@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { DrawerCard, InDrawer } from './CardStage';
+import { useContext, useLayoutEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { BoardCardInline } from '../board/BoardCardContinuity';
 import { CARD_SIZES, expansionPlacement, type CardSize } from './cardLayout';
@@ -31,17 +32,24 @@ export function CardShell({ size, category, children, className = '', ref, ...pr
 
 /** Details live in the clicked card's actual layout slot, never on document.body.
  * A direct URL with no source card renders at the caller's ordinary document position. */
-export function CardDetails({ children, onClose, mobileViewport = false, navigationWidth = false }: { children: ReactNode; onClose?: () => void; mobileViewport?: boolean; navigationWidth?: boolean }) {
+export function CardDetails({ children, onClose, drawerDialog, mobileViewport = false, navigationWidth = false }: { children: ReactNode; onClose?: () => void; drawerDialog?: "resource"; mobileViewport?: boolean; navigationWidth?: boolean }) {
   const close = useRef(onClose);
   useLayoutEffect(() => { close.current = onClose; }, [onClose]);
+  const drawer = useContext(InDrawer);
+  const staged = drawer && drawerDialog;
+  const [clicked] = useState(consumeOrigin);
+  const origin = staged ? null : clicked;
   const identity=useRef(Symbol("card"));
   useLayoutEffect(()=>{
+    if (staged) {
+      if (pendingOrigin === clicked) pendingOrigin = null;
+      return;
+    }
     const receive=(event:Event)=>{if((event as CustomEvent).detail!==identity.current)close.current?.();};
     window.dispatchEvent(new CustomEvent("zay-card-open",{detail:identity.current}));
     window.addEventListener("zay-card-open",receive);
     return()=>window.removeEventListener("zay-card-open",receive);
-  },[]);
-  const [origin] = useState(consumeOrigin);
+  },[staged, clicked]);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const mount = useRef<HTMLElement | null>(null);
   const [layoutRevision,setLayoutRevision]=useState(0);
@@ -327,6 +335,10 @@ export function CardDetails({ children, onClose, mobileViewport = false, navigat
     return()=>{cancelAnimationFrame(frame);chromeResize.disconnect();mutations.disconnect();window.removeEventListener('resize',update);viewport?.removeEventListener('resize',update);};
   },[host,mobileViewport,layoutRevision]);
   const contents = <BoardCardInline.Provider value={true}><div className="zay-card-expanded">{children}</div></BoardCardInline.Provider>;
+  // Resource dismissal and focus belong to Radix.
+  if (staged) return <DrawerCard label="">
+    {contents}
+  </DrawerCard>;
   return host ? createPortal(contents,host) : origin ? null : <div ref={fallback} className={`zay-card-direct-details${navigationWidth?' zay-card-direct-details--navigation':''}`}>{contents}</div>;
 }
 

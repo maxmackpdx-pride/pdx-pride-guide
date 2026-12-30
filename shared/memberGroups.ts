@@ -1,7 +1,7 @@
-export type GroupWorld = "scenez" | "zaydark";
-export type MemberGroupKind = "SCENE_GROUP" | "ZAYDARK_GROUP";
+export type GroupWorld = "outz-trip" | "scenez" | "zaydark";
+export type MemberGroupKind = "OUTZ_TRIP" | "SCENE_GROUP" | "ZAYDARK_GROUP";
 export const groupKind = (world: GroupWorld): MemberGroupKind =>
-  world === "zaydark" ? "ZAYDARK_GROUP" : "SCENE_GROUP";
+  world === "outz-trip" ? "OUTZ_TRIP" : world === "zaydark" ? "ZAYDARK_GROUP" : "SCENE_GROUP";
 export const groupsPath = (world: GroupWorld) => "/api/member-groups/" + world;
 export const smallGroupLimit = 15;
 export type GroupHistory = "from_join" | "all";

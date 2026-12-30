@@ -1,3 +1,4 @@
+import { tripAccess } from "./outzTrips";
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { Express, Request, RequestHandler } from "express";
@@ -20,10 +21,10 @@ function ensureMemberGroups(db: DB) {
   ensureDarkAliases(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS member_chat_groups (
-      id TEXT PRIMARY KEY, world TEXT NOT NULL CHECK(world IN ('scenez','zaydark')),
-      title TEXT NOT NULL COLLATE NOCASE, founder INTEGER REFERENCES users(id) ON DELETE SET NULL,
-      UNIQUE(world,title)
+      id TEXT PRIMARY KEY, world TEXT NOT NULL CHECK(world IN ('scenez','zaydark','outz-trip')),
+      title TEXT NOT NULL COLLATE NOCASE, founder INTEGER REFERENCES users(id) ON DELETE SET NULL
     );
+    CREATE UNIQUE INDEX IF NOT EXISTS member_group_public_titles ON member_chat_groups(world,title) WHERE world<>'outz-trip';
     CREATE TABLE IF NOT EXISTS member_group_credits (
       id TEXT PRIMARY KEY, creator INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       created_day TEXT NOT NULL, refunded INTEGER NOT NULL DEFAULT 0
@@ -99,15 +100,15 @@ export function memberGroupInbox(db: DB, req: Request, now = Date.now()) {
   if (!viewer || !accountReady(db, viewer)) return [];
   const rows = db.prepare(`SELECT g.id, g.title, g.world, p.last_read_id, p.muted
     FROM member_group_people p JOIN member_chat_groups g ON g.id=p.group_id
-    WHERE p.user_id=? AND (g.world='scenez' OR ?=1)
+    WHERE p.user_id=? AND (g.world IN ('scenez','outz-trip') OR (g.world='zaydark' AND ?=1))
     AND NOT EXISTS (SELECT 1 FROM chat_mod_restrictions r WHERE r.room='group:'||p.group_id
       AND r.member=p.user_id AND r.action='remove')`)
     .all(viewer, Number(hasDarkConsent(req, now) && !!darkAlias(db,viewer))) as (Group & {last_read_id:number;muted:number})[];
   const unread = db.prepare(`SELECT COUNT(*) AS n ${visibleMessages} AND m.id>@last AND m.user_id<>@viewer`);
-  return rows.map(row => ({
+  return rows.filter(row=>row.world!=="outz-trip" || tripAccess(db,row.id,viewer,now)).map(row => ({
     id: row.id, kind: groupKind(row.world), title: row.title, state: "OPEN",
     opensAt: null, closesAt: null, muted: !!row.muted,
-    href: row.world === "scenez" ? "/scenez?tab=chats" : "/b?drawer=zaydark&tab=groups",
+    href: row.world==="outz-trip" ? "/outzide" : row.world === "scenez" ? "/scenez?tab=chats" : "/b?drawer=zaydark&tab=groups",
     unreadCount: (unread.get({viewer, room: row.id, last: row.last_read_id}) as {n:number}).n,
   }));
 }
@@ -145,7 +146,7 @@ export function registerMemberGroups(
     res.set("Cache-Control","private, no-store").vary("Cookie");
     next();
   }, requireAuth, (req,res,next) => {
-    if (req.params.world!=="scenez" && req.params.world!=="zaydark") return res.sendStatus(404);
+    if (req.params.world!=="outz-trip" && req.params.world!=="scenez" && req.params.world!=="zaydark") return res.sendStatus(404);
     if (!accountReady(db, req.session.userId!) || (req.params.world==="zaydark" && !hasDarkConsent(req, now())))
       return res.status(403).json({error:"Enter this world with an active account and display name."});
     if (req.params.world==="zaydark") {
@@ -157,6 +158,7 @@ export function registerMemberGroups(
   });
 
   app.get(path, (req,res) => {
+    if(req.params.world==="outz-trip")return res.sendStatus(404);
     const viewer = req.session.userId!;
     const groups = db.prepare(`SELECT * FROM member_chat_groups g WHERE world=?
       AND NOT EXISTS (SELECT 1 FROM chat_mod_restrictions r WHERE r.room='group:'||g.id AND r.member=? AND r.action='remove')
@@ -165,6 +167,7 @@ export function registerMemberGroups(
   });
 
   app.post(path, (req,res) => {
+    if(req.params.world==="outz-trip")return res.sendStatus(404);
     const viewer = req.session.userId!;
     const title = typeof req.body?.title==="string" ? req.body.title.trim().replace(/\s+/g," ") : "";
     const error = validationError(title,64);
@@ -178,7 +181,7 @@ export function registerMemberGroups(
       if (!budget.yearlyRemaining) return {error:"You’ve used this year’s three creations."};
       if (!budget.monthlyAvailable) return {error:"You’ve already started a group this month."};
       const group:Group = { id: randomUUID(), world:req.params.world as GroupWorld, title, history, founder:viewer };
-      if (!db.prepare("INSERT INTO member_chat_groups(id,world,title,founder,history) VALUES(?,?,?,?,?) ON CONFLICT(world,title) DO NOTHING")
+      if (!db.prepare("INSERT INTO member_chat_groups(id,world,title,founder,history) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING")
         .run(group.id,group.world,title,viewer,history).changes) return {error:"This group name is already taken."};
       db.prepare("INSERT INTO member_group_credits(id,creator,created_day) VALUES(?,?,?)").run(group.id,viewer,day);
       db.prepare("INSERT INTO member_group_people(group_id,user_id) VALUES(?,?)").run(group.id,viewer);
@@ -190,6 +193,7 @@ export function registerMemberGroups(
   app.use(detail, (req,res,next) => {
     const viewer = req.session.userId!;
     const group = current(req);
+    if (group?.world==="outz-trip" && !tripAccess(db,group.id,viewer,now())) return res.sendStatus(404);
     if (!group || chatRestriction(db,chatRooms.group(group.id),viewer)==="remove")
       return res.status(404).json({error:"This group isn’t available."});
     if (!(req.method==="POST" && req.path==="/join") && !belongs(db,group.id,viewer))
@@ -206,6 +210,7 @@ export function registerMemberGroups(
   });
 
   app.post(detail+"/join", (req,res) => {
+    if(req.params.world==="outz-trip")return res.sendStatus(404);
     const viewer = req.session.userId!;
     const group = current(req)!;
     db.prepare(`INSERT OR IGNORE INTO member_group_people(group_id,user_id,last_read_id,joined_after_id)

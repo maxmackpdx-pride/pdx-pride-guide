@@ -36,7 +36,7 @@ function tagFor(cat: string) {
 export type GroupChatRow = SharedGroupChatRow | (Omit<SharedGroupChatRow,"kind"> & { kind:"AFTERZ" | "ZAYDARK_PARTY" });
 
 function groupSub(row: GroupChatRow, now: number): string {
-  if (row.kind === 'COMMUNITY' || row.kind === 'SCENE_GROUP' || row.kind === 'ZAYDARK_GROUP')
+  if (row.kind === 'OUTZ_TRIP' || row.kind === 'COMMUNITY' || row.kind === 'SCENE_GROUP' || row.kind === 'ZAYDARK_GROUP')
     return [row.muted && "Muted", row.unreadCount && row.unreadCount + " unread"].filter(Boolean).join(" · ");
   if (row.state === "BEFORE" && row.opensAt) {
     const live = formatOpensIn(row.opensAt, now);
@@ -104,7 +104,7 @@ export function GroupChatsView({onOpen, renderRow, hideEmpty = false, matches}:{
   }));
   // Apply search only after server membership and private invitation gates.
   const permitted = [...darkRows, ...privateRows, ...(groupsFailed ? [] : shared.filter(row =>
-    checked || (row.kind!=="ZAYDARK_GROUP" && row.kind!=="SCENE_GROUP")))];
+    checked || (row.kind!=="OUTZ_TRIP" && row.kind!=="ZAYDARK_GROUP" && row.kind!=="SCENE_GROUP")))];
   const groupChats = matches ? permitted.filter(matches) : permitted;
 
   const hasPreOpen = groupChats.some((g) => g.state === "BEFORE" && g.opensAt);

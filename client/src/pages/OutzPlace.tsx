@@ -39,7 +39,7 @@ import TrailMateGoals from "@/components/outz/TrailMateGoals";
 import "./OutzPlace.css";
 
 type OutzPayload = { data: OutzSnapshot };
-type Checkin = {
+type Checkin = { masked:true; isMine:false; isAnonymous:true } | { masked:false; isMine:false; id:number; displayName?:string|null; username?:string } | {
   id: number;
   userId: number;
   arrivalHour: number;
@@ -48,8 +48,8 @@ type Checkin = {
   displayName?: string;
   username?: string;
   isAnonymous?: boolean;
-  isMine?: boolean;
-  masked?: boolean;
+  isMine: true;
+  masked?: false;
 };
 type ChatPayload = {
   chatOpen: boolean;
@@ -159,7 +159,7 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
     enabled: Boolean(placeId),
   });
   const checkins = Array.isArray(checkinsQuery.data) ? checkinsQuery.data : [];
-  const mine = checkins.find(checkin => checkin.isMine);
+  const mine = checkins.find((checkin): checkin is Extract<Checkin, {isMine:true}> => checkin.isMine === true && !checkin.masked);
   const chatKey = ["/api/outz/chat", placeId,user?.id] as const;
   const chatQuery = useQuery<ChatPayload>({
     queryKey: chatKey,
@@ -451,7 +451,7 @@ export default function OutzPlace({placeSlug, embedded = false, boardIntent = nu
               accent={OUTZ_BUTTON_ACCENT[meta?.color || "cyan"]}
             />
             <label className="outz-field"><span>Optional note</span><input type="text" value={note} maxLength={80} placeholder="e.g. bringing a stove" onChange={event => setNote(event.target.value)} /></label>
-            <div className="outz-checkin__people">{checkins.map(checkin => <span key={checkin.id}>{checkin.masked ? "Anonymous" : checkin.displayName || checkin.username || "Member"}</span>)}</div>
+            <div className="outz-checkin__people">{checkins.map((checkin, index) => <span key={checkin.masked ? "anonymous-"+index : checkin.id}>{checkin.masked ? "Anonymous" : checkin.displayName || checkin.username || "Member"}</span>)}</div>
           </div>
 
           <section className={`outz-group-chat outz-panel pdx-glass-card pdx-glass-rebind${chatOpenForMe ? " outz-group-chat--open" : ""}`} aria-label={`${place?.name || "OUTZ"} group chat`}>

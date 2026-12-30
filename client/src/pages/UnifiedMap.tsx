@@ -1,6 +1,7 @@
 import { DestinationCardRenderer, type DestinationSection } from '@/components/outz/MapDestinationCommunity';
 import { useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import './UnifiedOutzideCard.css';
+import { InDrawer } from '@/components/cards/CardStage';
 import { isValidBeachId } from '@shared/riverBrats';
 import { MapPlacePreview } from '@/components/MapCardPresentation';
 import {useMapPlacezRenderer} from '@/components/placez/MapPlacezBridge';
@@ -79,7 +80,9 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  // DrawerHistory retains the previous map during a drill-in. A covering
  // detail does not need another WebGL root underneath it.
  const [revealed,setRevealed]=useState(false);
- const waitForStrip=!!inlineRoom && !revealed &&
+ // Directory overlays retain this engine in the same visit. Only a new
+ // handoff should defer engine creation while the previous visit is retained.
+ const waitForStrip=!!inlineRoom && !revealed && !window.history.state?.placeSearch &&
    (path.startsWith('/directory/') || path.startsWith('/events/')) &&
    !!(window.history.state?.fromDrawer || window.history.state?.eventFromBrowse);
  const revealStrip=useCallback(()=>setRevealed(true),[]);
@@ -274,7 +277,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  const drawerWorld=mode==='afterz'||mode==='zaydark'||isNeedz;
  // When the map can't start, raise the drawer so the world's controls are right there.
  useEffect(()=>{if(error&&drawerWorld)setDrawerOpen(true);},[error,drawerWorld]);
- return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-inline-room={inlineRoom} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!mapRoom && !nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
+ return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-inline-room={inlineRoom} data-drawer-open={drawerOpen} data-detail-open={detailOpen || undefined} data-host-discovery={!mapRoom && !nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
     <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} showWorldSwitcher={!mapRoom}/>
     {!mapRoom && <MobileBottomNav/>}
@@ -287,7 +290,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
     event.preventDefault();
     event.stopPropagation();
     goToListing(link.href);
-  }} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>}
+  }} style={{width:'100%',height:'100%',position:'relative',isolation:nativeDetail ? 'auto' : 'isolate'}}/>}
   {mode==='zaydark'&&!MAP_DRAWERS_V2_ENABLED&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
   {current && placezPortals}
   {current && destinationId && DestinationCard && <Suspense fallback={<p className="unified-outz-card-loading" role="status">Opening destination…</p>}>
@@ -298,18 +301,22 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
   <PlacezMapFilter.Provider value={entry.room==='placez' && hostDrawer ? setVenueFilter : null}>
   <EventzMapFilter.Provider value={entry.room==='eventz' ? setEventFilter : null}>
   <RidezMapSelection.Provider value={selectedRide ? {selection:selectedRide,onClose:closeSelectedRide} : null}><Suspense fallback={null}>
-    {mapRoom ? <div hidden={detailOpen} inert={detailOpen}>
+    {/* Keep controls, dock measurements and scroll positions live under a pin.
+        Isolate the inactive sheet so its fixed descendants stay below the pin. */}
+    <div inert={detailOpen} style={detailOpen ? {isolation:'isolate'} : undefined}>
+    {mapRoom ? <>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
       <MainMap.Provider value={inlineRoom}>
         <DiscoveryDrawer mapRoom={mapRoom} inlineMap={!!inlineRoom} mapDrawerOpen={drawerOpen}
           onMapDrawerOpenChange={setDrawerOpen} onMapReveal={waitForStrip ? revealStrip : undefined}/>
       </MainMap.Provider>
-    </div> : !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && ((outdoor || MAP_DRAWERS_V2_ENABLED)
-      ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination} needz={isNeedz}/></div>
+    </> : (outdoor || MAP_DRAWERS_V2_ENABLED)
+      ? <MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination} needz={isNeedz}/>
       : <>
         {mode === "afterz" && <AfterzMapDrawer/>}
         {mode === "mapz" && <PlacezMapDrawer/>}
-      </>)}
+      </>}
+    </div>
   </Suspense></RidezMapSelection.Provider></EventzMapFilter.Provider></PlacezMapFilter.Provider></NeedzMapFilter.Provider>}
   {/* Kinder map fallback (Dec 14). Afterz and ZayDark keep their drawers (invites, requests, host tools) with a small
       note on top. Other worlds get a plain full-screen note. The engine's technical reason goes to the console only. */}
@@ -317,7 +324,9 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
   {!inlineRoom&&error&&drawerWorld&&<div role="alert" className="unified-map-resting">Map's resting. Everything still works below. <button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry</button></div>}
   {!inlineRoom&&error&&!drawerWorld&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map's resting</h1><p>The map didn't load on this device. Everything else still works.</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/b?drawer=eventz">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
   {legacyError&&<div role="alert" style={{position:'absolute',top:80,left:16,right:16,padding:16,background:'var(--z-black)',color:'white',zIndex:300}}>{legacyError} <button onClick={closeLegacy}>Dismiss</button></div>}
+  <InDrawer.Provider value>
   {current&&legacyDetail&&<Suspense fallback={<p role="status">Loading bookmarked details…</p>}>{legacyDetail.kind==='event'?<EventCard event={legacyDetail.record} onClose={closeLegacy} openPlanning={isRidez}/>:!expandedPlace?<MapPlacePreview place={legacyDetail.record} onExpand={()=>setExpandedPlace(true)} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>:<PlaceModal place={legacyDetail.record} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>}</Suspense>}
+  </InDrawer.Provider>
   {current&&authOpen&&!user&&<AuthModal defaultTab={params.get("auth")==="register"?"register":"login"} onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}
  </section>;
 }
