@@ -575,7 +575,7 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
     return db.transaction(() => {
       const current = getHousingRequest(db, request.id);
       if (current.thread_id) return String(current.thread_id);
-      const subject = current.kind === "WAITLIST" ? "Waiting list: " : current.kind === "JOIN" ? "Asked to join: " : "My Hoüz: ";
+      const subject = current.kind === "WAITLIST" ? "Waiting list: " : current.kind === "JOIN" ? "Asked to join: " : "Haüz: ";
       const msg = deps.sendMessage(current.requester_user_id, current.recipient_user_id, subject + label,
         current.note || subject + label, { threadId: "housing-request-" + current.id, contextType: "HOUSING", contextId: current.post_id, contextLabel: label });
       if (!msg?.threadId) throw new Error("Conversation could not start");
@@ -756,7 +756,7 @@ export function registerHousingRoutes(app: Express, deps: Deps) {
       deps.sendMessage(
         userId,
         request.recipient_user_id,
-        `Still hoping to connect: ${post?.displayName || "My Hoüz"}`,
+        `Still hoping to connect: ${post?.displayName || "Haüz"}`,
         "Just a nudge. Still interested when you have a moment.",
         {
           threadId: request.thread_id || undefined,

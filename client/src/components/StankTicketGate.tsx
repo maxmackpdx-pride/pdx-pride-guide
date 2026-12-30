@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import { useCallback } from "react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
@@ -44,7 +45,7 @@ export default function StankTicketGate({ onContinue, onClose }: Props) {
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: "#050a05",
+          background: "#0a0a0a",
           color: "#5bff5b",
           border: "3px solid #5bff5b",
           boxShadow: "0 0 40px rgba(91,255,91,0.35), 6px 6px 0 #1a3d1a",
@@ -72,7 +73,7 @@ export default function StankTicketGate({ onContinue, onClose }: Props) {
               lineHeight: 1,
             }}
           >
-            ×
+            <ZLineIcon name="close" size={20} />
           </button>
         )}
 
@@ -126,7 +127,7 @@ export default function StankTicketGate({ onContinue, onClose }: Props) {
             width: "100%",
             border: "3px solid #5bff5b",
             background: "#5bff5b",
-            color: "#050a05",
+            color: "#0a0a0a",
             fontFamily: "var(--font-display, system-ui)",
             fontWeight: 900,
             fontSize: "1.05rem",

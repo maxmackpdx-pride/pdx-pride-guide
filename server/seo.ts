@@ -123,7 +123,7 @@ export function buildSeoHeadExtras(eventCount: number) {
 }
 
 function formatEventLine(evt: SeoEvent) {
-  const when = [evt.dateStart, evt.dateEnd].filter(Boolean).join(" – ");
+  const when = [evt.dateStart, evt.dateEnd].filter(Boolean).join(" to ");
   const where = [evt.venueName, evt.neighborhood].filter(Boolean).join(", ");
   return {
     when,
@@ -187,7 +187,7 @@ export function buildLlmsTxt(events: SeoEvent[]) {
   ];
 
   for (const evt of events) {
-    const when = [evt.dateStart, evt.dateEnd].filter(Boolean).join(" – ");
+    const when = [evt.dateStart, evt.dateEnd].filter(Boolean).join(" to ");
     const where = [evt.venueName, evt.neighborhood, evt.address].filter(Boolean).join(", ");
     lines.push(`### ${evt.title}`);
     lines.push(`- When: ${when || "TBA"}`);
@@ -375,22 +375,22 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   },
   "/next": {
     title: "Next | What Zaylist Is Building",
-    description: "See what is next on Zaylist: My Hoüz, AfterZ, Zenegades, Z/SPACE, Travel, and ZAYDARK.",
+    description: "See what is next on Zaylist: Haüz, AfterZ, Zenegades, Z/SPACE, Travel, and ZAYDARK.",
   },
   "/darkroom": {
     title: "Next | What Zaylist Is Building",
-    description: "See what is next on Zaylist: My Hoüz, AfterZ, Zenegades, Z/SPACE, Travel, and ZAYDARK.",
+    description: "See what is next on Zaylist: Haüz, AfterZ, Zenegades, Z/SPACE, Travel, and ZAYDARK.",
   },
   "/gigs": {
     title: "GIGZ | Zaylist",
     description: "Portland queer gig board and work listings. Post a gig or find work in PDX.",
   },
   "/my-houz": {
-    title: "My Hoüz | Zaylist",
+    title: "Haüz | Zaylist",
     description: "Rooms, roommates, and people building a household together in queer Portland.",
   },
   "/the-hauz": {
-    title: "My Hoüz | Zaylist",
+    title: "Haüz | Zaylist",
     description:
       "Rooms, roommates, and people building a household together in queer Portland. A community board, not a listings site.",
   },
@@ -586,7 +586,7 @@ export function injectSeoIntoHtml(html: string, requestPath = "/", resourceId?: 
               : pathKey;
   const routeSeo = ROUTE_SEO[routeKey] || ROUTE_SEO["/"];
 
-  const pageTitle = resource ? resource.name + " | Needz on ZayList" : sharedOutz ? sharedOutz.name + " | Outzide by Zaylist" : liveEvent
+  const pageTitle = resource ? resource.name + " | Needz on Zaylist" : sharedOutz ? sharedOutz.name + " | Outzide by Zaylist" : liveEvent
     ? `${liveEvent.title} | Portland Queer Events | Zaylist`
     : livePlace
       ? `${livePlace.name} | Queer Portland Directory | Zaylist`

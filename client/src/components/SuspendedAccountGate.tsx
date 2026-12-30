@@ -68,7 +68,7 @@ export default function SuspendedAccountGate() {
           maxWidth: 480,
           border: "2px solid #ff8c00",
           boxShadow: "0 0 40px rgba(255,140,0,0.25)",
-          background: "#0c0c12",
+          background: "#0a0a0e",
           color: "var(--text-mid)",
           padding: "24px 22px",
         }}
@@ -103,11 +103,11 @@ export default function SuspendedAccountGate() {
           {user.suspendNote ? `. ${user.suspendNote}` : "."}
         </p>
         {until ? (
-          <p style={{ margin: "8px 0 0", fontSize: "0.9rem", color: "#8a8a96" }}>
+          <p style={{ margin: "8px 0 0", fontSize: "0.9rem", color: "#8a8a94" }}>
             Timed until {until} (Pacific). It may lift automatically after that.
           </p>
         ) : (
-          <p style={{ margin: "8px 0 0", fontSize: "0.9rem", color: "#8a8a96" }}>
+          <p style={{ margin: "8px 0 0", fontSize: "0.9rem", color: "#8a8a94" }}>
             This suspension has no automatic end date.
           </p>
         )}
@@ -123,7 +123,7 @@ export default function SuspendedAccountGate() {
                 fontSize: 10,
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
-                color: "#8a8a96",
+                color: "#8a8a94",
               }}
             >
               Appeal to admin queue
@@ -189,7 +189,7 @@ export default function SuspendedAccountGate() {
             marginTop: 12,
             padding: 12,
             background: "transparent",
-            color: "#8a8a96",
+            color: "#8a8a94",
             border: "1px solid #333",
             fontFamily: "var(--font-display, sans-serif)",
             fontWeight: 700,

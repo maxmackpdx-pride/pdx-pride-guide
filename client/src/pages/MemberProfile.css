@@ -116,7 +116,7 @@
   background:
     radial-gradient(130% 120% at 18% -12%, color-mix(in srgb, var(--profile-acc) 60%, transparent), transparent 58%),
     radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--profile-acc) 26%, transparent), transparent 55%),
-    linear-gradient(160deg, color-mix(in srgb, var(--profile-acc) 20%, var(--ink-800)), #060606 80%);
+    linear-gradient(160deg, color-mix(in srgb, var(--profile-acc) 20%, var(--ink-800)), #050506 80%);
 }
 
 .pp-hero__banner-dots {
@@ -317,7 +317,7 @@ html.calm-mode .pp-hero__monogram,
 .pp-hero__venues-label {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 600;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -521,7 +521,7 @@ a.pp-btn {
   min-height: 36px;
   padding: 0;
   border-radius: 999px;
-  border: 2px solid #3a3a3a;
+  border: 2px solid #333333;
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
@@ -547,7 +547,7 @@ a.pp-btn {
   min-width: 64px;
   padding: 0;
   border-radius: 5px;
-  border: 2px solid #3a3a3a;
+  border: 2px solid #333333;
   cursor: pointer;
   background-size: cover;
   background-position: center;
@@ -687,7 +687,7 @@ a.pp-btn {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   color: var(--text-lo);
   margin-top: 3px;
   display: block;
@@ -901,7 +901,7 @@ a.pp-btn {
 .pp-media__cover {
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--profile-acc) 30%, #131313), #1d1d1d);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--profile-acc) 30%, #141414), #1a1a1a);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -988,7 +988,7 @@ a.pp-btn {
 }
 
 .pp-media__track-label { font-size: 0.65rem; color: var(--text-lo); }
-.pp-media__latest { font-size: 0.6rem; color: var(--profile-acc-t); margin-left: 8px; }
+.pp-media__latest { font-size: 0.6875rem; color: var(--profile-acc-t); margin-left: 8px; }
 .pp-media__track-title { font-weight: 700; color: var(--text-hi); margin-top: 4px; }
 .pp-media__track-meta { font-size: 0.8rem; color: var(--text-lo); }
 
@@ -1047,7 +1047,7 @@ a.pp-btn {
 }
 
 .pp-board__pill {
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 2px 8px;
@@ -1234,7 +1234,7 @@ a.pp-btn {
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  border: 2px solid #3a3a3a;
+  border: 2px solid #333333;
   cursor: pointer;
 }
 
@@ -1292,7 +1292,7 @@ a.pp-btn {
   }
 
   .pp-stats--reimagined .pp-stats__label {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.1em;
   }
 
@@ -1309,7 +1309,7 @@ a.pp-btn {
   overflow-x: clip;
   box-sizing: border-box;
   background: var(--ink-900, #0a0a0a);
-  color: var(--text-mid, #c8c8d0);
+  color: var(--text-mid, #c6c6cf);
   --profile-acc: var(--neon-magenta);
   --profile-acc-t: var(--neon-magenta);
 }
@@ -1412,7 +1412,7 @@ main:has(.pp-page--reimagined) {
 
 .pp-stats--reimagined .pp-stats__label {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1427,7 +1427,7 @@ main:has(.pp-page--reimagined) {
     font-size: 28px;
   }
   .pp-stats--reimagined .pp-stats__label {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 
@@ -1623,7 +1623,7 @@ main:has(.pp-page--reimagined) {
   height: 64px;
   border-radius: 50%;
   overflow: hidden;
-  background: #08080a;
+  background: #070708;
   border: 1px solid var(--panel-border-2);
   align-items: center;
   justify-content: center;
@@ -1674,7 +1674,7 @@ main:has(.pp-page--reimagined) {
   cursor: pointer;
   display: inline-flex;
   font-family: var(--font-display);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   gap: 4px;
   justify-content: center;
@@ -1687,9 +1687,9 @@ main:has(.pp-page--reimagined) {
 .pp-top8__action:focus-visible { outline: 2px solid var(--profile-acc, #FF1FA0); outline-offset: 2px; }
 .pp-top8__meta {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1718,7 +1718,7 @@ main:has(.pp-page--reimagined) {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   letter-spacing: 0.06em;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 
 @media (max-width: 560px) {
@@ -1735,10 +1735,10 @@ main:has(.pp-page--reimagined) {
 .pp-top8__owner-hint {
   margin: 10px 0 0;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 
 /* ============ TOP 8 EDITOR (modal) ============ */
@@ -1795,7 +1795,7 @@ main:has(.pp-page--reimagined) {
   height: 30px;
   border-radius: 999px;
   border: 1px solid var(--ink-border);
-  background: #141418;
+  background: #101014;
   color: #fff;
   cursor: pointer;
 }
@@ -1809,7 +1809,7 @@ main:has(.pp-page--reimagined) {
   margin: 8px;
   font-family: var(--font-body);
   font-size: 0.85rem;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 .top8ed__row,
 .top8ed__result {
@@ -1855,7 +1855,7 @@ main:has(.pp-page--reimagined) {
 .top8ed__row-sub {
   font-family: var(--font-mono);
   font-size: 0.64rem;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 .top8ed__mv,
 .top8ed__rm {
@@ -1863,7 +1863,7 @@ main:has(.pp-page--reimagined) {
   height: 28px;
   border-radius: 8px;
   border: 1px solid var(--ink-border);
-  background: #141418;
+  background: #101014;
   color: #ddd;
   cursor: pointer;
   flex: none;
@@ -1878,7 +1878,7 @@ main:has(.pp-page--reimagined) {
 .top8ed__logo {
   border-radius: 50%;
   overflow: hidden;
-  background: #08080a;
+  background: #070708;
   border: 1px solid var(--panel-border-2);
   display: inline-flex;
   align-items: center;
@@ -1909,7 +1909,7 @@ main:has(.pp-page--reimagined) {
   border-radius: 9px;
   border: 1px solid var(--panel-border-2);
   background: var(--panel-card-2);
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 0.78rem;
@@ -1927,7 +1927,7 @@ main:has(.pp-page--reimagined) {
   padding: 11px 13px;
   border-radius: 10px;
   border: 1px solid var(--panel-border-2);
-  background: #08080a;
+  background: #070708;
   color: #fff;
   font-family: var(--font-body);
   font-size: 0.92rem;
@@ -1961,7 +1961,7 @@ main:has(.pp-page--reimagined) {
   padding: 12px 6px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 .top8ed__foot {
   display: flex;

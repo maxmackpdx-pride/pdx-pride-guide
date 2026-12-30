@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { Link } from "wouter";
@@ -65,20 +66,20 @@ function Trip({ spot, back, onClose }: Props & { spot: Spot; back: () => void })
     gcTime: 0, retry:false,
   });
   const saved = update.isSuccess && "save" in update.variables;
-  const discard = () => !update.isPending && (saved || !dirty || window.confirm("Discard your trip changes?"));
-  useBuilderClose(() => { if (discard()) onClose(); });
+  const discard = async () => !update.isPending && (saved || !dirty || await confirmSheet({ kicker: "OUTZIDE · TRIP", title: "Discard your trip changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }));
+  useBuilderClose(() => { void discard().then(ok => { if (ok) onClose(); }); });
   useLayoutEffect(() => {
     heading.current?.focus({preventScroll: true});
     heading.current?.closest(".b-builder__body")?.scrollTo(0, 0);
   }, [saved]);
 
-  function schedule() {
+  async function schedule() {
     if (!dates.length || loading || failure || update.isPending) return;
     if (mine.length) {
       const change = !anonymous && mine.some(item => item.isAnonymous);
-      const prompt = change ? "This will replace an anonymous check-in with one that shows your profile. Continue?" :
-        "Replace existing check-ins on these dates with the times, note and privacy setting shown here?";
-      if (!window.confirm(prompt)) return;
+      const prompt = change ? "This will replace an anonymous check-in with one that shows your profile." :
+        "This replaces existing check-ins on these dates with the times, note and privacy setting shown here.";
+      if (!(await confirmSheet({ kicker: "OUTZIDE · CHECK-IN", title: "Replace your check-ins?", body: prompt, confirmLabel: "Replace", cancelLabel: "Keep them" }))) return;
     }
     update.mutate({ save:true });
   }
@@ -98,13 +99,13 @@ function Trip({ spot, back, onClose }: Props & { spot: Spot; back: () => void })
       <Link className="bdraft-save" href={destination(spot.id,"Your Trip")}>Open your trip</Link>
       <button className="bdraft-link" type="button" onClick={onClose}>Done</button>
     </> : <>
-      <button type="button" className="bdraft-link" onClick={() => { if (discard()) back(); }}>Change destination</button>
+      <button type="button" className="bdraft-link" onClick={() => { void discard().then(ok => { if (ok) back(); }); }}>Change destination</button>
       {mine.map(item => <div key={item.id} className="bdraft-existing">
         <strong>{formatBeachCheckinDateLabel(item.date)} · {formatRiverBratsWindow(item.arrivalHour,item.departHour)} PT</strong>
         <p>{item.isAnonymous ? "Anonymous" : "Profile visible"}{item.note && " · " + item.note}</p>
         <button className="bdraft-link" type="button" disabled={update.isPending} onClick={() => edit(item)}>Edit check-in</button>
         <button className="bdraft-link" type="button" disabled={update.isPending} onClick={() => {
-          if (window.confirm("Remove this check-in?")) update.mutate({remove:item.id, date:item.date});
+          void confirmSheet({ kicker: "OUTZIDE · CHECK-IN", title: "Remove this check-in?", confirmLabel: "Remove", cancelLabel: "Keep it", destructive: true }).then(ok => { if (ok) update.mutate({remove:item.id, date:item.date}); });
         }}>Remove</button>
       </div>)}
       {removed && <p role="status">{removed}</p>}

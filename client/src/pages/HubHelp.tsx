@@ -50,12 +50,12 @@ export default function HubHelp({ embedded = false }: { embedded?: boolean }) {
       <Link className="hub-help-action" href="/b?drawer=hub">Return to Hub</Link>
     </section>
     {recover && <AuthModal defaultTab="forgot" onClose={() => setRecover(false)} />}
-    <h2 id="guide">How to use your Zay’list</h2>
+    <h2 id="guide">How to use your Zaylist</h2>
     <section className="hub-help-guide" aria-label="Walkthrough">
       <details>
       <summary>Earlier walkthrough and illustrated guide</summary>
       <p className="hub-help-note">These training examples use an earlier layout. For the current steps, see the instructions below.</p>
-      <video controls playsInline preload="none" width="960" height="720" style={{width:"100%",height:"auto",background:"var(--surface-card)",display:"block"}} aria-label="How to use your Zay’list" poster="/brand/zaylist-logo-alpha.png">
+      <video controls playsInline preload="none" width="960" height="720" style={{width:"100%",height:"auto",background:"var(--surface-card)",display:"block"}} aria-label="How to use your Zaylist" poster="/brand/zaylist-logo-alpha.png">
         <source src="/guides/zaylist-walkthrough.mp4" type="video/mp4" />
         <track default kind="captions" srcLang="en" label="English" src="/guides/zaylist-walkthrough.vtt" />
       </video>
@@ -64,7 +64,7 @@ export default function HubHelp({ embedded = false }: { embedded?: boolean }) {
     </section>
     <section className="hub-help-guide"><h2>Run your list</h2>
       <p>Open <strong>Working the night</strong> in your hub and select your event. <strong>View live card</strong> opens the public flyer. The card body opens your host tools.</p>
-      <p>Expand <strong>Night in numbers</strong> for follows, RSVPs and door activity. Scroll to <strong>Zay’list</strong> to see pending, accepted and arrived guests. Your event role determines which list, team and message controls appear.</p>
+      <p>Expand <strong>Night in numbers</strong> for follows, RSVPs and door activity. Scroll to <strong>Zaylist</strong> to see pending, accepted and arrived guests. Your event role determines which list, team and message controls appear.</p>
     </section>
     <section className="hub-help-guide"><h2>Use a guest spot</h2>
       <p>Open <strong>Guest spots &amp; passes</strong> in your hub. Accept to join the list and open your QR pass. Decline to return the spot, or choose <strong>Gift this spot</strong> to transfer it.</p>

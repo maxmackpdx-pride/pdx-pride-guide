@@ -26,7 +26,7 @@
 .sellz-market-header {
   padding-top: clamp(24px, 4vw, 48px);
   padding-bottom: 22px;
-  border-bottom: 1px solid #24242a;
+  border-bottom: 1px solid #24242c;
 }
 
 .sellz-market-header__identity {
@@ -60,7 +60,7 @@
 .sellz-market-header__lede {
   max-width: 620px;
   margin: 13px 0 0;
-  color: #bcb9b1;
+  color: #bdbab2;
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -78,9 +78,9 @@
   min-height: 62px;
   margin-top: clamp(24px, 4vw, 38px);
   padding: 0 16px;
-  border: 1px solid color-mix(in srgb, var(--green-acid, #2BFF00) 54%, #26262c);
+  border: 1px solid color-mix(in srgb, var(--green-acid, #2BFF00) 54%, #24242c);
   border-radius: 14px;
-  background: #09090c;
+  background: #08080c;
   box-shadow: var(--chrome-keyline), var(--chrome-floor), var(--neon-bloom);
   color: var(--green-acid, #2BFF00);
 }
@@ -116,8 +116,8 @@
   place-items: center;
   border: 0;
   border-radius: 999px;
-  background: #17171b;
-  color: #d7d4cc;
+  background: #17171d;
+  color: #e6e2d9;
   cursor: pointer;
 }
 
@@ -133,9 +133,9 @@
   flex: 0 0 auto;
   gap: 5px;
   padding: 4px;
-  border: 1px solid #29292f;
+  border: 1px solid #2c2c35;
   border-radius: 11px;
-  background: #09090c;
+  background: #08080c;
 }
 
 .sellz-market-views button,
@@ -160,8 +160,8 @@
 
 .sellz-market-views button:hover,
 .sellz-market-views button.is-active {
-  background: color-mix(in srgb, var(--green-acid, #2BFF00) 12%, #111115);
-  border-color: color-mix(in srgb, var(--green-acid, #2BFF00) 55%, #222228);
+  background: color-mix(in srgb, var(--green-acid, #2BFF00) 12%, #101014);
+  border-color: color-mix(in srgb, var(--green-acid, #2BFF00) 55%, #24242c);
   color: #fff;
 }
 
@@ -204,8 +204,8 @@
   padding: 8px 34px 8px 11px;
   border: 1px solid #303036;
   border-radius: 9px;
-  background: #0a0a0d;
-  color: #e7e4dc;
+  background: #0a0a0e;
+  color: #e6e3da;
   font: 700 0.88rem/1.2 var(--font-body);
   cursor: pointer;
 }
@@ -221,7 +221,7 @@
 .sellz-market-clear {
   min-width: 82px;
   border-color: #303036;
-  background: #0a0a0d;
+  background: #0a0a0e;
 }
 
 .sellz-market-clear:hover {
@@ -284,7 +284,7 @@
 .sellz-market-results__head > p {
   margin: 0;
   padding-bottom: 3px;
-  color: #8c8980;
+  color: #999999;
   font: 700 0.76rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -321,7 +321,7 @@
 }
 
 .sellz-card__open:focus-visible {
-  outline: 3px solid var(--green-acid, #2BFF00);
+  outline: 2px solid var(--green-acid, #2BFF00);
   outline-offset: 4px;
 }
 
@@ -346,7 +346,7 @@
   min-height: 0;
   aspect-ratio: 4 / 3;
   place-items: center;
-  border-bottom: 1px solid #222228;
+  border-bottom: 1px solid #24242c;
 }
 
 .sellz-page .sellz-card .board-listing-card__thumb > svg {
@@ -381,7 +381,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  color: #9d9a92;
+  color: #999999;
   font-size: 0.86rem;
   line-height: 1.4;
 }
@@ -402,7 +402,7 @@
 }
 
 .sellz-card__availability--inactive {
-  color: #c7c4bc;
+  color: #c8c4bb;
 }
 
 .sellz-card__availability--reserved {
@@ -438,7 +438,7 @@
 .sellz-page .sellz-card.is-expanded .board-listing-card__thumb {
   height: 100%;
   aspect-ratio: auto;
-  border-right: 1px solid #222228;
+  border-right: 1px solid #24242c;
   border-bottom: 0;
 }
 
@@ -447,7 +447,7 @@
   z-index: 2;
   margin: 0;
   padding: 20px;
-  border-top: 1px solid #26262c;
+  border-top: 1px solid #24242c;
   pointer-events: auto;
 }
 
@@ -462,9 +462,9 @@
 
 .sellz-market-empty {
   min-height: 300px;
-  border: 1px solid #26262c;
+  border: 1px solid #24242c;
   border-radius: 14px;
-  background: radial-gradient(circle at 50% 0, rgba(43, 255, 0, 0.06), transparent 58%), #09090c;
+  background: radial-gradient(circle at 50% 0, rgba(43, 255, 0, 0.06), transparent 58%), #08080c;
 }
 
 .sellz-market-empty__actions {
@@ -477,7 +477,7 @@
 .sellz-market-how {
   padding-top: clamp(32px, 5vw, 52px);
   padding-bottom: clamp(38px, 6vw, 68px);
-  border-top: 1px solid #24242a;
+  border-top: 1px solid #24242c;
 }
 
 .sellz-market-how ol {
@@ -487,7 +487,7 @@
   margin: 25px 0 0;
   padding: 1px;
   list-style: none;
-  background: #26262c;
+  background: #24242c;
 }
 
 .sellz-market-how li {
@@ -496,7 +496,7 @@
   gap: 8px;
   min-height: 130px;
   padding: 18px;
-  background: #09090c;
+  background: #08080c;
 }
 
 .sellz-market-how li strong {
@@ -608,7 +608,7 @@
   .sellz-page .sellz-card.is-expanded .board-listing-card__thumb {
     aspect-ratio: 4 / 3;
     border-right: 0;
-    border-bottom: 1px solid #222228;
+    border-bottom: 1px solid #24242c;
   }
 
   .sellz-market-how ol {
@@ -637,7 +637,7 @@
 }
 
 /* The standalone Sellz board shares the Gigz and Giftz card language. */
-.sellz-board-page { background: #09090d; color: #faf8fc; min-height: 100vh; }
+.sellz-board-page { background: #08080c; color: #fcfcfd; min-height: 100vh; }
 .sellz-board-page .gigz-section-head h1 span { color: #2BFF00; }
 .sellz-board-page .gigz-post { --button-c: var(--room-sellz, #2BFF00); }
 .sellz-board-page .board-follow-button { border-color: #318d31; color: #d5fbd0; }
@@ -654,7 +654,7 @@
 .sellz-listing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 17px; }
 .sellz-board-page .sellz-listing { width: 100%; height: clamp(310px, 32vw, 430px); }
 .sellz-board-page .sellz-listing:hover { border-color: #2BFF00; }
-.sellz-listing__fallback { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 65% 24%, #356f38, #152c1e 48%, #0b1510); color: #2BFF0077; }
+.sellz-listing__fallback { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 65% 24%, #356f38, #152c1e 48%, #141414); color: #2BFF0077; }
 .sellz-listing__saved { position: absolute; right: 19px; bottom: 19px; z-index: 2; display: flex; align-items: center; gap: 4px; font-size: 12px; color: #cfffbb; }
 .sellz-listing .gigz-opportunity__bottom strong { font-size: clamp(20px, 2vw, 28px); }
 .sellz-listing .gigz-opportunity__bottom em { border-color: #2BFF00; color: #d6ffce; }

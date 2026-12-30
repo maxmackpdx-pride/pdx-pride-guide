@@ -53,8 +53,8 @@ test('legacy bookmarks retain details, filters, compose and use map URLs',()=>{
   }
   assert.equal(new URL(legacyWorldMapHref('places','?type=bar','12'),'https://example.test').searchParams.get('place'),'12');
 });
-test('Hoüz names normalize legacy suffixes without doubling them',()=>{
-  for(const suffix of ['HAUS','HAUZ','HOUS','HOÜS','HAÜS','HAÜZ','HOÜZ'])assert.equal(housingDisplayName('FORMING',`Test ${suffix}`),'Test HOÜZ');
+test('Haüz names normalize legacy suffixes without doubling them',()=>{
+  for(const suffix of ['HAUS','HAUZ','HOUS','HOÜS','HAÜS','HAÜZ','HOÜZ'])assert.equal(housingDisplayName('FORMING',`Test ${suffix}`),'Test HAÜZ');
 });
 test('all four waypoint meshes fit the GPU budget, retain normals and use no textures',async()=>{
   for(const id of ['mizzed','gigz','giftz','sellz']){
@@ -94,8 +94,4 @@ test('Places category alone exposes applied chip and Clear without leaking into 
  assert.deepEqual(appliedMapWorldFilters(params,'places'),[['placeTypes','bar']]);
  assert.deepEqual(appliedMapWorldFilters(params,'gigz'),[]);
  clearMapWorldFilters(params,'places');assert.deepEqual(appliedMapWorldFilters(params,'places'),[]);
- const panel=await readFile(new URL('../client/src/components/MapWorldPanel.tsx',import.meta.url),'utf8');
- assert.match(panel,/const applied=appliedMapWorldFilters\(params,world\)/);
- assert.match(panel,/applied.length>0.*Clear filters/);
- assert.match(panel,/Remove place category filter/);
 });

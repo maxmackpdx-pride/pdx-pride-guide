@@ -148,10 +148,11 @@ function Scan({ event, mode, night, back }: Context & { mode: Shift }) {
             minute: "2-digit",
           })
         : null;
+      const by = result.firstScan?.by;
       return {
         title: "Already used",
         body:
-          "Entry was recorded" +
+          (by ? "Scanned in by " + by : "Entry was recorded") +
           (time ? " at " + time : "") +
           ". Ask the shift lead to review it. The headcount stayed the same.",
       };

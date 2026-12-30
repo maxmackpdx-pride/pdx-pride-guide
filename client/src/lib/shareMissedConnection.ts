@@ -51,7 +51,7 @@ async function buildMissedConnectionCanvas(post: ShareMissedConnection): Promise
   try {
     const fontsReady = Promise.all([
       document.fonts.load("800 100px 'Barlow Condensed'"),
-      document.fonts.load("700 46px 'Inter'"),
+      document.fonts.load("700 46px 'Barlow'"),
     ]).then(() => document.fonts.ready);
     await Promise.race([fontsReady, new Promise(resolve => setTimeout(resolve, 2500))]);
   } catch {
@@ -62,7 +62,7 @@ async function buildMissedConnectionCanvas(post: ShareMissedConnection): Promise
   node.style.cssText = `
     position: absolute; left: -9999px; top: 0;
     width: 1080px; height: 1920px; overflow: hidden; box-sizing: border-box;
-    background: #050505; color: #fff; font-family: 'Inter', system-ui, sans-serif;
+    background: #050506; color: #fff; font-family: 'Barlow', system-ui, sans-serif;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
     padding: 96px 88px;
   `;
@@ -78,7 +78,7 @@ async function buildMissedConnectionCanvas(post: ShareMissedConnection): Promise
   const card = document.createElement("div");
   card.style.cssText = `
     position: relative; width: 100%; border-radius: 22px; padding: 72px 56px;
-    background: #0b0b0e; border: 3px solid ${accent}; box-shadow: 0 0 60px -10px ${accent}66;
+    background: #0c0c0f; border: 3px solid ${accent}; box-shadow: 0 0 60px -10px ${accent}66;
     display: flex; flex-direction: column; gap: 40px;
   `;
 
@@ -110,7 +110,7 @@ async function buildMissedConnectionCanvas(post: ShareMissedConnection): Promise
 
   if (post.location) {
     const location = document.createElement("div");
-    location.style.cssText = `font-family:'Inter',sans-serif; font-size: 32px; color: ${accent}; font-weight: 700;`;
+    location.style.cssText = `font-family:'Barlow',sans-serif; font-size: 32px; color: ${accent}; font-weight: 700;`;
     location.textContent = post.location;
     card.appendChild(location);
   }
@@ -123,7 +123,7 @@ async function buildMissedConnectionCanvas(post: ShareMissedConnection): Promise
   `;
   footer.innerHTML = `
     <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:38px;color:#D4FF00;letter-spacing:0.04em;">MISSED CONNECTIONS</div>
-    <div style="font-family:'Inter',sans-serif;font-size:26px;color:#666;">zaylist.com · Portland, OR</div>
+    <div style="font-family:'Barlow',sans-serif;font-size:26px;color:#666;">zaylist.com · Portland, OR</div>
   `;
   node.appendChild(footer);
 
@@ -132,7 +132,7 @@ async function buildMissedConnectionCanvas(post: ShareMissedConnection): Promise
     return await html2canvas(node, {
       width: 1080,
       height: 1920,
-      backgroundColor: "#050505",
+      backgroundColor: "#050506",
       scale: 2,
       useCORS: true,
       allowTaint: false,

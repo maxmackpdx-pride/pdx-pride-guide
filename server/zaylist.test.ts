@@ -891,12 +891,16 @@ test("B45–B47 shift grants stay inside one event, do not unlock messages, and 
   assert.equal((await scan(8,"/drink")).status,403);
   assert.equal((await scan(4)).status,403);
   await request(base+"/allowances/9",1,"PUT",{role:"promoter",spots:2});
-  assert.deepEqual((await list(9)).body.entries,[]);
+  // Permissions matrix (System §03): a promoter is an editor with an allowance
+  // of their own, so an allowance promoter views and edits the whole list.
+  assert.deepEqual((await list(9)).body.entries.map((row: Record<string, any>) => row.id),[entry]);
+  assert.equal((await list(9)).body.permissions.editor,true);
   assert.equal((await scan(9)).status,403);
   const pair=await Promise.all([scan(8),scan(8)]);
   assert.deepEqual(pair.map(r=>r.body.result).sort(),["admitted","already-in"]);
   const repeat=pair.find(r=>r.body.result==="already-in")!.body;
-  assert.deepEqual(Object.keys(repeat.firstScan),["at"]);
+  assert.deepEqual(Object.keys(repeat.firstScan).sort(),["at","by"]);
+  assert.equal(repeat.firstScan.by,"outsider");
   assert.equal(repeat.guest,undefined);
   assert.equal(repeat.drinks,undefined);
   assert.equal((await request(night,8)).body.arrived,1);

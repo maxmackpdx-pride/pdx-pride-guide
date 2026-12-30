@@ -211,7 +211,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
             ? "Opens 48h before doors"
             : "Opens 48h before beach day"
       : windowState === "OPEN"
-        ? closesIn ?? (isEvent ? "Open now" : isOutz ? "Open while you are out there" : "Open until 10pm")
+        ? closesIn ?? (isEvent ? "Open now" : isOutz ? "Open while you are out there" : "Open until 10:00 PM")
         : isEvent
           ? "Chat closed"
           : "Chat closed or locked";
@@ -226,7 +226,7 @@ function TimedInboxGroupChat({ target, onBack }: Props) {
           ? "Say hi. Members of this event chat can read your message."
           : isOutz
             ? "You're checked in. Say hi. Everyone heading to this place can see this."
-            : "You're checked in. Say hi. Others heading out can see this until 10pm."
+            : "You're checked in. Say hi. Others heading out can see this until 10:00 PM."
         : isEvent
           ? "This chat has closed."
           : isOutz

@@ -15,9 +15,9 @@ export const HOUSING_TYPES = ["LOOKING", "OFFERING", "FORMING", "MANAGED"] as co
 export type HousingType = (typeof HOUSING_TYPES)[number];
 
 /** The locked suffix every household name ends in. Never editable by the poster. */
-export const HAUS_SUFFIX = "HOÜZ";
+export const HAUS_SUFFIX = "HAÜZ";
 
-/** Types whose name carries the locked HAÜS suffix. A managed building is not a household. */
+/** Types whose name carries the locked HAÜZ suffix. A managed building is not a household. */
 export const SUFFIXED_TYPES: HousingType[] = ["OFFERING", "FORMING"];
 
 /** Composer limit. Past ~3 words the name-over-photo motif stops reading as a motif. */
@@ -43,7 +43,7 @@ export const HOUSING_BOARD_ACCENT = "var(--panel-cyan)";
 export const HOUSING_TYPE_LABEL: Record<HousingType, string> = {
   LOOKING: "Looking for housing",
   OFFERING: "Offering a room",
-  FORMING: "Building a Hoüz",
+  FORMING: "Building a Haüz",
   MANAGED: "Managed property",
 };
 
@@ -51,7 +51,7 @@ export const HOUSING_TYPE_LABEL: Record<HousingType, string> = {
 export const HOUSING_TYPE_KICKER: Record<HousingType, string> = {
   LOOKING: "LOOKING FOR HOUSING",
   OFFERING: "OFFERING A ROOM",
-  FORMING: "BUILDING A HOÜZ",
+  FORMING: "BUILDING A HAÜZ",
   MANAGED: "MANAGED PROPERTY",
 };
 
@@ -201,7 +201,7 @@ export function housingDisplayName(type: HousingType, name: string): string {
 /**
  * Derive a household name from a managed property, for Build a HAUS.
  * Unit numbers and building words are dropped so "The Ardmore, Unit 4B (ADU)"
- * becomes "The Ardmore HAÜS".
+ * becomes "The Ardmore HAÜZ".
  */
 export function hausNameFromProperty(propertyName: string): string {
   const cleaned = (propertyName || "")
@@ -232,7 +232,7 @@ export const HOUSING_FILTER_LABEL: Record<HousingFilter, string> = {
   ALL: "All",
   LOOKING: "Looking for housing",
   OFFERING: "Offering a room",
-  FORMING: "Building a Hoüz",
+  FORMING: "Building a Haüz",
   MANAGED: "Managed property",
   SAVED: "Saved",
 };
@@ -341,7 +341,7 @@ export type HousingPostView = {
   seeking?: number;
   isFull?: boolean;
   goals?: string | null;
-  /** The managed listing this HAÜS formed around, when it was built from one. */
+  /** The managed listing this HAÜZ formed around, when it was built from one. */
   around?: { postId: number; propertyName: string; managerName: string } | null;
   /** Viewer state for the join gesture. */
   myRequest?: { id: number; kind: HousingRequestKind; status: HousingRequestStatus; threadId?: string | null } | null;

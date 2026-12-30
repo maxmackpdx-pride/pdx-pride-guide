@@ -7,7 +7,7 @@
 
    Overrides prior lite-glass + default brutal-CTA globals.
    Default interactive CTAs → --glass-btn* (no outer neon bloom).
-   --brutal-shadow* stays in effects.css for intentional stickers only.
+   Sticker offsets live in effects.css (--claim-sticker-shadow, --shadow-hard*).
 
    Surface only: fill / edge / bloom / sheen / button chrome / map frame.
    Layout, spacing, structural radii, fonts, type scale: other token files.
@@ -29,22 +29,42 @@
      from floating overlays to the shared card primitives. This changes only
      the fill and backdrop treatment. Existing semantic accents, edges, seams,
      radii, and shadow stacks continue to be owned by their host surfaces. */
-  --glass-bloom: 18%;
   --glass-card-radius: var(--glass-lens-radius);
   --glass-card-blur: var(--glass-frost);
   --glass-card-saturation: var(--glass-saturation);
-  --glass-card-bg: var(--glass-dark-fill);
+  /* Nov 19 2026 landed glass (audit C091, Dec 30 2026): specular gradient
+     fill over the --z-black 88% tint, deep drop shadow, double rim insets
+     (top 28%, bottom 23%), bloom riding --dir-gm (34% outer, 17% inner). */
+  --glass-card-bg:
+    linear-gradient(133deg, color-mix(in srgb, var(--text-hi) 7%, transparent), color-mix(in srgb, var(--text-hi) 1.75%, transparent) 14%, transparent 38%),
+    radial-gradient(80% 62% at 108% 112%, color-mix(in srgb, var(--text-hi) 5.5%, transparent), color-mix(in srgb, var(--c) 4.5%, transparent) 42%, transparent 72%),
+    radial-gradient(115% 90% at 50% -18%, color-mix(in srgb, var(--c) 8%, transparent), transparent 58%),
+    var(--glass-dark-fill);
   --glass-card-border: 1px solid var(--c);
-  --glass-card-shadow: 0 0 0 2px var(--z-black), inset 0 1px 0 color-mix(in srgb, var(--text-hi) 51%, transparent),
-    0 0 35px color-mix(in srgb, var(--c) 18.7%, transparent), inset 0 0 30px color-mix(in srgb, var(--c) 17%, transparent);
+  --glass-card-shadow:
+    0 0 0 2px var(--z-oled),
+    0 34px 66px -24px color-mix(in srgb, var(--z-oled) 65%, transparent),
+    0 0 35px -6px color-mix(in srgb, var(--c) calc(var(--dir-gm, 60) * 0.5667%), transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text-hi) 28%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--text-hi) 23%, transparent),
+    inset 0 0 35px -18px color-mix(in srgb, var(--c) calc(var(--dir-gm, 60) * 0.2833%), transparent);
 
   /* ── 1.1b Neutral card (no semantic accent) ─────────────── */
   --glass-neutral-c1: #4a4a52;
   --glass-neutral-c2: #b8b8c2;
-  --glass-card-neutral-bg: var(--glass-dark-fill);
+  --glass-card-neutral-bg:
+    linear-gradient(133deg, color-mix(in srgb, var(--text-hi) 7%, transparent), color-mix(in srgb, var(--text-hi) 1.75%, transparent) 14%, transparent 38%),
+    radial-gradient(80% 62% at 108% 112%, color-mix(in srgb, var(--text-hi) 5.5%, transparent), color-mix(in srgb, var(--glass-neutral-c2) 4.5%, transparent) 42%, transparent 72%),
+    radial-gradient(115% 90% at 50% -18%, color-mix(in srgb, var(--glass-neutral-c1) 8%, transparent), transparent 58%),
+    var(--glass-dark-fill);
   --glass-card-neutral-border: 1px solid var(--glass-neutral-c2);
-  --glass-card-neutral-shadow: 0 0 0 2px var(--z-black), inset 0 1px 0 color-mix(in srgb, var(--text-hi) 51%, transparent),
-    0 0 35px color-mix(in srgb, var(--glass-neutral-c2) 18.7%, transparent), inset 0 0 30px color-mix(in srgb, var(--glass-neutral-c2) 17%, transparent);
+  --glass-card-neutral-shadow:
+    0 0 0 2px var(--z-oled),
+    0 34px 66px -24px color-mix(in srgb, var(--z-oled) 65%, transparent),
+    0 0 35px -6px color-mix(in srgb, var(--glass-neutral-c2) calc(var(--dir-gm, 60) * 0.5667%), transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text-hi) 28%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--text-hi) 23%, transparent),
+    inset 0 0 35px -18px color-mix(in srgb, var(--glass-neutral-c1) calc(var(--dir-gm, 60) * 0.2833%), transparent);
 
   /* ── 1.2 Sheen overlays ─────────────────────────────────── */
   --glass-sheen: linear-gradient(
@@ -105,41 +125,19 @@
      Default = near-black translucent fill + 2px black ring + accent hairline
      + soft bloom + top sheen. Solid = filled accent CTA. Outline = secondary. */
   --glass-btn-radius: 22px;
-  --glass-btn-bg: var(--z-black);
-  --glass-btn-border: 1px solid var(--c);
-  --glass-btn-color: #fff;
+  /* One button language (audit C093, Dec 30 2026): the glass button tokens
+     point at the action contract, the glow plate and 1px accent edge that
+     every .pdx-glass-btn already paints (buttons.css). Re-declared in the
+     rebind block and the action contract so they follow the local accent. */
+  --glass-btn-bg: var(--btn-glow-bg);
+  --glass-btn-border: 1px solid var(--button-c, var(--c));
   /* Buttons: thin black outline + inward sheen only - no outer neon bloom */
   --glass-btn-shadow:
     0 0 0 1px #000,
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     inset 0 -6px 12px -8px rgba(0, 0, 0, 0.55);
-  --glass-btn-hover-bg:
-    radial-gradient(
-      120% 100% at 50% 0%,
-      color-mix(in srgb, var(--c) 24%, #0b0b0d),
-      #060608
-    )
-    padding-box,
-    linear-gradient(#000, #000) border-box;
-  --glass-btn-hover-shadow:
-    0 0 0 1px #000,
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -6px 12px -8px rgba(0, 0, 0, 0.55);
-  --glass-btn-active-bg:
-    radial-gradient(
-      120% 100% at 50% 0%,
-      color-mix(in srgb, var(--c) 12%, #08080a),
-      #050506
-    )
-    padding-box,
-    linear-gradient(#000, #000) border-box;
-  --glass-btn-active-shadow:
-    0 0 0 1px #000,
-    inset 0 2px 5px rgba(0, 0, 0, 0.7);
   /* Solid primary CTA (filled accent) */
-  --glass-btn-solid-bg: var(--c);
   --glass-btn-solid-color: #050506;
-  --glass-btn-solid-border: 1px solid var(--c);
   --glass-btn-solid-shadow:
     0 0 0 1px #000,
     inset 0 1px 0 rgba(255, 255, 255, 0.65),
@@ -147,7 +145,6 @@
   /* Outline secondary */
   --glass-btn-outline-border: 1px solid var(--c);
   --glass-btn-outline-bg: rgba(0, 0, 0, 0.5);
-  --glass-btn-outline-color: var(--c);
   --glass-btn-outline-shadow:
     0 0 0 1px #000,
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -183,16 +180,6 @@
     inset 0 2px 3px rgba(0, 0, 0, 0.6);
 
   /* ── Legacy lite-glass aliases → deep (do not reintroduce lite) ─ */
-  --pdx-glass-fill: var(--z-black);
-  --pdx-glass-fill-hot: #0a0a0e;
-  --pdx-glass-fill-dense: #030304;
-  --pdx-glass-edge: var(--c);
-  --pdx-glass-edge-hi: var(--c);
-  --pdx-glass-blur: var(--glass-card-blur);
-  --pdx-glass-blur-sm: var(--glass-frost);
-  --pdx-glass-sat: var(--glass-saturation);
-  --pdx-glass-specular: var(--glass-sheen);
-  --pdx-glass-shadow: var(--glass-card-shadow);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -245,19 +232,31 @@
   --sticker-bloom: 0 12px 26px -14px color-mix(in srgb, var(--c) 90%, transparent);
   --sticker-lit: var(--chrome-keyline), var(--chrome-bevel), var(--sticker-bloom), var(--neon-bloom);
   --chrome-bloom: 0 10px 26px -13px color-mix(in srgb, var(--c) 75%, transparent);
-  --glass-card-bg: var(--glass-dark-fill);
+  /* Nov 19 2026 landed glass (audit C091, Dec 30 2026): specular gradient
+     fill over the --z-black 88% tint, deep drop shadow, double rim insets
+     (top 28%, bottom 23%), bloom riding --dir-gm (34% outer, 17% inner). */
+  --glass-card-bg:
+    linear-gradient(133deg, color-mix(in srgb, var(--text-hi) 7%, transparent), color-mix(in srgb, var(--text-hi) 1.75%, transparent) 14%, transparent 38%),
+    radial-gradient(80% 62% at 108% 112%, color-mix(in srgb, var(--text-hi) 5.5%, transparent), color-mix(in srgb, var(--c) 4.5%, transparent) 42%, transparent 72%),
+    radial-gradient(115% 90% at 50% -18%, color-mix(in srgb, var(--c) 8%, transparent), transparent 58%),
+    var(--glass-dark-fill);
   --glass-card-border: 1px solid var(--c);
-  --glass-card-shadow: 0 0 0 2px var(--z-black), inset 0 1px 0 color-mix(in srgb, var(--text-hi) 51%, transparent),
-    0 0 35px color-mix(in srgb, var(--c) 18.7%, transparent), inset 0 0 30px color-mix(in srgb, var(--c) 17%, transparent);
+  --glass-card-shadow:
+    0 0 0 2px var(--z-oled),
+    0 34px 66px -24px color-mix(in srgb, var(--z-oled) 65%, transparent),
+    0 0 35px -6px color-mix(in srgb, var(--c) calc(var(--dir-gm, 60) * 0.5667%), transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--text-hi) 28%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--text-hi) 23%, transparent),
+    inset 0 0 35px -18px color-mix(in srgb, var(--c) calc(var(--dir-gm, 60) * 0.2833%), transparent);
   --poster-well-bg: radial-gradient(
     130% 130% at 50% 14%,
     color-mix(in srgb, var(--c) 32%, #050506),
     #050506 72%
   );
   --poster-well-floor: 4px solid var(--c);
-  /* rebind solid/outline only - default glass btn stays dark translucent */
-  --glass-btn-solid-bg: var(--c);
-  --glass-btn-outline-color: var(--c);
+  --glass-btn-bg: var(--btn-glow-bg);
+  --glass-btn-border: 1px solid var(--button-c, var(--c));
+  /* rebind solid/outline */
   --glass-btn-outline-border: 1px solid var(--c);
   --glass-btn-outline-bg: linear-gradient(
       150deg,
@@ -275,8 +274,6 @@
     color-mix(in srgb, var(--c) 6%, transparent) 40%,
     transparent 70%
   );
-  --pdx-glass-edge: var(--c);
-  --pdx-glass-shadow: var(--glass-card-shadow);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -294,8 +291,12 @@
   -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(var(--glass-card-saturation));
 }
 
-/* Floating-only liquid tier. Add beside the surface's existing class so its
-   geometry, border, seam and bloom remain owned by that component. */
+/* Floating-only liquid tier. RETIRED Dec 30 2026 (audit C068): every host
+   (nav and profile menus, compact nav, route sheet, Hub drawer, share
+   popover, identity peek, event link menu, ConfirmSheet) moved to the one
+   overlay material, [data-glass-piece="overlay"] in glass-pieces.css, along
+   with Inbox/Hub (HeaderDropdown) and Auth. No markup uses this class now;
+   these rules stay only until the dead-weight pass removes them. */
 .pdx-liquid-overlay {
   background: var(--liquid-overlay-bg-fallback) !important;
   background-clip: padding-box;
@@ -449,8 +450,7 @@ html.calm-mode .pdxLegend,
 }
 
 /* Thin edge-masked refract bar (alias presentation; same palette as rainbow rule) */
-.pdx-refract-seam,
-.dir-refract {
+.pdx-refract-seam {
   position: absolute;
   top: 0;
   left: 7px;
@@ -596,7 +596,7 @@ html.calm-mode .pdxLegend,
   -webkit-backdrop-filter: var(--glass-filter);
 }
 
-/* Board cards: listing accent → --c (MC #FF1FA0 · Gifting #D4FF00 · Gigs #7B00FF)
+/* Board cards: listing accent → --c (MC #FF1FA0 · Giftz #FFDD00 · Gigs #7B00FF)
    Solid posts: black ring + accent rim + left accent bar.
    ISO / Looking: dashed full border (no solid left bar). */
 .board-listing-card,
@@ -717,7 +717,7 @@ html.calm-mode .pdxLegend,
   width: auto;
   height: auto;
   aspect-ratio: auto;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: clamp(5.5rem, 16vw, 9rem);
   line-height: 1;

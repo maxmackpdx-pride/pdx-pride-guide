@@ -15,7 +15,7 @@ const forms = {
   profile: ["My profile", "--neon-cyan"],
   artitz: ["List your art", "--room-artitz"],
   giftz: ["Post in Giftz", "--room-giftz"],
-  sellz: ["List an item", "--glitz-silver"],
+  sellz: ["List an item", "--glitz-platinum"],
   gigz: ["Post in Gigz", "--room-gigz-ink"],
   mizzed: ["Post a Mizzed", "--room-mizzed"],
   housing: ["Post in HAÜZ", "--room-hauz"],

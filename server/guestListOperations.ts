@@ -52,7 +52,7 @@ export function createGuestListOperations(db: Database.Database, store: ZaylistS
     const claimed = db.prepare("INSERT OR IGNORE INTO zaylist_spot_notices(entry_id) VALUES(?)").run(entry.id).changes;
     if (!claimed) return;
     const title = storage.getEvent(entry.event_id)?.title || "your event";
-    storage.sendMessage(entry.added_by, entry.user_id, `A guest spot for ${title}`, "Your no-cover spot is ready. Accept, decline, or gift it from your Zay'list.", {
+    storage.sendMessage(entry.added_by, entry.user_id, `A guest spot for ${title}`, "Your no-cover spot is ready. Accept, decline, or gift it from your Zaylist.", {
       threadId: `zaylist-entry-${entryId}`, contextType: "ZAYLIST_SPOT", contextId: entryId, contextLabel: title,
     });
   }

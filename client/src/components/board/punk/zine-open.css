@@ -12,7 +12,7 @@
   margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
   background:transparent!important;box-shadow:none!important;overflow:visible!important;color:var(--text-mid);
   filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 32%,transparent)) drop-shadow(0 0 16px color-mix(in srgb,var(--c2) var(--bloom-alpha,8%),transparent));
-  animation:zine-open-a .62s cubic-bezier(.2,.8,.2,1) both;
+  animation:zine-open-a .62s var(--ease-out) both;
 }
 .board-detail-backdrop:has(>[data-zine-open]){background:rgba(3,3,6,.62);backdrop-filter:blur(10px)}
 html.calm-mode .board-detail-backdrop:has(>[data-zine-open]){backdrop-filter:blur(10px)}
@@ -140,11 +140,11 @@ html.calm-mode .board-detail-backdrop:has(>[data-zine-open]){backdrop-filter:blu
   position:sticky!important;bottom:0;z-index:6;padding:12px 16px 14px!important;background:var(--z-black)!important;
   border-top:1px solid var(--panel-border)}
 
-/* Clear of the torn edge: Hoüz body and action row keep the same 22px gutter as the message panel. */
+/* Clear of the torn edge: Haüz body and action row keep the same 22px gutter as the message panel. */
 [role=dialog][data-zine-open] :is(.hz-wrap,.hz-actionbar){padding-inline:22px!important;box-sizing:border-box}
 /* The area chip stops short of the round close button. */
 .boardz-punk-scope .zine-open-head .zine-area{right:90px}
-/* Seeking Hoüz posts: the torn notches are already outside the 22px gutter, so the body doesn't indent again. */
+/* Seeking Haüz posts: the torn notches are already outside the 22px gutter, so the body doesn't indent again. */
 [role=dialog][data-zine-seek=true] .hz-pad{padding-left:0!important}
 
 /* Optical alignment, one left edge per card: plain posts sit 26px in from the face, the headline's inset. Seeking

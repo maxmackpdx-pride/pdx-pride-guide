@@ -66,7 +66,7 @@ export function Countdown({
   target = "2026-07-16T19:00:00",
   size = "md",
   accent = "lime",
-  doneLabel = "It's Pride!",
+  doneLabel = "It's Pride",
   className = "",
   style = {},
   ...rest

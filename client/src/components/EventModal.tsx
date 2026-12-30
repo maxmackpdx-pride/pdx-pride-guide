@@ -1,4 +1,5 @@
 import { EventHostNotice } from "./events/EventHostNotice";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import {pacificCalendarDate} from '@shared/missedConnections';
 import { useResponsivePoster } from "@/lib/useResponsivePoster";
 import { restoreOriginalPoster, POSTER_DETAIL_SIZES } from "@/lib/responsivePoster";
@@ -38,7 +39,7 @@ import { formatPacificDateTime } from "@/lib/countdown";
 import { eventPath } from "@shared/eventSlug";
 import { shareEventLink, shareToastTitle } from "@/lib/shareEvent";
 import { timeAgo } from "@/lib/timeAgo";
-import { Bookmark, MessageCircle, CalendarDays, CalendarPlus, ChevronRight, Ellipsis, FileText, Lock, MapPin, Pencil, Share2 } from "lucide-react";
+import { Bookmark, MessageCircle, CalendarDays, CalendarPlus, ChevronRight, Ellipsis, FileText, Lock, MapPin, Pencil } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DashboardEventEditForm } from "@/components/dashboard/DashboardEventEditor";
 import {
@@ -125,13 +126,23 @@ const modAccent: Record<Exclude<ModerationMode, null>, string> = {
   transfer: "var(--neon-yellow)",
 };
 
+/** Day colors are data. The location map is drawn by MapLibre, which needs a
+ *  real hex, so resolve the live --day-* token (Calm mode flattens it there). */
+function readDayToken(dayCode: string): string | undefined {
+  if (typeof document === "undefined" || !dayCode) return undefined;
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(`--day-${dayCode.toLowerCase()}`).trim();
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(raw);
+  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
+  return /^#[0-9a-f]{6}$/i.test(raw) ? raw : undefined;
+}
+
 const DAY_OPPOSITE: Record<string, string> = {
   MON: "#D4FF00",
   TUE: "#FF7B00",
   WED: "#7B00FF",
   THU: "#FF7B00",
   FRI: "#D4FF00",
-  SAT: "#FF3030",
+  SAT: "#FF0000",
   SUN: "#00FFFF",
 };
 
@@ -412,13 +423,13 @@ function EventModalInner({
   });
   const hasPendingClaim = Boolean((event as Event & { hasPendingClaim?: boolean }).hasPendingClaim);
   const startTime = formatPacificDateTime(event.dateStart, {
-    weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
   });
-  const endTime = event.dateEnd ? formatPacificDateTime(event.dateEnd, { hour: "2-digit", minute: "2-digit" }) : "End unverified";
+  const endTime = event.dateEnd ? formatPacificDateTime(event.dateEnd, { hour: "numeric", minute: "2-digit" }) : "End unverified";
   const dateLine = formatPacificDateTime(event.dateStart, {
     weekday: "short", month: "short", day: "numeric",
   });
-  const timeLine = `${formatPacificDateTime(event.dateStart, { hour: "2-digit", minute: "2-digit" })}${event.dateEnd ? ` to ${endTime}` : ""}`;
+  const timeLine = `${formatPacificDateTime(event.dateStart, { hour: "numeric", minute: "2-digit" })}${event.dateEnd ? ` to ${endTime}` : ""}`;
   const venueHref =
     externalPageUrl(eventWithLinks.venueWebsite)
     || externalPageUrl(resolveVenueWebsite(event.venueName));
@@ -576,11 +587,16 @@ function EventModalInner({
     setEditing(true);
   };
 
-  const handleAdminDelete = () => {
+  const handleAdminDelete = async () => {
     if (!user?.isAdmin) return;
-    const ok = window.confirm(
-      `Delete “${event.title}”?\n\nThis hides it from the public site (status → HIDDEN). You can restore it from Admin → Events.`,
-    );
+    const ok = await confirmSheet({
+      kicker: "ADMIN · EVENT",
+      title: `Delete “${event.title}”?`,
+      body: "This hides it from the public site (status HIDDEN). You can restore it from Admin, Events.",
+      confirmLabel: "Delete",
+      cancelLabel: "Keep it",
+      destructive: true,
+    });
     if (!ok) return;
     deleteEventMutation.mutate();
   };
@@ -841,7 +857,7 @@ function EventModalInner({
             {!editing && <div className="event-modal__hero-actions">
               <a className="event-modal__tickets-mid pdx-glass-btn pdx-glass-btn--solid" href={event.lat != null && event.lng != null ? `/placez/map?layer=events&lat=${event.lat}&lng=${event.lng}&zoom=15` : `/placez/map?layer=events&q=${encodeURIComponent(event.title)}`}>View on PlaceZ <ArrowUpRight size={20} aria-hidden="true" /></a>
               <button type="button" className="event-modal__hero-rsvp" onClick={jumpToAttendance}><CalendarPlus aria-hidden="true" />{isPastEvent ? "I Was There" : "RSVP · Going"}</button>
-              <button type="button" className="event-modal__save" aria-pressed={saves.savedIds.has(event.id)} disabled={saves.pending || saves.loading} onClick={() => user ? saves.toggleSave(event.id) : setShowAuth(true)}><Bookmark size={20} aria-hidden="true" fill={saves.savedIds.has(event.id) ? "currentColor" : "none"} />{saves.savedIds.has(event.id) ? "Saved to My Schedule" : "Save to My Schedule"}</button>
+              <button type="button" className="event-modal__save" aria-pressed={saves.savedIds.has(event.id)} disabled={saves.pending || saves.loading} onClick={() => user ? saves.toggleSave(event.id) : setShowAuth(true)}><Bookmark size={20} aria-hidden="true" fill={saves.savedIds.has(event.id) ? "currentColor" : "none"} />{saves.savedIds.has(event.id) ? "Saved" : "Save"}</button>
             {primaryLink && !editing ? (
               <a
                 href={primaryLink.href}
@@ -1064,7 +1080,7 @@ function EventModalInner({
                   padding: "10px 12px",
                   borderRadius: 8,
                   border: "1px solid #2b2b2b",
-                  background: "#151518",
+                  background: "#101014",
                   color: "#fff",
                   fontFamily: "var(--font-body)",
                   fontSize: "0.9rem",
@@ -1095,7 +1111,7 @@ function EventModalInner({
                   <div key={msg.id} className="event-modal__host-message" style={{ borderLeftColor: dayColor }}>
                     <div className="event-modal__host-message-body">{msg.body}</div>
                     <div className="event-modal__host-message-meta">
-                      {msg.displayName || msg.username || "Host"} · {formatPacificDateTime(msg.createdAt, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      {msg.displayName || msg.username || "Host"} · {formatPacificDateTime(msg.createdAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                     </div>
                   </div>
                 ))}
@@ -1337,7 +1353,7 @@ function EventModalInner({
             <summary><MapPin aria-hidden="true" />Location &amp; directions<ChevronRight aria-hidden="true" /></summary>
             <div className="event-modal__disclosure-content">
               {event.address && <p className="event-modal__description">{event.address}</p>}
-              {locationOpen && <EventLocationMap event={event} primary={DAY_COLORS[dayCode as keyof typeof DAY_COLORS] || "#00FFFF"} complementary={DAY_OPPOSITE[dayCode] || "#D4FF00"}
+              {locationOpen && <EventLocationMap event={event} primary={readDayToken(String(dayCode || "")) || DAY_COLORS[dayCode as keyof typeof DAY_COLORS] || "#00FFFF"} complementary={DAY_OPPOSITE[dayCode] || "#D4FF00"}
                 actionLabel={rsvp.myEventIds.has(event.id)?"Remove attendance · Keep following":"Going · Public · Follow updates"} scheduled={rsvp.myEventIds.has(event.id)} schedulePending={rsvp.isRsvpPending(event.id)}
                 onSchedule={() => rsvp.toggleRsvp(event.id)} />}
             </div>
@@ -1353,9 +1369,9 @@ function EventModalInner({
               <ResourceCardMotif name="MIZZED CONNECTION" category="mizzed" />
               <span className="room-doorways__vignette" aria-hidden="true" />
               <span className="room-doorways__glass" aria-hidden="true" />
-              <img className="room-doorways__logo" src="/brand/family/mizzed-connection.svg?v=20261013-texture" alt="Mizzed Connection" loading="lazy" decoding="async" />
+              <img className="room-doorways__logo" src="/brand/family/mizzed-connection.svg?v=20261230-family" alt="Mizzed Connection" loading="lazy" decoding="async" />
               <span className="room-doorways__line"><strong>That person you noticed</strong><br />Maybe they noticed you, too.</span>
-              <span className="room-doorways__go">Who caught your eye? <span aria-hidden="true">↗</span></span>
+              <span className="room-doorways__go">Who caught your eye? <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></span>
             </button>
           </section>
           {socialOpen && <div className="event-modal__social-room">{eventSocialTabs}{eventSocialPanel}</div>}

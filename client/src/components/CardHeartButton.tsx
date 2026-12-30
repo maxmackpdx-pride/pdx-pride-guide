@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type Ref } from 'react';
-import { Heart } from 'lucide-react';
+import ZLineIcon from '@/components/ZLineIcon';
 import './HeartButton.css';
 import './CardHeartButton.css';
 
@@ -33,6 +33,6 @@ export function CardHeartButton({ active, className = '', ref, ...props }: Butto
   },[]);
   return <button {...props} ref={setRef} type="button" data-card-heart="true" aria-pressed={active}
     className={`zheart-btn${active ? ' is-hearted' : ''} ${className}`.trim()}>
-    <Heart size={18} aria-hidden="true" fill={active ? 'currentColor' : 'none'} />
+    <ZLineIcon name="favorite" size={20} filled={active} />
   </button>;
 }

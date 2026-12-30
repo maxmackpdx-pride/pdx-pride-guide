@@ -24,7 +24,7 @@ const fields = `m.id,m.body,COALESCE(m.alias,'Former member') AS name,m.parent_i
   COALESCE(m.publish_at,m.created_at) AS publishAt,m.expires_at AS expiresAt`;
 
 function textError(body: string) {
-  if (!body || body.length>500) return "Write a post of 1–500 characters.";
+  if (!body || body.length>500) return "Write a post of 1 to 500 characters.";
   const decision=moderateFields({body});
   return decision.verdict==="ALLOW" ? null : moderationMessage(decision.reasons[0]?.category || "OTHER");
 }

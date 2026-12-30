@@ -24,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useOpenCardClose } from "@/hooks/useOpenCardClose";
 import { Badge } from "@/components/ds";
-import { MapPinned, Share2, ChevronRight, Info } from "lucide-react";
+import { MapPinned, ChevronRight, Info } from "lucide-react";
 import { eventPath } from "@shared/eventSlug";
 import { resolveEventPosterUrl } from "@shared/eventPoster";
 import {
@@ -108,7 +108,7 @@ function toOwnerEditableFields(place: Business): OwnerEditableFields {
 
 const DAY_COLOR: Record<string, string> = {
   MON: "var(--day-mon, #ff2d5e)",
-  TUE: "var(--day-tue, #ff9500)",
+  TUE: "var(--day-tue, #ff8c00)",
   WED: "var(--day-wed, #FFDD00)",
   THU: "var(--day-thu, var(--cyan, #19e3ff))",
   FRI: "var(--day-fri, var(--pink, #FF1FA0))",
@@ -118,19 +118,19 @@ const DAY_COLOR: Record<string, string> = {
 
 /** Nonprofit card border - full-spectrum rainbow instead of a single category color. */
 const NONPROFIT_RAINBOW_EDGE =
-  "linear-gradient(120deg,var(--neon-red),#FF9500,var(--yellow),var(--green),var(--neon-cyan),#3A6BFF,var(--neon-violet),var(--neon-magenta))";
+  "linear-gradient(120deg,var(--neon-red),#FF8C00,var(--yellow),var(--green),var(--neon-cyan),#0066FF,var(--neon-violet),var(--neon-magenta))";
 /** Health & Care - pink → white neon edge. */
 const HEALTHCARE_EDGE =
   "linear-gradient(125deg,#FF1FA0 0%,#FF4DD2 35%,#FFB3EC 70%,#FFFFFF 100%)";
 /** Real Estate - neon navy → white edge. */
 const REALESTATE_EDGE =
-  "linear-gradient(125deg,#061A66 0%,#0A1F8C 28%,#1A4DFF 62%,#FFFFFF 100%)";
+  "linear-gradient(125deg,#061A66 0%,#0A1F8C 28%,#004DFF 62%,#FFFFFF 100%)";
 /** Campgrounds - lime → dark forest green neon edge. */
 const CAMPGROUND_EDGE =
   "linear-gradient(125deg,#B8FF3C 0%,#2BFF00 28%,#0F8A3D 62%,#064E2A 100%)";
 /** Clubs & Groups - white → gold neon edge. */
 const GROUP_EDGE =
-  "linear-gradient(125deg,#FFFFFF 0%,#FFF3C4 32%,#FFD700 68%,#C9A227 100%)";
+  "linear-gradient(125deg,#FFFFFF 0%,#FFF3C4 32%,#FFDD00 68%,#D4AF37 100%)";
 
 function Icon({ d }: { d: React.ReactNode }) {
   return (
@@ -633,7 +633,7 @@ function PlaceModalInner({
                 <input
                   style={fieldStyle}
                   value={isOwner ? ownerForm.hours : form.hours}
-                  placeholder="e.g. Mon to Sat, 4pm to 2am"
+                  placeholder="e.g. Mon to Sat, 4:00 PM to 2:00 AM"
                   onChange={e => isOwner
                     ? setOwnerForm(f => ({ ...f, hours: e.target.value }))
                     : setForm(f => ({ ...f, hours: e.target.value }))}
@@ -801,7 +801,7 @@ function PlaceModalInner({
                 onClick={onClose}
                 className="place-event-tile pdx-glass-rebind"
                 style={{ "--c": DAY_COLOR[dayCodeFromEvent(event)] || accent, "--card-secondary-override": dayComplementToken(dayCodeFromEvent(event)) } as React.CSSProperties}
-                aria-label={`View event: ${event.title}`}
+                aria-label={`View details: ${event.title}`}
                 role="listitem"
               >
                 <EventFlyerArt glass src={resolveEventPosterUrl(event.id, event.posterImageUrl, event.dayOfWeek)} day={event.dayOfWeek} title={event.title} venueName={place.name} />

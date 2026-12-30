@@ -60,7 +60,7 @@ function globeWaypointSvg(id: GlobeWaypointId, color: string) {
   const glowId = `globe-${id.replace(/[^a-z0-9-]/gi, "")}-glow`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="66" viewBox="0 0 56 66">
     <defs><filter id="${glowId}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <rect x="4" y="3" width="48" height="48" rx="10" fill="#05090d" fill-opacity=".96" stroke="${color}" stroke-width="2.2" filter="url(#${glowId})"/>
+    <rect x="4" y="3" width="48" height="48" rx="10" fill="#08080c" fill-opacity=".96" stroke="${color}" stroke-width="2.2" filter="url(#${glowId})"/>
     ${glyphMarkup}
   </svg>`;
 }
@@ -126,12 +126,12 @@ const MARKERS = PLACES.map(place => ({ ...place, point: placePoint(place) }));
 // Decorative product waypoints, not real listings or claimed venue locations.
 // One per longitude sector keeps the random anchors spread around the globe.
 const PRODUCT_WAYPOINTS: Venue[] = [
-  { id: "giftz", name: "GIFTZ", logo: "/brand/family/giftz.svg?v=20261013-texture", color: "#D4FF00" },
-  { id: "mizzed", name: "MIZZED CONNECTION", logo: "/brand/family/mizzed-connection.svg?v=20261013-texture", color: "#FF1FA0" },
-  { id: "gigz", name: "GIGZ", logo: "/brand/family/gigz.svg?v=20261013-texture", color: "#7B00FF" },
+  { id: "giftz", name: "GIFTZ", logo: "/brand/family/giftz.svg?v=20261013-texture", color: "#FFDD00" },
+  { id: "mizzed", name: "MIZZED CONNECTION", logo: "/brand/family/mizzed-connection.svg?v=20261230-family", color: "#FF1FA0" },
+  { id: "gigz", name: "GIGZ", logo: "/brand/family/gigz.svg?v=20261230-family", color: "#7B00FF" },
   { id: "outz", name: "OUTZide", logo: "/brand/outzide.png", color: "#FF7B00" },
   { id: "sellz", name: "SELLZ", logo: "/brand/family/sellz.svg?v=20261013-texture", color: "#2BFF00" },
-  { id: "hauz", name: "My Hoüz", logo: "/brand/family/my-houz.svg", color: "#00ffff" },
+  { id: "hauz", name: "Haüz", logo: "/brand/family/our-hauz.svg", color: "#00ffff" },
 ].map((waypoint, index) => ({
   ...waypoint, coordinates: [0, 0], logoMode: "alpha",
   point: sphere(warp(-1+(index+.2+Math.random()*.6)/3,-.15,5,true),
@@ -470,11 +470,11 @@ export function PortlandMetroGlobe({ active, still, backdrop = false, vinesEnabl
       for (const marker of MARKERS) {
         const p = project(marker.point,1.012);
         if (p.z < .12) continue;
-        context.fillStyle = '#edfaff';
+        context.fillStyle = '#f4f8fa';
         context.beginPath(); context.moveTo(p.x,p.y-7); context.lineTo(p.x-4,p.y+1); context.lineTo(p.x+4,p.y+1); context.closePath(); context.fill();
         const tw = context.measureText(marker.name).width;
         context.fillStyle = 'rgba(0,0,0,.78)'; context.fillRect(p.x-tw/2-5,p.y+7,tw+10,17);
-        context.fillStyle = '#edfaff'; context.fillText(marker.name,p.x,p.y+19);
+        context.fillStyle = '#f4f8fa'; context.fillText(marker.name,p.x,p.y+19);
       }
       context.font = `italic ${width < 600 ? 9 : 12}px monospace`;
       for (const river of RIVERS) {

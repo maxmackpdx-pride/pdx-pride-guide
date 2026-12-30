@@ -538,7 +538,7 @@ export function registerEventPlanning(
     ) {
       res
         .status(400)
-        .json({ error: "Enter a departure neighborhood and 2–8 seats" });
+        .json({ error: "Enter a departure neighborhood and 2 to 8 seats" });
       return;
     }
     const user = req.session.userId!,

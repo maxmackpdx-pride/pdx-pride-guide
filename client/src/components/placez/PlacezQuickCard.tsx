@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import {Link} from 'wouter';
 import {useId,useState,type CSSProperties,type ReactNode,type MouseEvent} from 'react';
 import type {PlaceCardModel,PreviewSize} from './placezAdapter';
@@ -46,7 +47,7 @@ export default function PlacezQuickCard({model:m,size,onOpen,onClaim,onClose,onS
    {!expanded&&<button type="button" className="pz-open-surface" aria-label={`View details for ${m.name}`} onClick={event=>onOpen(root(event))}/>}
    <Artwork model={m} wide={wide} sizes={size==='small'?'136px':size==='tall'?'200px':size==='square'?'250px':wide?'360px':undefined}/>
    <Link className="pz-compose-icon" href={m.composeHref} aria-disabled={readOnly||undefined} tabIndex={readOnly?-1:undefined} onClick={event=>{if(readOnly)event.preventDefault();}} aria-label={`Post a Mizzed Connection at ${m.name}`} title="Post a Mizzed Connection anytime"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 5h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/><path d="M10 9v6m-3-3h6"/></svg></Link>
-   {(wide||expanded)&&onClose&&<button type="button" className="pz-close" aria-label={`Close ${m.name}`} onClick={onClose}><span aria-hidden="true">×</span></button>}
+   {(wide||expanded)&&onClose&&<button type="button" className="pz-close" aria-label={`Close ${m.name}`} onClick={onClose}><span aria-hidden="true"><ZLineIcon name="close" size={20} /></span></button>}
    {expanded&&onShare&&<button type="button" className="pz-share" aria-label={`Share ${m.name}`} onClick={onShare}><Icon kind="share"/></button>}
    {expanded?<><div className="pz-expanded-body">
        <header className="pz-expanded-header"><h2 className="pz-expanded-title" id={titleId}>{m.title||m.name}</h2><span className="pz-category">{m.category}</span>

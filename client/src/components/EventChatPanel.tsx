@@ -6,6 +6,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import UserAvatar from "@/components/UserAvatar";
 import { memberProfileHref } from "@/lib/avatarLinks";
 import AdultContentGate, { useAdultChatAck } from "@/components/AdultContentGate";
+import ZLineIcon from "@/components/ZLineIcon";
 
 type ChatMessage = {
   id: number;
@@ -130,7 +131,7 @@ export default function EventChatPanel({ eventId, onClose }: Props) {
             <p className="event-chat-panel__meta">{metaLine}</p>
           </div>
           <button type="button" className="event-chat-panel__close" onClick={onClose} aria-label="Close">
-            ×
+            <ZLineIcon name="close" size={20} />
           </button>
         </header>
 
@@ -164,9 +165,11 @@ export default function EventChatPanel({ eventId, onClose }: Props) {
                 <button
                   type="button"
                   className="event-chat-panel__announce-cancel"
+                  aria-label="Cancel announcement"
+                  title="Cancel announcement"
                   onClick={() => setShowAnnounce(false)}
                 >
-                  ×
+                  <ZLineIcon name="close" size={20} />
                 </button>
               </div>
             ) : (

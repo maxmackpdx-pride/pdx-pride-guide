@@ -5,7 +5,7 @@
   --dash-orange: #FF8C00;
   --dash-violet: #750787;
   --dash-cream: var(--text-mid);
-  --dash-muted: #8c8980;
+  --dash-muted: #999999;
   background: #000;
   color: var(--dash-cream);
   font-family: var(--font-body), system-ui, sans-serif;
@@ -64,7 +64,7 @@
   z-index: 1;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 60%),
-    #050505;
+    #050506;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -98,7 +98,7 @@
 
 .dash-hub-title {
   margin: 0;
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-hero), sans-serif;
   font-weight: 900;
   font-size: clamp(2.6rem, 7vw, 4.5rem);
   line-height: 0.92;
@@ -113,7 +113,7 @@
 .dash-hub-lede {
   margin: 16px 0 0;
   max-width: 48ch;
-  color: #b8b5ac;
+  color: #bdbab2;
   font-size: clamp(0.98rem, 1.7vw, 1.12rem);
   line-height: 1.55;
 }
@@ -124,7 +124,7 @@
   padding: 20px 22px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(180deg, #121212 0%, #0a0a0a 100%);
+  background: linear-gradient(180deg, #111111 0%, #0a0a0a 100%);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -153,7 +153,7 @@
 
 .dash-profile-card__meta {
   margin: 8px 0 0;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 13px;
   letter-spacing: 0.02em;
   color: var(--dash-muted);
@@ -164,7 +164,7 @@
 .dash-profile-card__bio {
   margin: 10px 0 0;
   max-width: 520px;
-  color: #cbc8c0;
+  color: #c8c4bb;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -223,7 +223,7 @@
 
 .dash-subtitle {
   margin: 6px 0 0;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 13px;
   letter-spacing: 0.04em;
   color: var(--dash-muted);
@@ -237,7 +237,7 @@
 }
 
 .dash-btn {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -288,14 +288,14 @@
 }
 
 .dash-btn-ghost {
-  color: #9d9a92;
+  color: #999999;
   border: 2px solid rgba(255, 255, 255, 0.2);
 }
 
 .dash-btn-ghost-pill {
   border-radius: 999px;
   padding: 10px 18px;
-  color: #cbc8c0;
+  color: #c8c4bb;
   border-color: rgba(255, 255, 255, 0.28);
 }
 
@@ -371,7 +371,7 @@
 }
 
 .dash-inbox-empty__link {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -456,7 +456,7 @@
   border: 1.5px solid var(--chip-color, var(--dash-cyan));
   background: rgba(255, 255, 255, 0.03);
   text-decoration: none;
-  color: #f0ede4;
+  color: #f4f1ea;
   transition: background 0.2s, transform 0.15s;
 }
 
@@ -478,62 +478,11 @@
 }
 
 .dash-hub-chip__label {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dash-muted);
-}
-
-.dash-admin-teaser {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-  padding: 20px 22px;
-  border-radius: 16px;
-  border: 1.5px solid rgba(255, 31, 160, 0.65);
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(255, 31, 160, 0.18), transparent 55%),
-    linear-gradient(180deg, #140812 0%, #0a0508 100%);
-  box-shadow: 0 0 0 1px rgba(255, 31, 160, 0.12), 0 16px 40px rgba(255, 31, 160, 0.08);
-}
-
-.dash-admin-teaser__body {
-  min-width: 0;
-  flex: 1;
-}
-
-.dash-admin-teaser__kicker {
-  margin: 0 0 8px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dash-magenta);
-}
-
-.dash-admin-teaser__copy {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-  color: #f0ede4;
-}
-
-.dash-admin-teaser__count {
-  font-family: var(--font-display), sans-serif;
-  font-size: 1.55rem;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--dash-magenta);
-  text-shadow: 0 0 18px rgba(255, 31, 160, 0.45);
-}
-
-.dash-admin-teaser__cta {
-  flex-shrink: 0;
 }
 
 .dash-connections__title {
@@ -640,7 +589,7 @@
 }
 
 .dash-inbox {
-  background: linear-gradient(180deg, #0d0d0d, #080808);
+  background: linear-gradient(180deg, #0b0b0b, #080808);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
   overflow: hidden;
@@ -668,7 +617,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -685,7 +634,7 @@
 }
 
 .dash-pill-btn {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -763,12 +712,12 @@ a.dash-thread {
   overflow: hidden;
   border-radius: 18px;
   padding: 18px 20px;
-  background: linear-gradient(160deg, #0a1420 0%, #0a0a0a 55%, #120818 100%);
+  background: linear-gradient(160deg, #181820 0%, #0a0a0a 55%, #120818 100%);
   border: 1px solid rgba(255, 140, 0, 0.35);
 }
 
 .dash-weather-temp {
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-hero), sans-serif;
   font-size: 54px;
   line-height: 0.9;
   color: #fff;
@@ -828,7 +777,7 @@ a.dash-thread {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  background: #0c0c0c;
+  background: #0b0b0b;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 14px;
   padding: 18px 22px;
@@ -874,7 +823,7 @@ a.dash-thread {
 }
 
 .dash-drawer-count {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -929,12 +878,12 @@ a.dash-thread {
   display: block;
   font-size: 15px;
   font-weight: 600;
-  color: #f0ede4;
+  color: #f4f1ea;
 }
 
 .dash-item-meta {
   display: block;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.03em;
   color: var(--dash-muted);
@@ -943,7 +892,7 @@ a.dash-thread {
 
 .dash-chip {
   flex: 0 0 auto;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -959,7 +908,7 @@ a.dash-thread {
 }
 
 .dash-mini-btn {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -974,7 +923,7 @@ a.dash-thread {
 .dash-drawer-cta {
   display: inline-block;
   padding: 14px 0 16px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -982,7 +931,7 @@ a.dash-thread {
 }
 
 .dash-edit-panel {
-  background: #0d0d0d;
+  background: #0b0b0b;
   border: 2px solid var(--dash-cyan);
   border-radius: 16px;
   padding: 24px;
@@ -1032,7 +981,7 @@ a.dash-thread {
 }
 
 .dash-metric-label {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1074,7 +1023,7 @@ a.dash-thread {
 }
 
 .dash-admin-tab {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

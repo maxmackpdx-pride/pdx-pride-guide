@@ -24,7 +24,8 @@ test('legacy URLs redirect without discarding deep-link queries and active art p
  assert.match(app,/<Route path="\/needz" component=\{Resources\}/);
  assert.match(app,/\/needz\$\{window.location.search\}\$\{window.location.hash\}/);
  const svg=readFileSync('client/public/brand/family/needz.svg','utf8');
- assert.match(svg,/<title id="title">NEEDZ<\/title>/);assert.match(svg,/<image/);assert.match(svg,/data:image\/png;base64,/);
+ // Current NEEDZ mark (logo family 2026-12-20): traced SVG paths, viewBox added for scaling.
+ assert.match(svg,/<svg[^>]*viewBox="0 0 2400 610"/);assert.match(svg,/<path /);
  assert.equal(existsSync('client/public/brand/family/needz-mobile.webp'),true);
  assert.equal(existsSync('client/src/components/resources/RezourcesLogo.tsx'),false);
 });

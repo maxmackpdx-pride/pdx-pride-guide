@@ -32,7 +32,7 @@ if (typeof document !== "undefined" && !document.getElementById("pdx-marquee-css
 
 /** Marquee, infinite scrolling ticker of slogans / dates. Zine/club motif. */
 export function Marquee({
-  items = ["Pride Weekend", "July 16–19", "Keep Portland Weird", "Take Care of Each Other"],
+  items = ["Pride Weekend", "July 16 to 19", "Keep Portland Weird", "Take Care of Each Other"],
   color = "pink",
   separator = <Sparkle size={14} fill="currentColor" />,
   speed = 26,

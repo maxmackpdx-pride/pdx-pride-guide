@@ -84,7 +84,15 @@ function releaseGrip(el: HTMLElement, d: GripTravel, y = d.lastY) {
 }
 
 function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
-  const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
+  // Guide bloom (brand guide v2 §03): three passes of the mark itself, so each
+  // stop glows in its own color, screen blend, over the black halo (audit C001).
+  const markSrc = "/brand/family/zaylist-primary.svg";
+  const mark = <span className="mobile-home__mark">
+    <img className="mobile-home__mark-bloom mobile-home__mark-bloom--atmos" src={markSrc} alt="" aria-hidden="true" width="2393" height="824" />
+    <img className="mobile-home__mark-bloom mobile-home__mark-bloom--outer" src={markSrc} alt="" aria-hidden="true" width="2393" height="824" />
+    <img className="mobile-home__mark-bloom mobile-home__mark-bloom--inner" src={markSrc} alt="" aria-hidden="true" width="2393" height="824" />
+    <img className="mobile-home__mark-main" src={markSrc} alt="Zaylist" width="2393" height="824" />
+  </span>;
   const { calmMode } = useTheme();
   const [still, setStill] = useState(prefersStillMotion);
   useEffect(() => {
@@ -451,7 +459,7 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");
             }}>
-            <span />{guestTour && "Drag"}
+            <span />{guestTour && "Pull"}
           </button>
         </MobileLip>
         <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>

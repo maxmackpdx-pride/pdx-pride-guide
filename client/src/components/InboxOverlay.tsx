@@ -125,7 +125,7 @@ const FILTERS: Array<[string, string, string]> = [
   ["gigs", "GIGZ", C.purple],
   ["gifting", "GIFTZ", C.lime],
   ["sellz", "SELLZ", C.green],
-  ["housing", "My Hoüz", C.cyan],
+  ["housing", "Haüz", C.cyan],
   ["hosts", "Hosts", C.cyan],
   ["checkins", "Check-ins", C.green],
 ];
@@ -966,7 +966,7 @@ function ThreadDetail({
       {housingGate?.pending && housingGate.role === "recipient" && (
         <div className="inbox-exp-thread__panel inbox-exp-thread__panel--lineup">
           <div className="inbox-exp-thread__panel-copy inbox-exp-thread__panel-copy--actions">
-            {housingGate.kind === "WAITLIST" ? "Asked to join the waitlist." : housingGate.kind === "JOIN" ? "Asked to join the household. If the last spot fills, they’ll join the waitlist." : "Asked to chat about this My Hoüz post."}
+            {housingGate.kind === "WAITLIST" ? "Asked to join the waitlist." : housingGate.kind === "JOIN" ? "Asked to join the household. If the last spot fills, they’ll join the waitlist." : "Asked to chat about this Haüz post."}
           </div>
           <div className="inbox-exp-thread__panel-actions">
             <button type="button" className="inbox-exp-thread__btn-approve" onClick={onHousingAccept}>

@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 import type { HousingType } from "@shared/housing";
 
-// The world is HAÜZ. “Forming a HAÜS” describes a post, not a change to
+// The world is HAÜZ. “Forming a HAÜZ” describes a post, not a change to
 // existing household names or the legacy slugs derived from their kickers.
 export const hauzPostLabels: Record<HousingType, string> = {
   LOOKING: "Looking",
   OFFERING: "Offering a room",
-  FORMING: "Forming a HAÜS",
+  FORMING: "Forming a HAÜZ",
   MANAGED: "Managed property",
 };
 

@@ -99,7 +99,7 @@
 .boardz-punk-scope .card.small[data-category=housing] .detail:after{inset:-2px -3px -2px -3px}
 
 /* Keep the quiet, out-of-phase float independent from the quick hover scale. */
-.boardz-punk-scope .card.large[data-category=housing] .occupancy-paper-face{--face-lift:-.65px;--face-sway:.2px;--face-tilt:-.3deg;--face-duration:4.1s;--face-delay:-1.2s;transform-origin:50% 65%;scale:1;transition:scale 150ms cubic-bezier(.2,.8,.2,1)}
+.boardz-punk-scope .card.large[data-category=housing] .occupancy-paper-face{--face-lift:-.65px;--face-sway:.2px;--face-tilt:-.3deg;--face-duration:4.1s;--face-delay:-1.2s;transform-origin:50% 65%;scale:1;transition:scale 150ms var(--ease-out)}
 .boardz-punk-scope .card.large[data-category=housing] .occupancy-paper-face:not(.occupancy-paper-more){animation:punk-houz-face-drift var(--face-duration) ease-in-out var(--face-delay) infinite}
 .boardz-punk-scope .card.large[data-category=housing] .occupancy-paper-face:nth-child(2){--face-lift:-.9px;--face-sway:-.25px;--face-tilt:.4deg;--face-duration:4.7s;--face-delay:-3.1s}
 .boardz-punk-scope .card.large[data-category=housing] .occupancy-paper-face:nth-child(3){--face-lift:-.55px;--face-sway:.3px;--face-tilt:-.25deg;--face-duration:5.3s;--face-delay:-.45s}

@@ -98,8 +98,8 @@ export function InstallSteps({ steps, compact = false }: { steps: Step[]; compac
               flex: "none",
               display: "grid",
               placeItems: "center",
-              background: "#08080a",
-              border: "1px solid #23232a",
+              background: "#070708",
+              border: "1px solid #24242c",
               borderRadius: 11,
             }}
           >
@@ -114,7 +114,7 @@ export function InstallSteps({ steps, compact = false }: { steps: Step[]; compac
                 height: 20,
                 borderRadius: 999,
                 background: CYAN,
-                color: "#04141a",
+                color: "#0a0e12",
                 fontFamily: "var(--font-mono, monospace)",
                 fontSize: 11,
                 fontWeight: 700,
@@ -126,8 +126,8 @@ export function InstallSteps({ steps, compact = false }: { steps: Step[]; compac
             </span>
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ color: "#e8e8ea", fontSize: compact ? "0.9rem" : "0.95rem", lineHeight: 1.3 }}>{s.title}</div>
-            <div style={{ color: "#8a8a92", fontSize: compact ? "0.78rem" : "0.8rem", lineHeight: 1.4, marginTop: 2 }}>{s.sub}</div>
+            <div style={{ color: "#e0e5ec", fontSize: compact ? "0.9rem" : "0.95rem", lineHeight: 1.3 }}>{s.title}</div>
+            <div style={{ color: "#8a8a94", fontSize: compact ? "0.78rem" : "0.8rem", lineHeight: 1.4, marginTop: 2 }}>{s.sub}</div>
           </div>
         </div>
       ))}

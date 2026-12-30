@@ -175,7 +175,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
         </select>
         <select aria-label="Sort destinations" value={sort} onChange={event => {setSort(event.target.value);setLimit(12);}}>
           <option value="catalog">{tab === "mates" && counts.isSuccess ? "Trail Mate posts" : "Featured"}</option>
-          {(counts.isSuccess || sort === "active") && <option value="active">Most posts</option>}<option value="az">Name A–Z</option>
+          {(counts.isSuccess || sort === "active") && <option value="active">Most posts</option>}<option value="az">Name A to Z</option>
         </select>
       </div>
       {tab === "mates" && <BuddyPreferenceSelect filter value={buddyFilter} onChange={value => {

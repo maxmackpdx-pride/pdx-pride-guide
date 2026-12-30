@@ -39,7 +39,7 @@
 .boardz-punk-scope .bz-card[data-category=mizzed][data-size=small] .punk-object[data-art=message-bubbles] img{scale:1.2}
 .boardz-punk-scope .bz-card[data-category=mizzed]:has(.punk-object) .bz-scraps i{opacity:.18;scale:.6}
 
-/* The Hoüz house is a permanent paper sticker, beneath live text and controls. */
+/* The Haüz house is a permanent paper sticker, beneath live text and controls. */
 .boardz-punk-scope .card[data-category=housing] .punk-object[data-art=house]{z-index:2;opacity:.72}
 .boardz-punk-scope .card[data-category=housing][data-size=small] .punk-object[data-art=house]{opacity:.6}
 .boardz-punk-scope .card[data-category=housing] .punk-object:not([data-color=true]) img{filter:url('#punk-cutout-alpha') url('#hz-ink-cyan')}

@@ -20,6 +20,9 @@ export const NavShell = forwardRef<HTMLElement, { mapSurface?: boolean; loading?
         onPointerMove={navGlassPointer}
         onPointerLeave={navGlassPointer}
       >
+        {/* Approved glass-nav hover (2026-09-08): a pointer-local 3.5% sheen
+            drawn from --pointer-x/--pointer-y, not a flat fill on the button. */}
+        <span className="z-glass__pointer" aria-hidden="true" />
         {children}
         <Divider seam thin loading={loading} className="site-header-rainbow-seam" />
       </header>

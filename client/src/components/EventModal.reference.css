@@ -6,7 +6,7 @@ html[data-zaylist-cards] .event-modal.event-modal--reference,
   max-width: 600px !important;
   height: min(calc(100dvh - 24px), 1040px) !important;
   max-height: calc(100dvh - 24px) !important;
-  border-radius: 24px !important;
+  border-radius: var(--radius-sheet) !important; /* 24px sheet token (audit C018, Dec 30 2026) */
   background: var(--glass-card-bg) !important;
 }
 .event-modal.event-modal--reference::before { inset: 1px; padding: 2px; border-radius: 23px; animation: none; }
@@ -17,7 +17,7 @@ html[data-zaylist-cards] .event-modal.event-modal--reference,
 .event-modal.event-modal--reference .event-modal__chrome .detail-actions { width: 100%; pointer-events: auto; gap: 8px; }
 .event-modal.event-modal--reference .event-modal__chrome .detail-actions > button[aria-label="Share event"] { order: -1; margin-right: auto; }
 .event-modal.event-modal--reference .event-modal__chrome .detail-actions > button[aria-label="Share event"],
-.event-modal.event-modal--reference .event-modal__chrome .detail-actions > button[aria-label="Close event"] { width: 42px; height: 42px; min-width: 42px; padding: 9px; border: 1.5px solid #00ffff; border-radius: 50%; background: #020508e8; color: #00ffff; box-shadow: inset 0 2px 2px #ffffff60, 0 0 0 2px #000, 0 2px 6px #000; }
+.event-modal.event-modal--reference .event-modal__chrome .detail-actions > button[aria-label="Close event"] { width: 44px; height: 44px; min-width: 44px; padding: 9.5px; border: 1.5px solid #00ffff; border-radius: 50%; background: color-mix(in srgb, var(--z-black) 91%, transparent); color: #00ffff; box-shadow: inset 0 2px 2px color-mix(in srgb, var(--text-hi) 38%, transparent), 0 0 0 2px #000, 0 2px 6px #000; } /* 44px touch target, token fills (audit C153, Dec 30 2026) */
 .event-modal.event-modal--reference .event-modal__chrome .detail-actions > button[aria-label="Close event"] { border-color: #D4FF00; color: #D4FF00; }
 .event-modal.event-modal--reference .event-modal__chrome .detail-actions > button[aria-label="Share event"] span { display: none; }
 .event-modal.event-modal--reference .event-modal__chrome .detail-actions > button svg { width: 25px; height: 25px; }
@@ -36,9 +36,9 @@ html[data-zaylist-cards] .event-modal.event-modal--reference,
 .event-modal.event-modal--reference .event-modal__hero-venue strong { color: #fff; font: 600 clamp(17px, 4.8cqw, 28px)/1.2 var(--font-body); text-transform: none; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .event-modal.event-modal--reference .event-modal__hero-age { flex: none; width: auto; margin: 0; padding: 2px 7px; border: 1.5px solid var(--c); border-radius: 30px; color: var(--c); font: 600 clamp(16px, 4.5cqw, 26px)/1 var(--font-body); }
 .event-modal.event-modal--reference .event-modal__hero-actions { grid-template-columns: 1fr; gap: 0; margin: 13px 0 0; }
-.event-modal.event-modal--reference .event-modal__hero-rsvp { display: flex; gap: 11px; align-items: center; justify-content: center; min-height: 44px; height: 12cqw; max-height: 72px; width: 100%; margin: 0; padding: 5px 10px; border: 1px solid #edffa0; border-radius: 12px; background: #c5ff00; color: #020300; font: 900 clamp(24px, 6.7cqw, 40px)/1 var(--font-display); box-shadow: inset 0 4px 6px #ffffffb0, inset 0 -5px 9px #30480080, 0 0 9px #c5ff0040, 0 3px 0 #000; }
+.event-modal.event-modal--reference .event-modal__hero-rsvp { display: flex; gap: 11px; align-items: center; justify-content: center; min-height: 44px; height: 12cqw; max-height: 72px; width: 100%; margin: 0; padding: 5px 10px; border: 1px solid #edffa0; border-radius: 12px; background: #d4ff00; color: #000000; font: 900 clamp(24px, 6.7cqw, 40px)/1 var(--font-display); box-shadow: inset 0 4px 6px #ffffffb0, inset 0 -5px 9px #30480080, 0 0 9px #d4ff0040, 0 3px 0 #000; }
 .event-modal.event-modal--reference .event-modal__hero-rsvp svg { width: 28px; height: 28px; stroke-width: 2.5; }
-.event-modal.event-modal--reference .event-modal__hero-actions .event-modal__tickets-mid.pdx-glass-btn { width: 100% !important; min-height: 35px !important; margin: 0 !important; padding: 5px 0 !important; gap: 5px; border: 0 !important; background: none !important; color: #00eaff !important; box-shadow: none !important; font: 600 clamp(16px, 4.5cqw, 25px)/1.2 var(--font-body) !important; letter-spacing: -.02em; text-transform: none; }
+.event-modal.event-modal--reference .event-modal__hero-actions .event-modal__tickets-mid.pdx-glass-btn { width: 100% !important; min-height: 35px !important; margin: 0 !important; padding: 5px 0 !important; gap: 5px; border: 0 !important; background: none !important; color: #19e3ff !important; box-shadow: none !important; font: 600 clamp(16px, 4.5cqw, 25px)/1.2 var(--font-body) !important; letter-spacing: -.02em; text-transform: none; }
 .event-modal.event-modal--reference .event-modal__hero-actions .event-modal__tickets-mid::before,
 .event-modal.event-modal--reference .event-modal__hero-actions .event-modal__tickets-mid::after { display: none; }
 .event-modal.event-modal--reference .event-modal__body { padding: 0 6% !important; background: transparent; }
@@ -47,8 +47,8 @@ html[data-zaylist-cards] .event-modal.event-modal--reference,
 .event-modal.event-modal--reference .event-modal__connection-eyebrow svg { width: 47px; height: 34px; flex: none; stroke-width: 1.6; }
 .event-modal.event-modal--reference .event-modal__connection-rings { position: absolute; top: 27px; right: -3px; width: 29%; height: auto; mix-blend-mode: screen; pointer-events: none; filter: brightness(.78) saturate(1.25); }
 .event-modal.event-modal--reference .event-modal__connection-feature h3 { position: relative; width: 74%; margin: 1px 0 3px; color: #fff; font: 900 clamp(27px, 8.4cqw, 49px)/1 var(--font-display); letter-spacing: -.025em; text-transform: uppercase; }
-.event-modal.event-modal--reference .event-modal__connection-feature p { position: relative; margin: 4px 0 11px; color: #bfc9dc; font: 500 clamp(15px, 4.4cqw, 25px)/1.25 var(--font-body); letter-spacing: -.025em; }
-.event-modal.event-modal--reference .event-modal__connection-feature > button { display: flex; width: 100%; min-height: 36px; height: 9cqw; max-height: 54px; align-items: center; justify-content: center; gap: 5px; padding: 3px 10px; border: 1px solid #ffaaf2; border-radius: 10px; color: #050206; background: #ff00db; font: 700 clamp(17px, 4.7cqw, 27px)/1 var(--font-display); box-shadow: inset 0 4px 5px #ffffff88, inset 0 -4px 7px #720067a0, 0 0 8px #ff00dd35, 0 3px 0 #000; cursor: pointer; }
+.event-modal.event-modal--reference .event-modal__connection-feature p { position: relative; margin: 4px 0 11px; color: #c5d2dc; font: 500 clamp(15px, 4.4cqw, 25px)/1.25 var(--font-body); letter-spacing: -.025em; }
+.event-modal.event-modal--reference .event-modal__connection-feature > button { display: flex; width: 100%; min-height: 36px; height: 9cqw; max-height: 54px; align-items: center; justify-content: center; gap: 5px; padding: 3px 10px; border: 1px solid #ffaaf2; border-radius: 10px; color: #050506; background: #ff00db; font: 700 clamp(17px, 4.7cqw, 27px)/1 var(--font-display); box-shadow: inset 0 4px 5px #ffffff88, inset 0 -4px 7px #720067a0, 0 0 8px #ff00dd35, 0 3px 0 #000; cursor: pointer; }
 .event-modal.event-modal--reference .event-modal__disclosure { border-top: 1px solid #ffffff32; }
 .event-modal.event-modal--reference .event-modal__disclosure:last-of-type { border-bottom: 1px solid #ffffff32; }
 .event-modal.event-modal--reference .event-modal__disclosure summary { display: flex; min-height: 46px; height: 13cqw; max-height: 76px; align-items: center; gap: 20px; list-style: none; color: #fff; font: 600 clamp(16px, 4.35cqw, 25px)/1.2 var(--font-display); cursor: pointer; }

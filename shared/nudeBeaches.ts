@@ -112,7 +112,7 @@ export const ROOSTER_ROCK_PARKING = {
   dayUseOutOfState: "$12 / vehicle / day",
   annualOr: "$60 / year",
   annualOutOfState: "$75 / year",
-  hours: "Jun–Aug: 7am–10pm · Sep–May: 6am–dusk",
+  hours: "Jun to Aug: 7am to 10pm · Sep to May: 6am to dusk",
   note: "Day-use only - Oregon State Parks pass or pay at the fee machine / QR on site.",
 };
 

@@ -63,7 +63,7 @@ export default function HeaderDropdown({ open, onOpenChange, trigger, triggerSel
   }, [open, portalContainer, trigger]);
   return <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
     <Dialog.Portal forceMount container={portalContainer}>
-      <Dialog.Content id={id} forceMount className={`hub-panel pdx-glass-rebind ${className}`} data-action-context={actionContext} style={{ top, "--hub-top": `${top}px` } as CSSProperties} aria-describedby={`${id}-description`}
+      <Dialog.Content id={id} forceMount className={`hub-panel pdx-glass-rebind ${className}`} data-glass-piece="overlay" data-action-context={actionContext} style={{ top, "--hub-top": `${top}px` } as CSSProperties} aria-describedby={`${id}-description`}
         onEscapeKeyDown={event => {
           if (Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).some(dialog => dialog.id !== id && !dialog.closest("[inert]") && dialog.getClientRects().length)) event.preventDefault();
         }}

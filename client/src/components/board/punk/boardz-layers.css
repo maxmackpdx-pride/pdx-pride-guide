@@ -1,4 +1,4 @@
-/* Match Hoüz's compositing order without moving any content or artwork.
+/* Match Haüz's compositing order without moving any content or artwork.
    The pin remains a separate component above the card's torn clipping mask. */
 .boardz-punk-scope .bz-card{
   --boardz-layer-content:50;--boardz-layer-collage:40;--boardz-layer-art:30;
@@ -20,7 +20,7 @@
 .boardz-punk-scope .bz-card:is([data-category=giftz],[data-category=gigz]) .punk-object:not([data-color=true]) img{filter:url('#punk-cutout-alpha') var(--bz-tint)}
 
 /* Nodes, scratchy network lines and object wireframes are separate SVG planes.
-   card-motion.css supplies the same independent loops and pause rules as Hoüz. */
+   card-motion.css supplies the same independent loops and pause rules as Haüz. */
 .boardz-punk-scope[data-direction] .bz-card>.ab-card-motif{z-index:var(--boardz-layer-art)}
 
 /* Static shading sits behind the moving artwork, above the paper foundation. */

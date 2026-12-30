@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "wouter";
+import { ArrowUpRight } from "lucide-react";
 import { WORLDS } from "@/lib/homeWorlds";
 import { ROOMS, type RoomKey } from "@/lib/rooms";
 import { ResourceCardMotif } from "@/components/resources/ResourceCardMotif";
@@ -18,11 +19,11 @@ const NEXT_DOOR: Record<DoorRoom, DoorRoom[]> = {
 };
 const ROOM_LOGO: Record<DoorRoom, string> = {
   eventz: "/brand/family/eventz.png",
-  hauz: "/brand/family/my-houz.svg",
+  hauz: "/brand/family/our-hauz.svg",
   giftz: "/brand/family/giftz.svg?v=20261013-texture",
-  gigz: "/brand/family/gigz.svg?v=20261013-texture",
+  gigz: "/brand/family/gigz.svg?v=20261230-family",
   sellz: "/brand/family/sellz.svg?v=20261013-texture",
-  mizzed: "/brand/family/mizzed-connection.svg?v=20261013-texture",
+  mizzed: "/brand/family/mizzed-connection.svg?v=20261230-family",
 };
 
 /** "Next door" rail above a room's footer, so no room is a dead end. Reads the room registry and home worlds. */
@@ -45,7 +46,7 @@ export default function RoomDoorways({ current }: { current: DoorRoom }) {
               <span className="room-doorways__glass" aria-hidden="true" />
               <img className="room-doorways__logo" src={ROOM_LOGO[key]} alt={room.name} loading="lazy" decoding="async" />
               {world?.body && <span className="room-doorways__line">{world.body}</span>}
-              <span className="room-doorways__go">Enter {room.nav} <span aria-hidden="true">↗</span></span>
+              <span className="room-doorways__go">Enter {room.nav} <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></span>
             </Link>
           );
         })}

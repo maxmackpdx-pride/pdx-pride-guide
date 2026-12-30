@@ -52,7 +52,7 @@ export const WAYPOINT_COLOR: Record<WaypointId, string> = {
   adult: "#FF1FA0",
   gigz: "#7b00ff",
   sells: "#2BFF00",
-  giftz: "#D4FF00",
+  giftz: "#FFDD00",
   plus: "#FF0000",
   "host-home": "#FF0000",
   "host-hotel": "#FF0000",
@@ -234,6 +234,10 @@ export function waypointSize(zoom: number, selected: boolean): number {
   return Math.round(scaled * 10) / 10;
 }
 
+// Floor glow gradients carry the marker color (often var(--c)), so each
+// marker gets its own gradient id instead of sharing one across the page.
+let floorGlowSeq = 0;
+
 export function waypointHtml(opts: WaypointOpts) {
   const D = opts.size ?? 42;
   const color = opts.color ?? WAYPOINT_COLOR[opts.id];
@@ -247,10 +251,7 @@ export function waypointHtml(opts: WaypointOpts) {
   const r = D / 2 - sw / 2;
   const scoopR = D * 0.3;
   const scoopCy = scoop ? cy + r + scoopR * 0.55 : cy;
-  const integratedTip = ["long", "house", "speech", "zaydark", "place", "shield", "arrow"].includes(family);
-  const attachY = scoop ? scoopCy + scoopR * 0.2 : cy + r * 0.62;
   const tipY = (scoop ? scoopCy + scoopR : cy + r) + D * 0.34;
-  const tipW = D * 0.3;
   const w = Math.ceil(pad * 2 + D);
   const h = Math.ceil(tipY + pad * 0.4);
   const fid = `wg${opts.id}${D}${scoop ? "s" : ""}${opts.bloom ? "b" : ""}`;
@@ -267,6 +268,11 @@ export function waypointHtml(opts: WaypointOpts) {
   const clipId = `${fid}clip`;
   const secondary = !opts.bloom && opts.category ? needzAccent(opts.category) : undefined;
   const glowColor = secondary ?? ring;
+  // A waypoint floats with a soft glow under it in its own color and never
+  // draws a stem, pole or pin tip (icons/waypoints; audit C026, Dec 30 2026).
+  const floorColor = secondary ?? color;
+  const floorCy = Math.min(h - D * 0.1, tipY);
+  const floorId = `${fid}floor${++floorGlowSeq}`;
   const closedMark = opts.closed
     ? `<text class="wp-closed" x="${cx}" y="${cy + 1}" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="${Math.max(7, D * 0.19)}" font-weight="800" letter-spacing=".04em">CLOSED</text>`
     : "";
@@ -289,8 +295,8 @@ export function waypointHtml(opts: WaypointOpts) {
     .join(" ");
   return `<div class="${cls}" style="--wp:${color};--wp-reveal:${reveal};width:${w}px;height:${h}px">
     <svg class="wp-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-      ${bloom}<defs><clipPath id="${clipId}"><path d="${mainPath}"/></clipPath></defs>
-      ${integratedTip || scoop ? "" : `<polygon points="${cx - tipW},${attachY} ${cx + tipW},${attachY} ${cx},${tipY}" fill="${ring}"/>`}
+      ${bloom}<defs><clipPath id="${clipId}"><path d="${mainPath}"/></clipPath><radialGradient id="${floorId}"><stop offset="0" style="stop-color:${floorColor};stop-opacity:.55"/><stop offset="1" style="stop-color:${floorColor};stop-opacity:0"/></radialGradient></defs>
+      <ellipse class="wp-floor-glow" cx="${cx}" cy="${floorCy}" rx="${D * 0.36}" ry="${D * 0.1}" fill="url(#${floorId})"/>
       <path class="wp-glow-ring" d="${mainPath}" fill="none" style="stroke:${glowColor}" stroke-width="${glowW}"/>
       <path d="${mainPath}" fill="#050506" stroke="${ring}" stroke-width="${sw}"/>
       ${markContent}

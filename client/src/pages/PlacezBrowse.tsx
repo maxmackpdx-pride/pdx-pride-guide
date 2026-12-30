@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import {useAuth} from '@/context/AuthContext';
 import {usePageSeo} from '@/hooks/usePageSeo';
 import RoomBackground from "@/components/RoomBackground";
@@ -5,7 +6,8 @@ import CardBrowse,{type BrowseCardSize} from '@/components/places/CardBrowse';
 import CardSizeSlider from '@/components/places/CardSizeSlider';
 import {useRef,useState,type CSSProperties} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {Coffee,Utensils,Wine,Compass,Flame,Search,ArrowRight,Heart,MapPin,Share2,SlidersHorizontal,Sparkles,X,ChevronLeft,ChevronRight} from 'lucide-react';
+import {Coffee,Utensils,Wine,Compass,Flame,Search,ArrowRight,MapPin,SlidersHorizontal,Sparkles,X,ChevronLeft,ChevronRight} from 'lucide-react';
+import { ShareIcon } from '@/components/icons/ShareIcon';
 import {apiRequest} from '@/lib/queryClient';
 import {isPlacezType} from '@shared/directoryTheme';
 import {directoryResourceName} from '@/lib/directoryResources';
@@ -41,7 +43,7 @@ const FILTERS = [
   {id:'food',name:'Something good to eat',short:'Food',color:'#FF7B00',Icon:Utensils},
   {id:'night',name:'A night out',short:'Night out',color:'#FF1FA0',Icon:Wine},
   {id:'different',name:'Something different',short:'More',color:'#00FFFF',Icon:Compass},
-  {id:'adult',name:'Adult',short:'Adult',color:'#BB8BFF',Icon:Flame},
+  {id:'adult',name:'Adult',short:'Adult',color:'#FF0000',Icon:Flame},
 ];
 const DISCOVER_ORDER=[5,30,2,3,31,23,9];
 const group = (p:Business) => p.type==='cafe' ? 'coffee' : p.type==='restaurant' ? 'food' :
@@ -184,7 +186,7 @@ function DirectoryBrowse(){
         <Link href={'/placez/map?mode=mapz&place='+p.id} aria-label={'View '+p.name+' on the map'}>
           <MapPin size={14} aria-hidden="true"/><span>{p.neighborhood||'View map'}</span>
         </Link>
-        <button type="button" aria-label={'Share '+p.name} onClick={()=>share(p)}><Share2 size={16} aria-hidden="true"/></button>
+        <button type="button" aria-label={'Share '+p.name} onClick={()=>share(p)}><ShareIcon size={16} aria-hidden="true"/></button>
       </div>
     </div>;
   const groups=FILTERS.map(g=>({...g,items:candidates.filter(p=>inFilter(p,g.id))}));
@@ -192,7 +194,7 @@ function DirectoryBrowse(){
     <RoomBackground room="placez"/>
     <header className="pl-hero pl-centered-hero">
       <h1 className="sr-only">Our PlaceZ. Your city. Your people.</h1>
-      <img className="pl-centered-hero__art" src="/brand/family/our-placez.svg" alt="Our PlaceZ" width={1672} height={941} fetchPriority="high" decoding="async"/>
+      <img className="pl-centered-hero__art" src="/brand/family/placez.svg" alt="Placez" width={2400} height={756} fetchPriority="high" decoding="async"/>
       <PlacesPageSwitch active="placez"/>
     </header>
     <div className="pl-body">
@@ -209,7 +211,7 @@ function DirectoryBrowse(){
                 }
               }}>{label}</button>)}
         </div>
-        <a href="/directory/a-z" className="pl-catalog" aria-label="Every place, A to Z">A–Z <ArrowRight size={15}/></a>
+        <a href="/directory/a-z" className="pl-catalog" aria-label="Every place, A to Z">A to Z <ArrowRight size={15}/></a>
       </div>
       {tab==='board'?<div id="pl-panel-board" role="tabpanel" aria-labelledby="pl-tab-board">
         <PlacezBoardFeed onRequireAuth={()=>setAuth(true)}/>
@@ -235,7 +237,7 @@ function DirectoryBrowse(){
               <option value="">All places</option>{kinds.map(k=><option key={k} value={k}>{DIRECTORY_TYPE_LABELS[k]||k}</option>)}
             </select></label>
             <label>Sort by<select value={order} onChange={e=>setOrder(e.target.value)}>
-              <option value="discover">Recommended</option><option value="az">Name, A–Z</option><option value="upcoming">Next event</option>
+              <option value="discover">Recommended</option><option value="az">Name, A to Z</option><option value="upcoming">Next event</option>
             </select></label>
           </div>
           <div className="pl-checks">
@@ -250,7 +252,7 @@ function DirectoryBrowse(){
             <g.Icon size={20} aria-hidden="true"/>{g.short}
           </button>)}
           <button aria-pressed={following} aria-label="Saved places" onClick={()=>user?setFollowing(!following):setAuth(true)}>
-            <Heart size={20} fill={following?'currentColor':'none'} aria-hidden="true"/>Saved
+            <ZLineIcon name="favorite" size={20} filled={following}/>Saved
           </button>
         </div>
         {result.isLoading&&<p role="status">Loading your places…</p>}
@@ -264,12 +266,12 @@ function DirectoryBrowse(){
         {refined&&<button className="pl-summary" onClick={()=>setOptions(!options)} aria-expanded={options} aria-controls="pl-more-options">
           {[area,kind&&DIRECTORY_TYPE_LABELS[kind],hours&&'Posted hours',owned&&'Queer-owned',
             following&&'Saved',selectedDate,!!(tags.length||times.length||drawerFilters.categories.length)&&'Drawer filters',
-            order==='az'?'A–Z':order==='upcoming'?'Next event':''].filter(Boolean).join(' · ')}
+            order==='az'?'A to Z':order==='upcoming'?'Next event':''].filter(Boolean).join(' · ')}
         </button>}
         {result.isSuccess&&!shown.length&&<div className="pl-none">
           <h3>{following&&!saved.length?'No saved places yet.':'No matches here.'}</h3>
           <p>{following&&!saved.length?'Tap a heart to save a place.':hours?'Places with missing or unclear hours are excluded.':'Try a different area or a broader search.'}</p>
-          {filtered?<button onClick={reset}>Browse all places</button>:<a href="/directory/a-z">Open the A–Z directory</a>}
+          {filtered?<button onClick={reset}>Browse all places</button>:<a href="/directory/a-z">Open the A to Z directory</a>}
         </div>}
         {shown.length>0&&(grid?
           <section className="pl-browse">
@@ -302,7 +304,7 @@ function DirectoryBrowse(){
           </>)}
       </div>}
       <footer className="pl-footer">
-        <small className="pl-az-link"><a href="/directory/a-z">Every place, A–Z</a> · </small>
+        <small className="pl-az-link"><a href="/directory/a-z">Every place, A to Z</a> · </small>
         <small className="pl-photo-credit">Skyline: <a href="https://commons.wikimedia.org/wiki/File:Portland_Skyline_glow_July_2017_pan_-_Oregon.jpg">M.O. Stevens (2017)</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: Xerox/blueprint treatment, also CC BY-SA 4.0.</small>
       </footer>
     </div>

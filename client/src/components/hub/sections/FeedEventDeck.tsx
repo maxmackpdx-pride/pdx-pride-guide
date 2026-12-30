@@ -4,9 +4,10 @@ import type { HubFeedEventEmbed } from "@shared/hubFeed";
 import AppleCardCarousel, { type EventCarouselCard } from "@/components/ui/carousel-08";
 import "./FeedEventDeck.css";
 
+/** Day colors are data: read the --day-* tokens so Calm mode reaches them. */
 const DAY_COLOR: Record<string, string> = {
-  MON: "#7B00FF", TUE: "#0066FF", WED: "#FFDD00", THU: "#00FFFF",
-  FRI: "#FF1FA0", SAT: "#2BFF00", SUN: "#FF7B00",
+  MON: "var(--day-mon)", TUE: "var(--day-tue)", WED: "var(--day-wed)", THU: "var(--day-thu)",
+  FRI: "var(--day-fri)", SAT: "var(--day-sat)", SUN: "var(--day-sun)",
 };
 
 export default function FeedEventDeck({ events, onOpen }: {

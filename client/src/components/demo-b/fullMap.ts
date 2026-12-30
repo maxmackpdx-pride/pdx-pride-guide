@@ -21,6 +21,9 @@ const boardForPin = (pin?: string | null) => pin?.match(/^board-([a-z]+)-\d+$/)?
 // cannot override the selected engine or move a gated room to a public one.
 function initialMapMode(path: string, params: URLSearchParams): MapMode {
   const mode = params.get("mode");
+  // The housing map's public mode is houz (guide maps/map-family: Haüz owns
+  // the housing map). The engine still names that scene boardz.
+  if (mode === "houz") return "boardz";
   if (mode === "mapz" || mode === "boardz" || mode === "outzide" || mode === "afterz" || mode === "zaydark") return mode;
   if (path === "/outzide" || path.startsWith("/outzide/")) return "outzide";
   if (params.has("gathering")) return "afterz";
@@ -36,6 +39,7 @@ function mapRoomFor(mode: MapMode, params: URLSearchParams, selectedId?: string)
   const layer = params.get("layer");
   if (mode === "boardz") {
     if (hint === "boardz" || hint === "gigz" || hint === "houz" || hint === "mizzed") return hint;
+    if (params.get("mode") === "houz") return "houz";
     const sourceBoard = params.get("board") ?? layer ?? boardForPin(selectedId);
     if (["giftz", "sellz", "artitz"].includes(sourceBoard ?? "")) return "boardz";
     const board = readRoom(sourceBoard ?? null);
@@ -74,9 +78,11 @@ export function resolveMapEntry(path: string, params: URLSearchParams) {
     normalized.set("layer", board);
     normalized.set("mapRoom", room);
   }
-  if (record.mode !== "outzide" && source.get("mode") !== record.mode) {
+  // Old mode=boardz housing links redirect to the Haüz map's own mode.
+  const publicMode = record.mode === "boardz" && room === "houz" ? "houz" : record.mode;
+  if (record.mode !== "outzide" && source.get("mode") !== publicMode) {
     normalized ??= new URLSearchParams(source);
-    normalized.set("mode", record.mode);
+    normalized.set("mode", publicMode);
   }
   return {room, record, normalized};
 }
@@ -92,7 +98,7 @@ export function mapContentQuery(query: string) {
 const destinations: Record<MapRoom, string> = {
   afterz: "/map?mode=afterz", zaydark: "/map?mode=zaydark", outzide: "/outzide",
   ridez: "/placez/map?mode=mapz&drawer=ridez", boardz: "/placez/map?mode=boardz",
-  gigz: "/map?mode=boardz&layer=gigz", houz: "/map?mode=boardz&layer=housing",
+  gigz: "/map?mode=boardz&layer=gigz", houz: "/map?mode=houz&layer=housing",
   mizzed: "/map?mode=boardz&layer=mizzed", scenez: "/placez/map?mode=mapz",
   eventz: "/placez/map?mode=mapz&layer=events", placez: mapBrowseHref("places"), needz: mapBrowseHref("rezources"),
 };

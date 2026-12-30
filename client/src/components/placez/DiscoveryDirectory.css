@@ -144,7 +144,7 @@
   background:var(--pzr-s1);border-top:1px solid var(--pzr-hair);border-radius:26px 26px 0 0;max-width:540px;margin-inline:auto}
 .pzr-layer .pzr-sheet::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:no-preference){
-  .pzr-layer[open] .pzr-sheet{animation:pzrSheetIn 220ms cubic-bezier(.2,.8,.2,1)}
+  .pzr-layer[open] .pzr-sheet{animation:pzrSheetIn 220ms var(--ease-out)}
   @keyframes pzrSheetIn{from{transform:translateY(100%)}to{transform:none}}
 }
 .pzr-layer .pzr-d-art{position:relative;aspect-ratio:360/216;max-height:200px;width:100%;border-bottom:1px solid var(--pzr-hair)}

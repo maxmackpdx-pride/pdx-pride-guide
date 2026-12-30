@@ -85,7 +85,7 @@
   --c: var(--neon-cyan, #19e3ff);
   position: relative;
   z-index: 3;
-  font-family: "Inter", var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -124,19 +124,19 @@
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dash-muted, #8c8980);
+  color: var(--dash-muted, #999999);
   margin: 0 0 8px;
 }
 
 .dvs-section-note {
   font-size: 12px;
-  color: var(--dash-muted, #8c8980);
+  color: var(--dash-muted, #999999);
   margin: 0 0 8px;
 }
 
 .dvs-empty {
   font-size: 13px;
-  color: var(--dash-muted, #8c8980);
+  color: var(--dash-muted, #999999);
   margin: 0;
 }
 

@@ -100,7 +100,7 @@ export default function ReportAccount({ username }: Props) {
           background: none;
           border: none;
           padding: 0;
-          color: #8a8a96;
+          color: #8a8a94;
           font-size: 12px;
           text-decoration: underline;
           cursor: pointer;
@@ -109,7 +109,7 @@ export default function ReportAccount({ username }: Props) {
         .pp-report-account__panel {
           margin-top: 8px;
           padding: 12px;
-          background: #0a0a0f;
+          background: #0a0a0e;
           border: 1px solid #333;
           display: flex;
           flex-direction: column;

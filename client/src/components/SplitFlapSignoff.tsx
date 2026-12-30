@@ -25,7 +25,7 @@ const CSS = `
 .pdxFlap__cell{
   position:relative; width:1.05em; height:1.45em;
   display:inline-flex; align-items:center; justify-content:center;
-  background:linear-gradient(180deg,#141418 0%,#0a0a0d 48%,#121218 52%,#0c0c10 100%);
+  background:linear-gradient(180deg,#101014 0%,#0a0a0e 48%,#101014 52%,#0c0c0f 100%);
   border:1px solid #24242c; border-radius:2px;
   color:var(--flap-c, #D4FF00); font-size:clamp(.72rem,1.6vw,.95rem);
   transform-style:preserve-3d; backface-visibility:hidden;

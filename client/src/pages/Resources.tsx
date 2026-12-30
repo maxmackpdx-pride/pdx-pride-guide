@@ -37,15 +37,8 @@ import { Link, useLocation, useSearch } from "wouter";
 import { useReducedMotion } from "motion/react";
 import { useTheme } from "@/context/ThemeContext";
 import * as Dialog from "@radix-ui/react-dialog";
-import {
-  ArrowUpRight,
-  ChevronDown,
-  ShieldAlert,
-  Share2,
-  Map,
-  Phone,
-  X,
-} from "lucide-react";
+import {ArrowUpRight,ChevronDown,ShieldAlert,Map,Phone,X} from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { RESOURCE_CATEGORIES, type ResourceOrg } from "@/lib/resourcesData";
 import { FOOD_PANTRIES, FOOD_RESOURCE } from "@/lib/foodPantries";
@@ -118,7 +111,7 @@ function ProviderShare({ row }: { row: Row }) {
       world: "needz", id: resourceId(org), title: org.name, detail: org.sub || org.scope,
       image: serviceArtwork(org, org.logo, true) || "/brand/family/needz-mobile.webp",
     })}>
-    <Share2 size={17} aria-hidden />
+    <ShareIcon size={17} aria-hidden />
   </button>;
 }
 
@@ -221,7 +214,7 @@ function SafetyNotice({ openCard = false, emergencyActionsShown = false }: { ope
       </div>
       <p className="rg-safety-lead">If you or someone else is in danger right now, call 911 if you can do so safely.</p>
       <a className="pdx-glass-rebind pdxBtn pdxBtn--solid rg-safety-emergency" href="tel:911"><Phone size={18} aria-hidden="true" /> Call 911</a></>}
-      {openCard && <>{!emergencyActionsShown && <a className="pdx-glass-rebind pdxBtn rd-emergency-text" href="sms:911">Text 911 if you can’t call <ArrowUpRight size={18} /></a>}<p className="rd-safety-text-guide">Call if you can. If speaking is unsafe or impossible, text 911 with your exact location and a short description of the emergency. Send it only to 911, not a group, and follow the dispatcher’s instructions. Washington has statewide text-to-911; Oregon availability varies. If you receive a message that texting is unavailable, call if you can do so safely. Texts can be delayed or fail to arrive.</p><div className="rg-safety-law-links"><a href="https://www.oregon.gov/OEM/911/Pages/Text-to-9-1-1.aspx" target="_blank" rel="noopener noreferrer">Oregon text-to-911 guidance ↗</a><a href="https://m.mil.wa.gov/texting911" target="_blank" rel="noopener noreferrer">Washington text-to-911 guidance ↗</a></div></>}
+      {openCard && <>{!emergencyActionsShown && <a className="pdx-glass-rebind pdxBtn rd-emergency-text" href="sms:911">Text 911 if you can’t call <ArrowUpRight size={18} /></a>}<p className="rd-safety-text-guide">Call if you can. If speaking is unsafe or impossible, text 911 with your exact location and a short description of the emergency. Send it only to 911, not a group, and follow the dispatcher’s instructions. Washington has statewide text-to-911; Oregon availability varies. If you receive a message that texting is unavailable, call if you can do so safely. Texts can be delayed or fail to arrive.</p><div className="rg-safety-law-links"><a href="https://www.oregon.gov/OEM/911/Pages/Text-to-9-1-1.aspx" target="_blank" rel="noopener noreferrer">Oregon text-to-911 guidance <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a><a href="https://m.mil.wa.gov/texting911" target="_blank" rel="noopener noreferrer">Washington text-to-911 guidance <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a></div></>}
       {!openCard && <button type="button" className="rg-safety-expand" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>
         <span className="rg-safety-expand-copy">
           <strong>{expanded ? "Hide safety & support options" : "Show safety & support options"}</strong>
@@ -246,13 +239,13 @@ function SafetyNotice({ openCard = false, emergencyActionsShown = false }: { ope
           <p><strong>Restraining orders:</strong> A FAPA order has specific family or intimate-relationship requirements; being roommates alone does not automatically qualify. Other protective orders or housing protections may apply. An advocate or legal aid provider can help you work out which options fit.</p>
           <p>You deserve support if someone is hurting, controlling, or threatening you. Don’t rule yourself out because they are “just a roommate.”</p>
           <div className="rg-safety-law-links">
-            <a href="https://calltosafety.org/resources/quick-facts/" target="_blank" rel="noopener noreferrer">Call to Safety: domestic violence includes roommates ↗</a>
-            <a href="https://calltosafety.org/services/crisis-line/" target="_blank" rel="noopener noreferrer">Support, safety planning & referrals ↗</a>
-            <a href="https://oregonlawhelp.org/topics/housing/rental-housing/housing-protections-victims-domestic-violence-and-certain-other-crimes" target="_blank" rel="noopener noreferrer">Oregon housing protections for survivors ↗</a>
-            <a href="https://oregonlawhelp.org/topics/safety/restraining-orders-oregon/oregons-five-restraining-orders/family-abuse-restraining-order-fapa" target="_blank" rel="noopener noreferrer">Who can get a family-abuse restraining order? ↗</a>
-            <a href="https://www.oregonlegislature.gov/bills_laws/ors/ors135.html" target="_blank" rel="noopener noreferrer">Read ORS 135.230 ↗</a>
-            <a href="https://www.oregonlegislature.gov/bills_laws/ors/ors107.html" target="_blank" rel="noopener noreferrer">Read ORS 107.705 ↗</a>
-            <a href="https://www.courts.oregon.gov/programs/family/domestic-violence/Pages/restraining.aspx" target="_blank" rel="noopener noreferrer">Oregon Courts: restraining orders ↗</a>
+            <a href="https://calltosafety.org/resources/quick-facts/" target="_blank" rel="noopener noreferrer">Call to Safety: domestic violence includes roommates <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
+            <a href="https://calltosafety.org/services/crisis-line/" target="_blank" rel="noopener noreferrer">Support, safety planning & referrals <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
+            <a href="https://oregonlawhelp.org/topics/housing/rental-housing/housing-protections-victims-domestic-violence-and-certain-other-crimes" target="_blank" rel="noopener noreferrer">Oregon housing protections for survivors <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
+            <a href="https://oregonlawhelp.org/topics/safety/restraining-orders-oregon/oregons-five-restraining-orders/family-abuse-restraining-order-fapa" target="_blank" rel="noopener noreferrer">Who can get a family-abuse restraining order? <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
+            <a href="https://www.oregonlegislature.gov/bills_laws/ors/ors135.html" target="_blank" rel="noopener noreferrer">Read ORS 135.230 <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
+            <a href="https://www.oregonlegislature.gov/bills_laws/ors/ors107.html" target="_blank" rel="noopener noreferrer">Read ORS 107.705 <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
+            <a href="https://www.courts.oregon.gov/programs/family/domestic-violence/Pages/restraining.aspx" target="_blank" rel="noopener noreferrer">Oregon Courts: restraining orders <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></a>
           </div>
           <small>General legal information, not individual legal advice. Sources checked September 30, 2026.</small>
         </div>
@@ -300,14 +293,14 @@ const TALK_GROUPS = [
     { name: "Call to Safety", number: "503-235-5333", tel: "15032355333", note: "Portland local line for domestic and sexual violence support, including abuse by roommates. Safety planning and referrals.", hours: "24/7 · Free and confidential", source: "https://calltosafety.org/services/crisis-line/" },
   ] },
   { title: "Queer people to talk to", lines: [
-    { name: "Trans Lifeline", number: "877-565-8860", tel: "18775658860", note: "Trans peer support for trans and questioning people. You don’t have to be in crisis.", hours: "Mon–Fri 10am–6pm PT · Check site for closures", source: "https://translifeline.org/hotline/" },
-    { name: "LGBT National Hotline", number: "888-843-4564", tel: "18888434564", note: "LGBTQ+ peer support, identity, relationships, and coming out.", hours: "Mon–Fri 11am–8pm · Sat 9am–2pm PT", source: "https://lgbthotline.org/national-hotline/" },
-    { name: "LGBT National Youth Talkline", number: "800-246-7743", tel: "18002467743", note: "Peer support for young people navigating identity, family, school, and relationships.", hours: "Mon–Fri 11am–8pm · Sat 9am–2pm PT", source: "https://lgbthotline.org/youth-talkline/" },
-    { name: "LGBT National Senior Hotline", number: "888-234-7243", tel: "18882347243", note: "Support around LGBTQ+ aging, relationships, family, and elder abuse.", hours: "Mon–Fri 11am–8pm · Sat 9am–2pm PT", source: "https://lgbthotline.org/senior-hotline/" },
+    { name: "Trans Lifeline", number: "877-565-8860", tel: "18775658860", note: "Trans peer support for trans and questioning people. You don’t have to be in crisis.", hours: "Mon to Fri 10am to 6pm PT · Check site for closures", source: "https://translifeline.org/hotline/" },
+    { name: "LGBT National Hotline", number: "888-843-4564", tel: "18888434564", note: "LGBTQ+ peer support, identity, relationships, and coming out.", hours: "Mon to Fri 11am to 8pm · Sat 9am to 2pm PT", source: "https://lgbthotline.org/national-hotline/" },
+    { name: "LGBT National Youth Talkline", number: "800-246-7743", tel: "18002467743", note: "Peer support for young people navigating identity, family, school, and relationships.", hours: "Mon to Fri 11am to 8pm · Sat 9am to 2pm PT", source: "https://lgbthotline.org/youth-talkline/" },
+    { name: "LGBT National Senior Hotline", number: "888-234-7243", tel: "18882347243", note: "Support around LGBTQ+ aging, relationships, family, and elder abuse.", hours: "Mon to Fri 11am to 8pm · Sat 9am to 2pm PT", source: "https://lgbthotline.org/senior-hotline/" },
   ] },
   { title: "OHP & local services", lines: [
     { name: "OHP member support", number: "800-273-0557", tel: "18002730557", note: "Oregon Health Plan member questions, concerns, and complaints. For plan-specific care, contact your CCO.", hours: "TTY 711 · See official site for availability", source: "https://www.oregon.gov/oha/OHP/Pages/Contact-Us.aspx" },
-    { name: "Apply for OHP", number: "800-699-9075", tel: "18006999075", note: "Help applying for Oregon Health Plan coverage.", hours: "Mon–Fri 7am–6pm PT · TTY 711", source: "https://www.oregon.gov/oha/OHP/Pages/Contact-Us.aspx" },
+    { name: "Apply for OHP", number: "800-699-9075", tel: "18006999075", note: "Help applying for Oregon Health Plan coverage.", hours: "Mon to Fri 7am to 6pm PT · TTY 711", source: "https://www.oregon.gov/oha/OHP/Pages/Contact-Us.aspx" },
     { name: "211info · Oregon", number: "211", tel: "211", note: "Find housing, food, health care and other services in Oregon.", hours: "Check official site for current hours", source: "https://www.211info.org/" },
   ] },
 ];

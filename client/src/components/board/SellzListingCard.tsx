@@ -1,4 +1,5 @@
 import { useListingDraft } from "@/components/inbox/useListingDraft";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import Exchanges from "../glitz/Exchanges";
 import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import BoardMotifSetting from "./BoardMotifSetting";
@@ -16,7 +17,8 @@ import {
   SELLZ_SAVED_KEY,
   snapshotQueries,
 } from "@/lib/optimisticCache";
-import { Bookmark, MessageCircle, Share2, ShieldAlert, Tag } from "lucide-react";
+import { Bookmark, MessageCircle, ShieldAlert, Tag } from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -135,7 +137,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
         <p>{post.description}</p>
         <div className="gifting-details">{post.condition} · {post.pickupPreference} · {post.neighborhood}</div>
         <div className="gifting-listing-actions">
-          <button type="button" onClick={share}><Share2 size={14} /> Share</button>
+          <button type="button" onClick={share}><ShareIcon size={14} /> Share</button>
           <button type="button" disabled={mutate.isPending && savePendingRef.current.has(post.id)} onClick={() => act(`/api/sellz/${post.id}/save`)}><Bookmark size={14} fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save"}</button>
         </div>
         {!post.isMine && post.status === "ACTIVE" ? <div className="gifting-response">
@@ -150,7 +152,7 @@ export default function SellzListingCard({ post, skipLeadPhoto = false, expanded
             {post.status === "ACTIVE" ? !post.interests?.some(i=>i.status==="INTERESTED") && <button onClick={() => act(`/api/sellz/${post.id}/reserve`)}>Reserve</button> : <button onClick={() => act(`/api/sellz/${post.id}/reopen`)}>Reopen</button>}
             <button onClick={() => act(`/api/sellz/${post.id}/sold`)}>Mark sold</button>
             <button onClick={() => act(`/api/sellz/${post.id}/renew`)}>Renew 30 days</button>
-            <button onClick={() => { if (confirm(`Delete ${post.title}?`)) act(`/api/sellz/${post.id}`, undefined, "DELETE"); }}>Delete</button>
+            <button onClick={() => { void confirmSheet({ kicker: "SELLZ · DELETE", title: `Delete ${post.title}?`, confirmLabel: "Delete", cancelLabel: "Keep it", destructive: true }).then(ok => { if (ok) act(`/api/sellz/${post.id}`, undefined, "DELETE"); }); }}>Delete</button>
           </div>
           {editing ? <div className="gifting-response sellz-edit-form">
             <BoardComposerPreview category="sellz" fields={{...post,...edit,priceCents:Math.round(Number(edit.price.replace(/[$,]/g,""))*100)}}/><BoardMotifSetting category="sellz" value={edit.motifChoice} onChange={motifChoice=>setEdit({...edit,motifChoice})}/>

@@ -1,12 +1,16 @@
 /* ============================================================
    Zaylist, TYPOGRAPHY
-   Display : Barlow Condensed 700 to 900, UPPERCASE, tight.
+   Display : Barlow Semi Condensed 700 to 900, UPPERCASE, slight tracking
+             (Tucker, 14 Dec 2026). Hero type at 40px and up: Barlow Condensed
+             through --font-hero. Never Condensed on card titles, buttons, body.
    Body    : Barlow. Mono : JetBrains Mono.
    ============================================================ */
 
 :root {
   /* ---- FAMILIES ------------------------------------------ */
-  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  /* Hero stack: the only place Barlow Condensed ships. Use at 40px and up. */
+  --font-hero:    'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --font-body:    'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono:    'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', monospace;
 
@@ -19,13 +23,13 @@
   --fw-black:   900;  /* @kind font */
 
   /* ---- DISPLAY SCALE (Barlow Condensed, black) ----------- */
-  --display-hero:  clamp(3.5rem, 11vw, 9rem);    /* @kind font */
   --display-1:     clamp(2.75rem, 7vw, 5.5rem);  /* @kind font */
   --display-2:     clamp(2rem, 4.5vw, 3.5rem);   /* @kind font */
   --display-3:     1.75rem;                       /* @kind font */
 
   --lh-display:    0.95;        /* @kind other */
-  --tracking-display: 0.005em;  /* @kind other */
+  --tracking-display: 0.015em;  /* @kind other: slight tracking on Semi Condensed */
+  --tracking-hero:    0.005em;  /* @kind other: hero Condensed stays tight */
 
   /* ---- CHROME (Barlow 700, UI labels) -------------------- */
   --chrome-lg:  1.25rem;   /* nav @kind font */
@@ -40,7 +44,7 @@
   --title-sm:  1.0625rem; /* @kind font */
   --lh-title:  1.05;      /* @kind other */
 
-  /* ---- BODY (Inter) -------------------------------------- */
+  /* ---- BODY (Barlow) ------------------------------------- */
   --body-lg:   1.125rem;  /* @kind font */
   --body-md:   1rem;      /* @kind font */
   --body-sm:   0.875rem;  /* @kind font */

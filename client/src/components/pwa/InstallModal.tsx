@@ -63,7 +63,7 @@ export default function InstallModal({ open, onClose }: { open: boolean; onClose
           maxHeight: "88vh",
           overflowY: "auto",
           border: "3px solid var(--neon-cyan, #19E3FF)",
-          background: "#050505",
+          background: "#050506",
           boxShadow: "0 0 30px rgba(25,227,255,0.22), 0 0 52px rgba(255,31,160,0.1)",
           padding: 18,
           position: "relative",
@@ -125,7 +125,7 @@ export default function InstallModal({ open, onClose }: { open: boolean; onClose
         )}
 
         {!isIos && (
-          <p style={{ color: "#8a8a92", fontSize: "0.8rem", lineHeight: 1.45, marginBottom: 10 }}>
+          <p style={{ color: "#8a8a94", fontSize: "0.8rem", lineHeight: 1.45, marginBottom: 10 }}>
             {installReady ? "Or do it yourself:" : "Your browser will offer a one-tap Install once it's ready, or do it now:"}
           </p>
         )}

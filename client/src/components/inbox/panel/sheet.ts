@@ -1,25 +1,24 @@
 // Shared design constants for the Inbox bottom-sheet, ported verbatim from the
 // Zaylist "Member / Admin / Owner Inbox" design handoff. Values are the
 // final source of truth for this surface.
-import type { CSSProperties } from "react";
 
 export const C = {
   // surfaces
-  page: "#080809",
+  page: "#070708",
   sheet: "#0d0d10",
-  nav: "#0a0a0c",
+  nav: "#0a0a0a",
   card: "#0c0c0f",
-  list: "#131317",
-  inset: "#141418",
-  inset2: "#0f0f12",
-  hover: "#1b1b21",
-  seg: "#26262e",
+  list: "#101014",
+  inset: "#101014",
+  inset2: "#0d0d10",
+  hover: "#1c1c22",
+  seg: "#24242c",
   // borders / dividers
   border: "#1c1c22",
-  border2: "#1e1e25",
-  border3: "#22222a",
-  borderFaint: "#17171c",
-  divider: "#1a1a1f",
+  border2: "#1c1c22",
+  border3: "#24242c",
+  borderFaint: "#17171d",
+  divider: "#1c1c22",
   // neons
   lime: "#D4FF00",
   limeSoft: "#D4FF00",
@@ -34,48 +33,17 @@ export const C = {
   blueCyan: "#38d9ff",
   // text
   heading: "#fff",
-  body: "#d6d6dc",
-  body2: "#e6e6ea",
-  muted: "#9a9aa2",
+  body: "#d8d8e0",
+  body2: "#e0e5ec",
+  muted: "#999999",
   muted2: "#c8c4bb",
-  meta: "#8a8a92",
-  faint: "#6a6a72",
-  faint2: "#55555c",
-  dim: "#45454d",
+  meta: "#8a8a94",
+  faint: "#666666",
+  faint2: "#5c5c66",
+  dim: "#3a3a44",
 } as const;
 
 export const MONO = "ui-monospace,Menlo,monospace";
-export const DISPLAY = "'Barlow Condensed',sans-serif";
-export const BODY = "'Inter',sans-serif";
-
-export const sectionTitle: CSSProperties = {
-  margin: "24px 2px 12px",
-  fontFamily: DISPLAY,
-  fontWeight: 800,
-  fontSize: 22,
-  letterSpacing: ".02em",
-  color: C.heading,
-};
-
-export const kicker = (color: string): CSSProperties => ({
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  margin: "0 2px 12px",
-  fontFamily: MONO,
-  fontSize: 10,
-  letterSpacing: ".14em",
-  fontWeight: 600,
-  color,
-});
-
-export const barTrack: CSSProperties = {
-  height: 6,
-  borderRadius: 999,
-  background: C.divider,
-  overflow: "hidden",
-};
-
 // horizontal bar-chart rows: [label, value, optional display]
 export function hbars(
   rows: Array<[string, number, string?]>,

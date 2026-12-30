@@ -63,7 +63,7 @@ function openLabelFor(item: HubFeedItem): string {
     case "sellz":
       return "Open SELLZ listing";
     case "housing":
-      return "Open My Hoüz listing";
+      return "Open Haüz listing";
     case "outz":
       return "Open destination post";
     case "checkin":
@@ -189,7 +189,7 @@ export default function HubFeedCard({ item, compact = false }: Props) {
 
   const BOARD_ACCENTS: Record<string, string> = {
     gig: "var(--board-gigs)",
-    gifting: "var(--neon-yellow)",
+    gifting: "var(--room-giftz)",
     spotted: "var(--neon-magenta)",
     housing: "var(--panel-cyan)",
   };
@@ -503,7 +503,7 @@ export default function HubFeedCard({ item, compact = false }: Props) {
         {spottedOpen && item.spotted && (
           <SpottedDetailModal
             postId={item.spotted.id}
-            title={item.title || item.text || "Missed connection"}
+            title={item.title || item.text || "Untitled post"}
             body={item.text || ""}
             place={item.place || ""}
             kindLabel={item.spotted.kindLabel}

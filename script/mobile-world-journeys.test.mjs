@@ -109,7 +109,7 @@ for (const member of [false, true]) {
     async function pick(room) {
       await page.locator('.mobile-world-dock [aria-haspopup="dialog"]').tap();
       const dialog = page.getByRole('dialog', { name: 'All worlds' });
-      const label = { houz: 'My Hoüz', boardz: 'Glitz' }[room] || room;
+      const label = { houz: 'Haüz', boardz: 'Glitz' }[room] || room;
       await dialog.getByRole('button', { name: new RegExp('^' + label + '$', 'i') }).tap();
       await dialog.waitFor({ state: 'hidden' });
     }

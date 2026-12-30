@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { useInlineBoardCard } from "@/components/board/BoardCardContinuity";
 import {BOARD_TEXT_LIMITS,BOARD_NEIGHBORHOODS} from "@shared/boardCardPresentation";
 import BoardComposerPreview from "@/components/board/BoardComposerPreview";
@@ -103,7 +104,7 @@ export default function SpottedDetailModal({
         ref={dialogRef}
         role="dialog"
         aria-modal={inline ? undefined : true}
-        aria-label={title || "Missed connection"}
+        aria-label={title || "Untitled post"}
         tabIndex={-1}
         className={`boardz-open-surface board-detail-modal board-detail-modal--spotted board-detail-modal--glass board-open-card--shared pdx-glass-rebind board-open-readable board-open-readable--mizzed${presentation ? " ab-open-card" : ""}`}
         onClick={e => e.stopPropagation()}
@@ -138,7 +139,7 @@ export default function SpottedDetailModal({
           {status === "EXPIRED" && <MizzedRenewButton postId={postId} />}
           {editing ? <form onSubmit={e=>{e.preventDefault();ownerMutation.mutate({method:"PUT",data:{title:editTitle,body:editBody}});}}><label>Title<input className="board-text-field" maxLength={BOARD_TEXT_LIMITS.title} value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Message<textarea className="board-text-field" maxLength={500} rows={5} required value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><Button type="submit" disabled={ownerMutation.isPending||!editBody.trim()}>Save changes</Button><Button type="button" onClick={()=>setEditing(false)}>Cancel</Button></form> : <Button onClick={()=>setEditing(true)}>Edit connection</Button>}
           {status==="ACTIVE" && <Button disabled={ownerMutation.isPending} onClick={()=>ownerMutation.mutate({method:"PUT",data:{status:"ARCHIVED"}})}>Close connection</Button>}
-          <Button disabled={ownerMutation.isPending} onClick={()=>{if(confirm("Delete this connection?"))ownerMutation.mutate({method:"DELETE"},{onSuccess:onClose});}}>Delete</Button>
+          <Button disabled={ownerMutation.isPending} onClick={()=>{void confirmSheet({kicker:"MIZZED · DELETE",title:"Delete this connection?",confirmLabel:"Delete",cancelLabel:"Keep it",destructive:true}).then(ok=>{if(ok)ownerMutation.mutate({method:"DELETE"},{onSuccess:onClose});});}}>Delete</Button>
         </div> : status === "EXPIRED" ? null : status !== "ACTIVE" ? <p role="status">This connection is closed.</p> : <div className="board-detail-modal__actions" style={{ position: "relative", zIndex: 1 }}>
           {!user && <Button onClick={() => setShowAuth(true)}>Sign in to reply</Button>}
           <details><summary>Report this connection</summary><label>Reason<input className="board-text-field" value={reportReason} onChange={e=>setReportReason(e.target.value)}/></label><Button disabled={!reportReason.trim()||reportMutation.isPending} onClick={()=>user ? reportMutation.mutate() : setShowAuth(true)}>Send report</Button></details>

@@ -7,9 +7,18 @@ import { DEFAULT_ATTENDANCE_PHRASE_KEY, attendancePhraseLabel } from "@shared/at
 import { RSVP_CHECKINS_KEY, RSVP_SUMMARIES_KEY, type CheckInRow } from "@/lib/optimisticCache";
 
 import {askAfterzConsent} from "@/components/afterz/NightConsent";
+import { confirmSheet } from "@/components/ConfirmSheet";
 
-export function confirmAttendanceRemoval() {
-  return window.confirm("Remove your attendance and take this event out of your heart stack?");
+/** Zaylist ConfirmSheet in place of the browser box (audit C050, Dec 30 2026). */
+export function confirmAttendanceRemoval(): Promise<boolean> {
+  return confirmSheet({
+    kicker: "EVENTZ · ATTENDANCE",
+    title: "Remove your attendance?",
+    body: "This takes the event out of your heart stack.",
+    confirmLabel: "Remove",
+    cancelLabel: "Keep it",
+    destructive: true,
+  });
 }
 export function useEventRsvp(onRecorded?:(going:boolean)=>void) {
   const { user } = useAuth();
@@ -63,10 +72,17 @@ export function useEventRsvp(onRecorded?:(going:boolean)=>void) {
     if (userId == null) { setShowAuth(true); return; }
     if (query.isError) { void query.refetch(); return; }
     if (query.isPending || isRsvpPending(eventId)) return;
-    if (myEventIds.has(eventId) && !confirmedRemoval && !confirmAttendanceRemoval()) return;
-    pending.current.add(`${userId}:${eventId}`);
-    invalidatePending(n => n + 1);
-    mutation.mutate({ eventId, actor: userId, nextGoing: !myEventIds.has(eventId), removal: confirmedRemoval });
+    const run = () => {
+      if (isRsvpPending(eventId)) return;
+      pending.current.add(`${userId}:${eventId}`);
+      invalidatePending(n => n + 1);
+      mutation.mutate({ eventId, actor: userId, nextGoing: !myEventIds.has(eventId), removal: confirmedRemoval });
+    };
+    if (myEventIds.has(eventId) && !confirmedRemoval) {
+      void confirmAttendanceRemoval().then(ok => { if (ok) run(); });
+      return;
+    }
+    run();
   };
   return { myEventIds, toggleRsvp, showAuth, setShowAuth, isRsvpPending, loading: !!user && query.isPending, error: !!user && query.isError, retry: query.refetch };
 }

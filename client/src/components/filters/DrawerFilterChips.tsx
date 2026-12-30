@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react";
 import { DRAWER_CATEGORY_FILTERS, DRAWER_TAG_FILTERS, DRAWER_TIME_FILTERS, isDrawerFilterOn, toggleDrawerFilter, type DrawerFilterGroup, type DrawerFilterState } from "@shared/drawerFilters";
 import { isPlacezType } from "@shared/directoryTheme";
+import { FilterChip } from "@/components/ds/FilterChip";
 import "./DrawerFilterChips.css";
 
 const sections = [
@@ -18,11 +18,12 @@ export default function DrawerFilterChips({value, onChange, groups}: {
       const chips = section.chips.filter(chip => !groups || groups.includes(chip.group));
       if (!chips.length) return null;
       return <div className="drawer-filters__row" key={section.label} role="group" aria-label={section.label}>
-        {chips.map(chip => <button key={chip.id} type="button" className="drawer-filters__chip"
-          style={{"--piece": isPlacezType(chip.id) ? chip.accent : "var(--text-meta)"} as CSSProperties}
-          aria-pressed={isDrawerFilterOn(value, chip)} onClick={() => onChange(toggleDrawerFilter(value, chip))}>
-          {isPlacezType(chip.id) && <i aria-hidden="true"/>}{chip.label}
-        </button>)}
+        {/* One FilterChip, compact size (audit C047, Dec 30 2026). */}
+        {chips.map(chip => <FilterChip key={chip.id} size="compact" className="drawer-filters__chip"
+          accent={isPlacezType(chip.id) ? chip.accent : "var(--text-meta)"} showDot={isPlacezType(chip.id)}
+          selected={isDrawerFilterOn(value, chip)} onToggle={() => onChange(toggleDrawerFilter(value, chip))}>
+          {chip.label}
+        </FilterChip>)}
       </div>;
     })}
   </div>;

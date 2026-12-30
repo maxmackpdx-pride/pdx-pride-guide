@@ -1,4 +1,5 @@
 import { useListingDraft } from "@/components/inbox/useListingDraft";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { GigReply } from "@/components/gigz/GigReply";
 import BoardAreaSelect from "@/components/board/BoardAreaSelect";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
@@ -17,7 +18,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link } from "wouter";
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, MapPin, Plus, Share2, Sparkle, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, MapPin, Plus, Sparkle, Trash2, Zap } from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
@@ -424,7 +426,7 @@ export function GigListingCard({
             </div>
           ) : null}
           <div className="gifting-listing-actions">
-            <button className="pdx-glass-rebind" type="button" onClick={handleShare}><Share2 size={14} /> Share</button>
+            <button className="pdx-glass-rebind" type="button" onClick={handleShare}><ShareIcon size={14} /> Share</button>
             {gig.username && profileHref ? (
               <Link href={profileHref} className="pdx-glass-rebind">View @{gig.username}&apos;s profile</Link>
             ) : null}
@@ -441,7 +443,8 @@ export function GigListingCard({
                 className="gifting-delete-btn"
                 disabled={deleteMutation.isPending}
                 onClick={() => {
-                  if (confirm(`Delete "${gig.title}"?`)) deleteMutation.mutate();
+                  void confirmSheet({ kicker: "GIGZ · DELETE", title: `Delete "${gig.title}"?`, confirmLabel: "Delete", cancelLabel: "Keep it", destructive: true })
+                    .then(ok => { if (ok) deleteMutation.mutate(); });
                 }}
               >
                 <Trash2 size={14} /> Delete post
@@ -640,7 +643,9 @@ export function GigComposer({initialType = "POSTING_GIG", onClose, onPosted, pre
   const hasDraft = form.formState.isDirty || acceptRules || mapLocation !== null || motifChoice !== "default"
     || venueQuery !== (venueName ?? "") || Object.entries(newBusinessForm).some(([key, value]) => key === "type" ? value !== "bar" : Boolean(value));
   const dismiss = () => {
-    if (!mutation.isPending && (!hasDraft || window.confirm("Discard this gig draft?"))) onClose();
+    if (mutation.isPending) return;
+    if (!hasDraft) { onClose(); return; }
+    void confirmSheet({ kicker: "GIGZ · DRAFT", title: "Discard this gig draft?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }).then(ok => { if (ok) onClose(); });
   };
 
   return (

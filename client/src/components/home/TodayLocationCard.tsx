@@ -58,7 +58,7 @@ export default function TodayLocationCard({ location, onRequireAuth, size = "tal
         {isPlace && <img className={`today-location__brand${isPlace ? " today-location__brand--business" : ""}`} src={businessLogo || "/brand/outzide.png"} alt={isPlace ? `${location.name} logo` : "OutZide"} onError={event => { if (isPlace) { event.currentTarget.onerror = null; event.currentTarget.src = directoryFallbackLogo(kind); } }} />}
       </div>
       <div className="tonight-card__body">
-        <p className="rail-card-room"><img className={isPlace ? "rail-card-room__logo rail-card-room__logo--white" : "rail-card-room__logo"} src={isPlace ? "/brand/family/our-placez.svg" : "/brand/outzide.png"} alt={location.room} /></p>
+        <p className="rail-card-room"><img className={isPlace ? "rail-card-room__logo rail-card-room__logo--white" : "rail-card-room__logo"} src={isPlace ? "/brand/family/placez.svg" : "/brand/outzide.png"} alt={location.room} /></p>
         <p className="tonight-card__time">{label}</p>
         <h3 title={location.name} aria-label={location.name}>{isPlace ? location.name : <span aria-hidden="true"><RansomTitle text={location.name} seed={location.key} /></span>}</h3>
         <p className="tonight-card__venue"><MapPin size={16} aria-hidden="true" /><span>{location.detail}</span></p>

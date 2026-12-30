@@ -92,7 +92,7 @@
 /* Admin keys banner (desktop rail + mobile admin drawer) Deep-glass §2.13: MAGENTA outline/bloom (never hub cyan). Re-declare glass recipes on this node so --c = magenta wins. */ .hub-keys.pdx-glass-rebind {
   --c: var(--panel-magenta, var(--neon-magenta, #ff1fa0));
   --glass-card-bg:
-    radial-gradient(90% 70% at 50% 46%, #000 0%, #000 34%, #030304 70%, color-mix(in srgb, var(--c) 8%, #050408) 100%),
+    radial-gradient(90% 70% at 50% 46%, #000 0%, #000 34%, #030304 70%, color-mix(in srgb, var(--c) 8%, #08080c) 100%),
     radial-gradient(120% 78% at 50% 122%, color-mix(in srgb, var(--c) 20%, transparent), transparent 56%);
   --glass-card-border: 1px solid color-mix(in srgb, var(--c) 65%, #101014);
   --glass-card-shadow:
@@ -242,78 +242,12 @@
   background: #000;
 }
 
-.hub-keys__darkroom-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-  pointer-events: none;
-  user-select: none;
-}
-
-.hub-keys__darkroom-img--base {
-  z-index: 1;
-}
-
-.hub-keys__darkroom-img--ghost {
-  z-index: 2;
-  mix-blend-mode: screen;
-  opacity: 0;
-}
-
-.hub-keys__darkroom-img--a {
-  filter: saturate(2.2) brightness(1.2) hue-rotate(-35deg);
-  animation: hubKeysDarkroomGlitchA 3.2s steps(1) infinite, hubKeysDarkroomSlip 3.2s steps(1) infinite;
-}
-
-.hub-keys__darkroom-img--b {
-  filter: saturate(2.3) brightness(1.2) hue-rotate(45deg);
-  animation: hubKeysDarkroomGlitchB 3.2s steps(1) infinite, hubKeysDarkroomSlip 3.2s steps(1) infinite;
-}
-
-@keyframes hubKeysDarkroomGlitchA {
-  0%, 86%, 100% { opacity: 0; transform: none; }
-  88% { opacity: 0.85; transform: translate(-2px, 1px); }
-  92% { opacity: 0.7; transform: translate(2px, -1px); }
-  96% { opacity: 0; transform: none; }
-}
-
-@keyframes hubKeysDarkroomGlitchB {
-  0%, 86%, 100% { opacity: 0; transform: none; }
-  89% { opacity: 0.85; transform: translate(2px, -1px); }
-  93% { opacity: 0.7; transform: translate(-2px, 1px); }
-  97% { opacity: 0; transform: none; }
-}
-
-@keyframes hubKeysDarkroomSlip {
-  0%, 87%, 100% { clip-path: inset(0 0 0 0); }
-  88% { clip-path: inset(12% 0 55% 0); }
-  90% { clip-path: inset(48% 0 18% 0); }
-  93% { clip-path: inset(0 0 0 0); }
-}
-
 .hub-keys__darkroom-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   position: relative;
   z-index: 2;
-}
-
-html.calm-mode .hub-keys__darkroom-img--ghost,
-:root[data-calm="true"] .hub-keys__darkroom-img--ghost {
-  display: none;
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hub-keys__darkroom-img--ghost {
-    display: none;
-    animation: none;
-  }
 }
 
 /* Calm: solid slab, no blur/bloom */
@@ -340,52 +274,6 @@ html.calm-mode .hub-keys,
   }
 }
 
-.hub-card {
-  border: 1px solid #1c1c22;
-  border-radius: 16px;
-  background: #0b0b0b;
-  overflow: hidden;
-}
-
-.hub-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px 13px;
-  border-bottom: 1px solid #1c1c22;
-}
-
-.hub-card__title-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.hub-card__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--neon-cyan, #00ffff);
-  box-shadow: 0 0 10px var(--neon-cyan, #00ffff);
-  flex: none;
-}
-
-.hub-card__title {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-size: 21px;
-  color: var(--neon-cyan, #00ffff);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.hub-card__sub {
-  font-size: 11px;
-  color: #666;
-}
-
 /* .hub-thread / .hub-empty - consolidated in hub-v2.css (Experiment 101 register) */
 
 .hub-widget-stack {
@@ -400,7 +288,7 @@ html.calm-mode .hub-keys,
   overflow: hidden;
   border-radius: 16px;
   padding: 18px 20px;
-  background: linear-gradient(160deg, #0a1420, #0a0a0a 55%, #120818);
+  background: linear-gradient(160deg, #181820, #0a0a0a 55%, #120818);
   border: 1px solid rgba(255, 140, 0, 0.34);
 }
 
@@ -472,7 +360,7 @@ html.calm-mode .hub-keys,
 }
 
 .hub-weather__temp {
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-hero), sans-serif;
   font-weight: 900;
   font-size: 52px;
   line-height: 0.9;
@@ -506,7 +394,7 @@ html.calm-mode .hub-keys,
 
 .hub-weather__now {
   font-size: 11px;
-  color: #8c8980;
+  color: #999999;
   line-height: 1.3;
 }
 

@@ -5,6 +5,7 @@ import { adjacentMapHref } from '../demo-b/fullMap';
 import { edgeStart, onTouchAbort, touchBusy } from '@/lib/touchSafety';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { GlassPieceLens } from '@/components/ds/GlassPieceLens';
 import './DockDrawer.css';
 
 export type DockStop = 0 | 1 | 2;
@@ -159,7 +160,7 @@ export default function DockDrawer({
       type="button"
       className="dock-drawer__grip"
       ref={gripRef}
-      aria-label={mapRoom ? (stop?'Close ':'Open ')+ariaLabel : stop === 0 ? `Open ${ariaLabel}` : stop === 2 ? 'Drag down to shrink or close' : maxStops === 2 ? 'Drag up for full screen, down to close' : 'Drag down to close'}
+      aria-label={mapRoom ? (stop?'Close ':'Open ')+ariaLabel : stop === 0 ? `Open ${ariaLabel}` : stop === 2 ? 'Pull down to shrink or close' : maxStops === 2 ? 'Pull up for full screen, down to close' : 'Pull down to close'}
       aria-expanded={stop > 0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -212,6 +213,10 @@ export default function DockDrawer({
       aria-modal={stop === 2}
       aria-label={ariaLabel}
     >
+      {/* Rim refraction on the 2.0 drawer glass (audit C022, Dec 30 2026):
+          the existing lens, gated on CSS.supports("backdrop-filter","url()");
+          engines without it keep today's tint + saturate glass. */}
+      <GlassPieceLens />
       {grip}
       <div className="dock-drawer__body">
         {brand && <div className="dock-drawer__brand">{brand}</div>}

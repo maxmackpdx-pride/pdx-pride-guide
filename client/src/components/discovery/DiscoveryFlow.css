@@ -2,7 +2,7 @@
 .discovery-survey { max-width: 880px; margin: 0 auto; padding: 64px 24px 80px; text-align: center; }
 .discovery-kicker { display:flex; justify-content:center; align-items:center; gap:12px; margin:0 0 24px; color:var(--discovery-kicker-accent, var(--discovery-accent)); font:700 16px/1.4 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; }
 .discovery-kicker > span { width:36px; height:36px; display:grid; place-items:center; flex:none; border:1px solid currentColor; border-radius:50%; background:var(--z-black); font-weight:700; }
-.discovery-survey h2 { margin:0; font:900 43.2px/1.12 var(--font-display); text-transform:uppercase; color:var(--text-heading); text-shadow:0 2px 5px var(--z-black); }
+.discovery-survey h2 { margin:0; font:900 43.2px/1.12 var(--font-hero); text-transform:uppercase; color:var(--text-heading); text-shadow:0 2px 5px var(--z-black); }
 .discovery-intro { margin:16px auto 40px; max-width:52ch; font:18px/1.7 var(--font-body); color:var(--text-body); }
 .discovery-choices.pdx-glass-rebind { --c:var(--discovery-accent); display:flex; flex-wrap:wrap; gap:8px; padding:8px; border:1px solid color-mix(in srgb,var(--discovery-accent) 55%,transparent); border-radius:16px; background:var(--glass-card-bg); box-shadow:var(--glass-card-shadow); }
 .discovery-choices button { position:relative; isolation:isolate; flex:1 1 180px; display:flex; flex-direction:column; justify-content:center; gap:6px; min-width:0; min-height:64px; padding:18px 20px; border:1px solid color-mix(in srgb,var(--discovery-accent) 42%,var(--text-heading) 12%); border-radius:12px; background:linear-gradient(165deg,color-mix(in srgb,var(--discovery-accent) 10%,transparent),transparent 65%),var(--z-oled); box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text-heading) 13%,transparent),0 6px 16px color-mix(in srgb,var(--z-black) 55%,transparent); color:var(--text-heading); cursor:pointer; transition:background .25s ease,border-color .25s ease,box-shadow .25s ease; }
@@ -18,7 +18,7 @@
 @media(prefers-reduced-motion:reduce){.discovery-flow *{scroll-behavior:auto}}
 /* Keep survey rhythm intact inside legacy board typography scopes. */
 .discovery-flow .discovery-survey .discovery-kicker { margin:0 0 24px; color:var(--discovery-kicker-accent, var(--discovery-accent)); font:700 16px/1.4 var(--font-mono); }
-.discovery-flow .discovery-survey h2 { margin:0; font:900 43.2px/1.12 var(--font-display); }
+.discovery-flow .discovery-survey h2 { margin:0; font:900 43.2px/1.12 var(--font-hero); }
 .discovery-flow .discovery-survey .discovery-intro { margin:16px auto 40px; font:18px/1.7 var(--font-body); }
 .discovery-flow .discovery-kicker--results { margin:0 0 40px; }
 @media(max-width:600px){.discovery-flow .discovery-survey h2{font-size:clamp(32px,9vw,38.88px)}.discovery-flow .discovery-survey .discovery-intro{font-size:17px;margin-bottom:32px}}

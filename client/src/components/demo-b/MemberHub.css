@@ -27,7 +27,7 @@
 .b-member .hb-tabs button[aria-pressed=true] b {color:var(--z-oled)}
 
 .b-member .hb-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.b-member .hb-tile {all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:152px;padding:16px;border-radius:14px;border:1px solid var(--hb-line);background:var(--hb-s1);color:var(--text-hi);cursor:pointer;text-align:left;text-transform:none;letter-spacing:0;font:400 14px/1.35 var(--font-body);transition:transform 220ms cubic-bezier(.2,.8,.2,1)}
+.b-member .hb-tile {all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:152px;padding:16px;border-radius:14px;border:1px solid var(--hb-line);background:var(--hb-s1);color:var(--text-hi);cursor:pointer;text-align:left;text-transform:none;letter-spacing:0;font:400 14px/1.35 var(--font-body);transition:transform 220ms var(--ease-out)}
 .b-member .hb-tile:focus-visible {outline:2px solid var(--neon-cyan);outline-offset:2px}
 .b-member .hb-next, .b-member .hb-wide {grid-column:1/-1}
 .b-member .hb-next {border-color:var(--neon-cyan);background:radial-gradient(120% 140% at 90% 0%,var(--hb-next-deep),var(--hb-s1) 60%);justify-content:flex-start;gap:6px}
@@ -75,7 +75,7 @@
 .b-member .deck-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,46%),1fr));gap:20px 12px}
 .b-member .hb-deck .deck-card {display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;padding:0;border:none;background:none;color:var(--text-hi);cursor:pointer;overflow-wrap:anywhere}
 .b-member .deck-art {display:grid;place-items:center;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 85% 10%,color-mix(in srgb,var(--tint) 37%,var(--evz-ink-0a0a0e)),var(--fbx-chip-bg) 90%)}
-.b-member .deck-art i {font:900 84px var(--font-display);color:var(--tint)}
+.b-member .deck-art i {font:900 84px var(--font-hero);color:var(--tint)}
 .b-member .deck-art img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .b-member [data-deck-world=Eventz] .deck-art img {object-fit:contain}
 .b-member [data-deck-world=Eventz] .deck-art img.deck-fill {object-fit:cover;filter:blur(12px) brightness(.55);transform:scale(1.25);background:var(--fbx-chip-bg)}
@@ -168,7 +168,7 @@
 .b-member .hb-build-options [data-world=artitz] svg {color:var(--room-artitz)}
 .b-member .hb-build-options [data-world=afterz] svg {color:var(--room-afterz)}
 .b-member .hb-build-options :is([data-world=ridez],[data-world=outzide]) svg {color:var(--neon-orange)}
-.b-member .hb-build-options [data-world=sellz] svg {color:var(--glitz-silver)}
+.b-member .hb-build-options [data-world=sellz] svg {color:var(--glitz-platinum)}
 .b-member .hb-build-options [data-world=needz] svg {color:var(--green-acid)}
 .b-member .hb-build-options a:is(:hover,:focus-visible) {border-color:var(--neon-cyan)}
 @media(max-width:360px) {

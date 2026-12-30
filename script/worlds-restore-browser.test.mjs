@@ -113,7 +113,7 @@ test("Desktop Home, PLACEZ Posts, A–Z and Help use the 2.0 shell", options, as
   await page.getByRole("tablist",{name:"Place categories"}).waitFor();
 
   await open(page, "/directory/a-z");
-  await page.getByRole("heading",{name:"Every place, A–Z"}).waitFor();
+  await page.getByRole("heading",{name:"Every place, A to Z"}).waitFor();
   const redirect = await page.request.get("/help?source=bookmark", {maxRedirects:0});
   assert.equal(redirect.status(),301);
   assert.equal(redirect.headers().location,"/hub/help?source=bookmark");

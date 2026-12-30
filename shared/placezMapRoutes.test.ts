@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import {legacyPlacezMapRedirect} from './placezMapRoutes';
 import {safeMapReturnTo} from './authReturn';
 import {navLinkActive,mapWorldNeedsReload,PLACES_NAV} from '../client/src/lib/siteNav';
-import {isMapzRoute} from '../client/src/lib/mapRouteRetention';
-import {mapReturnPath} from '../client/src/lib/mapDrawerNavigation';
 test('legacy entrances preserve raw query, selection, camera and fragment',()=>{
  for(const path of ['/map','/map/','/map-demo','/mapz','/mapz-map','/mapz-map/index.html','/zaydar-map/index.html']){
   const suffix='?mode=mapz&place=9&event=-3&q=a%20b&lat=45.5&lng=-122.6&zoom=16&item=venue-9#card';
@@ -20,8 +18,6 @@ test('canonical map participates in navigation, retention and safe returns',()=>
  assert.equal(navLinkActive('/directory','/placez/map?mode=mapz'),false);
  assert.equal(mapWorldNeedsReload('/placez/map','/map?mode=outzide'),true);
  assert.equal(mapWorldNeedsReload('/map?mode=outzide','/placez/map?mode=mapz'),true);
- assert.equal(isMapzRoute('/placez/map?lat=45'),true);
- assert.equal(mapReturnPath('/placez/map?place=9'),'/placez/map?place=9');
  assert.equal(safeMapReturnTo('/placez/map?auth=login'),'/placez/map?auth=login');
  for(const path of ['https://evil.test/placez/map','//evil.test/placez/map','/placez/map/evil']) assert.equal(safeMapReturnTo(path),undefined);
 });

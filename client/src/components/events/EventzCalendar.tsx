@@ -47,8 +47,8 @@ type Period = typeof periods[number][0];
 const filterTags = DRAWER_TAG_FILTERS.filter(tag => tag.id !== "public" && isEventTypeFilterLabel(tag.label))
   .sort((a,b) => Number(b.id === "21plus") - Number(a.id === "21plus"));
 const sorts = [
-  ["start_time","Soonest"], ["reverse","Latest"], ["title_az","A–Z"], ["title_za","Z–A"],
-  ["venue_az","Venue A–Z"], ["end_time","End time"], ["day_start","Weekday"],
+  ["start_time","Soonest"], ["reverse","Latest"], ["title_az","A to Z"], ["title_za","Z to A"],
+  ["venue_az","Venue A to Z"], ["end_time","End time"], ["day_start","Weekday"],
 ] as const;
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const month = new Intl.DateTimeFormat("en-US", {month: "short", timeZone: "UTC"});
@@ -173,8 +173,8 @@ function Calendar(props: Props & {params: URLSearchParams}) {
   const past = filtered.filter(row => row.past).sort((a,b) => b.start - a.start);
   const weekendDates = props.demoB && (sunday === 0 || weekend.night)
     ? (weekend.night ? "Sunday night" : "Until Mon 2 AM")
-    : calendar[friday].short + " – " + calendar[sunday].short;
-  const labels = ["6 PM – 2 AM", weekendDates,
+    : calendar[friday].short + " to " + calendar[sunday].short;
+  const labels = ["6 PM to 2 AM", weekendDates,
     "Through " + calendar[sunday].short, "All dates"];
 
   function choose(range: Period) {
@@ -321,7 +321,7 @@ function Flyer({row, open, save, saving}: {row: Item; open: Props["onOpen"]; sav
       <span className="ez-facts">{facts}{going && !past ? " · Going" : ""}</span>
     </button>
     {!past && <button type="button" className="ez-save" disabled={saving} aria-pressed={saved}
-      aria-label={(saved ? "Remove private save for " : "Save privately to My Schedule, ") + event.title}
+      aria-label={(saved ? "Remove private save for " : "Save privately, ") + event.title}
       onClick={() => save(event.id)}><Bookmark fill={saved ? "currentColor" : "none"} size={18} aria-hidden /></button>}
   </article>;
 }

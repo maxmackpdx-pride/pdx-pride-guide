@@ -65,7 +65,7 @@ export function directoryVenueAddressConflicts(
 
     const warning =
       `IMPORTANT: Address does not match directory for ${brand.name}. ` +
-      `Listing: “${listingAddr.slice(0, 80)}” · On file: “${dirAddr.slice(0, 80)}” — verify venue or reject.`;
+      `Listing: “${listingAddr.slice(0, 80)}” · On file: “${dirAddr.slice(0, 80)}”. Verify venue or reject.`;
 
     out.push({
       businessId: brand.businessId,

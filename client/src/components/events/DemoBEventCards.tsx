@@ -1,6 +1,7 @@
 import { EventMeetup } from "../scenez/EventMeetupNotice";
 import { createContext, useContext, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play } from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
 import { Link } from "wouter";
 import { openShowVote } from "../plans/FriendPlans";
 import { useAuth } from "@/context/AuthContext";
@@ -154,11 +155,17 @@ function MiniGrid({rows, posters, onOpen}: {rows: Item[]; posters: boolean; onOp
             <strong>{row.event.title}</strong>
             <span className="ezb-time">{posters || up ? when(row) : shortTime(row)}</span>
             {(posters || up) && <><span className="ezb-place">{row.event.venueName}</span><span className="ezb-facts">{row.facts}{row.going ? " · Going" : ""}</span></>}
-            {up && <span className="ezb-view">{row.past ? "View Mizzed" : "View event"} <ChevronRight size={14} aria-hidden /></span>}
+            {up && <span className="ezb-view">{row.past ? "View Mizzed" : "View details"} <ChevronRight size={14} aria-hidden /></span>}
           </span>
         </button>
-        {(posters || up) && !row.past && <EventFrontHeart listing={row.event} className="ezb-heart" />}
-        <QuickRsvp row={row} onOpen={onOpen} />
+        {/* Tall poster fronts keep the heart at the right end of the footer action bar (glass/event-card-system, audit C021). */}
+        {posters ? <div className="ezb-foot">
+          <QuickRsvp row={row} onOpen={onOpen} />
+          {!row.past && <EventFrontHeart listing={row.event} className="ezb-heart" />}
+        </div> : <>
+          {up && !row.past && <EventFrontHeart listing={row.event} className="ezb-heart" />}
+          <QuickRsvp row={row} onOpen={onOpen} />
+        </>}
       </article>;
     })}
   </div>;
@@ -215,7 +222,7 @@ export function EventSpotlight({rows, onOpen}: {rows: Item[]; onOpen: Open}) {
           <Art row={row} key={row.key} />
           <span className="ezb-plate"><span className="ezb-time">{when(row)}</span>
             <strong>{row.event.title}</strong><span>{row.event.venueName}</span>
-            <span className="ezb-view">View event <ChevronRight size={15} aria-hidden /></span>
+            <span className="ezb-view">View details <ChevronRight size={15} aria-hidden /></span>
           </span>
         </button>
         <EventFrontHeart listing={row.event} className="ezb-heart" />
@@ -325,7 +332,7 @@ export function DemoBEventDetail({row, related, onBack, onTools, onChat, onRelat
         </Suspense>
       </div>}
       {!row.past && <EventPrivateSaveButton eventId={event.id} />}
-      {shareable && <button type="button" onClick={share}><Share2 size={16} aria-hidden/>Share</button>}
+      {shareable && <button type="button" onClick={share}><ShareIcon size={16} aria-hidden/>Share</button>}
       <button className={row.past !== shareable ? "ezb-full" : undefined}
         type="button" onClick={() => onChat(event)}>Event chat</button>
       <button type="button" className="ezb-tools" onClick={() => onTools(event)}>Lineup &amp; event tools<ChevronRight size={17} aria-hidden/></button>

@@ -11,10 +11,12 @@ import HubTriggerContent from "@/components/hub/HubTriggerContent";
 import { useHubPanel } from "@/context/HubPanelContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useInboxAttentionCount } from "@/hooks/useInboxAttentionCount";
+import { useWorkItems } from "@/components/hub/WorkActivity";
+import ZLineIcon from "@/components/ZLineIcon";
 
 const ICONS: Record<string, LucideIcon> = {
   Home, About: Info, Eventz: CalendarDays, Placez: MapPin, Mapz: Map,
-  OutZide: TreePine, "Z/Lists": Layers, "My Hoüz": House, "Our BoardZ": LayoutGrid, Boards: LayoutGrid, Resources: LifeBuoy, NEEDZ: LifeBuoy,
+  OutZide: TreePine, "Z/Lists": Layers, "Haüz": House, "Our BoardZ": LayoutGrid, Boards: LayoutGrid, Resources: LifeBuoy, NEEDZ: LifeBuoy,
 };
 const entryKey = (entry: NavEntry) => entry.type === "link" ? entry.href : entry.id;
 const entryActive = (entry: NavEntry, location: string) => entry.type === "link"
@@ -63,7 +65,7 @@ export function CompactNavigation({ location, onNavigate, entries = PRIMARY_NAV,
         {entry.type === "link" ? <Link href={entry.href} className={className} data-accent={entry.accent} aria-label={entry.label} aria-current={active ? "page" : undefined} onMouseEnter={() => setFocused(key)} onFocus={() => setFocused(key)} onBlur={() => setFocused(null)} onClick={onNavigate}>{content}</Link> :
           <DropdownMenu.Root open={open === key} onOpenChange={value => { if (value) dismissMobileNavOverlays(); setOpen(value ? key : null); }}>
             <DropdownMenu.Trigger className={className} data-accent={accent} aria-label={entry.label} onMouseEnter={() => setFocused(key)} onFocus={() => setFocused(key)} onBlur={() => setFocused(null)}>{content}</DropdownMenu.Trigger>
-            <DropdownMenu.Portal><DropdownMenu.Content className="znav-dropdown pdx-liquid-overlay" aria-label={entry.label} sideOffset={10} align={entry.id === "boards" ? "end" : "start"} collisionPadding={12}>
+            <DropdownMenu.Portal><DropdownMenu.Content className="znav-dropdown" data-glass-piece="overlay" aria-label={entry.label} sideOffset={10} align={entry.id === "boards" ? "end" : "start"} collisionPadding={12}>
               {entry.eyebrow && <DropdownMenu.Label className="znav-eyebrow">{entry.eyebrow}</DropdownMenu.Label>}
               {entry.items.map(item => <DropdownMenu.Item asChild key={item.href}><Link href={item.href} className="znav-menu-link pdx-glass-rebind" data-accent={item.accent ?? entry.accent} aria-current={navLinkActive(activeLocation, item.href) ? "page" : undefined} onClick={event => {
                 onNavigate(); setOpen(null);
@@ -86,15 +88,36 @@ export function CompactHubLink({ onNavigate, textOnly = false }: { active: boole
   </button>;
 }
 
-/** Inbox lives beside Hub and retains the same attention count as the mobile dock. */
+/** Inbox lives beside Hub. Its badge carries the attention count: unread
+ * messages plus the admin queue plus the owner desk (guide floating-inbox),
+ * so pending approvals show before the panel opens. */
 export function CompactInboxLink({ onNavigate }: { onNavigate: () => void }) {
   const { open, openSheet, closeSheet } = useInboxSheet();
-  const { unread:total } = useInboxAttentionCount();
-  return <button type="button" className={`znav-control znav-hub hub-disclosure pdx-glass-rebind${open ? " is-active" : ""}`} data-accent="cyan" data-inbox-open-trigger="header" aria-controls="inbox-panel" aria-expanded={open} aria-haspopup="dialog" aria-label={total > 0 ? `Inbox, ${total} unread` : "Inbox"} title="Inbox" onClick={event => {
+  const { unread, actionQueue, total } = useInboxAttentionCount();
+  const label = total > 0 ? `Inbox, ${unread} unread${actionQueue > 0 ? `, ${actionQueue} to review` : ""}` : "Inbox";
+  return <button type="button" className={`znav-control znav-hub hub-disclosure pdx-glass-rebind${open ? " is-active" : ""}`} data-accent="cyan" data-inbox-open-trigger="header" aria-controls="inbox-panel" aria-expanded={open} aria-haspopup="dialog" aria-label={label} title="Inbox" onClick={event => {
     onNavigate();
     if (open) closeSheet();
     else openSheet({ view: "inbox", account: "personal" }, event.currentTarget);
   }}><HubTriggerContent icon={Mail} count={total} /></button>;
+}
+
+/** Tucker (Dec 20-21 2026): notifications live in a bell next to Inbox, "basically
+ * another notifications inbox". Same view and count as the phone lip's bell. */
+export function CompactAlertsLink({ onNavigate }: { onNavigate: () => void }) {
+  const { open, openOpts, openSheet, closeSheet } = useInboxSheet();
+  const work = useWorkItems();
+  const pending = work.isError ? 0 : work.data?.filter(item => !item.read).length ?? 0;
+  const active = open && openOpts?.view === "alerts";
+  return <button type="button" className={`znav-control znav-hub hub-disclosure pdx-glass-rebind${active ? " is-active" : ""}`} data-accent="cyan" data-alerts-open-trigger="header" aria-controls="inbox-panel" aria-expanded={active} aria-haspopup="dialog" aria-label={pending > 0 ? `Notifications, ${pending} unread work updates` : "Notifications"} title="Notifications" onClick={event => {
+    onNavigate();
+    if (active) closeSheet();
+    else openSheet({ view: "alerts", account: "personal" }, event.currentTarget);
+  }}>
+    <ButtonGlassOptics />
+    <ZLineIcon name="alerts" size={22} className="hub-disclosure__glyph" />
+    {pending > 0 && <span className="hub-disclosure__count" aria-hidden>{pending > 9 ? "9+" : pending}</span>}
+  </button>;
 }
 
 /** The same caption rail scrolls within the phone header, below account controls. */
@@ -110,7 +133,7 @@ export function MobileExploreNavigation({ location, onMessages }: { location: st
   }, []);
   return <Dialog.Root open={open} onOpenChange={value => { if (value) dismissMobileNavOverlays(); setOpen(value); }}>
     <div className="znav-mobile-row"><nav className="znav-mobile-scroll" aria-label="Mobile primary navigation"><CompactNavigation location={location} onNavigate={() => dismissMobileNavOverlays()} /></nav><Dialog.Trigger className="znav-control znav-explore-trigger pdx-glass-rebind" data-accent="cyan" aria-label="Explore all navigation"><span className="znav-icon-row"><Menu size={20} aria-hidden="true" /></span><span className="znav-caption" aria-hidden="true">Explore</span></Dialog.Trigger></div>
-    <Dialog.Portal><Dialog.Overlay className="znav-scrim" /><Dialog.Content className="znav-mobile-sheet pdx-liquid-overlay" onCloseAutoFocus={event => {
+    <Dialog.Portal><Dialog.Overlay className="znav-scrim" /><Dialog.Content className="znav-mobile-sheet" data-glass-piece="overlay" onCloseAutoFocus={event => {
       if (messagesPending.current) { event.preventDefault(); messagesPending.current = false; onMessages(); }
     }}>
       <div className="znav-sheet-heading"><Dialog.Title>Explore Zaylist</Dialog.Title><Dialog.Close className="znav-close" aria-label="Close navigation"><X size={20} /></Dialog.Close></div>

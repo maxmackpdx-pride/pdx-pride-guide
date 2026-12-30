@@ -7,10 +7,13 @@ const GEL = (function(){
   var smooth = function(a,b,x){ var t = clamp01((x-a)/(b-a)); return t*t*(3-2*t); };
   var WHEEL_HEX  = ['#ffffff','#ffffff','#ffdd00','#ff7b00','#ff0000','#ff1fa0','#ff7b00','#00ffff','#2bff00','#d4ff00',glitzGold,'#0066ff','#00ffff'];
   // Preserve the original artwork indices without offering Mizzed on the wheel.
+  // Wheel position -> artwork index. Owner direction (29 Dec 2026): Scenez
+  // (artwork 11) takes the sixth slot Mizzed (artwork 5) left; Eventz stays last.
+  var ORDER = [0,1,2,3,4,11,6,7,8,9,10,12];
   var NW = WHEEL_HEX.length - 1;
   function hexRgb(hex){ var n = parseInt(hex.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
   function wrapProg(p){ var w = p%NW; return w<0 ? w+NW : w; }
-  function wrapIdx(i){ var w = wrapProg(i); return w >= 5 ? w+1 : w; }
+  function wrapIdx(i){ return ORDER[Math.floor(wrapProg(i))]; }
   /* gel.ts rgbAt: circular lerp between adjacent wheel colours, wrapping. */
   function rgbAt(p){
     var wp = wrapProg(p), i = Math.floor(wp);
@@ -197,7 +200,7 @@ function sceneGlass(flow,edge){
  const length=left+right+2*reach
  for(const side of [-1,1]){
    const edgeX=side<0?-left:right
-   for(const [d,col] of [[0,'#ec604cda'],[6,'#b775da99'],[16,'#4168f578'],[reach,'#006aff00']])
+   for(const [d,col] of [[0,'#ec604cda'],[6,'#b775da99'],[16,'#4168f578'],[reach,'#0066ff00']])
      lens.addColorStop(C((edgeX+side*d+left+reach)/length),col)
  }
  c.fillStyle=lens;c.fillRect(-left-reach,-58,length,116)
@@ -335,7 +338,7 @@ function pawPrint(time,m,tint,pose){
    const progress=S(landing+.23,landing+.64,time)
    const x=-82+164*progress
    const glint=c.createLinearGradient(x-21,-6,x+21,6)
-   for(const [at,col] of [[0,'#ffb7c200'],[.32,'#ffced983'],[.46,'#fff'],[.54,'#fff'],[.68,'#ffced983'],[1,'#ffb7c200']])glint.addColorStop(at,col)
+   for(const [at,col] of [[0,'#f5a9b800'],[.32,'#ffced983'],[.46,'#fff'],[.54,'#fff'],[.68,'#ffced983'],[1,'#f5a9b800']])glint.addColorStop(at,col)
    c.save();c.strokeStyle=glint
    c.lineWidth=3.25;c.globalAlpha=.65*reveal;c.stroke(print);c.restore()
  }
@@ -385,8 +388,8 @@ function lightAt(x,h,B,t){
 }
 // Same horizontal color stops as /brand/family/zaylist-primary.svg.
 // Anchor both faces to the same space so the crossover never reverses hue.
-const logoStops=[[0,'#ff005c'],[.18,'#ff5b20'],[.37,'#ffe000'],[.56,'#62f51f'],
- [.75,'#00d5ed'],[.88,'#3167ff'],[1,'#d000d9']]
+const logoStops=[[0,'#ff005c'],[.18,'#ff5b20'],[.37,'#ffdd00'],[.56,'#62f51f'],
+ [.75,'#19e3ff'],[.88,'#0066ff'],[1,'#d000d9']]
 function loopLight(h,B){
  const {radius:R,waist:X}=h
  const reach=min(.44*B,X+.115*B+.13*B*h.surge)
@@ -410,7 +413,7 @@ function loopLight(h,B){
    }
    return sheen
  }
- return {front:dye,back:dye,sheen:polished('#ffffff'),shadow:polished('#130727'),left:'#ff591e',right:'#3167ff'}
+ return {front:dye,back:dye,sheen:polished('#ffffff'),shadow:polished('#130727'),left:'#ff591e',right:'#0066ff'}
 }
 // A figure eight built from two halves with a real over/under crossing.
 // Each layer follows the normal of the moving centerline, so the reflections
@@ -509,8 +512,8 @@ function placeGlyph(t){
  paint(mark,'#ffffff')
  const snip=slot===2?change:slot===3?1-change:0
  if(snip>.005){
-   for(let side of [-1,1])dot(side*20,28,8.8*snip,'#0d0d12')
-   dot(0,0,3.1*snip,'#0d0d12')
+   for(let side of [-1,1])dot(side*20,28,8.8*snip,'#101014')
+   dot(0,0,3.1*snip,'#101014')
  }
  const leaf=slot===0?change:slot===1?1-change:0
  if(leaf>0){c.translate(0,-30);c.scale(leaf,leaf);paint(new Path2D('M0 1Q-1 -20 23 -20Q22 -2 0 1Z'),'#fff')}
@@ -526,31 +529,31 @@ function waypoint(t,m,tint){
    const ring=new Path2D()
    const r=target*(21+19*pressIn)
    ring.ellipse(0,56,r,.254*r,0,0,tau)
-   paint(ring,'#e9f1ff',1.75,.84*target,6)
+   paint(ring,'#e8f0f5',1.75,.84*target,6)
    if(!reduced&&hit>0&&hit<1){
      const u=1-(1-hit)**2,wave=new Path2D(),radius=10+56*u
      wave.ellipse(0,56,radius,.25*radius,0,0,tau)
-     paint(wave,'#f7fbff',2.5-u,.72*(1-u)*gain,6)
-     haze(0,56,31,'#e7f4ff',.58*(1-u)*gain)
+     paint(wave,'#f4f8fa',2.5-u,.72*(1-u)*gain,6)
+     haze(0,56,31,'#e8f0f5',.58*(1-u)*gain)
    }
  }
  c.save()
  c.translate(0,55-lift);c.scale(1+pressIn,1/(1+pressIn));c.translate(0,-55)
  const body=shape(shapes[12],shapes[1],gain)
  const finish=c.createLinearGradient(-16,-56,13,55)
- for(const [s,color] of [[0,'#fff'],[.28,'#f6faff'],[.53,'#fff'],[.82,'#bbcadc'],[1,'#fff']])finish.addColorStop(s,color)
- paint(body,'#eff6ff',0,.47*gain,18)
- paint(body,'#212433',3.2,.44*gain,6)
+ for(const [s,color] of [[0,'#fff'],[.28,'#f4f8fa'],[.53,'#fff'],[.82,'#c5d2dc'],[1,'#fff']])finish.addColorStop(s,color)
+ paint(body,'#e8f0f5',0,.47*gain,18)
+ paint(body,'#24242c',3.2,.44*gain,6)
  paint(body,finish,0,gain)
  paint(body,tint,1.6+.8*gain,1,4)
  if(gain>0){
    const seat=1-S(3.05,3.5,t),r=(17.5+7.5*seat)*gain
    c.translate(0,-16*gain)
    const lip=c.createLinearGradient(0,-r,0,r)
-   lip.addColorStop(0,'#86919f');lip.addColorStop(.57,'#d5dce6');lip.addColorStop(1,'#fff')
+   lip.addColorStop(0,'#8a8a94');lip.addColorStop(.57,'#d3d9df');lip.addColorStop(1,'#fff')
    dot(0,0,r+2*gain,lip,gain)
    const glass=c.createLinearGradient(0,-r,0,r)
-   glass.addColorStop(0,'#272833');glass.addColorStop(.44,'#0d0d12');glass.addColorStop(1,'#040407')
+   glass.addColorStop(0,'#2c2c35');glass.addColorStop(.44,'#101014');glass.addColorStop(1,'#050506')
    dot(0,0,r,glass,gain)
    c.scale(gain,gain)
    c.globalAlpha*=gain
@@ -572,7 +575,7 @@ function build(t){return S(2.64,3.86,t)}
 function blueprint(t,m,B,H){
  if(t>=4.9)return
  const a=m*S(.05,.42,t)*(1-S(3.91,4.9,t)),W=B*.485,Y=min(102,H*.33)
- const blue='#38deff',paper='#98fbff'
+ const blue='#19e3ff',paper='#98fbff'
  c.save();c.globalAlpha=a
  let wash=c.createLinearGradient(0,-Y,0,Y)
  ;[0,.25,.75,1].forEach((v,i)=>wash.addColorStop(v,i===0||i===3?'transparent':'#00569c'))
@@ -622,7 +625,7 @@ function lensArc(){
  const tile=document.createElement('canvas')
  tile.width=192;tile.height=384
  const g=tile.getContext('2d'),band=g.createRadialGradient(-132,192,202,-132,192,272)
- for(const [at,col] of [[0,'#ca240000'],[.28,'#ff36055a'],[.44,'#ffb000be'],[.55,'#adf734bb'],[.66,'#00ccdd97'],[.8,'#304cff74'],[1,'#5227ff00']])band.addColorStop(at,col)
+ for(const [at,col] of [[0,'#ca240000'],[.28,'#ff36055a'],[.44,'#ffb000be'],[.55,'#adf734bb'],[.66,'#00ccdd97'],[.8,'#004dff74'],[1,'#5227ff00']])band.addColorStop(at,col)
  g.fillStyle=band;g.fillRect(0,0,192,384)
  const fade=g.createLinearGradient(0,0,0,384)
  for(const [at,a] of [[0,0],[.36,.29],[.51,1],[.63,.53],[.83,0]])fade.addColorStop(at,'rgba(0,0,0,'+a+')')
@@ -645,7 +648,7 @@ function eclipseFlare(r,light){
  c.translate(-.937*r,-.349*r)
  const intensity=.12+.88*light
  const glow=c.createRadialGradient(0,0,0,0,0,r*(.67+.76*light))
- for(const [s,col] of [[0,'#fffff6'],[.07,'#fff5ae'],[.16,'#ffdd00a8'],[.35,'#ffce004a'],[.58,'#ffbf0024'],[1,'#ffb90000']])glow.addColorStop(s,col)
+ for(const [s,col] of [[0,'#ffffff'],[.07,'#fff5ae'],[.16,'#ffdd00a8'],[.35,'#ffce004a'],[.58,'#ffbf0024'],[1,'#ffb90000']])glow.addColorStop(s,col)
  dot(0,0,2*r,glow,.52+.45*light)
  // A horizontal anamorphic streak with faint secondary diffraction rays.
  function ray(angle,length,halfWidth,alpha){
@@ -664,7 +667,7 @@ function eclipseFlare(r,light){
  }
  haze(0,0,r*(.24+.29*intensity),'#ffe66b',.97)
  haze(0,0,r*(.15+.24*intensity),'#fff7d8',1)
- dot(0,0,r*(.031+.109*light),'#fffefa',1,7)
+ dot(0,0,r*(.031+.109*light),'#ffffff',1,7)
  c.restore()
 }
 function eclipseState(t,m){
@@ -694,7 +697,7 @@ function eclipse(t,state,tint){
    paint(disk,yellow,0,1,7)
    c.save();c.clip(disk)
    const radius=57-10*open,unit=radius/47
-   dot(dx*46*unit,dy*46*unit,radius,'#090909')
+   dot(dx*46*unit,dy*46*unit,radius,'#0a0a0a')
    c.restore()
    c.globalAlpha*=S(.18,.86,open)
    eclipseFlare(46,light)
@@ -1002,7 +1005,7 @@ c.save()
 paint(path,grad,0,.58*(rig?1-rig.silver*m:1),22);paint(path,grad)
 if(rig&&rig.silver){
  let metal=c.createLinearGradient(-span/2,0,span/2,0)
- for(let [u,v] of [[0,'#acbfd900'],[.045,'#afc4e283'],[.095,'#ceddf3cd'],[.16,'#f4faffee'],[.205,'#97abc6'],[.25,'#edf7ff'],[.33,'#adbed4'],[.42,'#eef6ff']]){
+ for(let [u,v] of [[0,'#acbfd900'],[.045,'#afc4e283'],[.095,'#ceddf3cd'],[.16,'#f4f8faee'],[.205,'#97abc6'],[.25,'#e8f0f5'],[.33,'#aeb7c4'],[.42,'#e8f0f5']]){
    metal.addColorStop(u,v);metal.addColorStop(1-u,v)
  }
  paint(path,metal,0,rig.silver*m)
@@ -1011,7 +1014,7 @@ c.restore()
 if(feed?.reveal)paint(path,light.front,0,feed.reveal,10)
 c.save();c.clip(path)
 let shade=c.createLinearGradient(0,-40,0,40)
-;[[0,'#fff3'],[.31,'#fff0'],[.52,'#0000'],[.78,'#11000882'],[1,'#fff1']].forEach(([p,a])=>shade.addColorStop(p,a))
+;[[0,'#fff3'],[.31,'#fff0'],[.52,'#0000'],[.78,'#08080c82'],[1,'#fff1']].forEach(([p,a])=>shade.addColorStop(p,a))
 paint(path,shade,0,1-hub)
 if(scene)sceneGlass(scene,edge)
 if(coin>.001){
@@ -1120,11 +1123,11 @@ function glitz(t,m,B,star,rig){
   sheen.addColorStop(pos,GEL.rgba(rgb.map(v=>light<0?v*(1+light):v+(255-v)*light),1))
  }
  function rim(p){
-   paint(p,base,9,.56,12);paint(p,sheen,8);paint(p,'#fffbe6',1.1,.53)
+   paint(p,base,9,.56,12);paint(p,sheen,8);paint(p,'#f6f1e6',1.1,.53)
  }
  if(chain===1){
    sheen=c.createLinearGradient(0,-18,0,18)
-   for(let [u,v] of [[0,'#75859c'],[.14,'#ffffff'],[.27,'#a1b5cf'],[.48,'#55637c'],[.7,'#f7feff'],[.93,'#a5b8d0'],[1,'#687891']])sheen.addColorStop(u,v)
+   for(let [u,v] of [[0,'#75859c'],[.14,'#ffffff'],[.27,'#a1b5cf'],[.48,'#55637c'],[.7,'#f4f8fa'],[.93,'#a5b8d0'],[1,'#687891']])sheen.addColorStop(u,v)
  }
  function drawLink(l,front){
    if(!l.f)return
@@ -1158,7 +1161,7 @@ function glitz(t,m,B,star,rig){
 }
 
 function signature(k,t,m,col,B,flip,vel,rig,time){
-let ink='#09080a',cyan='#00ffff',white='#ffffff'
+let ink='#070708',cyan='#00ffff',white='#ffffff'
 function star(x,y,r,color){c.save();c.translate(x,y);c.scale(r,r);paint(new Path2D('M0 -1Q0 0 1 0Q0 0 0 1Q0 0 -1 0Q0 0 0 -1'),color,0,1,9);c.restore()}
 if(k===3){
 for(let i=0;i<32;i++){c.rotate(tau/32);line(0,-45,0,i%4?-41:-37,col,i%4?1.2:2.5)}

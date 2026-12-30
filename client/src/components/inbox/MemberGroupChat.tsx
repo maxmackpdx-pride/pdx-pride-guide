@@ -1,5 +1,6 @@
 import "./MemberGroupChat.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { Bell, BellOff, ChevronLeft, Flag, LogOut, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { groupsPath, historyLabel, smallGroupLimit, type GroupConversation, type GroupWorld } from "@shared/memberGroups";
@@ -62,7 +63,10 @@ export default function MemberGroupChat({world,id,onBack}:{world:GroupWorld;id:s
     const question = canDelete ? "Delete this chat and its messages for everyone? Your monthly slot returns, but the creation still counts toward this year’s three." :
       chat.founder ? "More than 15 members. Step down and leave? The group stays open and any moderator spot you hold becomes available." :
         "Leave this group?";
-    if (window.confirm(question)) action.mutate({path:"exit",action:canDelete?"delete":chat.founder?"step-down":"leave"});
+    const exitAction = canDelete?"delete":chat.founder?"step-down":"leave";
+    void confirmSheet({ kicker: "INBOX · GROUP CHAT", title: canDelete ? "Delete this chat?" : chat.founder ? "Step down and leave?" : "Leave this group?",
+      body: canDelete || chat.founder ? question : undefined, confirmLabel: canDelete ? "Delete" : chat.founder ? "Step down" : "Leave", cancelLabel: "Stay", destructive: true })
+      .then(ok => { if (ok) action.mutate({path:"exit",action:exitAction}); });
   };
 
   return <section className="inbox-group-chat" aria-label="Member group chat">
@@ -95,7 +99,8 @@ export default function MemberGroupChat({world,id,onBack}:{world:GroupWorld;id:s
           </div>
           {!message.isMine && <button type="button" className="inbox-exp-icon-btn" aria-label={"Report message from "+message.displayName}
             disabled={action.isPending} onClick={()=>{
-              if (window.confirm("Send this message to the site team for review?")) action.mutate({path:"report",message:message.id});
+              void confirmSheet({ kicker: "INBOX · REPORT", title: "Report this message?", body: "This sends it to the site team for review.", confirmLabel: "Report", cancelLabel: "Cancel" })
+                .then(ok => { if (ok) action.mutate({path:"report",message:message.id}); });
             }}><Flag size={16}/></button>}
         </article>)}
     </div>

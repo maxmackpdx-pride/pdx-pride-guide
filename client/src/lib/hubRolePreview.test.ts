@@ -15,7 +15,7 @@ test("the six Night System roles are the preview's roles, in matrix order", () =
     HUB_ROLES.map((r) => r.key),
     ["owner", "full", "promoter", "staff", "talent", "guest"],
   );
-  assert.equal(hubRoleLabel("full"), "Full Zay'list Access");
+  assert.equal(hubRoleLabel("full"), "Full Zaylist Access");
 });
 
 test("a guest's hub is the personal layer only — no layer renders", () => {

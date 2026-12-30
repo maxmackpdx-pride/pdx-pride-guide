@@ -21,7 +21,7 @@
   z-index: 0; object-fit: cover; border-radius: 24px; overflow: hidden;
 }
 .pp-foundation .pp-hero__banner-fallback {
-  background: linear-gradient(125deg, color-mix(in srgb, var(--profile-acc) 18%, var(--glass-card-bg)), var(--glass-card-bg) 65%);
+  background: linear-gradient(125deg, color-mix(in srgb, var(--profile-acc) 18%, var(--glass-dark-fill)), var(--glass-dark-fill) 65%); /* color stops need the flat tint, not the layered card fill (audit C091) */
   border: 1px solid color-mix(in srgb, var(--profile-acc) 28%, var(--profile-rule));
 }
 .pp-foundation .pp-hero__banner-dots {
@@ -57,7 +57,7 @@
 }
 .pp-foundation .pp-hero__name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
 .pp-foundation .pp-hero .pp-hero__name {
-  margin: 0; font: var(--fw-black) var(--display-1)/var(--lh-display) var(--font-display);
+  margin: 0; font: var(--fw-black) var(--display-1)/var(--lh-display) var(--font-hero);
   letter-spacing: var(--tracking-tight); text-transform: uppercase; overflow-wrap: anywhere; text-shadow: none;
 }
 .pp-foundation .pp-hero__subrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 14px; }

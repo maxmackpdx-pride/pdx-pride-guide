@@ -58,7 +58,7 @@
 .mbm [data-section] { --mbm-metal: linear-gradient(115deg, rgb(156 120 46), rgb(242 221 160) 40%, var(--mbm-gold) 66%, rgb(242 221 160)); }
 .mbm [data-section=giftz] { --mbm-acc: var(--room-giftz); }
 .mbm [data-section=artitz] { --mbm-acc: var(--room-artitz); --mbm-metal: linear-gradient(115deg, rgb(156 108 96), rgb(245 213 197) 40%, rgb(198 144 123) 66%, rgb(244 213 197)); }
-.mbm [data-section=sellz] { --mbm-acc: var(--glitz-silver); --mbm-metal: linear-gradient(115deg, rgb(146 156 165), rgb(238 243 247) 40%, rgb(172 183 194) 66%, rgb(237 242 245)); }
+.mbm [data-section=sellz] { --mbm-acc: var(--glitz-platinum); --mbm-metal: var(--glitz-platinum-metal); }
 .mbm-segments { display: flex; padding: 5px; gap: 2px; background: var(--z-oled); }
 .mbm-segments button {
   --mbm-hi: rgb(255 243 196);

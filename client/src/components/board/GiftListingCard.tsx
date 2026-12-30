@@ -1,4 +1,5 @@
 import { useListingDraft } from "@/components/inbox/useListingDraft";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import Exchanges from "../glitz/Exchanges";
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight, Images } from "lucide-react";
@@ -13,7 +14,8 @@ import {
   restoreQueries,
   snapshotQueries,
 } from "@/lib/optimisticCache";
-import { HeartHandshake, RefreshCw, Share2, ShieldAlert, X } from "lucide-react";
+import { HeartHandshake, RefreshCw, ShieldAlert, X } from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
@@ -244,8 +246,8 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
     onError: (err: any) => toast({ title: "Could not delete", description: err.message, variant: "destructive" }),
   });
 
-  const handleDelete = () => {
-    if (!confirm(`Delete "${post.title}"? This removes it from the board.`)) return;
+  const handleDelete = async () => {
+    if (!(await confirmSheet({ kicker: "GIFTZ · DELETE", title: `Delete "${post.title}"?`, body: "This removes it from the board.", confirmLabel: "Delete", cancelLabel: "Keep it", destructive: true }))) return;
     deleteMutation.mutate(post.id);
   };
 
@@ -394,7 +396,7 @@ export default function GiftListingCard({ post, skipLeadPhoto = false, expanded,
           <p>{post.description}</p>
           <div className="gifting-details">{post.category} · {post.pickupPreference}</div>
           <div className="gifting-listing-actions">
-            <button type="button" onClick={handleShare}><Share2 size={14} /> Share listing</button>
+            <button type="button" onClick={handleShare}><ShareIcon size={14} /> Share listing</button>
             {post.viewerSelected ? <span>{post.pickupNoticePending ? "Selected · pickup message pending" : "Selected · check your inbox to coordinate"}</span> : null}
           </div>
           {!post.isMine && !["GIFTED", "FOUND", "EXPIRED", "PENDING"].includes(post.status) && (

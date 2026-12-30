@@ -17,7 +17,7 @@
 .inbox-dropdown__reader { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; border-radius: inherit; }
 .inbox-dropdown .hub-reader__header { flex: none; }
 .inbox-dropdown__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.inbox-dropdown :is(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--chrome-focus, var(--neon-cyan)); outline-offset: 3px; }
+.inbox-dropdown :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--chrome-focus, var(--neon-cyan)); outline-offset: 3px; }
 .inbox-dropdown .inbox-exp-icon-btn { width: 44px; height: 44px; border-radius: 22px; border: 0; color: var(--text-mid); background: transparent; }
 .inbox-dropdown .inbox-exp-chrome-pad { padding: 12px 18px 0; }
 .inbox-dropdown .inbox-exp-chrome-pad--toolbar { padding-bottom: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--ink-border); }

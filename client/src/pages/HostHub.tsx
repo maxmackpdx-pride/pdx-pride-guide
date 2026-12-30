@@ -72,10 +72,10 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
     return <Redirect replace to={roomPath("hub", params)} />;
   }
   if (loading) return <div className="zl-root"><div className="zl-wrap"><p role="status">Loading your Hub…</p></div></div>;
-  if (!user) return <div className="zl-root"><div className="zl-wrap"><header className="zl-hub-head"><h1>Your Zay’list</h1>
+  if (!user) return <div className="zl-root"><div className="zl-wrap"><header className="zl-hub-head"><h1>Your Zaylist</h1>
     <p>Guest spots, passes and the nights you host.</p>
     <button className="zl-btn zl-btn--primary" onClick={() => setAuth(true)}>Sign in or join</button>
-    <a className="zl-btn" href="/hub/help">How to use your Zay’list</a>
+    <a className="zl-btn" href="/hub/help">How to use your Zaylist</a>
     {auth && <AuthModal onClose={() => setAuth(false)}/>}</header></div></div>;
 
   const owner = !!user.isPrimaryOwner;
@@ -188,11 +188,14 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
         {tabs.map(([key,label]) => <Link key={key} href={link(key)} aria-current={tab === key ? "page" : undefined}>{label}</Link>)}
       </nav>
       {waiting ? <p role="status">Checking your assignments…</p> : tab === "deck" ? <>
-        <section className="hw-group" aria-labelledby="zl-pass-title"><h2 id="zl-pass-title">You’re on Zay’list</h2>
+        <section className="hw-group" aria-labelledby="zl-pass-title"><h2 id="zl-pass-title">You’re on Zaylist</h2>
           <GuestSpots key={user.id}/>
         </section>
         <MemberDeck/>
       </> : tab === "work" ? <>
+        {/* Push policy, Tucker Nov 19 2026: the collapsed composer sits at the top of the
+            back-end Hub for accounts that can push, and nowhere for those that cannot. */}
+        {showPush && !preview && <PushComposer events={pushEvents}/>}
         {event && <Group title="My assignments">
           <label className="hw-event">Event
             <select className="zl-select" value={event.id} onChange={e => navigate(link(tab, undefined, Number(e.target.value)), {replace:true})}>
@@ -207,7 +210,6 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
           {door && <EventMode eventId={door.id} eventTitle={door.title} onClose={() => setScanner(null)}/>}
         </Group>}
         {!preview && <Group title="Organizer tools">
-          {showPush && <Row label="Push notification" href={link(tab,"push")}/>}
           {data?.venues.length ? <Row label="Manage venues" href={link(tab,"venues")}/> : null}
           <Row label="List an event" href="/submit"/>
           <Row label="My posts" href="/dashboard?view=posts"/>
@@ -242,7 +244,7 @@ export default function HostHub({ embedded = false }: { embedded?: boolean }) {
           <Row label="Notifications" href="/settings/notifications"/>
         </Group>
         <RosterInvitations/>
-        <Row label="How to use your Zay’list" href="/hub/help"/>
+        <Row label="How to use your Zaylist" href="/hub/help"/>
       </>}
     </>}
     {workspace.isError && <p role="alert">Assignments unavailable. <button className="zl-btn" onClick={() => workspace.refetch()}>Try again</button></p>}

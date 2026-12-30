@@ -12,7 +12,7 @@ import InvitePopup from "./InvitePopup";
  * Surfaces the decisions that are already waiting on the signed-in user in
  * the real invite systems, one pop-up at a time:
  *   - comp spots:      GET /api/me/zaylist (entries still "pending")
- *   - Hoüz asks:       GET /api/housing/mine -> GET /api/housing/:id/requests
+ *   - Haüz asks:       GET /api/housing/mine -> GET /api/housing/:id/requests
  *                      (JOIN / CHAT / WAITLIST asks on houses I lead)
  *   - buddy co-hosts:  GET /api/hub/workspace -> GET /api/outz/buddies/event/:id
  *                      (pending co-host asks on outings I host)
@@ -210,6 +210,7 @@ export default function InvitePopupHost() {
         hook="Your spot is held while it's pending. Accept to get your pass."
         onClose={() => snooze(current.key)}
         closeLabel="Later"
+        inInbox
       >
         {actions(
           "Accept spot",
@@ -256,6 +257,7 @@ export default function InvitePopupHost() {
         hook={hook}
         onClose={() => snooze(current.key)}
         closeLabel="Later"
+        inInbox
       >
         {actions(
           request.kind === "CHAT" ? "Start the chat" : "Say yes",
@@ -294,6 +296,7 @@ export default function InvitePopupHost() {
         hook="Approve and they'll help run it."
         onClose={() => snooze(current.key)}
         closeLabel="Later"
+        inInbox
       >
         {actions(
           "Approve",

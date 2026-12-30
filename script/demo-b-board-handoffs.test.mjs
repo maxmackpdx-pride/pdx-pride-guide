@@ -324,7 +324,7 @@ test("HAÜZ type colors stay on cards, details and the picker, and managed posti
   const kinds = [
     ["OFFERING", "Offering a room", "rgb(255, 140, 0)"],
     ["LOOKING", "Looking", "rgb(25, 227, 255)"],
-    ["FORMING", "Forming a HAÜS", "rgb(43, 255, 0)"],
+    ["FORMING", "Forming a HAÜZ", "rgb(43, 255, 0)"],
     ["MANAGED", "Managed property", "rgb(176, 107, 255)"],
   ];
   const color = locator => locator.evaluate(el => getComputedStyle(el).color);

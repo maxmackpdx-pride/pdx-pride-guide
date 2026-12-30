@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import {type CSSProperties} from 'react';
 import {Bell} from 'lucide-react';
 import silverFallsInk from './art/silver-falls-640.svg';
@@ -8,7 +9,7 @@ import './NativeOutzideFace.css';
 export type OutzEntry={id:string;name:string;style:string;location:string;kind:string;image:string;wideImage?:string;approvedArtworkId?:string;artworkLandscapePosition?:string;photoAlt:string;lat?:number;lng?:number;layeredFalls?:boolean;accent:string;categoryAccent:string;waypointKind:string;savedCount?:number;postCounts?:{Carpool:number;Mizzed:number;'Buddy Finder':number}};
 type OutzCardProps={entry:OutzEntry;size?:'small'|'square'|'tall'|'wide-map';followed?:boolean;onFollow?:()=>void;onOpen?:(tab:string)=>void;onDismiss?:()=>void;unread?:number;onNotifications?:()=>void};
 export function OutzWaypoint({kind}:{kind:string}){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" dangerouslySetInnerHTML={{__html:outzWaypointGlyphs[kind]||outzWaypointGlyphs.trail}}/>}
-export function CampWaypoint({entry}:{entry:OutzEntry}){const frame=waypointFrame.replace(/<g data-role="icon"[\s\S]*?<\/g>/,`<g data-role="icon" transform="translate(21 29) scale(2.3)" fill="none" stroke="#E6F5FF" stroke-width="1.6">${outzWaypointGlyphs[entry.waypointKind]||outzWaypointGlyphs.trail}</g>`);return <span className="oz-badge" aria-hidden="true" dangerouslySetInnerHTML={{__html:frame}}/>}
+export function CampWaypoint({entry}:{entry:OutzEntry}){const frame=waypointFrame.replace(/<g data-role="icon"[\s\S]*?<\/g>/,`<g data-role="icon" transform="translate(21 29) scale(2.3)" fill="none" stroke="#E8F0F5" stroke-width="1.6">${outzWaypointGlyphs[entry.waypointKind]||outzWaypointGlyphs.trail}</g>`);return <span className="oz-badge" aria-hidden="true" dangerouslySetInnerHTML={{__html:frame}}/>}
 export function Heart({c,on,toggle}:{c:OutzEntry;on:boolean;toggle:()=>void}){return <div className="pz-heart" data-corner-control="heart">{c.savedCount != null && <span className="outz-saved-count">{c.savedCount} saved</span>}<button aria-label={`${on?'Unsave':'Save'} ${c.name}`} aria-pressed={on} onClick={toggle}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 20 3.5 11.7A5.2 5.2 0 0 1 12 5.8a5.2 5.2 0 0 1 8.5 5.9Z" fill={on?'currentColor':'none'}/></svg></button></div>}
 export function OutzHero({entry,wide=false}:{entry:OutzEntry;wide?:boolean}){
  const source=(wide&&entry.wideImage?entry.wideImage:entry.image);
@@ -29,7 +30,7 @@ export function OutzClosed({entry,size='square',followed=false,onFollow=()=>{},o
    <button className="oz-hit" onClick={()=>onOpen("Conditions")} aria-label={`Open ${entry.style} ${size}`}/>
    <h3 className="oz-family-title">{entry.name}</h3>
    <Heart c={entry} on={followed} toggle={onFollow}/>
-   {size==='wide-map'&&onDismiss&&<button className="oz-dismiss" onClick={onDismiss} aria-label={`Dismiss ${entry.style} wide card`}>×</button>}
+   {size==='wide-map'&&onDismiss&&<button className="oz-dismiss" onClick={onDismiss} aria-label={`Dismiss ${entry.style} wide card`}><ZLineIcon name="close" size={20} /></button>}
  </article>;
  return unread>0?<div className="oz-notify-wrap">{card}<button className="oz-notification" aria-label={`${unread} new posts at ${entry.name}`} onClick={onNotifications}><Bell size={16} aria-hidden="true"/>{unread}</button></div>:card;
 }

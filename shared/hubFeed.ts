@@ -189,7 +189,7 @@ export function hubFeedBadgeColor(kind: HubFeedKind): string {
     event_update: "var(--panel-orange)",
     rsvp: "var(--status-good)",
     checkin: "var(--status-good)",
-    gifting: "var(--panel-lime)",
+    gifting: "var(--yellow)", // Tucker: Giftz is gold, --yellow #FFDD00
     sellz: "var(--status-good)",
     spotted: "var(--panel-magenta)",
     gig: "var(--panel-purple)",

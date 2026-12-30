@@ -3,7 +3,8 @@
    Live SoT: docs/LIVE_DESIGN_STANDARD.md + tokens/glass.css
 
    Default interactive CTAs → --glass-btn (glass.css), NEVER these offsets.
-   --brutal-shadow* = intentional stickers / zine chrome only.
+   The --brutal-shadow* offsets were removed 2026-12-30 (unused); stickers use
+   --claim-sticker-shadow and the --shadow-hard* offsets.
    Claim sticker (live): pure #00FFFF + soft cyan 3px offset - not yellow rim,
    not magenta brutal default. See .pdxBoard__claim-tag / meta-tag--claim.
 
@@ -12,13 +13,9 @@
    ============================================================ */
 
 :root {
-  /* ---- BRUTALIST OFFSET (sticker / legacy ONLY - not default CTA) ---- */
+  /* ---- STICKER OFFSET (sticker ONLY - not default CTA) ---- */
   /* Do not re-wire buttons / tickets / Shop Now / RSVP to these. */
-  --brutal-shadow:    4px 4px 0 rgba(255,31,160,0.36);
-  --brutal-shadow-lg: 6px 6px 0 rgba(255,31,160,0.50);
-  --brutal-shadow-cyan: 4px 4px 0 rgba(0,255,255,0.32);
-  --brutal-shadow-lime: 4px 4px 0 rgba(212,255,0,0.30);
-  /* Live claim sticker shadow (soft cyan; prefer this over --brutal-shadow) */
+  /* Live claim sticker shadow (soft cyan) */
   --claim-sticker-shadow: 3px 3px 0 rgba(0, 255, 255, 0.35);
   --claim-sticker-bg: #00ffff;
   --claim-sticker-fg: #050506;
@@ -29,25 +26,20 @@
   --shadow-hard-lg: 6px 6px 0 var(--ink-1000);
 
   /* ---- SOFT DEPTH ---------------------------------------- */
-  --shadow-sm:  0 1px 2px rgba(0,0,0,.5);
   --shadow-md:  0 8px 24px -8px rgba(0,0,0,.7);
   --shadow-lg:  0 14px 30px rgba(0,0,0,.42);
 
   /* ---- NEON GLOWS (soft, pulse-able) --------------------- */
-  --glow:        0 0 14px color-mix(in srgb, var(--neon-cyan) 18%, transparent);
-  --glow-pink:   0 0 16px color-mix(in srgb, var(--neon-magenta) 26%, transparent);
   --glow-cyan:   0 0 16px color-mix(in srgb, var(--neon-cyan) 26%, transparent);
-  --glow-lime:   0 0 16px color-mix(in srgb, var(--neon-yellow) 24%, transparent);
-  --glow-violet: 0 0 16px color-mix(in srgb, var(--neon-violet) 30%, transparent);
 
   /* ---- MOTION -------------------------------------------- */
   --ease-out:    cubic-bezier(.2,.8,.2,1);      /* @kind other */
   --ease-spring: cubic-bezier(.34,1.56,.64,1);  /* @kind other */
   --ease-inout:  cubic-bezier(.65,0,.35,1);     /* @kind other */
+  --ease-reveal: cubic-bezier(.16,1,.3,1);      /* @kind other */ /* signature reveal: open event card (audit C079, Dec 30 2026) */
 
   --dur-fast:   150ms;   /* @kind other */ /* snappy hover */
   --dur-base:   220ms;   /* @kind other */
-  --dur-slow:   360ms;   /* @kind other */
   --dur-pulse:  4s;      /* @kind other */ /* ambient neon pulse */
 
   --press-scale: 0.97;   /* @kind other */
@@ -56,8 +48,6 @@
   /* Card glow policy (listings / Spotted / board):
      Normal = glow on hover only (or slow idle pulse where product specifies).
      Calm   = no glow, no pulse; hover may still lift without shadow. */
-  --card-glow-idle: 0 0 14px color-mix(in srgb, var(--dc, var(--neon-cyan)) 18%, transparent);
-  --card-glow-hot:  0 0 28px color-mix(in srgb, var(--dc, var(--neon-cyan)) 40%, transparent);
 }
 
 /* Ambient neon pulse, driven by a per-element --dc (day/accent color).
@@ -74,12 +64,8 @@
 }
 
 /* Deep-glass card entrance - canonical values from PlaceCard / §6 audit:
-   22px rise, .55s, --ease-out. dirCardIn is an alias for reference HTML parity. */
+   22px rise, .55s, --ease-out. (The unused dirCardIn alias was removed 2026-12-30.) */
 @keyframes pgDirCardIn {
-  from { opacity: 0; transform: translateY(22px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes dirCardIn {
   from { opacity: 0; transform: translateY(22px); }
   to   { opacity: 1; transform: none; }
 }
@@ -175,18 +161,12 @@ html.calm-mode .poster-card--glow:hover,
 html.calm-mode .pdxBoard,
 html.calm-mode .pdxRow {
   --_day: #888;
-  --_dayt: #888;
 }
 
 /* Additive motion add-ons (pdxa* = in-app aliases; pdx* = DS canonical names) */
-@keyframes pdxSeamFill  { 0%{transform:scaleX(0)} 68%{transform:scaleX(1)} 100%{transform:scaleX(1)} }
 @keyframes pdxSeamGlint { 0%{transform:translateX(-165%)} 60%{transform:translateX(150%)} 100%{transform:translateX(150%)} }
-@keyframes pdxSeamFlash { 0%,64%{opacity:0} 74%{opacity:.5} 88%{opacity:0} 100%{opacity:0} }
 @keyframes pdxEqBounce  { 0%,100%{transform:scaleY(.22)} 50%{transform:scaleY(1)} }
 @keyframes pdxNumPop    { 0%{transform:translateY(0) scale(1)} 42%{transform:translateY(-2px) scale(1.14)} 100%{transform:translateY(0) scale(1)} }
-@keyframes pdxFloatUp   { 0%{opacity:1; transform:translateY(0)} 100%{opacity:0; transform:translateY(-28px)} }
-@keyframes pdxSparkFly  { to { transform: translate(var(--tx,0), var(--ty,0)) scale(.2); opacity:0 } }
-@keyframes pdxRingShimmer { to { transform: rotate(360deg); } }
 
 @keyframes pdxaSeamFill  { 0%{transform:scaleX(0)} 68%{transform:scaleX(1)} 100%{transform:scaleX(1)} }
 @keyframes pdxaSeamGlint { 0%{transform:translateX(-165%)} 60%{transform:translateX(150%)} 100%{transform:translateX(150%)} }
@@ -219,7 +199,6 @@ html.calm-mode .pdxRow {
 /* Deep-glass motion calm: freeze refract seam + card entrance + pull handle + day pulse.
    --dir-gm zeroed in glass.css under calm (resting bloom intensity, not deleted).
    Seams stay visible but static; outer bloom drops; thin black ring + inset sheen remain. */
-:root[data-calm="true"] .dir-refract,
 :root[data-calm="true"] .pdx-refract-seam,
 :root[data-calm="true"] .pull-handle,
 :root[data-calm="true"] .pdxBoard,
@@ -227,7 +206,6 @@ html.calm-mode .pdxRow {
 :root[data-calm="true"] .schedule-event-card,
 :root[data-calm="true"] .featured-event-ad,
 :root[data-calm="true"] .card.fitem.fitem--glow,
-html.calm-mode .dir-refract,
 html.calm-mode .pdx-refract-seam,
 html.calm-mode .pull-handle,
 html.calm-mode .pdxBoard,
@@ -263,7 +241,6 @@ html.calm-mode .card.fitem.fitem--glow::before {
 :root[data-calm="true"] .pdxDivider--rainbow .pdxDivider__line,
 :root[data-calm="true"] .pdxMap__seam,
 :root[data-calm="true"] .rainbow-bar,
-:root[data-calm="true"] .dir-refract,
 :root[data-calm="true"] .pdx-refract-seam,
 html.calm-mode .pdx-seam,
 html.calm-mode .pdx-rainbow-rule,
@@ -271,7 +248,6 @@ html.calm-mode .pdxSeam,
 html.calm-mode .pdxDivider--rainbow .pdxDivider__line,
 html.calm-mode .pdxMap__seam,
 html.calm-mode .rainbow-bar,
-html.calm-mode .dir-refract,
 html.calm-mode .pdx-refract-seam {
   background: var(--rainbow-bar);
   background-size: auto;

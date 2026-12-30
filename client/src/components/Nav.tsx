@@ -6,8 +6,9 @@ import { accountMenuHref, roomPath } from "@shared/discoveryRooms";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BriefcaseBusiness, Files, ShieldCheck, CalendarDays, ChevronDown, House, Inbox, Ticket, Search, Settings, Trash2, UserRound, UsersRound } from "lucide-react";
 import { MenuCloseIcon } from "@/components/ui/animated-state-icons";
-import { CompactHubLink, CompactInboxLink, CompactNavigation } from "@/components/ui/compact-navigation";
+import { CompactAlertsLink, CompactHubLink, CompactInboxLink, CompactNavigation } from "@/components/ui/compact-navigation";
 import GlitchLogo from "@/components/GlitchLogo";
+import CalmModeToggle from "@/components/CalmModeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import AuthModal from "./AuthModal";
@@ -123,7 +124,8 @@ function NavDropdown({
       </button>
       <div
         id={panelId}
-        className="site-nav-dropdown__panel pdx-liquid-overlay"
+        className="site-nav-dropdown__panel"
+        data-glass-piece="overlay"
         role="menu"
       >
         <div className="site-nav-dropdown__column">
@@ -211,7 +213,7 @@ export function ProfileMenuPanel({
   );
 
   return (
-    <div className={home ? "site-profile-menu__panel" : "site-profile-menu__panel pdx-liquid-overlay"} data-screen={home ? "U82" : undefined} role="menu" aria-label="Your account">
+    <div className="site-profile-menu__panel" data-glass-piece={home ? undefined : "overlay"} data-screen={home ? "U82" : undefined} role="menu" aria-label="Your account">
       <Link state={menuState} href={profilePath} role="menuitem" className="site-profile-menu__identity site-profile-menu__identity--link" onClick={onClose}>
         <span className="site-profile-menu__name">{user.displayName || user.username}</span>
         <span className="site-profile-menu__username">@{user.username}</span>
@@ -224,7 +226,8 @@ export function ProfileMenuPanel({
         <Ticket size={17} aria-hidden="true" />{home ? "Hearted" : "Deck · Passes & saves"}
       </Link>
       {home && <>
-        <Link state={menuState} href="/b?drawer=hub&tab=schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>My plans</Link>
+        {/* Tucker (Dec 20 2026): the schedule lives by the ticket, in the Eventz drawer. */}
+        <Link state={menuState} href="/b?drawer=eventz&view=schedule" role="menuitem" className="site-profile-menu__item" onClick={onClose}>My plans</Link>
         <Link state={menuState} href="/dashboard?section=settings&panel=location" role="menuitem" className="site-profile-menu__item" onClick={onClose}>Map settings</Link>
         <button type="button" role="menuitem" className="site-profile-menu__item" onClick={()=>{onClose();openWorldPicker();}}>All worlds</button>
       </>}
@@ -291,6 +294,10 @@ export function ProfileMenuPanel({
         )}
         <NotifyMenu userId={user.id} unreadCount={unread} openSheet={openSheet} onClose={onClose} />
       </>)}
+      {/* Calm mode two taps from any screen: open this menu, flip the switch (brand guide v2; audit C038, Dec 30 2026). */}
+      <div className="site-profile-menu__item site-profile-menu__item--calm" role="none">
+        <CalmModeToggle compact />
+      </div>
       <button type="button" role="menuitem" className="site-profile-menu__item" onClick={() => { onClose(); if (home && atHome) home.onHub(); else goToHub(roomPath("hub"), { state: menuState }); }}>
         <House size={17} aria-hidden="true" />Hub
       </button>
@@ -731,6 +738,7 @@ export default function Nav() {
             <div className="hub-mtop__spacer" />
             {(user || localDemo) && <span className="site-auth__hub site-auth__hub--mobile">
               <CompactHubLink active={hubActive} onNavigate={() => { closeMenu(); setMobileProfileOpen(false); }} />
+              {user && <CompactAlertsLink onNavigate={() => { closeMenu(); setMobileProfileOpen(false); }} />}
               <CompactInboxLink onNavigate={() => { closeMenu(); setMobileProfileOpen(false); }} />
             </span>}
             {authLoading && !user ? (
@@ -788,6 +796,7 @@ export default function Nav() {
               <div className="site-auth site-auth--desktop">
                 <span className="site-auth__hub">
                   <CompactHubLink textOnly active={hubActive} unreadCount={unreadCount} onNavigate={closeMenu} />
+                  {user && <CompactAlertsLink onNavigate={closeMenu} />}
                   <CompactInboxLink onNavigate={closeMenu} />
                 </span>
                 <span className="site-auth__seam" aria-hidden="true" />

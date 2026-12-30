@@ -1,4 +1,4 @@
-/* Hoüz artwork and editable post study. Locked frames and foreground layout remain in style.css. */
+/* Haüz artwork and editable post study. Locked frames and foreground layout remain in style.css. */
 .boardz-punk-scope[data-focused=true]>.families,.boardz-punk-scope[data-focused=true]>header :is(h1,.eyebrow,.spec,.options),.boardz-punk-scope[data-focused=true]>header>p,.boardz-punk-scope[data-focused=true] .live-boards>p{display:none}
 .boardz-punk-scope[data-focused=true]>header{margin-bottom:22px;padding-bottom:18px}
 .boardz-punk-scope[data-focused=true] .live-boards{margin-top:0}

@@ -1,4 +1,4 @@
-/* Shared Boardz spacing, based on the approved Mizzed / Hoüz composition. */
+/* Shared Boardz spacing, based on the approved Mizzed / Haüz composition. */
 .boardz-punk-scope :is(.bz-card,.card[data-category=housing]){--boardz-inset:28px;--boardz-bottom:24px;--boardz-location-top:32px}
 .boardz-punk-scope :is(.bz-card,.card[data-category=housing])[data-size=small]{--boardz-inset:18px;--boardz-bottom:18px}
 .boardz-punk-scope .bz-card[data-size=large] .bz-type{
@@ -55,7 +55,7 @@
 .boardz-punk-scope .bz-card[data-category=giftz][data-size=small] .bz-status{left:var(--boardz-inset);bottom:var(--boardz-bottom);max-width:100px;font-size:10px}
 .boardz-punk-scope .bz-card[data-category=giftz][data-size=small] .bz-content{gap:5px}
 
-/* Shared edge anchors. Hoüz's heart keeps its approved footprint and appearance. */
+/* Shared edge anchors. Haüz's heart keeps its approved footprint and appearance. */
 .boardz-punk-scope .bz-card[data-size=large] .save{right:var(--boardz-inset);bottom:var(--boardz-bottom)}
 .boardz-punk-scope .bz-card[data-size=small] .save{right:14px;top:12px}
 .boardz-punk-scope[data-direction] .bz-card[data-size=large] .bz-location{left:auto!important;right:var(--boardz-inset);top:var(--boardz-location-top);min-height:17px}

@@ -85,14 +85,14 @@ export default function AdLiveTracker({ stats, ads, loading, onStatus, onDelete 
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={8} style={{ color: "#8a8a96" }}>
+                <td colSpan={8} style={{ color: "#8a8a94" }}>
                   Loading ads…
                 </td>
               </tr>
             )}
             {!loading && ads.length === 0 && (
               <tr>
-                <td colSpan={8} style={{ color: "#8a8a96" }}>
+                <td colSpan={8} style={{ color: "#8a8a94" }}>
                   No ads yet. Build one in Ad Builder and save.
                 </td>
               </tr>
@@ -173,7 +173,7 @@ export default function AdLiveTracker({ stats, ads, loading, onStatus, onDelete 
                       {ad.status}
                     </span>
                   </td>
-                  <td style={{ textTransform: "uppercase", fontSize: "0.78rem", color: "#8a8a96" }}>
+                  <td style={{ textTransform: "uppercase", fontSize: "0.78rem", color: "#8a8a94" }}>
                     {ad.format}
                     {ad.source === "manual" ? " · house" : ""}
                   </td>
@@ -194,7 +194,7 @@ export default function AdLiveTracker({ stats, ads, loading, onStatus, onDelete 
                   <td className="ad-mgr__ctr">{ctr.toFixed(2)}%</td>
                   <td>
                     <div style={{ fontSize: "0.82rem" }}>{ad.contact || "n/a"}</div>
-                    <div style={{ fontSize: "0.78rem", color: "#8a8a96" }}>{ad.billing || ""}</div>
+                    <div style={{ fontSize: "0.78rem", color: "#8a8a94" }}>{ad.billing || ""}</div>
                   </td>
                 </tr>
               );

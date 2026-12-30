@@ -40,14 +40,23 @@ export function mapHostEntry(source) {
     const slot = slots.find(([, pattern]) => pattern.test(text));
     if (!slot) continue;
     if (!pending.delete(slot[0])) throw Error('Duplicate map slot: ' + slot[0]);
-    result = result.slice(0, child.getStart(file)) + '(worldLayer.desktopChrome ? (' + text + ') : null)' + result.slice(child.end);
+    // Tucker, Dec 21 2026: no map switcher row on any map. The drawer
+    // switches worlds, so the engine's mode switcher never renders.
+    const hosted = slot[0] === 'mode switcher' ? 'null' : '(worldLayer.desktopChrome ? (' + text + ') : null)';
+    result = result.slice(0, child.getStart(file)) + hosted + result.slice(child.end);
   }
   if (pending.size) throw Error('Missing map slots: ' + [...pending.keys()].join(', '));
   // The standalone root clears history.state on every moveend, locate
   // and marker tap. Preserve the parent visit key and prevent a suspended
   // map from handling Esc, navigation and camera events for another drawer.
   const edits = [
-    ['id: "boardz",\n\t\ttitle: "Boardz",\n\t\ttag: "MADE OF COMMUNITY",', 'id: "boardz",\n\t\ttitle: "My Hoüz",\n\t\ttag: "HOUSING & HOUSEHOLDS",'],
+    ['id: "boardz",\n\t\ttitle: "Boardz",\n\t\ttag: "MADE OF COMMUNITY",', 'id: "boardz",\n\t\ttitle: "Haüz",\n\t\ttag: "HOUSING & HOUSEHOLDS",'],
+    // The housing map's public mode is houz. The engine keeps its internal
+    // boardz id, so a houz URL selects that scene and never falls back.
+    ['QQ = (e) => ZQ.some((t) => t.id === e) ? e : "mapz"', 'QQ = (e) => e === "houz" ? "boardz" : ZQ.some((t) => t.id === e) ? e : "mapz"'],
+    // Tucker, Dec 21 2026: no map search on any map. The desktop header
+    // keeps its navigation and LOG IN / JOIN, without the search trigger.
+    ['children: [\n\t\t\tT,\n\t\t\tO,\n\t\t\tk\n\t\t]', 'children: [\n\t\t\tT,\n\t\t\tk\n\t\t]'],
     ['return e.mode === "outzide" ? `outzide-${t === "dayuse" ? "day-use" : t === "coastcamp" ? "camp" : t}` : `placez-${t}`;', 'return e.mode === "outzide" ? `outzide-${t === "dayuse" ? "day-use" : t === "coastcamp" ? "camp" : t}` : t === "healthcare" ? "needz-health" : `placez-${t}`;'],
     ['xt(t).map(bt).filter((e) => Tt(e.lat, e.lng) && typeof e.expiresAt', 'xt(t).map(bt).filter((e) => ["public-exact","area-only"].includes(e.disclosure) && Tt(e.lat, e.lng) && typeof e.expiresAt'],
     ['locationLabel: a ? "Placed by poster"', 'locationLabel: a ? (a.disclosure === "area-only" ? "Area only" : "Public venue") + (typeof a.label === "string" && a.label ? " · " + a.label : "")'],

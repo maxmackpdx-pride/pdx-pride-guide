@@ -30,7 +30,8 @@ test('the route shell leaves map chrome to its owner rather than mounting a dupl
   assert.match(map,/acquirePinnedMapModule\(\)/);
   assert.match(map,/desktopChrome:!hostDrawer/);
   assert.doesNotMatch(map,/retired/);
-  assert.match(map,/showWorldSwitcher=\{!mapRoom\}/);
+  // Tucker, Dec 21 2026: no map switcher on any map, Outzide included.
+  assert.doesNotMatch(map,/showWorldSwitcher/);
 });
 
 test('live content artwork aliases remain current and outside immutable engine assets',()=>{const server=readFileSync(new URL('../server/static.ts',import.meta.url),'utf8');assert.match(server,/directory-logos\/\$\{req.params.file\}/);assert.match(server,/redirect\(307/);assert.match(server,/\['giftz','sellz'\]/);assert.match(server,/\['nonprofit','healthcare','realestate','campground'\]/);});

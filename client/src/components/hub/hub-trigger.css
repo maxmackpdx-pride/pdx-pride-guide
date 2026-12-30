@@ -22,7 +22,6 @@ html.calm-mode .hub-disclosure__chevron { transition: none; }
 html.calm-mode .hub-disclosure__count { background: var(--text-mid); }
 
 @media (max-width: 959px) {
-  html:root { --site-header-height: 84px; }
   .site-header.site-header--glass .site-header-inner { height: 68px; min-height: 68px; }
   .site-header.site-header--glass .site-hub-mtop { height: 68px; padding: 12px; gap: 6px; }
   .site-header.site-header--glass .site-hub-mtop .znav-control--text { height: 44px; min-height: 44px; padding: 0 8px; }
