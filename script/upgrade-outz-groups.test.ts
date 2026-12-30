@@ -140,7 +140,10 @@ test('upgraded host matches privately, keeps old access and history, survives re
    return status===200?JSON.parse(text):null
   }
  }
+ db.exec(`CREATE TABLE outz_auto_windows(member,place,day,slot,PRIMARY KEY(member,place,day,slot));
+ INSERT INTO outz_auto_windows VALUES(2,'trail','2027-03-15','Morning')`)
  let call=await start()
+ db.exec(`INSERT INTO outz_availability VALUES(2,'trail','["2027-03-15"]','[]','',1)`)
  // Two independent SQLite reopens, fresh Express registration each time.
  for(let i=0;i<2;i++){
    const snapshot=db.serialize()
@@ -151,8 +154,8 @@ test('upgraded host matches privately, keeps old access and history, survives re
    assert.deepEqual(dump(db),before)
    assert.deepEqual(db.pragma('foreign_key_check'),[])
  }
- const inbox='/api/chats/mine',trips='/api/outz/trip-days',groups='/api/member-groups/',day='2027-03-14'
- const submit=(id:number)=>call(id,trips,204,{place:'trail',action:'submit-windows',windows:[{day,slot:'Morning'}]})
+ const inbox='/api/chats/mine',trips='/api/outz/trip-days',groups='/api/member-groups/',day='Monday'
+ const submit=(id:number)=>call(id,trips,204,{place:'trail',action:'submit-weekly',windows:[{day,slot:'Morning'}]})
  const rooms=async(id:number)=>(await call(id,inbox)).filter((r:{kind:string})=>r.kind==='OUTZ_TRIP')
  assert.equal((await call(1,groups+'scenez/x')).messages[0].body,'synthetic')
  await call(3,groups+'scenez/x',403)
@@ -202,7 +205,7 @@ test('failed upgrade leaves public titles and legacy data intact, no scheduling 
  await new Promise<void>(r=>server.once('listening',r))
  t.after(()=>{server.close()})
  const origin='http://127.0.0.1:'+(server.address() as {port:number}).port
- const post={method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({place:'trail',action:'submit-windows',windows:[{day:'2027-03-14',slot:'Morning'}]})}
+ const post={method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({place:'trail',action:'submit-weekly',windows:[{day:'Monday',slot:'Morning'}]})}
  assert.equal((await fetch(origin+'/api/outz/trip-days',post)).status,404)
  assert.equal((await fetch(origin+'/api/member-groups/outz-trip/x/join',post)).status,404)
  assert.deepEqual(dump(db),before)
@@ -224,20 +227,20 @@ test('fresh host on UTC Sunday, Pacific Saturday to Sunday, distinct destination
  const origin='http://127.0.0.1:'+(server.address() as {port:number}).port
  const headers=(id:number)=>({origin,'content-type':'application/json','x-fixture':String(id)})
  const submit=async(id:number,date:string,place='a',status=204)=>{
-  const r=await fetch(origin+'/api/outz/trip-days',{method:'POST',headers:headers(id),body:JSON.stringify({action:'submit-windows',windows:[{day:date,slot:'Morning'}],place})})
+  const r=await fetch(origin+'/api/outz/trip-days',{method:'POST',headers:headers(id),body:JSON.stringify({action:'submit-weekly',windows:[{day:date,slot:'Morning'}],place})})
   assert.equal(r.status,status);await r.text()
  }
  const inbox=async(id:number)=>await (await fetch(origin+'/api/chats/mine',{headers:headers(id)})).json() as {id:string;title:string}[]
- const jan3='2027-01-03',jan10='2027-01-10'
- await submit(1,jan3);await submit(3,jan3,'b');await submit(2,jan10,'a',400)
+ const sunday='Sunday',monday='Monday'
+ await submit(1,sunday);await submit(3,sunday,'b');await submit(2,'2027-01-10','a',400)
  assert.deepEqual(await inbox(1),[]);assert.deepEqual(await inbox(3),[])
  now=Date.parse('2027-01-03T08:00:00Z')
- await submit(2,jan10);await submit(1,jan3,'a',400)
+ await submit(2,monday);await submit(1,sunday);now=Date.parse('2029-02-01T00:01:00Z')
  assert.deepEqual(await inbox(1),[]);assert.deepEqual(await inbox(2),[])
- await Promise.all([submit(4,jan10),submit(2,jan10),submit(4,jan10),submit(2,jan10)])
+ await Promise.all([submit(4,monday),submit(2,monday),submit(4,monday),submit(2,monday)])
  const a=await inbox(2),b=await inbox(4)
  assert.equal(a.length,1);assert.equal(b.length,1);assert.equal(a[0].id,b[0].id)
- assert.match(a[0].title,/2027-01-10/)
+ assert.match(a[0].title,/Monday/)
  for(const n of [1,3,5])assert.deepEqual(await inbox(n),[])
  assert.equal(db.prepare("SELECT count(*) FROM member_chat_groups").pluck().get(),1)
  assert.equal(db.prepare("SELECT count(*) FROM member_group_credits").pluck().get(),0)
@@ -259,21 +262,21 @@ async function windowHost(t:import('node:test').TestContext){
  await new Promise<void>(r=>server.once('listening',r))
  t.after(()=>{server.close()})
  const origin='http://127.0.0.1:'+(server.address() as {port:number}).port
- const url='/api/outz/trip-days',day='2027-01-03'
+ const url='/api/outz/trip-days',day='Monday'
  const call=async(id:number,path:string,body?:object,status=body?204:200)=>{
    const r=await fetch(origin+path,{method:body?'POST':'GET',headers:{origin,'content-type':'application/json','x-fixture':String(id)},body:JSON.stringify(body)})
    const text=await r.text();assert.equal(r.status,status,path+' '+text.slice(0,140))
    return status===200?JSON.parse(text):null
  }
- const choose=(id:number,...slots:string[])=>call(id,url,{action:'submit-windows',place:'a',windows:slots.map(slot=>({day,slot}))})
+ const choose=(id:number,...slots:string[])=>call(id,url,{action:'submit-weekly',place:'a',windows:slots.map(slot=>({day,slot}))})
  const rooms=async(id:number)=>(await call(id,'/api/chats/mine')).filter((x:{kind:string})=>x.kind==='OUTZ_TRIP') as {title:string;id:string}[]
  return {db,call,url,choose,rooms,day}
 }
-test('mixed windows stay separate, exact private date and window only, retries and withdrawal',async t=>{
+test('mixed windows stay separate, shared weekday and window only, retries and withdrawal',async t=>{
  const {db,call,url,choose,rooms,day}=await windowHost(t)
  await choose(1,'Morning');await choose(2,'Afternoon')
  assert.deepEqual(await rooms(1),[]);assert.deepEqual(await rooms(2),[])
- const data={action:'submit-windows',place:'a',windows:[{day,slot:'Afternoon'},{day,slot:'Morning'},{day:'2027-01-05',slot:'Morning'}]}
+ const data={action:'submit-weekly',place:'a',windows:[{day,slot:'Afternoon'},{day,slot:'Morning'},{day:'Tuesday',slot:'Morning'}]}
  await Promise.all([call(3,url,data),call(3,url,data)])
  const a=await rooms(1),b=await rooms(2)
  assert.equal(a.length,1);assert.equal(b.length,1);assert.notEqual(a[0].id,b[0].id)
@@ -282,7 +285,7 @@ test('mixed windows stay separate, exact private date and window only, retries a
    const path='/api/member-groups/outz-trip/'
    const projection=JSON.stringify([await call(id,url),await rooms(id),await call(id,path+group.id)])
    assert(projection.includes(day)&&projection.includes(slot))
-   assert(!projection.includes(hidden)&&!projection.includes('2027-01-05'))
+   assert(!projection.includes(hidden)&&!projection.includes('Tuesday'))
    await call(id,path+other.id,undefined,404)
  }
  assert.equal(db.prepare('SELECT count(*) FROM member_group_messages').pluck().get(),2)
@@ -313,11 +316,15 @@ test('both choose both, no redundant room, new afternoon match and pairwise bloc
 test('no old day-only or guessed slot consent, no overnight requests',async t=>{
  const {db,call,url,choose,rooms,day}=await windowHost(t)
  db.exec(`CREATE TABLE outz_auto_days(member,place,day,PRIMARY KEY(member,place,day));
+ CREATE TABLE outz_auto_windows(member,place,day,slot);
+ INSERT INTO outz_auto_windows VALUES(1,'a','2027-01-03','Morning');
  INSERT INTO outz_auto_days VALUES(1,'a','2027-01-03');
  INSERT INTO outz_availability VALUES(1,'a','["2027-01-03"]','[]','',1)`)
  registerOutzTrips(express(),db,(_req,_res,next)=>next(),Date.now)
+ await call(1,url,{action:'submit-windows',windows:[{day:'2027-01-03',slot:'Morning'}],place:'a'},400)
+ await call(1,url,{action:'submit-weekly',windows:[{day:'2027-01-03',slot:'Morning'}],place:'a'},400)
  await call(1,url,{action:'submit-days',days:[day],place:'a'},400)
- for(const slot of ['Day','Overnight','Both','morning','',null])await call(1,url,{action:'submit-windows',place:'a',windows:[{day,slot}]},400)
+ for(const slot of ['Day','Overnight','Both','morning','',null])await call(1,url,{action:'submit-weekly',place:'a',windows:[{day,slot}]},400)
  await choose(2,'Morning','Afternoon')
  assert.deepEqual(await rooms(1),[]);assert.deepEqual(await call(1,url),[])
  await choose(1,'Afternoon')
@@ -340,6 +347,20 @@ test('day-only group survives a window upgrade without inheriting consent or acc
  assert.equal((await call(3,detail+match.id)).messages.length,0)
  await call(3,detail+'old',undefined,404)
  assert.equal((await call(2,detail+'old')).members,2)
- assert.deepEqual((await call(2,url))[0],{place:'a',windows:[],rooms:[{room:'old',day,slot:null}]})
+ assert.deepEqual(await call(2,url),[]);assert.equal((await rooms(2))[0].id,'old')
  assert.equal(db.prepare('SELECT count(*) FROM member_group_messages').pluck().get(),3)
+})
+
+test('overlapping weekdays introduce once, different peers may share a second day',async t=>{
+ const {call,url,rooms}=await windowHost(t)
+ const submit=(id:number,...days:string[])=>call(id,url,{action:'submit-weekly',place:'a',windows:days.map(day=>({day,slot:'Morning'}))})
+ await submit(1,'Monday','Saturday')
+ await submit(2,'Saturday','Monday')
+ await submit(1,'Monday','Saturday')
+ assert.equal((await rooms(1)).length,1)
+ assert.match((await rooms(1))[0].title,/Monday/)
+ await submit(3,'Saturday')
+ assert.equal((await rooms(1)).length,2)
+ assert.equal((await rooms(3)).length,1)
+ assert.match((await rooms(3))[0].title,/Saturday/)
 })
