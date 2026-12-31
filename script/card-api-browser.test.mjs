@@ -47,8 +47,11 @@ async function openEventDetails(page, trigger) {
 }
 async function destination(page){
  await page.locator('[data-card-expanded="true"] .zay-card-expanded').waitFor({state:'attached'});
- const dialog=page.locator('.outz-family-stage .outz-native-dialog[aria-modal=true]');
+ // PausedCard keeps previous destinations mounted in hidden React Activities.
+ // Exactly one dialog may be visible and exposed to assistive technology.
+ const dialog=page.locator('.outz-family-stage .outz-native-dialog[aria-modal=true]:visible');
  await dialog.waitFor();
+ assert.equal(await page.getByRole("dialog").count(),1);
  assert.equal(await page.locator('[aria-modal=true]:visible').count(),1);
  const box=await dialog.boundingBox(), view=page.viewportSize();
  assert.ok(box.width>200&&box.height>150&&box.x>=-1&&box.y>=-1&&box.x+box.width<=view.width+1&&box.y+box.height<=view.height+1,'one destination fits the viewport');
