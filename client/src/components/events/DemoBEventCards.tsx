@@ -1,3 +1,4 @@
+import { weekdayStyle } from "@/lib/dsColors";
 import { EventMeetup } from "../scenez/EventMeetupNotice";
 import { createContext, useContext, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Share2 } from "lucide-react";
@@ -30,7 +31,8 @@ type Open = (event: Item["event"], trigger: HTMLButtonElement) => void;
 const weekday = new Intl.DateTimeFormat("en-US", {weekday: "short", timeZone: "America/Los_Angeles"});
 
 function tone(row: Item) {
-  return {"--ezb-color": "var(--day-" + weekday.format(row.start).toLowerCase() + ",var(--neon-cyan))"} as CSSProperties;
+  const day = weekdayStyle(weekday.format(row.start));
+  return {"--ezb-color": day["--weekday"], "--ezb-ink": day["--weekday-label"]} as CSSProperties;
 }
 
 function when(row: Item) {

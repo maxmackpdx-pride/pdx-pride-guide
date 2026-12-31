@@ -328,3 +328,104 @@
 #pzr .pzr-grid[data-size=wide] .pzr-body {padding:16px 40px 16px 12px;width:auto;min-width:0;justify-content:center}
 #pzr .pzr-grid .pzr-body .pzr-name {font:900 21px/1.05 "Barlow Semi Condensed",sans-serif;letter-spacing:.015em}
 #pzr .pzr-grid[data-size=small] .pzr-body .pzr-name {font-size:17px}
+
+/* Native Placez uses showModal(). Keep its focus, Back and backdrop intact.
+   Constrain only the sheet, leaving the rest of the dialog dismissible. */
+html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
+  --sheet-top: max(8px, env(safe-area-inset-top, 0px));
+  top: var(--sheet-top);
+  bottom: auto;
+  box-sizing: border-box;
+  max-height: calc(100% - var(--sheet-top) - var(--home-dock-height));
+  border-radius: 26px;
+}
+@media (max-width: 959px) {
+  html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
+    --sheet-top: var(--map-detail-space, 26dvh);
+    top: auto;
+    bottom: var(--home-dock-height);
+  }
+}
+
+/* Map venue body only. Leave the shared poster, drawer and sheet bounds intact. */
+@media (max-width: 959px) {
+  html:has(.mobile-home > .mobile-world-dock) #pzrDetail .pzr-sheet > .pzr-d-close {
+    border-color: color-mix(in srgb, var(--text-hi) 80%, transparent);
+    &:focus-visible { outline-offset: -1px; }
+  }
+  html:has(.mobile-home > .mobile-world-dock) #pzrDetail .pzr-sheet:has(> .pzr-venue-title + .pzr-d-art) {
+    --venue-inset: clamp(16px, 5.25vw, 21px);
+    --venue-crest: clamp(116px, 20dvh, 176px);
+
+    & > .pzr-d-art {
+      min-height: clamp(220px, 36.4dvh, 320px);
+      border-bottom: none;
+      background: radial-gradient(ellipse 95% 68% at 50% 0%,
+        color-mix(in srgb, var(--pzr-go) 22%, var(--pzr-s1)), var(--pzr-s1) 92%);
+    }
+    & > .pzr-d-art::after {
+      background: linear-gradient(transparent 12%, var(--pzr-s1) 73%);
+    }
+    & > .pzr-d-art:has(.pzr-photo)::after { background: var(--card-fade); }
+    & > .pzr-d-art .pzr-d-logo {
+      inset: clamp(26px, 4.2dvh, 38px) 22% auto;
+      height: var(--venue-crest);
+    }
+    & > .pzr-venue-title {
+      padding: calc(var(--venue-crest) + clamp(32px, 5dvh, 46px)) var(--venue-inset) clamp(16px, 4.9dvh, 42px);
+    }
+    & > .pzr-venue-title .pzr-d-kick {
+      margin-bottom: 7px;
+      word-spacing: .4em;
+    }
+    & > .pzr-venue-title .pzr-d-name {
+      font-size: clamp(28px, 8.45vw, 34px);
+      line-height: 1;
+      letter-spacing: .02em;
+    }
+    & > .pzr-d-main {
+      margin-inline: var(--venue-inset);
+      padding: 16px 0 calc(env(safe-area-inset-bottom, 0px) + 24px);
+      border-top: 1px solid var(--pzr-hair);
+    }
+  }
+  html:has(.mobile-home > .mobile-world-dock) #pzrDetail .pzr-sheet > .pzr-d-main {
+    & > [role="alert"]:has(> .pzr-btn), & > .pzr-upcoming > [role="alert"] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--pzr-dim);
+      line-height: 1.4;
+    }
+    & [role="alert"] > .pzr-btn {
+      flex: none;
+      padding-inline: 14px;
+    }
+    & > [role="alert"] { margin-bottom: 8px; }
+    & > .pzr-share { margin: 0 -8px 0 8px; }
+    & > .pzr-d-kick {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      margin: 0 0 8px;
+    }
+    & > .pzr-d-kind {
+      clear: both;
+      margin: 0 0 20px;
+      font-size: max(15px, .9375rem);
+      line-height: 1.5;
+      color: color-mix(in srgb, var(--pzr-ink) 85%, transparent);
+      text-wrap: pretty;
+    }
+    & > .pzr-route {
+      font: 800 16px/1.15 var(--font-display);
+      letter-spacing: .08em;
+    }
+    & > a.pzr-route[href^="/b?drawer=gigz&board=gigz&"] {
+      background: var(--board-gigs);
+      color: var(--text-hi);
+    }
+    & > .pzr-route:has(+ .pzr-d-acts) { margin-bottom: 24px; }
+  }
+}

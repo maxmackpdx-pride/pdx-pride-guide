@@ -5,7 +5,7 @@ import { directoryCardCategoryLabel } from '@shared/directorySubcategories';
 import { serviceArtwork } from "@shared/serviceIdentity";
 import GigPreviewCard from "@/components/board/GigPreviewCard";
 import type { GigPost } from "@/pages/PrideWork";
-import { dayComplementToken } from "@/lib/dsColors";
+import { dayAccentToken, dayComplementToken } from "@/lib/dsColors";
 import { PLACE_ACCENTS } from './discovery/placeTokens';
 import BoardPostFace from "@/components/board/BoardPostFace";
 import { ArrowRight } from "lucide-react";
@@ -107,13 +107,13 @@ function toOwnerEditableFields(place: Business): OwnerEditableFields {
    desktop retains the existing detail composition and category tools. */
 
 const DAY_COLOR: Record<string, string> = {
-  MON: "var(--day-mon, #ff2d5e)",
-  TUE: "var(--day-tue, #ff9500)",
-  WED: "var(--day-wed, #FFDD00)",
-  THU: "var(--day-thu, var(--cyan, #19e3ff))",
-  FRI: "var(--day-fri, var(--pink, #FF1FA0))",
-  SAT: "var(--day-sat, var(--green, #2BFF00))",
-  SUN: "var(--day-sun, var(--orange, #FF7B00))",
+  MON: dayAccentToken("MON"),
+  TUE: dayAccentToken("TUE"),
+  WED: dayAccentToken("WED"),
+  THU: dayAccentToken("THU"),
+  FRI: dayAccentToken("FRI"),
+  SAT: dayAccentToken("SAT"),
+  SUN: dayAccentToken("SUN"),
 };
 
 /** Nonprofit card border - full-spectrum rainbow instead of a single category color. */

@@ -39,7 +39,7 @@
   font: 400 16px/1.55 var(--font-body);
 }
 .fp .fp-dinner :is(select,a):focus-visible { outline: 2px solid var(--text-hi); outline-offset: 2px; }
-.fp .fp-dinner-near[aria-pressed=true] { --c: var(--neon-orange); }
+.fp .fp-dinner-near[aria-pressed=true] { --button-c: var(--neon-orange); }
 .fp button.fp-dinner-option {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) 20px;

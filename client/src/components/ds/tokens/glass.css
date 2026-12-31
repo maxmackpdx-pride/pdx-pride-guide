@@ -204,6 +204,8 @@
    same selector / element. Do not add page classes here to silence CI.
    ═══════════════════════════════════════════════════════════ */
 .pdx-glass-rebind,
+.fp button,
+.fp-share,
 .pdx-glass-card,
 .pdx-glass,
 .pdxBoard,

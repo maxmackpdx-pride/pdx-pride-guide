@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useHistoryState } from "wouter/use-browser-location";
+import { ActiveDrawer } from "../home/DrawerHistory";
+import { useContext, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
@@ -21,8 +23,8 @@ import { getMissedConnectionWindow, pacificCalendarDate, pacificTodayDate } from
 import { canSharePublicEvent, hasPublicEventFlags } from "@shared/publicEventVisibility";
 import { eventPath, eventShareImagePath } from "@shared/eventSlug";
 import EventzCalendar, { type CalendarItem } from "./EventzCalendar";
-import { DemoBEventDetail, EventCardRsvp } from "./DemoBEventCards";
-import ShowDay from "./ShowDay";
+import { DemoBEventCards, DemoBEventDetail, EventCardRsvp } from "./DemoBEventCards";
+import ShowDay, { VoteForBoth } from "./ShowDay";
 import {canCompare} from "./eventDayModel";
 import { calendarTiming, relatedEvents } from "./eventzSchedule";
 
@@ -36,6 +38,21 @@ function tags(raw: string) {
 }
 
 /** Resolve a shared occurrence without ever adding a private or archived record to the public calendar. */
+function EventSuggestions({row, items, today, onRelated, signedIn, onSignIn}: {
+  row: CalendarItem; items: CalendarItem[]; today: string; onRelated: (event: EventListing) => void;
+  signedIn: boolean; onSignIn: () => void;
+}) {
+  const suggestions = relatedEvents(items, row, today);
+  const other = items.find(item => canCompare(row, item, Date.now()));
+  return <>
+    {other && <VoteForBoth first={row} second={other} signedIn={signedIn} signIn={onSignIn} />}
+    {!!suggestions.length && <>
+      <h3 className="evz-x__sech">More Eventz</h3>
+      <DemoBEventCards view="Posters" rows={suggestions} onOpen={onRelated} />
+    </>}
+  </>;
+}
+
 function LinkedEvent({ rawId, params, items, today, loading, reload, makeItem }: {
   makeItem: (event: EventListing, linked?: boolean) => CalendarItem | null;
   today: string;
@@ -43,6 +60,7 @@ function LinkedEvent({ rawId, params, items, today, loading, reload, makeItem }:
 }) {
   const { user } = useAuth();
   const [path, navigate] = useLocation();
+  const active = useContext(ActiveDrawer);
   const [tool, setTool] = useState<"chat" | "tools" | null>(null);
   const id = Number(rawId);
   const date = params.get("date") || "";
@@ -81,6 +99,7 @@ function LinkedEvent({ rawId, params, items, today, loading, reload, makeItem }:
   function related(next: EventListing) {
     navigate(eventPath(next.id,next.title,next.dayOfWeek,pacificCalendarDate(next.dateStart)), {state:{eventFromBrowse:true}});
   }
+  if (!active) return null;
   if (!event) {
     if (valid && (loading || detail.isPending)) return <p role="status">Opening event…</p>;
     const retryable = valid && detail.isError && !/^(400|401|403|404|410):/.test(detail.error.message);
@@ -94,12 +113,14 @@ function LinkedEvent({ rawId, params, items, today, loading, reload, makeItem }:
   }
   const chat = params.get("chat") === "1";
   const planning = ["rides", "safety"].includes(params.get("night") || "");
-  const primary = (id < 0 || (!chat && !planning)) && row;
+  const primary = id < 0 && row;
   return <>
     {primary && <DemoBEventDetail row={primary} related={relatedEvents(items, primary, today)} onBack={back}
       onRelated={related} onTools={() => setTool("tools")} onChat={() => setTool("chat")} />}
     {(!primary || tool) && <Suspense fallback={<p role="status">Opening event…</p>}>
-      <Expanded event={event} openChat={chat || tool === "chat"} openPlanning={planning} documentMeta={false}
+      <Expanded event={event}
+        suggestions={row && id > 0 ? <DemoBEventCards view="Posters" rows={relatedEvents(items,row,today)} onOpen={related} /> : null}
+        openChat={chat || tool === "chat"} openPlanning={planning} documentMeta={false}
         onClose={primary ? () => setTool(null) : back} onOpenEvent={related}
         onEventUpdated={match ? reload : () => void detail.refetch()} />
     </Suspense>}
@@ -112,6 +133,14 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
   const hearts = useHearts();
   const interested = new Set((hearts.data ?? []).filter(h => h.kind === "event").map(h => h.ref));
   const items = props.items.map(row => ({...row, interested: interested.has(String(row.event.id))}));
+  const active = useContext(ActiveDrawer);
+  const [, navigate] = useLocation();
+  const relatedLink = (event: EventListing) => navigate(
+    eventPath(event.id,event.title,event.dayOfWeek,pacificCalendarDate(event.dateStart)), {state:{eventFromBrowse:true}});
+  const state = useHistoryState<{eventOverlay?: string} | null>();
+  const [overlay, setOverlay] = useState<{token: string; key: string} | null>(null);
+  const current = active && overlay && state?.eventOverlay === overlay.token
+    ? items.find(row => row.key === overlay.key) : undefined;
   const [all,setAll]=useState(false);
   const [trail, setTrail] = useState<string[]>([]);
   const key = trail.at(-1);
@@ -123,20 +152,35 @@ function DiscoveryCalendar(props: ComponentProps<typeof EventzCalendar>) {
       const scroll = button.closest<HTMLElement>(".mobile-home__body");
       origin.current = {button, scroll, top: scroll?.scrollTop ?? 0};
     }
+    if (event.id > 0) {
+      // Keep the same mounted visit. Only an opaque token enters browser history.
+      const token = crypto.randomUUID();
+      window.history.pushState({...window.history.state, eventOverlay: token}, "", window.location.href);
+      setOverlay({token, key: listingKey(event)});
+      return;
+    }
     setTrail([listingKey(event)]);
   };
-  const reading = !!selected;
+  const reading = !!selected || !!current;
   const params=new URLSearchParams(useSearch());
   const featured=!all && !props.schedule && !["q","period","date","day","sort","type","window","tags","past","view"].some(k=>params.has(k));
   useLayoutEffect(() => {
     const previous = origin.current;
-    if (reading || !previous) return;
+    if (!active || reading || !previous) return;
     if (previous.scroll) previous.scroll.scrollTop = previous.top;
     (previous.button.isConnected ? previous.button : previous.scroll)?.focus({preventScroll:true});
     origin.current = null;
-  }, [reading]);
+  }, [active, reading]);
   return <>
-    <div hidden={reading}>
+    {current && <Suspense fallback={<span className="sr-only" role="status">Opening event…</span>}>
+      <Expanded event={current.event} documentMeta={false} onOpenEvent={relatedLink}
+        suggestions={<EventSuggestions row={current} items={items} today={props.today}
+          signedIn={props.signedIn} onSignIn={props.onSignIn} onRelated={relatedLink} />}
+        onClose={() => {
+          if (window.history.state?.eventOverlay === overlay?.token) window.history.back();
+        }} />
+    </Suspense>}
+    <div hidden={!!selected} inert={!!current}>
       {featured ? <ShowDay {...props} items={items} onOpen={open} all={()=>setAll(true)}/> : <>
       {all && <button className="ez-all-back" type="button" onClick={()=>setAll(false)}>Back to Eventz</button>}
       <EventzCalendar {...props} demoB items={items} onOpen={open}

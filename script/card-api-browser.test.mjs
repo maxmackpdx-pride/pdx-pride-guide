@@ -63,6 +63,10 @@ test('production cards preserve source geometry across viewport and in-flow pres
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const context=await browser.newContext({viewport:{width:1280,height:1000},reducedMotion:'reduce'});
   await context.route('**/api/**',route=>{const p=new URL(route.request().url()).pathname;if(route.request().method()!=='GET')return route.abort('blockedbyclient');if(p==='/api/auth/session')return route.fulfill({contentType:'application/json',body:'null'});
+    // Match the public destination snapshot and board-count envelopes used by DestinationCardById.
+    if(p==='/api/outz')return route.fulfill({json:{data:{destinations:[],catalog:[],communityStays:[]},stale:true}});
+    if(p==='/api/outz/board/counts')return route.fulfill({json:{items:[]}});
+    if(p==='/api/card-notifications')return route.fulfill({json:{outzide:[]}});
     if(p.endsWith('/planning'))return route.fulfill({json:{checked:false,onSiteWindow:false,poster:null,venue:'QA venue',title:'QA Event',open:true,canPostGig:false,gigs:[],rides:null}});
     return route.fulfill({json:[]});});
   await context.route('**/outzide-map/index.html?*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><h2>Destination detail fixture</h2><p>Map internals intentionally isolated from host geometry tests.</p></body></html>'}));

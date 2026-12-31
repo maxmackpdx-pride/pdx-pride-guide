@@ -7,6 +7,7 @@ import { randomUUID, createHash } from "node:crypto";
 import vm from "node:vm";
 import express from "express";
 import * as platform from "@shared/platform";
+import { matchSearchBuckets } from "@shared/searchBuildings";
 import { eventPath } from "@shared/eventSlug";
 import { placePath } from "@shared/placeSlug";
 import { platformOpenApi } from "./platformOpenApi";
@@ -44,7 +45,7 @@ async function fixture() {
   const source = readFileSync(new URL("./platformV1.ts", import.meta.url), "utf8")
     .replace(/^import .*;\n/gm, "")
     .replace("export function registerPlatformV1", "function registerPlatformV1");
-  const context = vm.createContext({ ...platform, platformOpenApi, sqlite, eventPath, placePath,
+  const context = vm.createContext({ ...platform, platformOpenApi, sqlite, eventPath, placePath, matchSearchBuckets,
     isEventLocationWithheld, mergeMapCoordinates, randomUUID, createHash, Buffer, console, process: { env: {} }, ensureCommunityTables() {} });
   vm.runInContext(stripTypeScriptTypes(source), context);
   const app = express();

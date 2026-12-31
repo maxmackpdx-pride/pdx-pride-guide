@@ -1,3 +1,4 @@
+import { DrawerCard } from "@/components/cards/CardStage";
 import { lazy, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { selectedBoardPost, boardListHref } from "@/lib/boardRoom";
@@ -115,6 +116,8 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     : current?.category === "giftz" ? "giftz" : undefined;
   const restricted = mine || savedOnly;
   const heading = mine ? "My posts" : "Saved";
+  const listing = current && <ListingDetail key={current.key} post={current} posts={posts}
+    section={marketSection} saves={saves} forMember={forMember} close={close} />;
   return <ListingNavigation.Provider value={open}>
     {(failed.length > 0 || savedError) && <div className="mbm-notice" role="alert">
       {failed.length ? world === "mizzed" ? "Board unavailable. Your place is saved." : "Some posts couldn’t load." : "Saved posts couldn’t load."}
@@ -135,8 +138,8 @@ function MarketFeed({ world, params }: { world: World; params: URLSearchParams }
     {loading && <p className="mbm-empty" role="status">{world === "mizzed" ? "Loading the board…" : "Loading posts…"}</p>}
     </>}
     {selection && (current
-      ? <ListingDetail key={current.key} post={current} posts={posts} section={marketSection}
-          saves={saves} forMember={forMember} close={close} />
+      ? world === "boardz" || world === "mizzed" ? listing
+        : <DrawerCard label={rooms[world].name} onClose={close} market={world}>{listing}</DrawerCard>
       : loading ? <p className="mbm-empty" role="status">Loading post…</p>
       : selection.category === "mizzed" ? <BoardDrawerPost params={params} {...selection} />
       : <div className="mbm-empty" role="status">This post is no longer available.

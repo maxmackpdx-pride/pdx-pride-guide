@@ -8,7 +8,7 @@
 }
 .fp.gx button,
 .fp.gx-launch button {
-  --c: var(--action);
+  --button-c: var(--action);
 }
 .gx [data-market="giftz"],
 .fp.gx-launch[data-market="giftz"] {

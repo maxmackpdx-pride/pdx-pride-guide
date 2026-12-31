@@ -1,3 +1,4 @@
+import { weekdayStyle } from "@/lib/dsColors";
 import { fullMapHref } from "@/components/demo-b/fullMap";
 import { MapShortcut } from "@/components/demo-b/WorldMap";
 import { useContext, useState } from "react";
@@ -40,7 +41,7 @@ function RideVenues() {
       {mapped.map(o => <Link key={o.id} href={fullMapHref("ridez", "/placez/map?mode=mapz&event=" + o.eventId)}>
         <small>{o.kind === "carpool" ? "Going" : "Departing"} · {o.remaining} {o.remaining === 1 ? "seat" : "seats"}</small>
         <strong>{o.title}</strong>
-        {o.leaveBy != null && Number.isFinite(o.leaveBy) && <small>Leave by {time.format(o.leaveBy)} PT</small>}
+        {o.leaveBy != null && Number.isFinite(o.leaveBy) && <small className="ride-window" style={weekdayStyle(time.format(o.leaveBy)) as React.CSSProperties}>Leave by {time.format(o.leaveBy)} PT</small>}
         <span><MapPin aria-hidden size={16}/> Event map</span>
       </Link>)}
     </div>
@@ -78,13 +79,13 @@ function AvailableRides({openRide,timing}:{
       const first=group[0];
       return <section key={key} className="ride-route">
         <h2>{first.title}</h2>
-        {first.eventStartsAt && <small className="ride-label">Show starts {time.format(first.eventStartsAt)}</small>}
+        {first.eventStartsAt && <small className="ride-label" style={weekdayStyle(time.format(first.eventStartsAt)) as React.CSSProperties}>Show starts {time.format(first.eventStartsAt)}</small>}
         {group.map(o=><button className="ride-option" type="button" key={o.id}
           onClick={()=>openRide({rideId:o.id,eventId:o.eventId,occurrence:o.occurrence,title:o.title,kind:o.kind,intent:"need"})}>
           <span className="ride-initial" aria-hidden>{o.driver?.slice(0,1)||"•"}</span>
           <span className="ride-person"><strong>{o.driver || "Driver"}</strong>
             <small className="ride-label">{o.remaining} {o.remaining===1?"seat":"seats"}</small></span>
-          <span className="ride-leave"><strong>{o.leaveBy?time.format(o.leaveBy):"One way"}</strong>
+          <span className="ride-leave"><strong style={o.leaveBy ? weekdayStyle(time.format(o.leaveBy)) as React.CSSProperties : undefined}>{o.leaveBy?time.format(o.leaveBy):"One way"}</strong>
             <span>{o.estimatedArrivalAt
               ? "Est. arrival " + arrivalClock.format(o.estimatedArrivalAt)
               : [o.area,o.destination].filter(Boolean).join(" to ") || "View route"}</span></span>

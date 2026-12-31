@@ -11,7 +11,8 @@ export const minimalStyle={version:8,sources:{},layers:[{id:'background',type:'b
 const blankTile=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==','base64');
 export async function mapFixture(fixture,{webgl=false,mobile=false,style='',prefix='/__map-qa',define={}}={}) {
  const cacheDir=await mkdtemp(path.join(tmpdir(),'zay-incidental-map-vite-'));
- const server=await createServer({configFile:false,root,cacheDir,publicDir:path.join(root,'client/public'),optimizeDeps:{entries:[fixture],include:['react/jsx-runtime','react/jsx-dev-runtime','maplibre-gl']},plugins:[react(),{name:'map-fixture',configureServer(s){s.middlewares.use(async(req,res,next)=>{
+ // MapLibre 6 resolves its module worker relative to import.meta.url. Keep both files together.
+ const server=await createServer({configFile:false,root,cacheDir,publicDir:path.join(root,'client/public'),optimizeDeps:{entries:[fixture],include:['react/jsx-runtime','react/jsx-dev-runtime'],exclude:['maplibre-gl']},plugins:[react(),{name:'map-fixture',configureServer(s){s.middlewares.use(async(req,res,next)=>{
   if(!req.url?.startsWith(prefix))return next();res.setHeader('Content-Type','text/html');res.end(await s.transformIndexHtml(req.url,`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}${style}</style></head><body><div id="root"></div><script type="module" src="/${fixture}"></script></body></html>`));
  });}}],resolve:{alias:{'@':path.join(root,'client/src'),'@shared':path.join(root,'shared'),'@assets':path.join(root,'attached_assets')}},server:{host:'127.0.0.1',port:0,hmr:false,watch:null},define:{__OUTZIDE_ASSETS__:JSON.stringify({script:'/outzide-map/app.js',maplibre:'/home-flight/vendor/maplibre-gl-5.6.2.js',maplibreCss:'/home-flight/vendor/maplibre-gl-5.6.2.css'}),__MAPZ_ASSETS__:'{}',__HOME_FLIGHT_BASE__:JSON.stringify('/home-flight'),...define}});
  let browser;
