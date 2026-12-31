@@ -46,6 +46,7 @@ async function openEventDetails(page, trigger) {
  return details;
 }
 async function destination(page){
+ await page.locator('[data-card-expanded="true"] .zay-card-expanded').waitFor({state:'attached'});
  const dialog=page.locator('.outz-family-stage .outz-native-dialog[aria-modal=true]');
  await dialog.waitFor();
  assert.equal(await page.locator('[aria-modal=true]:visible').count(),1);
@@ -122,7 +123,7 @@ test('production cards preserve source geometry across viewport and in-flow pres
      restored.forEach((r,i)=>{for(const axis of ['x','y','width','height'])near(r[axis],original[i][axis],`place/${size}: restored source ${i} ${axis}`);});
      continue;
     }
-    if(family==='needz'&&size==='small'&&index===1){await open.focus();await page.keyboard.press('Enter');}else await open.click();await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
+    if(family==='needz'&&size==='small'&&index===1){await open.focus();await page.keyboard.press('Enter');}else await open.click();if(family==='outz')await destination(page);else await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
     const after=await snapshot(page);const expanded=await documentBox(page.locator('[data-card-expanded="true"]'));assert.ok(expanded);
     const openedScroll=await page.evaluate(()=>({x:scrollX,y:scrollY}));near(openedScroll.x,originalScroll.x,`${family}/${size}: no unrequested horizontal scroll`);near(openedScroll.y,originalScroll.y,`${family}/${size}: no unrequested vertical scroll`);
     near(expanded.y,original[index].y,`${family}/${size} col${index+1}: top anchor`);
@@ -176,7 +177,7 @@ test('production cards preserve source geometry across viewport and in-flow pres
     assert.equal(await first.evaluate(el=>document.activeElement===el),true,'Escape restores event opener focus');
     await page.setViewportSize({width:1280,height:1000});continue;
    }
-   await first.click();await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
+   await first.click();if(family==='outz')await destination(page);else await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
    const box=await documentBox(page.locator('[data-card-expanded="true"]'));near(box.x,original[0].x,'mobile left anchor');near(box.y,original[0].y,'mobile top anchor');
    const overflow=await page.evaluate(()=>({viewport:innerWidth,page:document.documentElement.scrollWidth,items:[...document.querySelectorAll('body *')].map(el=>({className:typeof el.className==='string'?el.className:el.tagName,right:Math.round(el.getBoundingClientRect().right)})).filter(el=>el.right>innerWidth).slice(0,9)}));
    assert.ok(overflow.page<=overflow.viewport,'mobile no document horizontal overflow '+JSON.stringify(overflow));
