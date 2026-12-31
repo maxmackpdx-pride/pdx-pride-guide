@@ -44,6 +44,10 @@ function ProfileFlyers() {
   const selected = rows?.find(row => row.id === id && hasPublicEventFlags(row));
   return <><Events/>{selected && <EventzExpanded event={selected} onClose={() => history.back()}/>}</>;
 }
+// Start the shell on the same public route as the host after Vite serves the fixture.
+if(qaRoute.includes('placez-shell')){
+  history.replaceState(null,'',new URLSearchParams(location.search).get('entry')==='room'?'/b?drawer=placez':'/directory');
+}
 const MapHost=React.lazy(()=>import('@/pages/UnifiedMap'));
 function PlacezShell(){
   return <React.Suspense fallback={null}><MapHost inlineRoom="placez"/></React.Suspense>;

@@ -24,6 +24,9 @@ export function CardStage({ children, front = false, onClose, className = '', su
     const bars = () => document.querySelectorAll<HTMLElement>(selector);
     const measure = () => {
       const viewport = document.documentElement.clientHeight;
+      if (frame.current?.classList.contains('placez-stage')) {
+        frame.current.style.setProperty('--placez-viewport', window.innerWidth + 'px');
+      }
       let top = parseFloat(document.documentElement.style.getPropertyValue('--site-header-sticky-edge')) || 0;
       let bottom = 0;
       for (const bar of bars()) {

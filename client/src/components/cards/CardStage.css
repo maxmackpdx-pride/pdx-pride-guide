@@ -194,8 +194,11 @@ html:has(.mobile-home) #pzrDetail .pzr-sheet > button { z-index:3; }
   }
 }
 
-/* The active native portal locks page scrolling. Release the page's
-   both-edge scrollbar reservation so its own 10px gutters stay exact. */
+/* Let the portal span the viewport without releasing the underlying
+   page's classic scrollbar gutters or resizing its drawer and wheel. */
 @media (max-width: 639px) {
-  html:has(> body > .zay-card-stage.placez-stage[data-active]) { scrollbar-gutter: auto; }
+  body > .zay-card-stage.placez-stage[data-active] {
+    width: var(--placez-viewport, 100%);
+    inset-inline: calc((100% - var(--placez-viewport, 100%)) / 2) auto;
+  }
 }

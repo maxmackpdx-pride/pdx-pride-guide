@@ -122,7 +122,10 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
   const inboxHost = useInboxHostRef();
   const { user, loading } = useAuth();
   const [path, navigate] = useLocation();
-  const { drawer: homeDrawer, discovery: homeDiscovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer(pageRoom);
+  const { drawer: homeDrawer, discovery: homeDiscovery, builder: routeBuilder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer(pageRoom);
+  // The room query returns null and the detail route omits builder.
+  // Treat both as the same state so opening a card keeps the scroll position.
+  const builder = routeBuilder ?? null;
   const discovery = homeDiscovery || !!mapRoom;
   const requested = mapRoom ?? homeDrawer;
   // Keep old Mizzed post and builder URLs working, including guest and map links.
