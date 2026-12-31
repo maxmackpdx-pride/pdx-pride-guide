@@ -68,7 +68,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  const isRidez=entry.room==='ridez';
  // Read through a ref so a room or mode change never remounts the engine.
  const listingRoom=useRef({inlineRoom,mapRoom,mode});
- listingRoom.current={inlineRoom,mapRoom,mode};
+ useLayoutEffect(()=>{ listingRoom.current={inlineRoom,mapRoom,mode}; },[inlineRoom,mapRoom,mode]);
  const goToListing=useCallback((href:string) => {
    const url=new URL(href,window.location.origin);
    const {inlineRoom,mapRoom,mode}=listingRoom.current;
