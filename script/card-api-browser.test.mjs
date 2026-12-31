@@ -170,6 +170,7 @@ test('production cards preserve source geometry across viewport and in-flow pres
     await page.keyboard.press('Escape');
     await login.waitFor({state:'hidden'});
     assert.ok(await atEvent.isVisible(),'Closing sign-in returns to the at-event screen');
+    assert.ok(await atEvent.getByRole('button',{name:'Sign in to coordinate a ride'}).evaluate(el=>document.activeElement===el),'Closing sign-in restores its ride action');
     await page.keyboard.press('Escape');
     await atEvent.waitFor({state:'hidden'});
     await launch.click();

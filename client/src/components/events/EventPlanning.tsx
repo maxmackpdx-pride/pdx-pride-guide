@@ -6,7 +6,7 @@ import { useAdultChatAck } from "@/components/AdultContentGate";
 import { useInboxSheet } from "@/context/InboxSheetContext";
 import { useMyGroupChats } from "@/hooks/useMyGroupChats";
 import { useEventChatHistory } from "@/hooks/useEventChatHistory";
-import { lazy, Suspense, useRef, useState, type RefObject } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import type { RideDraftGuard } from "../ridez/RideOfferForm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -164,6 +164,13 @@ function PlanningPanel({
   }
   const [compose, setCompose] = useState(false);
   const [auth, setAuth] = useState(false);
+  const authOpener = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (auth) return;
+    const opener = authOpener.current;
+    authOpener.current = null;
+    if (opener?.isConnected && opener.closest("dialog[open]")) opener.focus({preventScroll:true});
+  }, [auth]);
   const [atEvent, setAtEvent] = useState(() =>
     new URLSearchParams(location.search).has("night"),
   );
@@ -240,7 +247,7 @@ function PlanningPanel({
     <>
       <h3>Ridez · {query.data.venue}</h3>
       {!userId || !rides ? (
-        <button type="button" onClick={() => setAuth(true)}>
+        <button type="button" onClick={e => { authOpener.current = e.currentTarget; setAuth(true); }}>
           Sign in to coordinate a ride
         </button>
       ) : (
@@ -408,7 +415,8 @@ function PlanningPanel({
         <AtEventDialog
           poster={query.data.poster}
           title={title}
-          onClose={() => leaveOffer(() => setAtEvent(false))}
+          // Native dialog cancel also fires for Escape on its nested sign-in.
+          onClose={() => auth ? setAuth(false) : leaveOffer(() => setAtEvent(false))}
         >
           <nav aria-label="Event actions">
             {[
@@ -429,7 +437,7 @@ function PlanningPanel({
           {userId && query.data.onSiteWindow && query.data.gpsAvailable !== false ? (
             <VenueCheck base={base} eventId={eventId} checked={query.data.checked} visible={tab === "checkin"} refresh={() => void query.refetch()} />
           ) : tab === "checkin" && (
-            !userId ? <button onClick={() => setAuth(true)}>Sign in to check in</button> :
+            !userId ? <button onClick={e => { authOpener.current = e.currentTarget; setAuth(true); }}>Sign in to check in</button> :
             <p>{query.data.gpsAvailable === false ? "GPS check-in is unavailable for this venue." :
               "GPS check-in opens 30 minutes before the event and closes 30 minutes after."}</p>
           )}
