@@ -78,11 +78,11 @@ test('all small card APIs and real Directory share centered heart controls witho
    if(reference){for(const k of ['top','right'])near(measure[k],reference[k],`${family} shared ${k} inset`);for(const k of ['border','color','background','radius','stroke','strokeWidth','strokeLinecap','strokeLinejoin','glyph'])assert.equal(measure[k],reference[k],`${family} same ${k}`);}else reference=measure;
    assert.deepEqual(measure.overlaps,[],`${family} heart must not overlap titles/share/waypoint`);
    if(family==='place'||family==='directory')assert.equal(await card.locator('[class*="radar"],.xr-radar,.pdxPlace__radar').count(),0,'Placez has no radar nodes');
-   const countBefore=family==='event'||family==='board'?await page.locator('#qa-saved-count').textContent():null;
+   const countBefore=family==='board'?await page.locator('#qa-saved-count').textContent():null;
    await heart.click();await settled(page);
    assert.equal(await page.locator('.zay-card-expanded:visible').count(),0,`${family} heart does not open details`);
    if(countBefore!==null)assert.equal(await page.locator('#qa-saved-count').textContent(),'1',`${family} original save callback`);
-   else {assert.equal(writes.length,1,`${family} one original endpoint write`);assert.equal(writes[0].method,'POST');assert.equal(writes[0].p,family==='place'?'/api/directory/80000/follow':'/api/hearts');if(family==='outz'||family==='needz')assert.equal(writes[0].body.kind,family==='outz'?'outz':'resource');}
+   else {if(family==='event'){assert.equal(writes[0]?.body.kind,'event');assert.equal(String(writes[0]?.body.ref),'90000');assert.equal(await page.locator('#qa-saved-count').textContent(),'0','interest must not RSVP');}assert.equal(writes.length,1,`${family} one original endpoint write`);assert.equal(writes[0].method,'POST');assert.equal(writes[0].p,family==='place'?'/api/directory/80000/follow':'/api/hearts');if(family==='outz'||family==='needz')assert.equal(writes[0].body.kind,family==='outz'?'outz':'resource');}
    assert.equal(await heart.getAttribute('aria-pressed'),'true',`${family} saved visual state`);
    const activeAppearance=await heart.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,fill:getComputedStyle(el.querySelector('svg')).fill}));if(activeReference)assert.deepEqual(activeAppearance,activeReference,`${family} same selected appearance`);else activeReference=activeAppearance;
    await heart.focus();await page.keyboard.press('Enter');await settled(page);

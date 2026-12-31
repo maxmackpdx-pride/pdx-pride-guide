@@ -21,6 +21,12 @@ export async function mapFixture(fixture,{webgl=false,mobile=false,style='',pref
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:webgl?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-webgl']});
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:500,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'reduce'});
   await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();if(url.pathname.endsWith('/style.json'))return route.fulfill({json:minimalStyle,headers:{'access-control-allow-origin':'*'}});if(url.pathname.endsWith('.png'))return route.fulfill({contentType:'image/png',body:blankTile});return route.abort();});
+  // Serve the installed ES module worker verbatim. Optimizer query strings must
+  // not cause Vite to transform it into a client module with a DOM dependency.
+  const workerPath=path.join(root,'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs');
+  await context.route(url=>url.origin===new URL(server.resolvedUrls.local[0]).origin &&
+    url.pathname==='/node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs',
+    route=>route.fulfill({path:workerPath,contentType:'text/javascript'}));
   const page=await context.newPage();page.setDefaultTimeout(20000);const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('console',message=>{if(message.type()==='error'&&/worker failed to load/i.test(message.text()))errors.push(message.text());});
   page.on('request',r=>requests.push(r.url()));
