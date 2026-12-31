@@ -1,8 +1,8 @@
-import {useRef,useLayoutEffect,useState} from "react";
+import {useEffect,useLayoutEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
-import {X,Lock,Users} from "lucide-react";
+import {X,Lock,Check} from "lucide-react";
 import {apiRequest} from "@/lib/queryClient";
-import {useInboxSheet} from "@/context/InboxSheetContext";
+import {createPortal} from "react-dom";
 import {weekdays} from "@shared/outzWeekdays";
 
 import {CardStage} from "@/components/cards/CardStage";
@@ -17,37 +17,29 @@ type Heart={place:string;name:string;member:number;saved:boolean;token:string;op
 export function useBuddyHeart(member:number|undefined,update:(id:string,remove:boolean)=>Promise<unknown>){
  const [target,setTarget]=useState<Heart|null>(null);
  const save=useMutation({mutationFn:(id:string)=>update(id,false)});
- const {open:inbox,closeSheet}=useInboxSheet();
- const inboxEntry=useRef(false);
+ const [notice,setNotice]=useState<Heart|null>(null);
+ useLayoutEffect(()=>{
+   if(target&&target.member!==member)setTarget(null);
+   if(notice&&notice.member!==member)setNotice(null);
+ },[member,target,notice]);
  useLayoutEffect(()=>{
    if(!target)return;
-   const token=target.token;
-   const back=()=>{
-     if(history.state?.outzAvailability!==token){
-       if(inboxEntry.current)closeSheet();
-       inboxEntry.current=false;
-       setTarget(null);
-     }else if(inboxEntry.current&&history.state?.buddyInbox!==token){
-       inboxEntry.current=false;
-       closeSheet();
-     }
-   };
+   const back=()=>{if(history.state?.outzAvailability!==target.token)setTarget(null)};
    addEventListener("popstate",back);
    return ()=>removeEventListener("popstate",back);
- },[target,closeSheet]);
- useLayoutEffect(()=>{
-   if(!target||history.state?.outzAvailability!==target.token)return;
-   if(target.member!==member){setTarget(null);return}
-   if(inbox&&!inboxEntry.current){
-     inboxEntry.current=true;
-     history.pushState({...history.state,buddyInbox:target.token},"",location.href);
-   }else if(!inbox&&inboxEntry.current){
-     inboxEntry.current=false;
-     if(history.state?.buddyInbox===target.token)history.back();
+ },[target]);
+ useEffect(()=>{
+   if(!notice||target)return;
+   const clear=()=>setNotice(null);
+   const timer=setTimeout(clear,12000);
+   addEventListener("popstate",clear);
+   return ()=>{clearTimeout(timer);removeEventListener("popstate",clear)};
+ },[notice,target]);
+ function close(saved=false){
+   if(target&&history.state?.outzAvailability===target.token){
+     if(saved)setNotice(target);
+     history.back();
    }
- },[inbox,member,target]);
- function close(){
-   if(target&&history.state?.outzAvailability===target.token&&!inboxEntry.current)history.back();
  }
  function open(place:string,name:string,saved:boolean){
    if(!member||target||save.isPending)return;
@@ -56,16 +48,33 @@ export function useBuddyHeart(member:number|undefined,update:(id:string,remove:b
      ?? (document.activeElement instanceof HTMLElement?document.activeElement:null);
    opener?.focus({preventScroll:true});
    history.pushState({...history.state,outzAvailability:token},"",location.href);
+   setNotice(null);
    save.reset();
    setTarget({place,name,member,saved,token,opener});
    if(!saved)save.mutate(place);
  }
  const sheet=target&&target.member===member?<BuddySheet key={member+":"+target.place} {...target}
-   close={close} pending={!target.saved&&!save.isSuccess} failed={save.isError}
+   close={()=>close()} submitted={()=>close(true)} pending={!target.saved&&!save.isSuccess} failed={save.isError}
    retry={()=>save.mutate(target.place)} follow={()=>update(target.place,true)}/>:null;
- return {open,sheet};
+ const status=!target&&notice&&notice.member===member?<SaveStatus heart={notice}/>:null;
+ return {open,sheet:sheet??status};
 }
-type Props=Heart&{close:()=>void;pending:boolean;failed:boolean;retry:()=>void;follow:()=>Promise<unknown>};
+function matched(entry?:Saved){
+ return entry?.rooms.some(room=>entry.windows.some(w=>w.day===room.day&&w.slot===room.slot));
+}
+const waiting="No match yet. A private chat will appear in your Inbox when someone else is free here at the same time.";
+const ready="You have a match here. Your private chat is in your Inbox.";
+function SaveStatus({heart}:{heart:Heart}){
+ const data=useQuery<Saved[]>({queryKey:[endpoint,heart.member],gcTime:0,refetchOnMount:"always",retry:false,refetchInterval:5000,
+   queryFn:()=>apiRequest("GET",endpoint).then(r=>r.json())});
+ const entry=data.isFetchedAfterMount&&!data.isError?data.data?.find(x=>x.place===heart.place):undefined;
+ const footer=heart.opener?.closest(".outz-expanded-footer");
+ return createPortal(<div className="ozh-confirm" role="status">
+   <strong>Weekly availability saved</strong>
+   {entry?.windows.length?(matched(entry)?ready:waiting):"Matches will appear in your private Inbox."}
+ </div>,footer??document.body);
+}
+type Props=Heart&{submitted:()=>void;close:()=>void;pending:boolean;failed:boolean;retry:()=>void;follow:()=>Promise<unknown>};
 export function BuddySheet(props:Props){
  const {dialogRef,requestClose}=useOpenCardClose(props.close,true,{origin:null});
  useLayoutEffect(()=>{
@@ -93,14 +102,19 @@ export function BuddySheet(props:Props){
     </div>:data.isFetchedAfterMount&&data.data?<Editor {...props} entry={data.data.find(x=>x.place===props.place)}/>:<p role="status">Loading…</p>}
  </div></CardStage>;
 }
-function Editor({place,name,member,close,follow,entry}:Props&{entry?:Saved}){
- const {openSheet}=useInboxSheet(),cache=useQueryClient();
+function Editor({place,member,close,submitted,follow,entry}:Props&{entry?:Saved}){
+ const cache=useQueryClient();
  const [windows,setWindows]=useState<Choice[]>(()=>entry?.windows?.filter(x=>weekdays.some(d=>d===x.day))??[]);
  const [dirty,setDirty]=useState(false);
  const act=useMutation({mutationFn:async(action:string)=>{
    if(action==="remove")return follow();
    return apiRequest("POST",endpoint,{action,place,...(action==="submit-weekly"?{windows}:{})});
  },onSuccess:async(_,action)=>{
+   if(action==="submit-weekly"){
+     void cache.invalidateQueries({queryKey:["/api/chats/mine",member]});
+     submitted();
+     return;
+   }
    await Promise.all([[endpoint,member],["/api/chats/mine"]].map(queryKey=>cache.invalidateQueries({queryKey})));
    if(action==="remove")close();
    if(action==="stop")setWindows([]);
@@ -121,11 +135,10 @@ function Editor({place,name,member,close,follow,entry}:Props&{entry?:Saved}){
      onClick={()=>toggle(day,slot)}>{slot}</button>)}
  </div>)}</div>
  </fieldset>
- <p className="ozh-note"><Lock/><span>These choices repeat weekly until you edit or stop. Submit to join private Inbox chats automatically. Others see your profile and only the shared weekday and time of day.</span></p>
+ <p className="ozh-note"><Lock/><span>Your availability repeats weekly until you edit or stop. When someone matches here, a private chat appears automatically in your Inbox. Matches see your profile and only the time you share.</span></p>
  <div className="ozh-btns">
- <button className="ozh-primary" disabled={act.isPending||!windows.length||!dirty} onClick={()=>act.mutate("submit-weekly")}><Users/>Save weekly availability &amp; join chats</button>
- {entry?.rooms.map(({room,day,slot})=><button key={room} className="ozh-ghost" onClick={e=>{openSheet({view:"chats",account:"personal",group:{kind:"OUTZ_TRIP",id:room,title:name+" · "+day+(slot?" · "+slot:"")}},e.currentTarget)}}>Open Inbox · {day}{slot?" · "+slot:""}</button>)}
- {!!entry?.windows?.length&&<><p role="status">{entry.rooms.length?"Matching is on":"Waiting for a match"}. Stopping keeps existing chats. Leave a chat in Inbox.</p>
+ <button className="ozh-primary" disabled={act.isPending||!windows.length||!dirty} onClick={()=>act.mutate("submit-weekly")}><Check/>Save weekly availability</button>
+ {!!entry?.windows?.length&&<><p role="status">{matched(entry)?ready:waiting} Stopping keeps existing chats.</p>
  <button className="ozh-ghost" disabled={act.isPending} onClick={()=>act.mutate("stop")}>Stop matching</button></>}
  <button className="ozh-ghost" onClick={close}>{entry?.windows?.length?"Done":"Keep saved only"}</button>
  <button className="ozh-ghost" disabled={act.isPending} onClick={()=>act.mutate("remove")}>Remove save</button>

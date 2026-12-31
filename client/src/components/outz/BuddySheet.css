@@ -55,3 +55,6 @@
 #ozHeartSheet .ozh-row button[aria-pressed=true]{color:#0b0b0e;background:#ff7b00;border-color:#ff7b00;box-shadow:inset 0 0 0 2px #0b0b0e}
 #ozHeartSheet .ozh-row button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #ozHeartSheet .ozh-ghost{white-space:normal;overflow-wrap:anywhere;padding:8px;line-height:1.15}
+.ozh-confirm{position:fixed;z-index:3020;inset:auto 12px calc(80px + env(safe-area-inset-bottom));margin:auto;max-width:390px;padding:14px 16px;border:1px solid var(--oz-accent,var(--neon-orange));border-radius:14px;background:var(--places-art-ink-080b0d,#080b0d);color:var(--text-hi,#fff);font:500 15px/1.35 var(--enh-body,sans-serif);text-align:left;pointer-events:none}
+.ozh-confirm strong{display:block;margin-bottom:4px;color:var(--oz-accent,var(--neon-orange));font-weight:700}
+.outz-expanded-footer>.ozh-confirm{position:absolute;bottom:calc(100% + 8px);z-index:1}
