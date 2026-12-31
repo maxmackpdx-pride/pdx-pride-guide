@@ -80,7 +80,7 @@
 .ez-open span:not(.ez-art), .ez-open strong { display: block; width: 100%; padding: 0 10px; }
 .ez-open span { color: var(--ez-mid); font: 500 14px/1.2 var(--font-body); }
 .ez-open .ez-art {
-  width: 100%; aspect-ratio: 3/4; background: var(--z-black); color: var(--ez-accent); display: grid;
+  width: 100%; aspect-ratio: 4/5; background: var(--z-black); color: var(--ez-accent); display: grid; /* 4:5 poster contract (audit C055, Dec 30 2026) */
   align-content: center; justify-items: center; gap: 8px; text-align: center;
   font: 800 20px/1 var(--font-display); text-transform: uppercase;
   border-bottom: 2px solid var(--ez-accent); overflow: hidden; position: relative;

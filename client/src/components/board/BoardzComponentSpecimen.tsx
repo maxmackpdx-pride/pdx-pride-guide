@@ -6,8 +6,8 @@ import BoardComposerPreview from './BoardComposerPreview';
 import './BoardzComponentSpecimen.css';
 
 const choices = [
-  ['housing:OFFERING','Hoüz · Join our Hoüz'], ['housing:LOOKING','Hoüz · Looking to rent'],
-  ['housing:FORMING','Hoüz · Building a Hoüz'], ['housing:MANAGED','Hoüz · Managed rental'],
+  ['housing:OFFERING','Haüz · Join our Haüz'], ['housing:LOOKING','Haüz · Looking to rent'],
+  ['housing:FORMING','Haüz · Building a Haüz'], ['housing:MANAGED','Haüz · Managed rental'],
   ['gigz:LOOKING_FOR_WORK','Gigz · Available for work'], ['gigz:HIRING','Gigz · Hiring'],
   ['giftz:ISO','Giftz · In search of'], ['giftz:GIFT','Giftz · Giving away'],
   ['sellz:SELL','Sellz · For sale'], ['mizzed:CONNECTION','Mizzed · Missed connections'],

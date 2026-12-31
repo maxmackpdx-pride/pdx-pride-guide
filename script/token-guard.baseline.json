@@ -79,16 +79,8 @@
     "hex": 3,
     "mono": 0
   },
-  "client/src/components/ScheduleCard.css": {
-    "hex": 5,
-    "mono": 1
-  },
   "client/src/components/TipSupport.css": {
     "hex": 19,
-    "mono": 0
-  },
-  "client/src/components/ZDeck.css": {
-    "hex": 4,
     "mono": 0
   },
   "client/src/components/MapzBootNotice.css": {
@@ -147,32 +139,12 @@
     "hex": 49,
     "mono": 0
   },
-  "client/src/components/home/HomeDiscover.css": {
-    "hex": 6,
-    "mono": 0
-  },
   "client/src/components/home/HomeStage.css": {
     "hex": 28,
     "mono": 0
   },
   "client/src/components/home/HomeStageCard.css": {
     "hex": 20,
-    "mono": 0
-  },
-  "client/src/components/home/HomeWorldCard.css": {
-    "hex": 46,
-    "mono": 0
-  },
-  "client/src/components/home/InfrastructureGrid.css": {
-    "hex": 1,
-    "mono": 0
-  },
-  "client/src/components/home/TonightPanel.css": {
-    "hex": 15,
-    "mono": 0
-  },
-  "client/src/components/home/WorldFanCarousel.css": {
-    "hex": 5,
     "mono": 0
   },
   "client/src/components/hub/hub-home.css": {
@@ -223,10 +195,6 @@
     "hex": 3,
     "mono": 0
   },
-  "client/src/components/profile/PastEventsPanel.css": {
-    "hex": 9,
-    "mono": 0
-  },
   "client/src/components/profile/ProfileEventRail.css": {
     "hex": 35,
     "mono": 0
@@ -271,10 +239,6 @@
     "hex": 16,
     "mono": 0
   },
-  "client/src/components/ui/mobile-glass-lite.css": {
-    "hex": 11,
-    "mono": 0
-  },
   "client/src/components/ui/zaylist-glass.css": {
     "hex": 23,
     "mono": 0
@@ -285,10 +249,6 @@
   },
   "client/src/index.css": {
     "hex": 1664,
-    "mono": 0
-  },
-  "client/src/pages/Darkroom.css": {
-    "hex": 100,
     "mono": 0
   },
   "client/src/pages/Directory.css": {
@@ -309,10 +269,6 @@
   },
   "client/src/pages/Housing.css": {
     "hex": 55,
-    "mono": 0
-  },
-  "client/src/pages/LivingMap.css": {
-    "hex": 66,
     "mono": 0
   },
   "client/src/pages/MemberProfile.css": {
@@ -341,14 +297,6 @@
   },
   "client/src/pages/Resume.css": {
     "hex": 91,
-    "mono": 0
-  },
-  "client/src/pages/Schedule.css": {
-    "hex": 33,
-    "mono": 0
-  },
-  "client/src/pages/ScheduleToolbar.css": {
-    "hex": 5,
     "mono": 0
   },
   "client/src/pages/Sellz.css": {

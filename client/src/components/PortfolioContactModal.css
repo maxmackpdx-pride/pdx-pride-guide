@@ -16,7 +16,7 @@
   width: min(460px, 100%);
   max-height: 88vh;
   overflow-y: auto;
-  background: #0b0b0e;
+  background: #0c0c0f;
   border: 2px solid rgba(255, 31, 160, 0.5);
   border-radius: 14px;
   padding: 28px 24px 26px;
@@ -27,8 +27,8 @@
   position: absolute;
   top: 12px;
   right: 12px;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.08);
@@ -55,7 +55,7 @@
 }
 
 .pcm-sub {
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
   font-size: 0.85rem;
   margin: 0 0 20px;
 }
@@ -68,7 +68,7 @@
   font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -84,7 +84,7 @@
   text-transform: none;
   letter-spacing: normal;
   color: #fff;
-  background: #151518;
+  background: #101014;
   border: 1.5px solid #2b2b2b;
   border-radius: 8px;
   padding: 10px 12px;
@@ -204,7 +204,7 @@
   border: 1px solid rgba(25, 227, 255, 0.22);
   font-size: 0.82rem;
   line-height: 1.45;
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
   text-transform: none;
   letter-spacing: normal;
 }
@@ -226,7 +226,7 @@
 }
 
 .pcm-field input[type="file"] {
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
   font-size: 0.8rem;
 }
 
@@ -269,6 +269,6 @@
 }
 
 .pcm-sent p {
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
   margin: 0 0 22px;
 }

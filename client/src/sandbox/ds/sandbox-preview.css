@@ -14,7 +14,7 @@
   top: 0;
   z-index: 30;
   padding: 8px 16px;
-  font-family: var(--font-body, Inter, sans-serif);
+  font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -52,7 +52,7 @@
 .ds-sandbox__subtitle {
   margin: 8px 0 0;
   max-width: 52ch;
-  font-family: var(--font-body, Inter, sans-serif);
+  font-family: var(--font-body);
   font-size: 0.95rem;
   color: var(--text-lo, #999);
 }
@@ -228,7 +228,7 @@
 
 .ds-sandbox__placeholder {
   padding: 24px;
-  font-family: var(--font-body, Inter, sans-serif);
+  font-family: var(--font-body);
   font-size: 0.875rem;
   color: var(--text-lo, #999);
   border: 2px dashed var(--ds-border);
@@ -239,7 +239,7 @@
 .ds-sandbox__footer-note {
   margin-top: 48px;
   padding: 20px 24px;
-  font-family: var(--font-body, Inter, sans-serif);
+  font-family: var(--font-body);
   font-size: 0.8rem;
   color: var(--text-faint, #666);
   text-align: center;

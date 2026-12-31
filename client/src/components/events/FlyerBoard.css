@@ -83,7 +83,7 @@
   position: relative;
   opacity: 0;
   transform: translate3d(0, 26px, 0) scale(.97);
-  transition: opacity .7s cubic-bezier(.16, 1, .3, 1), transform .7s cubic-bezier(.16, 1, .3, 1);
+  transition: opacity .7s var(--ease-reveal), transform .7s var(--ease-reveal);
 }
 .fbx .cell.in { opacity: 1; transform: none; }
 .fbx .lboard .cell:hover, .fbx .rail .cell:hover { z-index: 9; }
@@ -107,17 +107,18 @@
 /* ---------- submit blank ---------- */
 .fbx .poster.submit { background: var(--fbx-card); }
 .fbx .submit-in {
+  /* Whole units: U = 2cqw, so inset, gap and padding are 2U (audit C139, Dec 30 2026). */
   position: absolute;
-  inset: 3.5cqw;
+  inset: 4cqw;
   border: 1.5px dashed var(--evz-dot-3a3a44);
   border-radius: 1.4cqw;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3.1cqw;
+  gap: 4cqw;
   text-align: center;
-  padding: 4.8cqw;
+  padding: 4cqw;
 }
 .fbx .submit .plus {
   width: 18cqw; height: 18cqw;
@@ -335,7 +336,7 @@
 .fbx .pmizz-wide b { font-size: 22cqw; }
 .fbx .pmizz-wide i { font-size: 4.2cqw; }
 .fbx .pmizz-wide span { font-size: 3.6cqw; padding: 1.6cqw 3cqw; margin-top: 1cqw; }
-.fbx .pastboard .cell { transition: opacity .4s, transform .7s cubic-bezier(.16, 1, .3, 1); }
+.fbx .pastboard .cell { transition: opacity .4s, transform .7s var(--ease-reveal); }
 .fbx .pastboard.away .cell { opacity: .16; }
 .fbx .pastboard.away .cell.source { opacity: 1; }
 .fbx .pcell.source .poster { transform: rotate(0deg) scale(1.03) !important; z-index: 8; }

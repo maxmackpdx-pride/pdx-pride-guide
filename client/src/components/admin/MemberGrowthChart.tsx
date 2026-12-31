@@ -13,7 +13,7 @@ function bucketLabel(at: string): string {
   const d = new Date(at);
   const date = d.toLocaleDateString([], { month: "short", day: "numeric" });
   const hour = d.getHours();
-  const slot = hour < 12 ? "12am" : "12pm";
+  const slot = hour < 12 ? "12:00 AM" : "12:00 PM";
   return `${date} · ${slot}`;
 }
 
@@ -27,7 +27,7 @@ function bucketRangeLabel(at: string): string {
       hour: "numeric",
       minute: "2-digit",
     });
-  return `${fmt(start)} – ${fmt(end)}`;
+  return `${fmt(start)} to ${fmt(end)}`;
 }
 
 export default function MemberGrowthChart({ buckets, selectWindow = false }: { buckets: MemberGrowthBucket[]; selectWindow?: boolean }) {

@@ -298,14 +298,14 @@ export default function AvatarEditor({
             height={CROP_CANVAS}
             className={`avatar-editor__crop-canvas${dragging ? " dragging" : ""}`}
             tabIndex={0}
-            aria-label="Avatar crop. Drag or use the arrow keys to reposition the photo."
+            aria-label="Avatar crop. Pull or use the arrow keys to reposition the photo."
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
             onKeyDown={onCropKeyDown}
           />
-          <div className="avatar-editor__crop-help"><Move size={14} aria-hidden="true" /> Drag or use arrow keys to reposition</div>
+          <div className="avatar-editor__crop-help"><Move size={14} aria-hidden="true" /> Pull or use arrow keys to reposition</div>
           <div className="avatar-editor__zoom-row">
             <Minus size={16} aria-hidden="true" />
             <label htmlFor="avatar-zoom" className="sr-only">Avatar zoom</label>

@@ -1,4 +1,3 @@
-import { useCallback, useRef } from "react";
 import { DAY_PALETTE, prefersStillMotion } from "@/lib/motion";
 
 const CSS = `
@@ -20,43 +19,6 @@ function injectCss() {
   s.id = "pdx-rsvp-sparks-css";
   s.textContent = CSS;
   document.head.appendChild(s);
-}
-
-/**
- * Burst confetti layer for RSVP off → on. Mount as a sibling overlay on the
- * button wrapper. Call `burst()` only when going becomes true.
- */
-export function useRsvpSparks() {
-  const layerRef = useRef<HTMLDivElement | null>(null);
-
-  const burst = useCallback(() => {
-    injectCss();
-    if (prefersStillMotion()) return;
-    const layer = layerRef.current;
-    if (!layer) return;
-    const n = 16;
-    const nodes: HTMLSpanElement[] = [];
-    for (let i = 0; i < n; i++) {
-      const el = document.createElement("span");
-      el.className = "pdxRsvpSparks__spark";
-      const angle = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-      const dist = 40 + Math.random() * 46;
-      el.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
-      el.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
-      el.style.setProperty("--sp", DAY_PALETTE[i % DAY_PALETTE.length]);
-      layer.appendChild(el);
-      nodes.push(el);
-    }
-    window.setTimeout(() => {
-      nodes.forEach(n => n.remove());
-    }, 760);
-  }, []);
-
-  const SparksLayer = (
-    <div ref={layerRef} className="pdxRsvpSparks" aria-hidden="true" />
-  );
-
-  return { burst, SparksLayer, layerRef };
 }
 
 /** Imperative helper when you only have a button element ref. */

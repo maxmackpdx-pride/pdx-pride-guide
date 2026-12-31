@@ -28,7 +28,7 @@ function when(pass: GuestPass) {
 export async function guestPassPdf(pass: GuestPass) {
   const [{ PDFDocument, rgb }, { default: fontkit }] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]);
   const doc = await PDFDocument.create();
-  doc.setTitle(`${pass.title} · Zay'list guest pass`);
+  doc.setTitle(`${pass.title} · Zaylist guest pass`);
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(await publicFile("outzide-native/font-0.ttf"), { subset: true });
   const page = doc.addPage([360, 520]);
@@ -39,7 +39,7 @@ export async function guestPassPdf(pass: GuestPass) {
     while (actual > 10 && font.widthOfTextAtSize(text, actual) > 312) actual--;
     page.drawText(text.replace(/[\r\n]+/g, " "), { x: 24, y, size: actual, font, maxWidth: 312, lineHeight: actual + 2, color: rgb(1, 1, 1) });
   };
-  write("ZAY'LIST   /   GUEST PASS", 493, 13);
+  write("ZAYLIST   /   GUEST PASS", 493, 13);
   write(pass.title, 453, 24);
   write(pass.venue, 409, 15);
   write(when(pass), 384, 13);
@@ -68,7 +68,7 @@ export async function appleGuestPass(pass: GuestPass) {
     signerKey: env("APPLE_PASS_KEY_PEM"), signerKeyPassphrase: env("APPLE_PASS_KEY_PASSPHRASE") || undefined,
   }, {
     formatVersion: 1, passTypeIdentifier: env("APPLE_PASS_TYPE_ID"), teamIdentifier: env("APPLE_TEAM_ID"),
-    serialNumber: String(pass.entryId), organizationName: "Zaylist", description: "Zay'list guest pass", logoText: "ZAY'LIST",
+    serialNumber: String(pass.entryId), organizationName: "Zaylist", description: "Zaylist guest pass", logoText: "ZAYLIST",
     backgroundColor: "rgb(20,20,24)", foregroundColor: "rgb(255,255,255)", labelColor: "rgb(212,255,0)",
   });
   pk.type = "eventTicket";
@@ -87,7 +87,7 @@ export function googleGuestPass(pass: GuestPass) {
   const claims = {
     iss: env("GOOGLE_WALLET_CLIENT_EMAIL"), aud: "google", typ: "savetowallet", iat: Math.floor(Date.now() / 1000),
     origins: ["https://www.zaylist.com"], payload: { genericObjects: [{
-      id, classId, state: "ACTIVE", cardTitle: localized("Zay'list guest pass"), header: localized(pass.title),
+      id, classId, state: "ACTIVE", cardTitle: localized("Zaylist guest pass"), header: localized(pass.title),
       subheader: localized([pass.venue, when(pass)].filter(Boolean).join(" · ")), hexBackgroundColor: "#141418",
       barcode: { type: "QR_CODE", value: pass.token, alternateText: pass.token },
     }] },

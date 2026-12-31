@@ -219,8 +219,9 @@ test("Home pairs guest world slides with the dock and /b opens live discovery dr
     await grip.press("Enter");
     await actions.waitFor();
     await page.emulateMedia({ reducedMotion: width === 390 ? "no-preference" : "reduce" });
-    for (const room of ["placez", "afterz", "outzide", "zaydark", "ridez",
-      "houz", "needz", "gigz", "boardz", "scenez", "eventz"]) {
+    // Wheel order, owner direction 29 Dec 2026: Scenez sits sixth.
+    for (const room of ["placez", "afterz", "outzide", "zaydark", "scenez", "ridez",
+      "houz", "needz", "gigz", "boardz", "eventz"]) {
       await slider.press("ArrowRight");
       const body = page.locator('.mobile-home[data-room="' + room + '"] #home-drawer');
       if (room === "afterz") {

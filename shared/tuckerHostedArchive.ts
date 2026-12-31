@@ -34,7 +34,7 @@ export type TuckerHostedArchiveRow = {
 
 const LOCKER_ROOM_POSTER = "/posters/tucker-archive/locker-room-dec-2025.png";
 const LOCKER_ROOM_DESC =
-  "The Locker Room: Athletic Gear Night - every last Friday at The Eagle Portland, 9PM–close. Hosted by Tucker Max, music by DJ Bro Hoe, $5 cover. Jocks, singlets, compression gear encouraged. Stripping contest with cash prizes. 835 N Lombard St, Portland.";
+  "The Locker Room: Athletic Gear Night - every last Friday at The Eagle Portland, 9PM to close. Hosted by Tucker Max, music by DJ Bro Hoe, $5 cover. Jocks, singlets, compression gear encouraged. Stripping contest with cash prizes. 835 N Lombard St, Portland.";
 
 /**
  * Locker Room last-Friday series.
@@ -261,7 +261,7 @@ const TUCKER_HOSTED_ARCHIVE_ONE_OFFS: TuckerHostedArchiveRow[] = [
     slug: "yes-coach-apr-2025",
     title: "Yes Coach!",
     description:
-      "Athletic fetish party at Sanctuary - sporty meets sexy. Featuring Greg McKeon and Starkey. Hosted by Tucker Max. 6PM–11PM.",
+      "Athletic fetish party at Sanctuary - sporty meets sexy. Featuring Greg McKeon and Starkey. Hosted by Tucker Max. 6PM to 11PM.",
     venueName: "Sanctuary Club",
     start: "2025-04-06T18:00:00-0700",
     end: "2025-04-06T23:00:00-0700",
@@ -464,7 +464,7 @@ const TUCKER_HOSTED_ARCHIVE_ONE_OFFS: TuckerHostedArchiveRow[] = [
     slug: "yes-coach-apr-2026",
     title: "Yes Coach - Fantasy Fetish",
     description:
-      "Yes Coach Productions fantasy fetish party at Sanctuary - athletic gear, sports fantasy, and team energy. Friday night 9PM–close. Presented by Tucker Max.",
+      "Yes Coach Productions fantasy fetish party at Sanctuary - athletic gear, sports fantasy, and team energy. Friday night 9PM to close. Presented by Tucker Max.",
     venueName: "Sanctuary Club",
     start: "2026-04-03T21:00:00-0700",
     end: "2026-04-04T02:00:00-0700",
@@ -488,7 +488,7 @@ const TUCKER_HOSTED_ARCHIVE_ONE_OFFS: TuckerHostedArchiveRow[] = [
     slug: "jawbreakers-2026",
     title: "Jawbreakers",
     description:
-      "Yes Coach Productions summer party at Sanctuary - June 7, 6PM–close. Tucker summer presale $19. Choking hazard warning: suckers, trophies, and hard candy energy.",
+      "Yes Coach Productions summer party at Sanctuary - June 7, 6PM to close. Tucker summer presale $19. Choking hazard warning: suckers, trophies, and hard candy energy.",
     venueName: "Sanctuary Club",
     start: "2026-06-07T18:00:00-0700",
     end: "2026-06-07T23:00:00-0700",
@@ -500,7 +500,7 @@ const TUCKER_HOSTED_ARCHIVE_ONE_OFFS: TuckerHostedArchiveRow[] = [
     slug: "goon-den-2026",
     title: "The Goon Den",
     description:
-      "Cock × Block presents The Goon Den at Sanctuary - July 5, 6PM–close. Bators-only night hosted by Tucker Max. Yes Coach Productions.",
+      "Cock × Block presents The Goon Den at Sanctuary - July 5, 6PM to close. Bators-only night hosted by Tucker Max. Yes Coach Productions.",
     venueName: "Sanctuary Club",
     start: "2026-07-05T18:00:00-0700",
     end: "2026-07-05T23:00:00-0700",

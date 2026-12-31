@@ -25,7 +25,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   isolation: isolate;
-  border-radius: 24px;
+  border-radius: var(--radius-sheet); /* 24px sheet token (audit C018, Dec 30 2026) */
 }
 .pdx-auth-panel *, .pdx-auth-panel { box-sizing: border-box; }
 .access-mast {

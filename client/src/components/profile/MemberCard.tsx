@@ -1,6 +1,7 @@
 import VipOptions, { useVipList } from "@/components/afterz/VipOptions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Check, MapPin, MessageCircle, Plus, Share, Star } from "lucide-react";
+import { CalendarDays, Check, MapPin, MessageCircle, Plus, Star } from "lucide-react";
+import ZLineIcon from "@/components/ZLineIcon";
 import { Link } from "wouter";
 import { apiRequest, parseApiError } from "@/lib/queryClient";
 import { copyTextToClipboard } from "@/lib/copyText";
@@ -100,7 +101,7 @@ export default function MemberCard({profile:p,viewerId,owner,pending,onLogin,onM
         {viewerId && p.id && !owner && <VipToggle viewer={viewerId} target={p.id}/>}
         {viewerId && p.id && <ShareZayDark recipientId={p.id} username={p.username}/>}
         {viewerId && <SendProfile username={p.username} url={url}/>}
-        <button className="mc-action" type="button" onClick={external}><Share size={17}/>Share off-platform</button>
+        <button className="mc-action" type="button" onClick={external}><ZLineIcon name="share" size={20}/>Share off-platform</button>
       </div>}
       {current.length>0 && <section className="mc-hosting"><h2>Hosting</h2><Hosted events={current} openEvent={openEvent}/></section>}
       {past.length>0 && <details className="mc-history"><summary>Past public events · {past.length}</summary>

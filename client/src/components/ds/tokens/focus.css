@@ -1,11 +1,20 @@
-/* One keyboard focus ring in every room: 3px neon cyan, 2px offset.
-   :where() keeps specificity at zero, so a component's own ring still wins.
-   Calm mode keeps it; focus is platform, not room. */
+/* One keyboard focus ring in every room: 2px neon cyan, 2px offset, defined
+   once in base.css as :focus-visible on --focus-ring (guide read-me/accessibility).
+   The old 3px :where() rule here never applied (base.css always outranked it)
+   and was removed on 30 Dec 2026. Calm mode keeps the ring; focus is platform,
+   not room. */
 :root {
-  --focus-ring-color: var(--neon-cyan, #00ffff);
+  --focus-ring-color: var(--focus-ring, var(--neon-cyan));
+  --chrome-focus: var(--focus-ring, var(--neon-cyan));
 }
 
-:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"], [role="menuitem"], [role="tab"]):focus-visible {
-  outline: 3px solid var(--focus-ring-color);
+/* outline:none never removes the ring. These controls drop the outline on a
+   shared hover/focus rule; the ring comes back for keyboard focus only. */
+html :is(.site-search-trigger, .site-hub-button, .site-login-button,
+  .submit-path-row, .submit-hub-link, .resource-map-result, .rb-card--clickable,
+  .msg-rxn__opt, .pi-action-row, .home-hero__share, .home-hero__music-button,
+  .home-hero__download, .pp-hero__avatar-link, .pp-top8__avatar,
+  .sch-event-card):focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

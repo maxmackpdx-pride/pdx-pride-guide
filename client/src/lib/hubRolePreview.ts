@@ -29,7 +29,7 @@ export type HubRole = "owner" | "full" | "promoter" | "staff" | "talent" | "gues
 
 export const HUB_ROLES: ReadonlyArray<{ key: HubRole; label: string }> = [
   { key: "owner", label: "Owner" },
-  { key: "full", label: "Full Zay'list Access" },
+  { key: "full", label: "Full Zaylist Access" },
   { key: "promoter", label: "Promoter" },
   { key: "staff", label: "Staff" },
   { key: "talent", label: "Talent" },
@@ -95,7 +95,7 @@ export function hubEventFlagsFor(role: HubRole): HubEventFlags {
     case "owner":
       return { canEditEvent: true, canManageTeam: true, canManageList: true, role: "Owner" };
     case "full":
-      return { canEditEvent: false, canManageTeam: true, canManageList: true, role: "Full Zay'list Access" };
+      return { canEditEvent: false, canManageTeam: true, canManageList: true, role: "Full Zaylist Access" };
     case "promoter":
       return { canEditEvent: false, canManageTeam: false, canManageList: true, role: "Promoter" };
     case "staff":

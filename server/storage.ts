@@ -128,10 +128,10 @@ import { ensureEventCohostInvitesSchema, eventHostAssignmentConflict, eventHostS
 
 /** How a housing post announces itself in the hub feed. */
 const HOUSING_FEED_ACTION: Record<HousingType, string> = {
-  LOOKING: "Looking for housing on My Hoüz",
-  OFFERING: "Has a room open on My Hoüz",
-  FORMING: "Is building a Hoüz",
-  MANAGED: "New managed unit on My Hoüz",
+  LOOKING: "Looking for housing on Haüz",
+  OFFERING: "Has a room open on Haüz",
+  FORMING: "Is building a Haüz",
+  MANAGED: "New managed unit on Haüz",
 };
 
 // SQL equivalent of legacyOrganizer for host-scoped queries that select from events AS e.
@@ -485,7 +485,7 @@ try {
   console.error("[businesses] column migration failed:", e);
 }
 
-// HAUSING - My Hoüz. See shared/schema.ts for the annotated schema.
+// HAUSING - Haüz. See shared/schema.ts for the annotated schema.
 sqlite.exec(`
   CREATE TABLE IF NOT EXISTS housing_posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1884,7 +1884,7 @@ function seedData() {
     },
     {
       title: "Lumbertwink Plaid Patio Pride",
-      description: "Pride Sunday patio party at Jackie's, 4–9pm (shifted from 3–8 for the World Cup). Plaid-themed. DJs Not That Jennifer & Orographic. Sexy lumber go-gos, photo booth by Matty Hoffman. Discounted entry for plaid. 2 patios, 2 bars, air-conditioned indoors, VIP area. $18.69 (Plaid) / $29.45 (Non-Plaid).",
+      description: "Pride Sunday patio party at Jackie's, 4 to 9pm (shifted from 3 to 8 for the World Cup). Plaid-themed. DJs Not That Jennifer & Orographic. Sexy lumber go-gos, photo booth by Matty Hoffman. Discounted entry for plaid. 2 patios, 2 bars, air-conditioned indoors, VIP area. $18.69 (Plaid) / $29.45 (Non-Plaid).",
       venueName: "Jackie's",
       address: "930 SE Sandy Blvd, Portland, OR 97214",
       neighborhood: "SE Portland",
@@ -2581,7 +2581,7 @@ function seedData() {
   insertGigPostCompat({
     postType: "LOOKING_FOR_WORK", title: "Sound Tech & DJ Available Pride Weekend",
     name: "DJ Queerwave", contactEmail: "djqueerwave@example.com",
-    description: "Portland-based DJ and sound tech. Experienced in queer nightlife, house, and techno. Available July 16–19. Hit me up!",
+    description: "Portland-based DJ and sound tech. Experienced in queer nightlife, house, and techno. Available July 16 to 19. Hit me up!",
     skills: "DJ, Sound Tech, Lighting", compensation: "Negotiable", location: "Portland, OR",
     isRemote: false, status: "LIVE", createdAt: now,
   });
@@ -2799,7 +2799,7 @@ function applyVerifiedEventOverrides() {
     description: "5th Annual Sports Bra Pride Block Party. Live DJ sets, weightlifting competition, dance performances, games, food carts, cocktails, shave ice, and kid-friendly activities. Ticket range reported at $0-$39.",
   });
   runTitle("Lumbertwink Plaid Patio Pride", {
-    description: "Lumbertwink Plaid Patio Pride at Jackie's, 4–9pm (shifted from 3–8 for the World Cup). DJs Not That Jennifer and Orographic, sexy lumber go-gos, photo booth by Matty Hoffman. $18.69 plaid / $29.45 non-plaid.",
+    description: "Lumbertwink Plaid Patio Pride at Jackie's, 4 to 9pm (shifted from 3 to 8 for the World Cup). DJs Not That Jennifer and Orographic, sexy lumber go-gos, photo booth by Matty Hoffman. $18.69 plaid / $29.45 non-plaid.",
     dateStart: "2026-07-19T16:00:00",
     dateEnd: "2026-07-19T21:00:00",
   });
@@ -3094,7 +3094,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Monday Happy Hour",
     description:
-      "Start the week strong at CAMP! Happy Hour 4–7 PM with killer drinks and the best crew in PDX. Low-key vibes, high queer joy. Come as you are, your new Monday tradition starts here.",
+      "Start the week strong at CAMP! Happy Hour 4 to 7 PM with killer drinks and the best crew in PDX. Low-key vibes, high queer joy. Come as you are, your new Monday tradition starts here.",
     dateStart: "2026-07-13T16:00:00",
     dateEnd: "2026-07-13T19:00:00",
     dayOfWeek: "MON",
@@ -3106,7 +3106,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Tuesday Happy Hour",
     description:
-      "Tuesday Happy Hour at CAMP! 4–7 PM. Shake off the day with drink specials, good music, and even better company. Your mid-week reset in the heart of Portland's queer scene.",
+      "Tuesday Happy Hour at CAMP! 4 to 7 PM. Shake off the day with drink specials, good music, and even better company. Your mid-week reset in the heart of Portland's queer scene.",
     dateStart: "2026-07-14T16:00:00",
     dateEnd: "2026-07-14T19:00:00",
     dayOfWeek: "TUE",
@@ -3118,7 +3118,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Happy Hour + Karaoke",
     description:
-      "Hump Day just got loud! Happy Hour 4–7 PM, then Karaoke 8 PM–Midnight. Dust off those pipes, bring your friends, and belt it out with the CAMP crew. Sign-ups start early.",
+      "Hump Day just got loud! Happy Hour 4 to 7 PM, then Karaoke 8 PM to Midnight. Dust off those pipes, bring your friends, and belt it out with the CAMP crew. Sign-ups start early.",
     dateStart: "2026-07-15T16:00:00",
     dateEnd: "2026-07-16T00:00:00",
     dayOfWeek: "WED",
@@ -3130,7 +3130,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Happy Hour + Drag Bingo",
     description:
-      "Drag Bingo night is HERE! Happy Hour 4–7 PM followed by Drag Bingo with the fabulous Peachy Springs 7–9 PM. Prizes, laughs, fierce looks, and all the Camp energy.",
+      "Drag Bingo night is HERE! Happy Hour 4 to 7 PM followed by Drag Bingo with the fabulous Peachy Springs 7 to 9 PM. Prizes, laughs, fierce looks, and all the Camp energy.",
     dateStart: "2026-07-16T16:00:00",
     dateEnd: "2026-07-16T21:00:00",
     dayOfWeek: "THU",
@@ -3142,7 +3142,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Pride Pre-Party + RuPaul's Finale",
     description:
-      "Friday night fever at CAMP! Happy Hour 4–7 PM, then Tuff Pride Horsemeat Disco Pre-Party 7–9 PM plus a live watch of RuPaul's Drag Race All Stars Finale 8–9 PM. Dance, cheer, and get the Pride weekend started right.",
+      "Friday night fever at CAMP! Happy Hour 4 to 7 PM, then Tuff Pride Horsemeat Disco Pre-Party 7 to 9 PM plus a live watch of RuPaul's Drag Race All Stars Finale 8 to 9 PM. Dance, cheer, and get the Pride weekend started right.",
     dateStart: "2026-07-17T16:00:00",
     dateEnd: "2026-07-17T21:00:00",
     dayOfWeek: "FRI",
@@ -3154,7 +3154,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Gaylabration Pre-Party",
     description:
-      "Saturday Gaylabration Pre-Party! Happy Hour all day plus the main Pre-Party 7–9 PM. High-energy Pride celebration, come dance, laugh, and be your fabulous self at CAMP.",
+      "Saturday Gaylabration Pre-Party! Happy Hour all day plus the main Pre-Party 7 to 9 PM. High-energy Pride celebration, come dance, laugh, and be your fabulous self at CAMP.",
     dateStart: "2026-07-18T14:00:00",
     dateEnd: "2026-07-18T21:00:00",
     dayOfWeek: "SAT",
@@ -3166,7 +3166,7 @@ function seedCampBarPrideWeek2026Events() {
   insert({
     title: "CAMP Sunday: World Cup + Camp House Tea",
     description:
-      "Sunday Funday Pride Edition! World Cup Final watch party 12–3 PM (with a special Madonna / Shakira halftime show), Live DJ 2–5 PM, and Camp House Tea Pride Edition 4–8 PM. Football, tea, music, and community, the perfect way to wrap the week.",
+      "Sunday Funday Pride Edition! World Cup Final watch party 12 to 3 PM (with a special Madonna / Shakira halftime show), Live DJ 2 to 5 PM, and Camp House Tea Pride Edition 4 to 8 PM. Football, tea, music, and community, the perfect way to wrap the week.",
     dateStart: "2026-07-19T12:00:00",
     dateEnd: "2026-07-19T20:00:00",
     dayOfWeek: "SUN",
@@ -3415,7 +3415,7 @@ function seedCheckingPortlandEventsJuly2026() {
     ...base,
     title: "Lavender Rain: Pride Edition (Queer Strip Club Pop-Up)",
     description:
-      "The Gay Barn's queer strip club pop-up at Peacock PDX for Pride Weekend. Sliding-scale tickets $17–$28 (door tickets also available). For dykes, lesbians, and dyke-adjacent queers 21+; respectful allies welcome. POC discount codes via TheGayBarn@proton.me.",
+      "The Gay Barn's queer strip club pop-up at Peacock PDX for Pride Weekend. Sliding-scale tickets $17 to $28 (door tickets also available). For dykes, lesbians, and dyke-adjacent queers 21+; respectful allies welcome. POC discount codes via TheGayBarn@proton.me.",
     venueName: "Peacock PDX",
     address: "1400 SE Morrison St, Portland, OR 97214",
     neighborhood: "SE Portland",
@@ -3433,7 +3433,7 @@ function seedCheckingPortlandEventsJuly2026() {
     posterImageUrl:
       "https://forbiddentickets.com/media/pages/events/the-gay-barn/96a1607597/a0f76a30e9-1779389095/lavender-rain-july.png",
     adminNotes:
-      "Verified Forbidden Tickets + Gay Barn flyer (2026-07-18 9pm–1am).",
+      "Verified Forbidden Tickets + Gay Barn flyer (2026-07-18 9pm to 1am).",
   });
 }
 
@@ -3998,7 +3998,7 @@ function seedBusinessesDirectory() {
     { name: "The Nest Lounge", type: "bar", description: "A queer sanctuary on SE Belmont, relaxed, inclusive dive bar beloved for its welcoming atmosphere and community feel.", address: "2715 SE Belmont St", neighborhood: "SE Belmont", website: null, instagram: "@nestloungepdx", queerOwned: true, queerFriendly: true },
     { name: "Silverado", type: "bar", description: "Long-running gay bar and club in Old Town. A staple of Portland's queer nightlife scene.", address: "318 SW 3rd Ave", neighborhood: "Old Town", website: null, instagram: null, queerOwned: true, queerFriendly: true },
     // ── Restaurants ───────────────────────────────────────────────────────
-    { name: "Kann", type: "restaurant", description: "James Beard Award–winning wood-fired Haitian restaurant by Chef Gregory Gourdet. One of Portland's most celebrated dining destinations.", address: "548 SE Ankeny St", neighborhood: "SE Portland", website: "https://kannrestaurant.com", instagram: "@kannrestaurant", queerOwned: true, queerFriendly: true },
+    { name: "Kann", type: "restaurant", description: "James Beard Award-winning wood-fired Haitian restaurant by Chef Gregory Gourdet. One of Portland's most celebrated dining destinations.", address: "548 SE Ankeny St", neighborhood: "SE Portland", website: "https://kannrestaurant.com", instagram: "@kannrestaurant", queerOwned: true, queerFriendly: true },
     { name: "The Sports Bra", type: "restaurant", description: "The first sports bar dedicated exclusively to women's sports, founded by Jenny Nguyen. A national phenomenon rooted in Portland.", address: "623 NE 21st Ave", neighborhood: "NE Portland", website: "https://thesportsbrabar.com", instagram: "@thesportsbrabar", queerOwned: true, queerFriendly: true },
     { name: "Mis Tacones", type: "restaurant", description: "100% vegan Chicano & queer-owned taqueria in NE Portland. Offers trans people of color free meals upon request. Community cornerstone.", address: "1670 NE Killingsworth St", neighborhood: "NE Portland", website: "https://mistaconespdx.com", instagram: "@mistaconespdx", queerOwned: true, queerFriendly: true },
     { name: "Taqueria Los Puñales", type: "restaurant", description: "Queer-owned taqueria specializing in soul-satisfying guisados made with a variety of proteins. Beloved neighborhood spot.", address: null, neighborhood: "Portland", website: null, instagram: null, queerOwned: true, queerFriendly: true },
@@ -4198,7 +4198,7 @@ function seedHousingDemoPosts() {
   insertPost.run({
     userId: demoId, type: "LOOKING", name: "",
     headline: "Nurse moving to Portland in August, looking for a room",
-    body: "Relocating for a hospital job and hoping to land somewhere queer and welcoming. Clean, easygoing, love to cook for a house. Open to forming a HAÜS if the people are right.",
+    body: "Relocating for a hospital job and hoping to land somewhere queer and welcoming. Clean, easygoing, love to cook for a house. Open to forming a HAÜZ if the people are right.",
     photos: JSON.stringify(["/hausing/demo/looking-bg.jpg"]), areas: JSON.stringify(["North", "Northeast"]),
     budget: "$850/mo", moveTimeline: "Aug 1, some flex", openToHaus: 1,
     rent: null, moveIn: null, beds: null, baths: null, parking: null, outdoor: null,
@@ -4206,7 +4206,7 @@ function seedHousingDemoPosts() {
     badges: "[]", lastSeen: null, now,
   });
 
-  // FORMING a HAÜS
+  // FORMING a HAÜZ
   const forming = insertPost.run({
     userId: demoId, type: "FORMING", name: "Wildrose",
     headline: "Building a queer household, looking for 2 more",
@@ -4214,7 +4214,7 @@ function seedHousingDemoPosts() {
     photos: JSON.stringify(["/hausing/demo/room-forming.jpg"]), areas: JSON.stringify(["Southeast", "Northeast"]),
     budget: null, moveTimeline: null, openToHaus: 0,
     rent: null, moveIn: null, beds: null, baths: null, parking: null, outdoor: null,
-    flavor: "FIND_TOGETHER", seeking: 2, goals: "3–4 bed by September", pmId: null, sourceUrl: null, sourceDomain: null,
+    flavor: "FIND_TOGETHER", seeking: 2, goals: "3 to 4 bed by September", pmId: null, sourceUrl: null, sourceDomain: null,
     badges: "[]", lastSeen: null, now,
   });
   const formingId = Number(forming.lastInsertRowid);
@@ -4443,33 +4443,33 @@ function runBootMigrationsOnce() {
   }
   if (!hasBootMigration("seed_businesses_directory_v6")) {
     const updates: Array<{ name: string; lat?: number; lng?: number; hours?: string; phone?: string; instagram?: string }> = [
-      { name: "CC Slaughters",        lat: 45.5236, lng: -122.6737, hours: "Mon–Sun 2pm–2:30am", phone: "(503) 248-9135" },
-      { name: "Darcelle XV Showplace",lat: 45.5238, lng: -122.6743, hours: "Tue 6–9pm, Fri 7–10pm, Sat 7pm–12am, Sun 11:30am–2:30pm", phone: "(503) 222-5338" },
-      { name: "Stag PDX",             lat: 45.5240, lng: -122.6755, hours: "Mon–Fri 7pm–2:30am, Sat 4pm–2:30am, Sun 7pm–2:30am", phone: "(503) 894-9679" },
-      { name: "Badlands",             lat: 45.5236, lng: -122.6754, hours: "Mon–Fri 4pm–2am, Sat–Sun 2pm–2am", phone: "(503) 972-7572" },
+      { name: "CC Slaughters",        lat: 45.5236, lng: -122.6737, hours: "Mon to Sun 2pm to 2:30am", phone: "(503) 248-9135" },
+      { name: "Darcelle XV Showplace",lat: 45.5238, lng: -122.6743, hours: "Tue 6 to 9pm, Fri 7 to 10pm, Sat 7pm to 12am, Sun 11:30am to 2:30pm", phone: "(503) 222-5338" },
+      { name: "Stag PDX",             lat: 45.5240, lng: -122.6755, hours: "Mon to Fri 7pm to 2:30am, Sat 4pm to 2:30am, Sun 7pm to 2:30am", phone: "(503) 894-9679" },
+      { name: "Badlands",             lat: 45.5236, lng: -122.6754, hours: "Mon to Fri 4pm to 2am, Sat to Sun 2pm to 2am", phone: "(503) 972-7572" },
       { name: "Silverado",            lat: 45.5224, lng: -122.6748, phone: "(503) 224-4493" },
       { name: "Camp Bar PDX",         lat: 45.5193, lng: -122.6775, instagram: "@campbarpdx" },
-      { name: "Scandals East",        lat: 45.5614, lng: -122.6527, hours: "Daily 4pm–midnight", phone: "(971) 275-6494" },
+      { name: "Scandals East",        lat: 45.5614, lng: -122.6527, hours: "Daily 4pm to midnight", phone: "(971) 275-6494" },
       { name: "Eagle Portland",       lat: 45.577275827371, lng: -122.675349125866, phone: "(503) 283-9734" },
-      { name: "The Nest Lounge",      lat: 45.5165, lng: -122.6432, hours: "Mon–Sun 3pm–2:30am", phone: "(503) 764-9023" },
-      { name: "Living Room Wines",    lat: 45.5805, lng: -122.6857, hours: "Mon–Thu 3–9pm, Fri–Sat 3–10pm, Sun 3–8pm" },
-      { name: "Peacock PDX",          lat: 45.5169, lng: -122.6490, hours: "Mon–Thu 3pm–12am, Fri–Sat 3pm–2am, Sun 3pm–12am", phone: "(503) 946-8929" },
-      { name: "Stem Wine Bar",        lat: 45.5638, lng: -122.6785, hours: "Tue–Thu 5–9pm, Fri 3–10pm, Sat 1–10pm, Sun 1–9pm", phone: "(971) 427-8085" },
-      { name: "Kann",                 lat: 45.5218, lng: -122.6569, hours: "Wed 4–7pm, Thu–Sat 4–9:30pm, Sun 4–7pm" },
-      { name: "The Sports Bra",       lat: 45.5374, lng: -122.6354, hours: "Daily 11am–12am" },
-      { name: "Mis Tacones",          lat: 45.5574, lng: -122.6623, hours: "Mon–Wed 3–9pm, Thu 12–9pm, Fri 12–10pm, Sat 10am–10pm, Sun 10am–8pm", phone: "(503) 444-7972" },
+      { name: "The Nest Lounge",      lat: 45.5165, lng: -122.6432, hours: "Mon to Sun 3pm to 2:30am", phone: "(503) 764-9023" },
+      { name: "Living Room Wines",    lat: 45.5805, lng: -122.6857, hours: "Mon to Thu 3 to 9pm, Fri to Sat 3 to 10pm, Sun 3 to 8pm" },
+      { name: "Peacock PDX",          lat: 45.5169, lng: -122.6490, hours: "Mon to Thu 3pm to 12am, Fri to Sat 3pm to 2am, Sun 3pm to 12am", phone: "(503) 946-8929" },
+      { name: "Stem Wine Bar",        lat: 45.5638, lng: -122.6785, hours: "Tue to Thu 5 to 9pm, Fri 3 to 10pm, Sat 1 to 10pm, Sun 1 to 9pm", phone: "(971) 427-8085" },
+      { name: "Kann",                 lat: 45.5218, lng: -122.6569, hours: "Wed 4 to 7pm, Thu to Sat 4 to 9:30pm, Sun 4 to 7pm" },
+      { name: "The Sports Bra",       lat: 45.5374, lng: -122.6354, hours: "Daily 11am to 12am" },
+      { name: "Mis Tacones",          lat: 45.5574, lng: -122.6623, hours: "Mon to Wed 3 to 9pm, Thu 12 to 9pm, Fri 12 to 10pm, Sat 10am to 10pm, Sun 10am to 8pm", phone: "(503) 444-7972" },
       { name: "Taqueria Los Puñales", lat: 45.5165, lng: -122.6432 },
       { name: "Friendship Kitchen",   lat: 45.5274, lng: -122.6391 },
-      { name: "Either/Or",            lat: 45.5627, lng: -122.6658, hours: "Mon–Sun 8am–2pm" },
-      { name: "Tin Shed Garden Cafe", lat: 45.5588, lng: -122.6478, hours: "Mon–Fri 8am–2pm, Sat–Sun 7am–3pm", phone: "(503) 288-6966" },
+      { name: "Either/Or",            lat: 45.5627, lng: -122.6658, hours: "Mon to Sun 8am to 2pm" },
+      { name: "Tin Shed Garden Cafe", lat: 45.5588, lng: -122.6478, hours: "Mon to Fri 8am to 2pm, Sat to Sun 7am to 3pm", phone: "(503) 288-6966" },
       { name: "Speed-o Cappuccino",   lat: 45.5176, lng: -122.6510 },
-      { name: "Coffee Beer",          lat: 45.5026, lng: -122.6225, hours: "Mon–Fri 8am–10pm, Sat–Sun 8am–8pm", phone: "(503) 946-8029" },
-      { name: "Roots & Crowns",       lat: 45.5374, lng: -122.6949, hours: "Mon 11am–3pm, Wed–Fri 11am–3pm, Sat 9am–2pm" },
+      { name: "Coffee Beer",          lat: 45.5026, lng: -122.6225, hours: "Mon to Fri 8am to 10pm, Sat to Sun 8am to 8pm", phone: "(503) 946-8029" },
+      { name: "Roots & Crowns",       lat: 45.5374, lng: -122.6949, hours: "Mon 11am to 3pm, Wed to Fri 11am to 3pm, Sat 9am to 2pm" },
       { name: "Arium Botanicals",     lat: 45.5485, lng: -122.6597, phone: "(503) 719-4763" },
       { name: "Gold+Grit Barber Co.", lat: 45.5374, lng: -122.6987 },
       { name: "Pizza Thief",          lat: 45.5374, lng: -122.6987 },
       { name: "Ring Ding Ding",       lat: 45.5049, lng: -122.6432 },
-      { name: "Honeyed Words",        lat: 45.5327, lng: -122.6318, hours: "Thu–Fri 12–5pm, Sat–Sun 10am–5pm" },
+      { name: "Honeyed Words",        lat: 45.5327, lng: -122.6318, hours: "Thu to Fri 12 to 5pm, Sat to Sun 10am to 5pm" },
     ];
     for (const u of updates) {
       const parts: string[] = [];
@@ -4522,7 +4522,7 @@ function runBootMigrationsOnce() {
       queerFriendly: true,
       lat: 45.4977,
       lng: -122.5955,
-      hours: "Sun 9am–2am, Mon–Thu 11am–2am, Fri 11am–2:30am, Sat 9am–2:30am",
+      hours: "Sun 9am to 2am, Mon to Thu 11am to 2am, Fri 11am to 2:30am, Sat 9am to 2:30am",
       phone: "(503) 788-9677",
       active: true,
       isNew: false,
@@ -4588,7 +4588,7 @@ function runBootMigrationsOnce() {
         neighborhood: "Montavilla",
         website: "https://montavillastation.com/",
         phone: "(503) 252-3240",
-        hours: "Daily 11am–2am",
+        hours: "Daily 11am to 2am",
         lat: 45.5195,
         lng: -122.5820,
         queerOwned: false,
@@ -4621,7 +4621,7 @@ function runBootMigrationsOnce() {
         website: "https://hunnybeezpdx.com/",
         instagram: "@hunnybeezpdx",
         phone: "(971) 404-6845",
-        hours: "Mon–Wed 11am–10pm, Thu 11am–12am, Fri 11am–2am, Sat 10am–2am, Sun 10am–7pm",
+        hours: "Mon to Wed 11am to 10pm, Thu 11am to 12am, Fri 11am to 2am, Sat 10am to 2am, Sun 10am to 7pm",
         lat: 45.5128,
         lng: -122.6845,
         queerOwned: false,
@@ -4638,7 +4638,7 @@ function runBootMigrationsOnce() {
         website: "https://q-portland.com/",
         instagram: "@q_portland",
         phone: "(503) 850-8915",
-        hours: "Tue–Fri lunch and dinner, Sat dinner, closed Sun–Mon",
+        hours: "Tue to Fri lunch and dinner, Sat dinner, closed Sun to Mon",
         lat: 45.5175,
         lng: -122.6765,
         queerOwned: false,
@@ -4655,7 +4655,7 @@ function runBootMigrationsOnce() {
         website: "https://gigiscafepdx.com/",
         instagram: "@gigiscafepdx",
         phone: "(503) 977-2233",
-        hours: "Daily 8am–3pm",
+        hours: "Daily 8am to 3pm",
         lat: 45.4805,
         lng: -122.7035,
         queerOwned: false,
@@ -4820,7 +4820,7 @@ function runBootMigrationsOnce() {
           `UPDATE businesses
            SET status = 'CLOSED', closed_at = '2025-01-01', active = 0,
                description = COALESCE(NULLIF(trim(description), ''),
-                 'Former Buckman queer bar at 1400 SE Morrison. Permanently closed 2025-01-01; space reopened as Peacock PDX. Kept for historical event linkage only — do not scrape.'),
+                 'Former Buckman queer bar at 1400 SE Morrison. Permanently closed 2025-01-01; space reopened as Peacock PDX. Kept for historical event linkage only. Do not scrape.'),
                address = COALESCE(address, '1400 SE Morrison St'),
                neighborhood = COALESCE(neighborhood, 'SE Portland')
            WHERE id = ?`,
@@ -4832,7 +4832,7 @@ function runBootMigrationsOnce() {
           name: "Crush Bar",
           type: "bar",
           description:
-            "Former Buckman queer bar at 1400 SE Morrison. Permanently closed 2025-01-01; space reopened as Peacock PDX. Kept for historical event linkage only — do not scrape.",
+            "Former Buckman queer bar at 1400 SE Morrison. Permanently closed 2025-01-01; space reopened as Peacock PDX. Kept for historical event linkage only. Do not scrape.",
           address: "1400 SE Morrison St",
           neighborhood: "SE Portland",
           website: null,
@@ -4912,7 +4912,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
           )
           .run(
             closedAt,
-            `${entry.label} permanently closed ${closedAt}. ${entry.note} Historical linkage only — do not scrape.`,
+            `${entry.label} permanently closed ${closedAt}. ${entry.note} Historical linkage only. Do not scrape.`,
             entry.address || null,
             entry.neighborhood || null,
             existing.id,
@@ -4922,7 +4922,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
           .values({
             name: entry.label,
             type: "bar",
-            description: `${entry.label} permanently closed ${closedAt}. ${entry.note} Historical linkage only — do not scrape.`,
+            description: `${entry.label} permanently closed ${closedAt}. ${entry.note} Historical linkage only. Do not scrape.`,
             address: entry.address || null,
             neighborhood: entry.neighborhood || null,
             website: null,
@@ -5118,7 +5118,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       queerFriendly: true,
       lat: 45.5257,
       lng: -122.6758,
-      hours: "Old Town: Mon–Fri 7am–1pm, Sat–Sun 8am–2pm (PSU location also available)",
+      hours: "Old Town: Mon to Fri 7am to 1pm, Sat to Sun 8am to 2pm (PSU location also available)",
       phone: "(503) 227-6674",
       active: true,
       isNew: false,
@@ -5132,7 +5132,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       { name: "Cascade AIDS Project (CAP) & Our House", type: "nonprofit", description: "The Northwest's leading HIV services org since 1983, prevention, testing, supportive housing, and LGBTQ+ health care, plus Our House residential care for people living with HIV.", website: "https://www.capnw.org/", donateUrl: "https://www.capnw.org/donate", neighborhood: "Old Town" },
       { name: "Pride Northwest", type: "nonprofit", description: "The organizers of Portland Pride. Year-round programs celebrating and supporting the LGBTQ2SIA+ community, including Trans Unity and Pride Days of Service.", website: "https://www.pridenw.org/", donateUrl: "https://www.pridenw.org/donate" },
       { name: "Basic Rights Oregon", type: "nonprofit", description: "Oregon's statewide LGBTQ2SIA+ advocacy organization, political, legal, and grassroots work to ensure all Oregonians experience equality.", website: "https://www.basicrights.org/", donateUrl: "https://www.basicrights.org/donate" },
-      { name: "New Avenues for Youth / SMYRC", type: "nonprofit", description: "SMYRC, a program of New Avenues for Youth, has served LGBTQIA2S+ youth ages 13–24 since 1998, a drop-in space with food, clothing, gender-affirming garments, counseling, and community events.", website: "https://newavenues.org/smyrc/", donateUrl: "https://newavenues.org/donate/give-lgbtqia2s/", address: "1220 SW Columbia St", neighborhood: "Downtown" },
+      { name: "New Avenues for Youth / SMYRC", type: "nonprofit", description: "SMYRC, a program of New Avenues for Youth, has served LGBTQIA2S+ youth ages 13 to 24 since 1998, a drop-in space with food, clothing, gender-affirming garments, counseling, and community events.", website: "https://newavenues.org/smyrc/", donateUrl: "https://newavenues.org/donate/give-lgbtqia2s/", address: "1220 SW Columbia St", neighborhood: "Downtown" },
       { name: "Outside In", type: "nonprofit", description: "Health care and social services for young people experiencing homelessness since 1968, including the QueerZone drop-in, an LGBTQ-affirming clinic with gender-affirming care, meals, showers, and housing help.", website: "https://outsidein.org/", donateUrl: "https://outsidein.org/about-us/donate-now/", address: "1132 SW 13th Ave", neighborhood: "Downtown" },
       { name: "The Marie Equi Center", type: "nonprofit", description: "Trauma-informed, culturally affirming health and social services for trans, queer, intersex, and gender-diverse communities, peer support, harm reduction, and housing advocacy from their Brooklyn service center.", website: "https://www.marieequi.center/", donateUrl: "https://www.marieequi.center/donate", neighborhood: "SE Portland" },
       { name: "WERQ Together", type: "nonprofit", description: "Trans-led org providing relocation assistance, emergency shelter, peer support, and economic justice for two-spirit, trans, non-binary, and gender non-conforming people in Oregon.", website: "https://werqt.org/", donateUrl: "https://werqt.org/donate" },
@@ -5153,7 +5153,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       neighborhood: "Downtown",
       website: "https://shop.underu4men.com",
       phone: "(503) 274-2555",
-      hours: "Mon–Sat 10am–7pm, Sun 11am–6pm",
+      hours: "Mon to Sat 10am to 7pm, Sun 11am to 6pm",
       queerOwned: true,
       queerFriendly: true,
       active: true,
@@ -5483,7 +5483,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       UPDATE events SET
         date_start = '2026-07-19T16:00:00',
         date_end = '2026-07-19T21:00:00',
-        description = 'Lumbertwink Plaid Patio Pride at Jackie''s, 4–9pm (shifted from 3–8 for the World Cup). DJs Not That Jennifer and Orographic, sexy lumber go-gos, photo booth by Matty Hoffman. $18.69 plaid / $29.45 non-plaid.',
+        description = 'Lumbertwink Plaid Patio Pride at Jackie''s, 4 to 9pm (shifted from 3 to 8 for the World Cup). DJs Not That Jennifer and Orographic, sexy lumber go-gos, photo booth by Matty Hoffman. $18.69 plaid / $29.45 non-plaid.',
         admin_notes = COALESCE(admin_notes, 'Time shifted 3–8 → 4–9 for World Cup')
       WHERE title = 'Lumbertwink Plaid Patio Pride'
     `).run();
@@ -5549,7 +5549,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     sqlite.prepare(`
       UPDATE events SET
         title = 'Lavender Rain: Pride Edition (Queer Strip Club Pop-Up)',
-        description = 'The Gay Barn''s queer strip club pop-up at Peacock PDX for Pride Weekend. Sliding-scale tickets $17–$28 (door tickets also available). For dykes, lesbians, and dyke-adjacent queers 21+; respectful allies welcome. POC discount codes via TheGayBarn@proton.me.',
+        description = 'The Gay Barn''s queer strip club pop-up at Peacock PDX for Pride Weekend. Sliding-scale tickets $17 to $28 (door tickets also available). For dykes, lesbians, and dyke-adjacent queers 21+; respectful allies welcome. POC discount codes via TheGayBarn@proton.me.',
         venue_name = 'Peacock PDX',
         address = '1400 SE Morrison St, Portland, OR 97214',
         neighborhood = 'SE Portland',
@@ -5588,7 +5588,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       UPDATE events SET
         poster_image_url = ?,
         admission = 'TICKETED',
-        description = 'GLOW Pride 2026 edition of Trans-Uhh-Licious at CC Slaughters - the residency dedicated to the trans community, hosted by Sheniqua Volt with DJ Robb. Live show 9–11pm. $10 cover. 21+.',
+        description = 'GLOW Pride 2026 edition of Trans-Uhh-Licious at CC Slaughters - the residency dedicated to the trans community, hosted by Sheniqua Volt with DJ Robb. Live show 9 to 11pm. $10 cover. 21+.',
         admin_notes = COALESCE(admin_notes || ' | ', '') || 'Updated from official CC Slaughters GLOW Pride 2026 poster: $10 cover, DJ Robb, poster attached.'
       WHERE title = 'Trans-UHH-Licious' AND venue_name = 'CC Slaughters'
     `).run(POSTER);
@@ -5617,7 +5617,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "CC Slaughters GLOW: Pride Weekend Kick-Off Party",
         description:
-          "Pride Weekend Kick-Off Party at CC Slaughters for GLOW Pride 2026, hosted by Bolivia Carmichaels with live DJs (9pm–2am). Earlier in the Rainbow Room: The Queens Keys (7–9pm) and a RuPaul's Drag Race All Stars viewing (8–9pm). $15 cover beginning at 8pm. 21+. " +
+          "Pride Weekend Kick-Off Party at CC Slaughters for GLOW Pride 2026, hosted by Bolivia Carmichaels with live DJs (9pm to 2am). Earlier in the Rainbow Room: The Queens Keys (7 to 9pm) and a RuPaul's Drag Race All Stars viewing (8 to 9pm). $15 cover beginning at 8pm. 21+. " +
           DJ_LINE,
         dateStart: "2026-07-17T21:00:00",
         dateEnd: "2026-07-18T02:00:00",
@@ -5629,7 +5629,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "CC Slaughters GLOW: Pride Party",
         description:
-          "The GLOW Pride Party at CC Slaughters - glow with pride and dance your queer ass off. Hosted by Bolivia Carmichaels with live DJs and glow party favors (9pm–2am). Earlier: a Gay Cinema Matinee (3–9pm) screening The Birdcage, Fire Island, and To Wong Foo. $20 cover beginning at 8pm. 21+. " +
+          "The GLOW Pride Party at CC Slaughters - glow with pride and dance your queer ass off. Hosted by Bolivia Carmichaels with live DJs and glow party favors (9pm to 2am). Earlier: a Gay Cinema Matinee (3 to 9pm) screening The Birdcage, Fire Island, and To Wong Foo. $20 cover beginning at 8pm. 21+. " +
           DJ_LINE,
         dateStart: "2026-07-18T21:00:00",
         dateEnd: "2026-07-19T02:00:00",
@@ -5670,14 +5670,14 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       UPDATE events SET description = ?
       WHERE title = 'CC Slaughters GLOW: Pride Weekend Kick-Off Party'
     `).run(
-      "Pride Weekend Kick-Off Party at CC Slaughters for GLOW Pride 2026, hosted by Bolivia Carmichaels with live DJs (9pm–2am). $15 cover beginning at 8pm. 21+. " +
+      "Pride Weekend Kick-Off Party at CC Slaughters for GLOW Pride 2026, hosted by Bolivia Carmichaels with live DJs (9pm to 2am). $15 cover beginning at 8pm. 21+. " +
         DJ_LINE,
     );
     sqlite.prepare(`
       UPDATE events SET description = ?
       WHERE title = 'CC Slaughters GLOW: Pride Party'
     `).run(
-      "The GLOW Pride Party at CC Slaughters - glow with pride and dance your queer ass off. Hosted by Bolivia Carmichaels with live DJs and glow party favors (9pm–2am). $20 cover beginning at 8pm. 21+. " +
+      "The GLOW Pride Party at CC Slaughters - glow with pride and dance your queer ass off. Hosted by Bolivia Carmichaels with live DJs and glow party favors (9pm to 2am). $20 cover beginning at 8pm. 21+. " +
         DJ_LINE,
     );
     const glowBase = {
@@ -5705,7 +5705,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "CC Slaughters GLOW: The Queens Keys",
         description:
-          "The Queens Keys in the Rainbow Room at CC Slaughters, part of GLOW Pride 2026. 7–9pm. 21+.",
+          "The Queens Keys in the Rainbow Room at CC Slaughters, part of GLOW Pride 2026. 7 to 9pm. 21+.",
         dateStart: "2026-07-17T19:00:00",
         dateEnd: "2026-07-17T21:00:00",
         dayOfWeek: "FRI",
@@ -5716,7 +5716,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "CC Slaughters GLOW: RuPaul's Drag Race All Stars Viewing",
         description:
-          "RuPaul's Drag Race All Stars viewing party at CC Slaughters, part of GLOW Pride 2026. 8–9pm. 21+.",
+          "RuPaul's Drag Race All Stars viewing party at CC Slaughters, part of GLOW Pride 2026. 8 to 9pm. 21+.",
         dateStart: "2026-07-17T20:00:00",
         dateEnd: "2026-07-17T21:00:00",
         dayOfWeek: "FRI",
@@ -5727,7 +5727,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "CC Slaughters GLOW: Gay Cinema Matinee",
         description:
-          "Gay Cinema Matinee at CC Slaughters for GLOW Pride 2026 - a triple bill of The Birdcage, Fire Island, and To Wong Foo. 3–9pm. 21+.",
+          "Gay Cinema Matinee at CC Slaughters for GLOW Pride 2026 - a triple bill of The Birdcage, Fire Island, and To Wong Foo. 3 to 9pm. 21+.",
         dateStart: "2026-07-18T15:00:00",
         dateEnd: "2026-07-18T21:00:00",
         dayOfWeek: "SAT",
@@ -5787,7 +5787,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     sqlite.prepare(`
       UPDATE events SET
         title = 'Lavender Rain: Pride Edition (Queer Strip Club Pop-Up)',
-        description = 'The Gay Barn''s queer strip club pop-up at Peacock PDX for Pride Weekend. Sliding-scale tickets $17–$28 (door tickets also available). For dykes, lesbians, and dyke-adjacent queers 21+; respectful allies welcome. POC discount codes via TheGayBarn@proton.me.',
+        description = 'The Gay Barn''s queer strip club pop-up at Peacock PDX for Pride Weekend. Sliding-scale tickets $17 to $28 (door tickets also available). For dykes, lesbians, and dyke-adjacent queers 21+; respectful allies welcome. POC discount codes via TheGayBarn@proton.me.',
         date_start = '2026-07-18T21:00:00',
         date_end = '2026-07-19T01:00:00',
         admission = 'TICKETED',
@@ -5966,7 +5966,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "Musical Mondays at Badlands",
         description:
-          "Musical Mondays at Badlands, songs from stage and screen on Broadway St, hosted by Quesa D'Mondays and Dieter Davis. 9pm–2am. 21+.",
+          "Musical Mondays at Badlands, songs from stage and screen on Broadway St, hosted by Quesa D'Mondays and Dieter Davis. 9pm to 2am. 21+.",
         dateStart: "2026-07-13T21:00:00",
         dateEnd: "2026-07-14T02:00:00",
         eventTypes: ["DRAG", "PERFORMANCE", "MUSIC"],
@@ -5977,7 +5977,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "Fresh Paint at Badlands",
         description:
-          "An open-call drag show where anything can (and often does) happen. Hosted by Rio Diehl Volt, Portland entertainers get their wings. 10pm–2am. 21+.",
+          "An open-call drag show where anything can (and often does) happen. Hosted by Rio Diehl Volt, Portland entertainers get their wings. 10pm to 2am. 21+.",
         dateStart: "2026-07-13T22:00:00",
         dateEnd: "2026-07-14T02:00:00",
         eventTypes: ["DRAG", "PERFORMANCE", "OPEN_MIC"],
@@ -5987,7 +5987,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Karaoke at Badlands - Tuesday",
-        description: "Karaoke at Badlands. 9pm–2am. 21+. Official Badlands calendar listing for Pride week.",
+        description: "Karaoke at Badlands. 9pm to 2am. 21+. Official Badlands calendar listing for Pride week.",
         dateStart: "2026-07-14T21:00:00",
         dateEnd: "2026-07-15T02:00:00",
         eventTypes: ["KARAOKE", "NIGHTLIFE"],
@@ -5997,7 +5997,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Request Night at Badlands",
-        description: "Request Night at Badlands. 10pm–2am. 21+. Official Badlands calendar listing for Pride week.",
+        description: "Request Night at Badlands. 10pm to 2am. 21+. Official Badlands calendar listing for Pride week.",
         dateStart: "2026-07-14T22:00:00",
         dateEnd: "2026-07-15T02:00:00",
         eventTypes: ["DANCE", "NIGHTLIFE", "PARTY"],
@@ -6007,7 +6007,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Karaoke at Badlands - Wednesday",
-        description: "Karaoke at Badlands. 9:30pm–2am. 21+. Official Badlands calendar listing for Pride week.",
+        description: "Karaoke at Badlands. 9:30pm to 2am. 21+. Official Badlands calendar listing for Pride week.",
         dateStart: "2026-07-15T21:30:00",
         dateEnd: "2026-07-16T02:00:00",
         eventTypes: ["KARAOKE", "NIGHTLIFE"],
@@ -6018,7 +6018,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "Woman Crush Wednesdays PRIDE",
         description:
-          "Woman Crush Wednesdays PRIDE at Badlands, a night for the girlies in all of us. Harlow Quinzel hosts a femmetastic drag show; 55x DJs the afterparty for the girls, gays, and theys. 10pm–2am. 21+.",
+          "Woman Crush Wednesdays PRIDE at Badlands, a night for the girlies in all of us. Harlow Quinzel hosts a femmetastic drag show; 55x DJs the afterparty for the girls, gays, and theys. 10pm to 2am. 21+.",
         dateStart: "2026-07-15T22:00:00",
         dateEnd: "2026-07-16T02:00:00",
         eventTypes: ["DRAG", "DANCE", "PARTY", "NIGHTLIFE"],
@@ -6028,7 +6028,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Trivia at Badlands",
-        description: "Trivia at Badlands. 7pm–9pm. Official Badlands calendar listing for Pride week. 21+.",
+        description: "Trivia at Badlands. 7pm to 9pm. Official Badlands calendar listing for Pride week. 21+.",
         dateStart: "2026-07-16T19:00:00",
         dateEnd: "2026-07-16T21:00:00",
         eventTypes: ["TRIVIA", "COMMUNITY"],
@@ -6039,7 +6039,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "Y2GAY Pride Edition",
         description:
-          "Y2GAY Pride Edition at Badlands, Y2K nostalgia meets Pride. Official Badlands calendar listing. 10pm–2am. 21+.",
+          "Y2GAY Pride Edition at Badlands, Y2K nostalgia meets Pride. Official Badlands calendar listing. 10pm to 2am. 21+.",
         dateStart: "2026-07-16T22:00:00",
         dateEnd: "2026-07-17T02:00:00",
         eventTypes: ["PARTY", "DANCE", "DRAG", "PRIDE"],
@@ -6049,7 +6049,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Thirsty Thursdays at Badlands",
-        description: "Thirsty Thursdays at Badlands. 10pm–2am. 21+. Official Badlands calendar listing for Pride week.",
+        description: "Thirsty Thursdays at Badlands. 10pm to 2am. 21+. Official Badlands calendar listing for Pride week.",
         dateStart: "2026-07-16T22:00:00",
         dateEnd: "2026-07-17T02:00:00",
         eventTypes: ["PARTY", "DANCE", "NIGHTLIFE"],
@@ -6060,7 +6060,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "RuPaul's Drag Race All-Stars 11 + Untucked",
         description:
-          "Watch party: RuPaul's Drag Race All-Stars 11 + Untucked at Badlands. 7:30pm–9:30pm. Official Badlands calendar listing. 21+.",
+          "Watch party: RuPaul's Drag Race All-Stars 11 + Untucked at Badlands. 7:30pm to 9:30pm. Official Badlands calendar listing. 21+.",
         dateStart: "2026-07-17T19:30:00",
         dateEnd: "2026-07-17T21:30:00",
         eventTypes: ["WATCH_PARTY", "DRAG", "COMMUNITY"],
@@ -6082,7 +6082,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         title: "PRIDE Saturday Dance Party at Badlands",
         description:
-          "PRIDE Saturday Dance Party at Badlands with Jules Liesl and DJ Cisco. 9pm–2:15am. Official Badlands calendar listing. 21+.",
+          "PRIDE Saturday Dance Party at Badlands with Jules Liesl and DJ Cisco. 9pm to 2:15am. Official Badlands calendar listing. 21+.",
         dateStart: "2026-07-18T21:00:00",
         dateEnd: "2026-07-19T02:15:00",
         eventTypes: ["PARTY", "DANCE", "PRIDE", "NIGHTLIFE"],
@@ -6092,7 +6092,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Industry Night at Badlands",
-        description: "Industry Night at Badlands. 8:30pm–2am. Official Badlands calendar listing for Pride week. 21+.",
+        description: "Industry Night at Badlands. 8:30pm to 2am. Official Badlands calendar listing for Pride week. 21+.",
         dateStart: "2026-07-19T20:30:00",
         dateEnd: "2026-07-20T02:00:00",
         eventTypes: ["PARTY", "NIGHTLIFE"],
@@ -6102,7 +6102,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         title: "Noche Kaliente at Badlands",
-        description: "Noche Kaliente at Badlands. 10pm–2am. Official Badlands calendar listing for Pride week. 21+.",
+        description: "Noche Kaliente at Badlands. 10pm to 2am. Official Badlands calendar listing for Pride week. 21+.",
         dateStart: "2026-07-19T22:00:00",
         dateEnd: "2026-07-20T02:00:00",
         eventTypes: ["PARTY", "DANCE", "NIGHTLIFE"],
@@ -6176,7 +6176,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     insertIfMissing({
       title: "Eastsiders Munch",
       description:
-        "Laid-back kink community munch for folks on the far east side of the PDX metro. Good food and conversation at Spinella's Off the Wall in Gresham, they usually aren't busy Tuesday evenings, so the group tends to take over. Ask for the Eastsiders table if you're not sure which group is ours. Vanilla dress code: no obvious collars, leashes, or fetishwear (day collars / discrete gear OK). ~6:30–8:30pm or until close.",
+        "Laid-back kink community munch for folks on the far east side of the PDX metro. Good food and conversation at Spinella's Off the Wall in Gresham, they usually aren't busy Tuesday evenings, so the group tends to take over. Ask for the Eastsiders table if you're not sure which group is ours. Vanilla dress code: no obvious collars, leashes, or fetishwear (day collars / discrete gear OK). ~6:30 to 8:30pm or until close.",
       venueName: "Spinella's Off the Wall",
       address: "436 N Main Ave, Gresham, OR 97030",
       neighborhood: "Gresham",
@@ -6222,7 +6222,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     insertIfMissing({
       title: "STFU at The Den!",
       description:
-        "Pride Week edition of STFU, the infamous FemDom BDSM play party (formerly 50 Shades of STFU), hosted by Mistress Viola. Pop-up takeover of The Den (SE Industrial): play stations, equipment, multi-domme foot worship/massage, hard point for suspension, vendors, full bar, snacks, security + dungeon monitors. Explicitly Pride Week–framed and LGBTQIA+/queer inclusive for femme/them dommes and submissives who love femdom. 21+ · ADA accessible · sliding-scale tickets $15–45 · dress code enforced (subs/men: no plain street clothes). Consent-forward house rules; no phones in club.",
+        "Pride Week edition of STFU, the infamous FemDom BDSM play party (formerly 50 Shades of STFU), hosted by Mistress Viola. Pop-up takeover of The Den (SE Industrial): play stations, equipment, multi-domme foot worship/massage, hard point for suspension, vendors, full bar, snacks, security + dungeon monitors. Explicitly Pride Week-framed and LGBTQIA+/queer inclusive for femme/them dommes and submissives who love femdom. 21+ · ADA accessible · sliding-scale tickets $15 to 45 · dress code enforced (subs/men: no plain street clothes). Consent-forward house rules; no phones in club.",
       venueName: "The Den PDX",
       address: "116 SE Yamhill St, Portland, OR 97214",
       neighborhood: "SE Industrial",
@@ -6239,7 +6239,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       nudityOk: true,
       posterImageUrl: "/posters/stfu-the-den-pride-2026.jpg",
       adminNotes:
-        "FetLife https://fetlife.com/events/2026/07/16/stfu-at-the-den-hjhyfx + The Den https://www.thedenpdx.com/events/stfu (Thu Jul 16 8pm–1am). Flyer from The Den Squarespace.",
+        "FetLife https://fetlife.com/events/2026/07/16/stfu-at-the-den-hjhyfx + The Den https://www.thedenpdx.com/events/stfu (Thu Jul 16 8pm to 1am). Flyer from The Den Squarespace.",
     });
 
     insertIfMissing({
@@ -6357,7 +6357,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     insertIfMissing({
       title: "OMEN Wednesdays! (M4M) at Hawks",
       description:
-        "Wednesdays at Hawks feature OMEN Nights for men and men-identifying guests, plus Sexy Senior Social from 10 AM–4 PM for members 65+. Discounts available for both events. Sex-positive spa with lockers, hot tub, and play-friendly community vibes.",
+        "Wednesdays at Hawks feature OMEN Nights for men and men-identifying guests, plus Sexy Senior Social from 10 AM to 4 PM for members 65+. Discounts available for both events. Sex-positive spa with lockers, hot tub, and play-friendly community vibes.",
       dateStart: "2026-07-15T15:00:00",
       dateEnd: "2026-07-16T08:00:00",
       dayOfWeek: "WED",
@@ -6370,7 +6370,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       nudityOk: true,
       posterImageUrl: "/posters/hawks-omen-wednesdays.png",
       adminNotes:
-        "hawkspdx.com/hawks-events OMEN Wednesdays (M4M) 2026-07-15. Sexy Senior Social 10am–4pm for 65+ members; OMEN evening for men / men-identifying.",
+        "hawkspdx.com/hawks-events OMEN Wednesdays (M4M) 2026-07-15. Sexy Senior Social 10am to 4pm for 65+ members; OMEN evening for men / men-identifying.",
     });
 
     insertIfMissing({
@@ -6457,7 +6457,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
           lng: -122.562357520572,
           isNew: false,
           active: true,
-          hours: "Mon–Thu 10am–2am, Fri 10am–6am, Sat 10am–6am, Sun 10am–4am",
+          hours: "Mon to Thu 10am to 2am, Fri 10am to 6am, Sat 10am to 6am, Sun 10am to 4am",
           phone: "(503) 946-8659",
           createdAt: now,
         } as any)
@@ -6487,7 +6487,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
           logo,
           45.520175147981,
           -122.562357520572,
-          "Mon–Thu 10am–2am, Fri 10am–6am, Sat 10am–6am, Sun 10am–4am",
+          "Mon to Thu 10am to 2am, Fri 10am to 6am, Sat 10am to 6am, Sun 10am to 4am",
           exists.id,
         );
     }
@@ -6532,14 +6532,14 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
         date_start = '2026-07-19T15:00:00',
         date_end = '2026-07-19T22:00:00',
         day_of_week = 'SUN',
-        description = '3rd annual Pride Closing Party tea dance at White Owl Social Club. Sunday July 19, 3pm–10pm. DJs: Tripwire, JRX, Bro Hoe. Featuring multiple DJ sets and entertainment including Angel Darko, gogo dancing, and more. 21+.',
+        description = '3rd annual Pride Closing Party tea dance at White Owl Social Club. Sunday July 19, 3pm to 10pm. DJs: Tripwire, JRX, Bro Hoe. Featuring multiple DJ sets and entertainment including Angel Darko, gogo dancing, and more. 21+.',
         ticket_url = 'https://www.merctickets.com/events/185486634/iced-tea-dance-pride-2026',
         admission = 'TICKETED',
         event_types = '["DANCE","PARTY","TEA DANCE","SOCIAL"]',
         lat = 45.5134484,
         lng = -122.6579941,
         neighborhood = 'SE Portland',
-        admin_notes = COALESCE(admin_notes || ' | ', '') || 'Verified icedteapdx flyer + merc tickets: Sun Jul 19 3pm–10pm White Owl (not 9pm). 2026-07-12.'
+        admin_notes = COALESCE(admin_notes || ' | ', '') || 'Verified icedteapdx flyer + merc tickets: Sun Jul 19 3pm to 10pm White Owl (not 9pm). 2026-07-12.'
       WHERE title = 'Iced Tea'
         AND date_start LIKE '2026-07-19%'
     `).run();
@@ -6705,7 +6705,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
           name: "Triangle Recreation Camp",
           type: "campground",
           description:
-            "Camp TRC — the Northwest's premier LGBTQ+ owned and operated recreational campground (est. 1975). 80 acres of trails, river, tent sites, and RVs in the Cascade foothills near Granite Falls, WA (about 4 hours from Portland). 21+ only; open mid-April through early October. Theme weekends, day use, and overnight camping.",
+            "Camp TRC: the Northwest's premier LGBTQ+ owned and operated recreational campground (est. 1975). 80 acres of trails, river, tent sites, and RVs in the Cascade foothills near Granite Falls, WA (about 4 hours from Portland). 21+ only; open mid-April through early October. Theme weekends, day use, and overnight camping.",
           address: "47715 Mountain Loop Highway, Granite Falls, WA 98252",
           neighborhood: "Granite Falls, WA",
           website: "https://camptrc.org/",
@@ -6747,7 +6747,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
           name: "Bearracuda",
           type: "group",
           description:
-            "Multi-city bear dance party / nightlife brand. Portland + Seattle events only on Zaylist (hosts at Nova, Sanctuary, and partner venues). National calendar also runs SF/LA — those cities are filtered out of QSearch.",
+            "Multi-city bear dance party / nightlife brand. Portland + Seattle events only on Zaylist (hosts at Nova, Sanctuary, and partner venues). National calendar also runs SF/LA; those cities are filtered out of QSearch.",
           address: null,
           neighborhood: "Portland / Seattle",
           website: "https://bearracuda.com",
@@ -6788,7 +6788,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "PDX PAH - Portland Pets & Handlers",
         description:
-          "Human-pet play community in Portland: education, socials, and monthly mosh (often at Eagle Portland). Welcomes pets, pups, handlers, and the curious — all shapes, sizes, colors, genders, orientations.",
+          "Human-pet play community in Portland: education, socials, and monthly mosh (often at Eagle Portland). Welcomes pets, pups, handlers, and the curious: all shapes, sizes, colors, genders, orientations.",
         address: "Eagle Portland, 3444 N Williams Ave",
         neighborhood: "North Portland",
         website: "https://www.pdxpah.com",
@@ -6806,7 +6806,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Portland Leather Alliance",
         description:
-          "All-volunteer 501(c)3 (est. 1998) — education and awareness for alternative lifestyles. Largest membership-based BDSM org in Portland Metro + SW Washington. Consent in Kink, KinkFest, Black and Blue.",
+          "All-volunteer 501(c)3 (est. 1998): education and awareness for alternative lifestyles. Largest membership-based BDSM org in Portland Metro + SW Washington. Consent in Kink, KinkFest, Black and Blue.",
         address: "4110 SE Hawthorne Blvd #611, Portland OR 97214",
         neighborhood: "SE Portland",
         website: "http://www.portlandleather.org",
@@ -6815,7 +6815,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Bad Girls PDX",
         description:
-          "Kinky women's group — BDSM Safety & Etiquette class + new member orientation (often at Q Center).",
+          "Kinky women's group: BDSM Safety & Etiquette class + new member orientation (often at Q Center).",
         address: "Q Center, 4115 N Mississippi Ave, Portland OR 97217",
         neighborhood: "N Portland",
         website: "http://www.pdxbadgirls.net",
@@ -6833,7 +6833,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Brown Girl Rise",
         description:
-          "501(c)(3) radical sisterhood of girls and non-binary youth of the global majority — camps, menstrual kit actions, zine workshops, connection to body, community, land, and creativity.",
+          "501(c)(3) radical sisterhood of girls and non-binary youth of the global majority: camps, menstrual kit actions, zine workshops, connection to body, community, land, and creativity.",
         address: "7707 SE 70th Ave, Portland OR 97206",
         neighborhood: "SE Portland",
         website: "https://browngirlriseportland.org",
@@ -6842,7 +6842,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "TranzGuys PDX",
         description:
-          "Inclusive peer-support / discussion / social group for AFAB folks who identify as trans, MTO, genderfluid, transman, genderqueer, boi, FTM, male, butch, two-spirit, and more. 3rd Sunday 6–8pm at Q Center.",
+          "Inclusive peer-support / discussion / social group for AFAB folks who identify as trans, MTO, genderfluid, transman, genderqueer, boi, FTM, male, butch, two-spirit, and more. 3rd Sunday 6 to 8pm at Q Center.",
         address: "Q Center, Portland, OR",
         neighborhood: "N Portland",
         website: null,
@@ -6851,7 +6851,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Ori Gallery",
         description:
-          "QTBIPOC art gallery and workshop space — art + activism, fundraisers for Black and trans causes.",
+          "QTBIPOC art gallery and workshop space: art + activism, fundraisers for Black and trans causes.",
         address: "Portland, OR",
         neighborhood: "Portland",
         website: "https://www.origallery.org",
@@ -6877,7 +6877,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       },
       {
         name: "PDX Gaymers",
-        description: "Queer gamers — screenings, board games, socials.",
+        description: "Queer gamers: screenings, board games, socials.",
         address: "Portland, OR",
         neighborhood: "Portland",
         website: "https://www.meetup.com/PDX-Gaymers/",
@@ -6886,7 +6886,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Sankofa Collective",
         description:
-          "Formerly Portland African-American/Black PFLAG — health and well-being for gay, lesbian, bisexual, and transgender persons, their families and friends.",
+          "Formerly Portland African-American/Black PFLAG: health and well-being for gay, lesbian, bisexual, and transgender persons, their families and friends.",
         address: "Portland, OR",
         neighborhood: "Portland",
         website: null,
@@ -6904,7 +6904,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "The Imperial Sovereign Rose Court of Oregon",
         description:
-          "Portland's Imperial Sovereign Rose Court — oldest continuously operating court system organization in the world. Coronations, fundraisers, community service for LGBTQ+ causes across Oregon.",
+          "Portland's Imperial Sovereign Rose Court: the oldest continuously operating court system organization in the world. Coronations, fundraisers, community service for LGBTQ+ causes across Oregon.",
         address: "Portland, OR",
         neighborhood: "Portland",
         website: "https://rosecourt.org",
@@ -6982,7 +6982,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     const now = new Date().toISOString();
     const name = "Yes Coach Productions";
     const description =
-      "Portland athletic-fetish and gear-party collective run by Tucker Max (Tucker_PDmaX). Yes Coach nights, collabs (Stank, Pink Ponies), and community play at Sanctuary and partner venues. Consent-forward. Not a leather club — party brand.";
+      "Portland athletic-fetish and gear-party collective run by Tucker Max (Tucker_PDmaX). Yes Coach nights, collabs (Stank, Pink Ponies), and community play at Sanctuary and partner venues. Consent-forward. Not a leather club; a party brand.";
     const website = "https://yescoachparties.com";
     const instagram = "@Tucker_PDmaX";
     const imageUrl = "/directory-logos/Yes_Coach_Productions.png";
@@ -7077,7 +7077,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
            address = '4038 N Mississippi Ave, Portland, OR 97217',
            neighborhood = 'Mississippi',
            website = 'https://oriartgallery.org/',
-           hours = 'Thu–Sun 12–5pm',
+           hours = 'Thu to Sun 12 to 5pm',
            lat = 45.5527108,
            lng = -122.6753325
          WHERE LOWER(name) = LOWER('Ori Gallery')`,
@@ -7089,7 +7089,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
            address = '2046 NE Martin Luther King Jr Blvd, Portland, OR 97212',
            neighborhood = 'Eliot',
            website = 'https://ariumbotanicals.com/',
-           hours = 'Daily 11am–6pm',
+           hours = 'Daily 11am to 6pm',
            phone = '(503) 719-4763',
            lat = 45.5377231,
            lng = -122.6612012
@@ -7102,7 +7102,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
            address = '2610 NW Vaughn St, Portland, OR 97210',
            neighborhood = 'Slabtown',
            website = 'https://pizzathief.com/',
-           hours = 'Daily 11:30am–9pm',
+           hours = 'Daily 11:30am to 9pm',
            phone = '(503) 719-7778',
            lat = 45.5366907,
            lng = -122.7053269
@@ -7186,7 +7186,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
         .get(title) as { id?: number } | undefined;
 
       const description =
-        "Yes Coach Productions pet-play / gear night at Sanctuary Club. Hosted by Tucker Max (Yes Coach). Consent-forward athletic-fetish scene — collars, handlers, pups, and gear welcome. Not a PLA event.";
+        "Yes Coach Productions pet-play / gear night at Sanctuary Club. Hosted by Tucker Max (Yes Coach). Consent-forward athletic-fetish scene: collars, handlers, pups, and gear welcome. Not a PLA event.";
       const venueName = "Sanctuary Club";
       const address = "33 NW 9th Ave, Portland, OR 97209";
       const neighborhood = "Pearl District";
@@ -7329,7 +7329,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Fantasy Land",
         description:
-          "Fantasy Land on SE Foster (Fantasy on Foster / Fantasyland) — 24-hour adult shop. Toys, video, and a queer-friendly floor. One location on Foster Road — not the multi-store FANTASY (Fantasy for Adults Only) chain.",
+          "Fantasy Land on SE Foster (Fantasy on Foster / Fantasyland): 24-hour adult shop. Toys, video, and a queer-friendly floor. One location on Foster Road, not the multi-store FANTASY (Fantasy for Adults Only) chain.",
         address: "5228 SE Foster Rd, Portland, OR 97206",
         neighborhood: "Foster / SE Portland",
         website: null,
@@ -7343,14 +7343,14 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Taboo Video",
         description:
-          "All-inclusive adult retail (Taboo / Taboo Video). Multiple locations on one listing:\n• Broadway / Pearl — 311 NW Broadway, Portland, OR 97209 · (503) 227-3443\n• SE 82nd — 2330 SE 82nd Ave, Portland, OR 97216 · (503) 206-4708 · 24 hours\n• MLK — 237 SE MLK Jr Blvd, Portland, OR 97214 · (503) 239-1678\n• Vancouver WA — 4811 NE 94th Ave, Vancouver, WA 98662 · (360) 254-1126 · 24 hours\nWelcomes every orientation, gender, and kink. taboovideo.com · @taboovideopdx",
+          "All-inclusive adult retail (Taboo / Taboo Video). Multiple locations on one listing:\n• Broadway / Pearl: 311 NW Broadway, Portland, OR 97209 · (503) 227-3443\n• SE 82nd: 2330 SE 82nd Ave, Portland, OR 97216 · (503) 206-4708 · 24 hours\n• MLK: 237 SE MLK Jr Blvd, Portland, OR 97214 · (503) 239-1678\n• Vancouver WA: 4811 NE 94th Ave, Vancouver, WA 98662 · (360) 254-1126 · 24 hours\nWelcomes every orientation, gender, and kink. taboovideo.com · @taboovideopdx",
         address: "311 NW Broadway, Portland, OR 97209",
         neighborhood: "Pearl / SE 82nd / MLK / Vancouver",
         website: "https://www.taboovideo.com",
         instagram: "@taboovideopdx",
         phone: "(503) 227-3443",
         hours:
-          "Broadway: Sun–Mon 11am–midnight, Tue–Sat 11am–2am · 82nd & Vancouver: 24 hours · MLK: Sun–Thu 10am–midnight, Fri–Sat 10am–2am",
+          "Broadway: Sun to Mon 11am to midnight, Tue to Sat 11am to 2am · 82nd & Vancouver: 24 hours · MLK: Sun to Thu 10am to midnight, Fri to Sat 10am to 2am",
         imageUrl: "/directory-logos/Taboo_Video.png",
         lat: 45.5255,
         lng: -122.6785,
@@ -7358,7 +7358,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       {
         name: "Mr. Peeps",
         description:
-          "Mr. Peeps Adult Superstores (incl. The Peep Hole). Multi-location card:\n• Portland (The Peep Hole) — 709 SE 122nd Ave, Portland, OR 97233 · (503) 257-8617\n• Beaverton — 13355 SW Henry St, Beaverton, OR 97005 · (503) 643-6645\n• Aloha — 20625 SW Tualatin Valley Hwy, Aloha, OR 97003 · (503) 356-5624\nLocal chain since 1981. Novelties, video, and booths. mrpeeps.com",
+          "Mr. Peeps Adult Superstores (incl. The Peep Hole). Multi-location card:\n• Portland (The Peep Hole): 709 SE 122nd Ave, Portland, OR 97233 · (503) 257-8617\n• Beaverton: 13355 SW Henry St, Beaverton, OR 97005 · (503) 643-6645\n• Aloha: 20625 SW Tualatin Valley Hwy, Aloha, OR 97003 · (503) 356-5624\nLocal chain since 1981. Novelties, video, and booths. mrpeeps.com",
         address: "709 SE 122nd Ave, Portland, OR 97233",
         neighborhood: "SE 122nd / Beaverton / Aloha",
         website: "https://www.mrpeeps.com",
@@ -7472,11 +7472,11 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     const now = new Date().toISOString();
     const name = "FANTASY";
     const description =
-      "FANTASY (Fantasy for Adults Only) — Portland & metro inclusive adult shops. Toys, gear, local brands, performer-friendly. Multiple locations on one card:\n" +
-      "• Hollywood — 3137 NE Sandy Blvd, Portland, OR 97232 · (503) 239-6969 · 10am–12am\n" +
-      "• Downtown — 1703 W Burnside St, Portland, OR 97209 · (503) 295-6969 · 12pm–8pm\n" +
-      "• Tigard — 6440 SW Coronado Dr, Portland, OR 97219 · (503) 244-6969 · 10am–12am\n" +
-      "• Clackamas — 15536 SE 82nd Dr, Clackamas, OR 97015 · (503) 203-6969 · 12pm–8pm\n" +
+      "FANTASY (Fantasy for Adults Only): Portland & metro inclusive adult shops. Toys, gear, local brands, performer-friendly. Multiple locations on one card:\n" +
+      "• Hollywood: 3137 NE Sandy Blvd, Portland, OR 97232 · (503) 239-6969 · 10am to 12am\n" +
+      "• Downtown: 1703 W Burnside St, Portland, OR 97209 · (503) 295-6969 · 12pm to 8pm\n" +
+      "• Tigard: 6440 SW Coronado Dr, Portland, OR 97219 · (503) 244-6969 · 10am to 12am\n" +
+      "• Clackamas: 15536 SE 82nd Dr, Clackamas, OR 97015 · (503) 203-6969 · 12pm to 8pm\n" +
       "Also Missoula MT. Online: fantasyforadultsonly.com · @fantasy_oregon_portland\n" +
       "Not the same as Fantasy Land on SE Foster (separate shop).";
     const address = "3137 NE Sandy Blvd, Portland, OR 97232";
@@ -7485,7 +7485,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     const instagram = "@fantasy_oregon_portland";
     const phone = "(503) 239-6969";
     const hours =
-      "Sandy & Tigard: 10am–12am · Downtown: 12pm–8pm · Clackamas: 12pm–8pm (confirm per store)";
+      "Sandy & Tigard: 10am to 12am · Downtown: 12pm to 8pm · Clackamas: 12pm to 8pm (confirm per store)";
     const imageUrl = "/directory-logos/Fantasy_Adults_Only.png";
     const lat = 45.5328;
     const lng = -122.6325;
@@ -7625,7 +7625,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
     const now = new Date().toISOString();
     const name = "The Secret Warehouse";
     const description =
-      "Warehouse venue and film production space in Kerns (NE 18th). Hosts private parties, queer dance nights, and community events — often ticketed with location confirmation for guests. Queer-friendly Portland space.";
+      "Warehouse venue and film production space in Kerns (NE 18th). Hosts private parties, queer dance nights, and community events, often ticketed with location confirmation for guests. Queer-friendly Portland space.";
     const address = "411 NE 18th Ave, Portland, OR 97232";
     const neighborhood = "Kerns";
     const website = "https://www.yelp.com/biz/the-secret-warehouse-portland";
@@ -8473,7 +8473,7 @@ WHERE id = 53 AND lower(trim(name)) = 'bowery bagels'
       neighborhood: "Downtown",
       website: "https://bestcoastbarberco.com/",
       instagram: "@bcbarberco",
-      hours: "Mon–Fri 10am–7pm, Sat–Sun 10am–6pm",
+      hours: "Mon to Fri 10am to 7pm, Sat to Sun 10am to 6pm",
       phone: "(503) 432-8436",
       lat: 45.5223559,
       lng: -122.6828164,
@@ -8733,8 +8733,8 @@ function bumpSavedHubFeedItems(items: HubFeedItem[], viewerUserId: number): void
       upsertHubFeedBump(items, {
         id: `housing-${row.id}`,
         kind: "housing",
-        badge: HOUSING_TYPE_LABEL[type] || "My Hoüz",
-        action: HOUSING_FEED_ACTION[type] || "Updated a My Hoüz post",
+        badge: HOUSING_TYPE_LABEL[type] || "Haüz",
+        action: HOUSING_FEED_ACTION[type] || "Updated a Haüz post",
         title: row.name || null,
         text: row.headline || null,
         createdAt: bumpedAt,
@@ -16478,8 +16478,8 @@ export const storage: IStorage = {
         });
       }
     } catch (error) {
-      console.error("[hub] HAÜSING source unavailable", error);
-      unavailableSources.push("HAÜSING");
+      console.error("[hub] HAÜZ source unavailable", error);
+      unavailableSources.push("HAÜZ");
     }
 
     for (const gig of storage.getGigPosts("LIVE")) {

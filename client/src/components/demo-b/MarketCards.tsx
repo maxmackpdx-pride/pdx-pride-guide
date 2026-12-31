@@ -14,7 +14,9 @@ import { memberProfileHref } from "@/lib/avatarLinks";
 import { TalentFlyerTools } from "@/components/board/TalentFlyers";
 import { Link } from "wouter";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, MapPin, Search, Share2 } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
+import ZLineIcon from "@/components/ZLineIcon";
 import { boardCategories, intentLabels, type BoardCategory, type BoardPayload, type BoardPost } from "@/lib/allBoards";
 import { canSaveBoardPost, boardFeaturePosts } from "@/lib/boardFeatures";
 import type { Saves, RoomProps } from "./MarketWorld";
@@ -82,7 +84,7 @@ export function SavePost({ post, saves }: { post: BoardPost; saves: Saves }) {
   return <button className="mbm-heart" type="button" disabled={saves.pending}
     aria-pressed={active} aria-label={(active ? "Unsave " : "Save ") + post.title}
     onClick={() => saves.toggle(post)}>
-    <Heart size={19} fill={active ? "currentColor" : "none"} aria-hidden />
+    <ZLineIcon name="favorite" size={20} filled={active} />
   </button>;
 }
 
@@ -265,7 +267,7 @@ function ShareListing({ post }: { post: Listing }) {
       if (!(e instanceof DOMException && e.name === "AbortError")) setStatus("Couldn’t share this link.");
     }
   };
-  return <button type="button" onClick={() => void share()}><Share2 size={16} />{status || (post.category === "mizzed" ? "Share original post" : "Share")}</button>;
+  return <button type="button" onClick={() => void share()}><ShareIcon size={16} />{status || (post.category === "mizzed" ? "Share original post" : "Share")}</button>;
 }
 
 type MessageProps = { post: Listing; endpoint: string; art: boolean; forMember: RoomProps["forMember"] };

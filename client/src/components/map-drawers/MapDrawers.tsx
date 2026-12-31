@@ -1,6 +1,6 @@
 /**
- * Five Map Drawers — entry point. Mounted by UnifiedMap behind the
- * MAP_DRAWERS_V2_ENABLED launch flag; maps each map mode to its room and
+ * Five Map Drawers — entry point. Mounted by UnifiedMap for every map
+ * mode (the old launch flag is gone); maps each map mode to its room and
  * lays the COMING SOON veil over the map strip for rooms in launch state
  * (the drawer below stays fully visible and interactive — the veil is a
  * flag in config.ts, not a hard-coded cover).

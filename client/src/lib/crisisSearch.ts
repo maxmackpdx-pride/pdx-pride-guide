@@ -8,7 +8,7 @@ export type CrisisLine = { name: string; number: string; tel: string; text?: { l
 export const CRISIS_LINES: CrisisLine[] = [
   { name: "988 Suicide & Crisis Lifeline", number: "988", tel: "988", text: { label: "Text 988", href: "sms:988" }, note: "Call or text, 24/7, for emotional distress or a mental health crisis.", source: "https://988lifeline.org/" },
   { name: "The Trevor Project", number: "866-488-7386", tel: "18664887386", text: { label: "Text START to 678678", href: "sms:678678?body=START" }, note: "24/7 crisis counselors for LGBTQ+ young people. Call, text, or chat.", source: "https://www.thetrevorproject.org/get-help/" },
-  { name: "Trans Lifeline", number: "877-565-8860", tel: "18775658860", note: "Trans peer support, run by trans people. Mon–Fri 10am–6pm PT; check the site for closures.", source: "https://translifeline.org/hotline/" },
+  { name: "Trans Lifeline", number: "877-565-8860", tel: "18775658860", note: "Trans peer support, run by trans people. Mon to Fri 10am to 6pm PT; check the site for closures.", source: "https://translifeline.org/hotline/" },
   { name: "Call to Safety", number: "503-235-5333", tel: "15032355333", note: "Portland 24/7 domestic and sexual violence crisis line. Free and confidential.", source: "https://calltosafety.org/services/crisis-line/" },
 ];
 

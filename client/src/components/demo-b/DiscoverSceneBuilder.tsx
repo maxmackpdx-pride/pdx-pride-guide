@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import type { CommunityDetail } from "@shared/community";
@@ -31,9 +32,11 @@ function CommunityForm({ current, onClose }: Props & { current?: CommunityDetail
     retry: false, gcTime: 0,
   });
   useBuilderClose(() => {
-    if (!save.isPending && (!dirty || save.isSuccess || window.confirm("Discard community changes?"))) onClose();
+    if (save.isPending) return;
+    if (!dirty || save.isSuccess) { onClose(); return; }
+    void confirmSheet({ kicker: "SCENEZ · COMMUNITY", title: "Discard community changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }).then(ok => { if (ok) onClose(); });
   });
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (save.isPending) return;
     const fields = new FormData(event.currentTarget);
@@ -50,7 +53,7 @@ function CommunityForm({ current, onClose }: Props & { current?: CommunityDetail
       return;
     }
     if (current?.visibility === "private" && visibility !== "private" &&
-        !window.confirm("Anyone will be able to find this group and read its posts. Change visibility?")) return;
+        !(await confirmSheet({ kicker: "SCENEZ · VISIBILITY", title: "Change visibility?", body: "Anyone will be able to find this group and read its posts.", confirmLabel: "Change it", cancelLabel: "Keep it private" }))) return;
     setError("");
     save.mutate({name, description, neighborhood:get("neighborhood"), visibility,
       membershipPolicy:get("membershipPolicy"), sceneCategory:get("sceneCategory") || undefined, ...(current ? {rules} : {})});
@@ -110,7 +113,9 @@ export default function DiscoverSceneBuilder({ onClose }: Props) {
     {list.isError && <Retry retry={() => void list.refetch()}>Couldn’t load groups you manage.</Retry>}
     {!!managed.length && <label>Create or edit<select value={slug} onChange={event => {
       if (editor.current?.querySelector('form[aria-busy=true]')) return;
-      if (!editor.current?.querySelector('form[data-changed]') || window.confirm("Discard community changes?")) setSlug(event.target.value);
+      const next = event.target.value;
+      if (!editor.current?.querySelector('form[data-changed]')) { setSlug(next); return; }
+      void confirmSheet({ kicker: "SCENEZ · COMMUNITY", title: "Discard community changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }).then(ok => { if (ok) setSlug(next); });
     }}>
       <option value="">New community</option>
       {managed.map(scene => <option key={scene.id} value={scene.slug}>Edit {scene.name}</option>)}

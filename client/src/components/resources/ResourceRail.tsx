@@ -62,7 +62,7 @@ export function ResourceRail({ id, title, color, count, quiet, children, room = 
     </header>
     {ready ? <div className="rg-resource-rail" id={id} ref={viewport} dir="rtl" tabIndex={0}
       data-fade-left={position.next} data-fade-right={position.previous}
-      aria-label={`${title} ${itemName}s, drag or use arrow keys`} onKeyDown={event => {
+      aria-label={`${title} ${itemName}s, pull or use arrow keys`} onKeyDown={event => {
         if (event.target !== event.currentTarget) return;
         if (event.key === "ArrowLeft") { event.preventDefault(); api?.scrollNext(quiet); }
         if (event.key === "ArrowRight") { event.preventDefault(); api?.scrollPrev(quiet); }

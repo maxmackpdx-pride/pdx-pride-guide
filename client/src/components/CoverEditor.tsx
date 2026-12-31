@@ -210,7 +210,7 @@ export default function CoverEditor({ coverImageUrl, coverCrop, onSaved }: Props
 
       {sourceImage ? (
         <div className="cover-editor__crop-panel">
-          <label className="cover-editor__label">BANNER CROP: DRAG & ZOOM</label>
+          <label className="cover-editor__label">BANNER CROP: PULL & ZOOM</label>
           <p style={{ margin: "0 0 10px", fontSize: "0.82rem", color: "var(--text-meta)", lineHeight: 1.4 }}>
             Drag to reposition the image behind your profile photo. Zoom to frame the shot.
           </p>

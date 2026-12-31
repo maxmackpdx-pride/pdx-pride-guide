@@ -97,7 +97,8 @@ export default function SharePopover({
 
   return createPortal(
     <div
-      className="pp-share-pop pp-share-pop--portal pdx-liquid-overlay"
+      className="pp-share-pop pp-share-pop--portal"
+      data-glass-piece="overlay"
       ref={panelRef}
       style={{ top: pos.top, left: pos.left }}
       role="dialog"

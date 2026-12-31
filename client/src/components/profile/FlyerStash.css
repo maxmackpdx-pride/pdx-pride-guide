@@ -24,7 +24,7 @@
 }
 .flyer-stash__collector-label { color: var(--text-lo); }
 .flyer-stash__xp-row { display: flex; align-items: baseline; gap: 8px; color: var(--stash-accent); }
-.flyer-stash__xp { font: 800 56px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.flyer-stash__xp { font: 800 56px/1 var(--font-hero); font-variant-numeric: tabular-nums; }
 .flyer-stash__xp-unit { font: 700 18px/1 var(--font-display); }
 .flyer-stash__meta, .flyer-stash__track, .flyer-stash__to-next { font-size: 12px; line-height: 1.5; color: var(--text-lo); }
 .flyer-stash__rank { font: 800 22px/1.1 var(--font-display); text-transform: uppercase; color: var(--text-hi); }

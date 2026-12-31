@@ -4,10 +4,8 @@ import { CardMorph } from "@/components/cards/react19Card";
 import { cardMorphName, preloadCardImage } from "@/components/cards/react19CardModel";
 import React, { useEffect, useState } from "react";
 import { Badge } from "./Badge";
-import { Share2 } from "lucide-react";
 import { placeGoogleMapsUrl, telHref } from "@/lib/placeLinks";
 import { placePath } from "@shared/placeSlug";
-import { sharePageLink } from "@/lib/shareEvent";
 import VenueFollowButton from "@/components/VenueFollowButton";
 import { PlaceCardMap } from "./PlaceCardMap";
 
@@ -20,7 +18,7 @@ import { PlaceCardMap } from "./PlaceCardMap";
 const CSS = `
 /* Little directory cards - SoT: 03-directory-cards / design image
    OLED near-black slab, soft category bloom, solid cat chip, neon logo.
-   Follow/Share only on hover so resting state matches the clean design. */
+   Follow only on hover so resting state matches the clean design. */
 .pdxPlace{
   position:relative; display:inline-block; width:100%; break-inside:avoid;
   margin:0 0 22px; border-radius:16px; cursor:default;
@@ -120,13 +118,13 @@ const CSS = `
 }
 .pdxPlace__rows{ display:flex; flex-direction:column; gap:6px; position:relative; z-index:1; }
 .pdxPlace__row{ display:flex; align-items:flex-start; gap:8px;
-  font-family:var(--font-body); font-size:.86rem; color:#c4c0b6; line-height:1.4; }
+  font-family:var(--font-body); font-size:.86rem; color:#c8c4bb; line-height:1.4; }
 .pdxPlace__row svg{ width:14px; height:14px; margin-top:2px; flex:none; opacity:1;
   stroke:var(--c); color:var(--c); }
 /* Body copy - soft grey, not bright white. Clamp to 3 lines so long blurbs
    don't blow out card height (uniformity). */
 .pdxPlace__desc{ margin:0; font-family:var(--font-body); font-size:.9rem; line-height:1.5;
-  color:#8e8a82; position:relative; z-index:1;
+  color:#999999; position:relative; z-index:1;
   display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .pdxPlace__links{ display:flex; flex-wrap:wrap; gap:14px; margin-top:2px; position:relative; z-index:1; }
 .pdxPlace__link{ display:inline-flex; align-items:center; gap:6px;
@@ -134,10 +132,10 @@ const CSS = `
   color:var(--c); text-decoration:none; }
 .pdxPlace__link:hover{ text-decoration:underline; text-underline-offset:3px; }
 .pdxPlace__link svg{ width:15px; height:15px; }
-.pdxPlace__events{ margin-top:2px; padding-top:12px; border-top:1px solid #1e1e24; position:relative; z-index:1; }
+.pdxPlace__events{ margin-top:2px; padding-top:12px; border-top:1px solid #1c1c22; position:relative; z-index:1; }
 .pdxPlace__eventsHead{ display:flex; align-items:center; gap:8px; margin-bottom:9px;
   font-family:var(--font-display); font-weight:700; font-size:.78rem; letter-spacing:.06em;
-  text-transform:uppercase; color:#8e8a82; }
+  text-transform:uppercase; color:#999999; }
 .pdxPlace__eventsHead svg{ width:14px; height:14px; }
 .pdxPlace__event{ padding:7px 0 7px 12px; border-left:3px solid var(--_ec,var(--cyan)); }
 .pdxPlace__eventDate{ font-family:var(--font-body); font-weight:var(--fw-bold,700); font-size:.84rem;
@@ -148,11 +146,11 @@ const CSS = `
   font-family:var(--font-body); font-weight:var(--fw-bold,700); font-size:.8rem;
   color:var(--c); text-decoration:none; }
 a.pdxPlace__eventsMore:hover{ text-decoration:underline; text-underline-offset:3px; }
-.pdxPlace__eventsMore--static{ color:#8e8a82; }
-.pdxPlace__promoters{ margin-top:2px; padding-top:12px; border-top:1px solid #1e1e24;
-  font-family:var(--font-body); font-size:.82rem; color:#8e8a82; position:relative; z-index:1; }
+.pdxPlace__eventsMore--static{ color:#999999; }
+.pdxPlace__promoters{ margin-top:2px; padding-top:12px; border-top:1px solid #1c1c22;
+  font-family:var(--font-body); font-size:.82rem; color:#999999; position:relative; z-index:1; }
 .pdxPlace__promotersLabel{ font-family:var(--font-display); font-weight:700; font-size:.72rem;
-  letter-spacing:.06em; text-transform:uppercase; color:#8e8a82; margin-bottom:6px; }
+  letter-spacing:.06em; text-transform:uppercase; color:#999999; margin-bottom:6px; }
 .pdxPlace__promoterChips{ display:flex; flex-wrap:wrap; gap:6px; }
 .pdxPlace__promoterChip{ padding:3px 9px; border-radius:99px; font-size:.78rem;
   border:1px solid color-mix(in srgb, var(--c) 45%, transparent); color:var(--c); }
@@ -170,15 +168,6 @@ a.pdxPlace__eventsMore:hover{ text-decoration:underline; text-underline-offset:3
 .pdxPlace:focus-within .pdxPlace__actions{
   opacity:1; pointer-events:auto;
 }
-.pdxPlace__share{
-  display:flex; align-items:center; gap:5px;
-  padding:6px 11px; border-radius:999px; cursor:pointer;
-  background:rgba(0,0,0,.72); border:1px solid color-mix(in srgb, var(--c) 60%, transparent);
-  color:var(--c); font-family:var(--font-display); font-weight:700;
-  font-size:.68rem; letter-spacing:.04em; text-transform:uppercase;
-  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-}
-.pdxPlace__share:disabled{ opacity:.6; cursor:default; }
 /* Main content column (full + compact share the same wrapper) */
 .pdxPlace__main{
   display:flex; flex-direction:column; gap:12px; min-width:0;
@@ -276,7 +265,7 @@ a.pdxPlace__eventsMore:hover{ text-decoration:underline; text-underline-offset:3
 .pdxPlaceMap__tiles img{ position:absolute; width:256px; height:256px; max-width:none; user-select:none; }
 .pdxPlaceMap__loading{
   position:absolute; inset:0;
-  background:linear-gradient(105deg,#08080b 20%,#15151c 38%,#08080b 56%);
+  background:linear-gradient(105deg,#08080c 20%,#17171d 38%,#08080c 56%);
   background-size:200% 100%; animation:pdxPlaceMapLoad 1.2s linear infinite;
 }
 .pdxPlaceMap__well::after{
@@ -310,7 +299,7 @@ a.pdxPlace__eventsMore:hover{ text-decoration:underline; text-underline-offset:3
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:11.7px; letter-spacing:.14em; text-transform:uppercase;
   color:var(--c);
-  background:color-mix(in srgb, var(--c) 14%, #08080b);
+  background:color-mix(in srgb, var(--c) 14%, #08080c);
   border:1px solid color-mix(in srgb, var(--c) 55%, #101014);
   white-space:nowrap;
   box-shadow:
@@ -377,17 +366,17 @@ if (typeof document !== "undefined") {
 const CAT_COLOR = {
   bars:"var(--pink)", food:"var(--orange)", cafes:"var(--green)", venues:"var(--cyan)",
   services:"var(--purple)", shops:"var(--amber)", hotels:"var(--blue)",
-  healthcare:"#FF1FA0", realestate:"#1A4DFF", campgrounds:"#2BFF00", groups:"#FFD700",
+  healthcare:"#FF1FA0", realestate:"#004DFF", campgrounds:"#2BFF00", groups:"#FFDD00",
 };
-const RAINBOW_EDGE = "linear-gradient(120deg,#FF0000,#FF9500,#FFDD00,#2BFF00,#00FFFF,#3A6BFF,#7B00FF,#FF1FA0)";
+const RAINBOW_EDGE = "linear-gradient(120deg,#FF0000,#FF8C00,#FFDD00,#2BFF00,#00FFFF,#0066FF,#7B00FF,#FF1FA0)";
 /** Pink → white neon for Health & Care cards. */
 const HEALTHCARE_EDGE = "linear-gradient(125deg,#FF1FA0 0%,#FF4DD2 35%,#FFB3EC 70%,#FFFFFF 100%)";
 /** Neon navy → white for Real Estate cards. */
-const REALESTATE_EDGE = "linear-gradient(125deg,#061A66 0%,#0A1F8C 28%,#1A4DFF 62%,#FFFFFF 100%)";
+const REALESTATE_EDGE = "linear-gradient(125deg,#061A66 0%,#0A1F8C 28%,#004DFF 62%,#FFFFFF 100%)";
 /** Lime green → dark forest green for Campgrounds cards. */
 const CAMPGROUND_EDGE = "linear-gradient(125deg,#B8FF3C 0%,#2BFF00 28%,#0F8A3D 62%,#064E2A 100%)";
 /** White → gold neon for Clubs & Groups cards. */
-const GROUP_EDGE = "linear-gradient(125deg,#FFFFFF 0%,#FFF3C4 32%,#FFD700 68%,#C9A227 100%)";
+const GROUP_EDGE = "linear-gradient(125deg,#FFFFFF 0%,#FFF3C4 32%,#FFDD00 68%,#D4AF37 100%)";
 const DAY_COLOR = { MON:"var(--day-mon,var(--pink))", TUE:"var(--day-tue,var(--orange))", WED:"var(--day-wed,var(--yellow))", THU:"var(--cyan)", FRI:"var(--pink)", SAT:"var(--green)", SUN:"var(--orange)" };
 /** Max upcoming events shown on a directory card before collapsing to "+N more"
    (keeps cards a consistent height instead of dumping a full year of schedule). */
@@ -506,25 +495,11 @@ export function PlaceCard({
             : `linear-gradient(${accent},${accent})`;
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => { setLogoFailed(false); }, [logoUrl]);
-  const [sharing, setSharing] = useState(false);
   const [mapExpanded, setMapExpanded] = useState(false);
   const showLogo = logoUrl && !logoFailed;
   const showFallback = !showLogo && fallbackLogoUrl;
   const nextEventDayCode = (events[0]?.day || "").trim().toUpperCase().slice(0, 3);
   const upcomingDayColor = (nextEventDayCode && DAY_COLOR[nextEventDayCode]) || accent;
-
-  const handleShare = async (e) => {
-    e.stopPropagation();
-    if (businessId == null && !shareUrl) return;
-    setSharing(true);
-    try {
-      await sharePageLink(shareUrl || placePath(businessId, name), name);
-    } catch (err) {
-      if (err?.name !== "AbortError") console.error(err);
-    } finally {
-      setSharing(false);
-    }
-  };
 
   const useSpecialEdge =
     isNonprofit || isHealthcare || isRealEstate || isCampground || isGroup;
@@ -551,9 +526,8 @@ export function PlaceCard({
               onRequireAuth={onRequireAuth}
             />
           )}
-          {rest["data-card-size"] !== "small" && <button type="button" className="pdxPlace__share" onClick={handleShare} disabled={sharing} aria-label={`Share ${name}`}>
-            <Share2 size={11} strokeWidth={2.5} /> {sharing ? "…" : "Share"}
-          </button>}
+          {/* No share pill on the closed card: the one ShareIcon share button
+              lives on the open card only (audit C063, Dec 30 2026). */}
         </div>
         <div className="pdxPlace__compactRow">
         <div className="pdxPlace__media">

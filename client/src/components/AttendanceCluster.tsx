@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import { confirmAttendanceRemoval } from "@/hooks/useEventRsvp";
 import {askAfterzConsent} from "@/components/afterz/NightConsent";
 import { ArrowRight } from "lucide-react";
@@ -367,7 +368,7 @@ export default function AttendanceCluster({
                   <button
                     type="button"
                     data-testid="button-remove-was-here"
-                    onClick={() => { if (confirmAttendanceRemoval()) removeMutation.mutate(); }}
+                    onClick={() => { void confirmAttendanceRemoval().then(ok => { if (ok) removeMutation.mutate(); }); }}
                     disabled={removeMutation.isPending || mutation.isPending}
                     className="attendance-cluster-cta__withdraw"
                   >
@@ -405,8 +406,8 @@ export default function AttendanceCluster({
                 <button
                   type="button"
                   data-testid="button-withdraw-rsvp"
-                  onClick={() => {
-                    if (!confirmAttendanceRemoval()) return;
+                  onClick={async () => {
+                    if (!(await confirmAttendanceRemoval())) return;
                     setShowChat(false);
                     removeMutation.mutate();
                   }}
@@ -450,7 +451,7 @@ export default function AttendanceCluster({
                     size={52}
                   />
                   {isSelf && (
-                    <span data-testid="self-marker" style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#D4FF00", border: "2px solid #0d0d0d", zIndex: 5 }} />
+                    <span data-testid="self-marker" style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: "#D4FF00", border: "2px solid #0b0b0b", zIndex: 5 }} />
                   )}
                 </div>
                 {!p.masked && (
@@ -496,8 +497,8 @@ export default function AttendanceCluster({
         onVisibilityChange={setVisibility}
         onClose={() => setShowForm(false)}
         onSubmit={submitVibe}
-        onRemove={() => {
-          if (!confirmAttendanceRemoval()) return;
+        onRemove={async () => {
+          if (!(await confirmAttendanceRemoval())) return;
           setShowChat(false);
           removeMutation.mutate();
         }}
@@ -552,7 +553,7 @@ export default function AttendanceCluster({
                 aria-label="Close"
                 style={{ background: "none", border: "none", color: "var(--text-meta)", fontSize: "1.5rem", cursor: "pointer", lineHeight: 1 }}
               >
-                ×
+                <ZLineIcon name="close" size={20} />
               </button>
             </div>
             <div style={{ flex: 1, padding: 18, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 10, overflowY: "auto" }}>
@@ -563,7 +564,7 @@ export default function AttendanceCluster({
                 style={{
                   alignSelf: "flex-start",
                   maxWidth: "82%",
-                  background: "#15151a",
+                  background: "#17171d",
                   border: "1px solid #222",
                   borderRadius: "4px",
                   padding: "10px 13px",

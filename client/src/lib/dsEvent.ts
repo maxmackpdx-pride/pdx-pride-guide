@@ -6,7 +6,7 @@ import { formatPacificDateTime } from "@/lib/countdown";
 
 export function formatListingWhen(event: Event): string {
   const time = event.dateStart
-    ? formatPacificDateTime(event.dateStart, { hour: "2-digit", minute: "2-digit" })
+    ? formatPacificDateTime(event.dateStart, { hour: "numeric", minute: "2-digit" })
     : "";
   const dateLabel = event.dateStart
     ? formatPacificDateTime(event.dateStart, { weekday: "short", month: "short", day: "numeric" })

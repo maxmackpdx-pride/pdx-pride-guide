@@ -319,7 +319,7 @@ function PlanningPanel({
                                 .then(async r => { const data = await r.json().catch(() => ({})); if (!r.ok) throw new Error((data as { error?: string }).error || "Something went wrong. Try again."); return data as { dueAt: number }; })
                                 .then(r => { setCheckSent(s => ({ ...s, [w.needId]: new Date(r.dueAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" }) })); setCheckFor(null); })
                                 .catch((x: Error) => setCheckErr(x.message)); }}>
-                              <label>Trusted members (1–3 you mutually follow)<input name="contact" required placeholder="@friend, @other" /></label>
+                              <label>Trusted members (1 to 3 you mutually follow)<input name="contact" required placeholder="@friend, @other" /></label>
                               <label>Check in within<select name="minutes" defaultValue="45">{[15, 30, 45, 60, 90, 120].map(m => <option key={m} value={m}>{m} min</option>)}</select></label>
                               <label><input type="checkbox" name="consent" required /> If I miss the check-in, message these members with my last shared location.</label>
                               {checkErr ? <p role="alert">{checkErr}</p> : null}

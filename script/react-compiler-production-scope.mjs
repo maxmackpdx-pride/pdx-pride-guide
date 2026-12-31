@@ -55,7 +55,6 @@ const discoveryProofs = new Map([
   ['components/demo-b/NightRooms.tsx', ['PartyChatButton', 'PartyChats']],
   ['components/demo-b/NightWorld.tsx', ['NightWorld']],
   ['components/demo-b/PlaceBuilder.tsx', ['PlaceBuilder', 'PlaceDraft']],
-  ['components/demo-b/PortlandPreview.tsx', ['PortlandPreview']],
   ['components/demo-b/ProfileBuilder.tsx', ['SignIn', 'PrivateCards', 'Editor', 'Owner', 'ProfileBuilder']],
   ['components/demo-b/WorldBody.tsx', ['WorldBody']],
   ['components/demo-b/WorldMap.tsx', ['MapShortcut', 'WorldMapStatus']],

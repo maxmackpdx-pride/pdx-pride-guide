@@ -289,7 +289,7 @@ export const approvedEvents20260928 = [
   },
   {
     "title": "DEVILS UNDRESS – 2 for 1 Weekend!",
-    "description": "DEVILS UNDRESS – 2 for 1 Weekend! at The Velvet Rope. Ages 21+ with valid ID. Membership or one-night guest membership required; venue waiver and dress code apply. Door Fees: Member Couples $60* Member Single Ladies $15* Member Single Males $65* One-Night Passes also available! *BOGO pricing applies for members in before 10pm. *Not yet a member? Sign up before 10PM tonight and get Saturday FREE",
+    "description": "DEVILS UNDRESS: 2 for 1 Weekend! at The Velvet Rope. Ages 21+ with valid ID. Membership or one-night guest membership required; venue waiver and dress code apply. Door Fees: Member Couples $60* Member Single Ladies $15* Member Single Males $65* One-Night Passes also available! *BOGO pricing applies for members in before 10pm. *Not yet a member? Sign up before 10PM tonight and get Saturday FREE",
     "venueName": "The Velvet Rope",
     "address": "3533 SE Cesar E. Chavez Blvd, Portland, OR",
     "neighborhood": null,
@@ -341,7 +341,7 @@ export const approvedEvents20260928 = [
   },
   {
     "title": "OPEN HOUSE  –  NO MEMBERSHIP REQUIRED",
-    "description": "OPEN HOUSE  –  NO MEMBERSHIP REQUIRED at The Velvet Rope. Ages 21+ with valid ID. No membership required for this open-house event; venue waiver and dress code apply. Door Fees: Member Couples $35 Member Single Ladies $5 Member Single Gents $40 One-Night Passes also available!",
+    "description": "OPEN HOUSE: NO MEMBERSHIP REQUIRED at The Velvet Rope. Ages 21+ with valid ID. No membership required for this open-house event; venue waiver and dress code apply. Door Fees: Member Couples $35 Member Single Ladies $5 Member Single Gents $40 One-Night Passes also available!",
     "venueName": "The Velvet Rope",
     "address": "3533 SE Cesar E. Chavez Blvd, Portland, OR",
     "neighborhood": null,
@@ -523,7 +523,7 @@ export const approvedEvents20260928 = [
   },
   {
     "title": "DEAD MAN’S PARTY – KINK NIGHT",
-    "description": "DEAD MAN’S PARTY – KINK NIGHT at The Velvet Rope. Ages 21+ with valid ID. Membership or one-night guest membership required; venue waiver and dress code apply. Door Fees: Member Couples $60 Member Single Ladies $15 Member Single Males $65 One-Night Passes also available!",
+    "description": "DEAD MAN’S PARTY: KINK NIGHT at The Velvet Rope. Ages 21+ with valid ID. Membership or one-night guest membership required; venue waiver and dress code apply. Door Fees: Member Couples $60 Member Single Ladies $15 Member Single Males $65 One-Night Passes also available!",
     "venueName": "The Velvet Rope",
     "address": "3533 SE Cesar E. Chavez Blvd, Portland, OR",
     "neighborhood": null,

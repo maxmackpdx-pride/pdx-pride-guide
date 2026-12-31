@@ -77,7 +77,7 @@ export default function BoardDetail({
           title="Missed connection"
           body={row.body}
           place={row.placeName || ""}
-          kindLabel="Missed connections"
+          kindLabel="Mizzed"
           kindColor={cat.color}
           isMine={row.isMine}
           isDemo={row.isDemo}
@@ -160,7 +160,7 @@ export default function BoardDetail({
       place={p.placeName || p.venueHint || ""}
       placeId={p.placeId}
       placeName={p.placeName}
-      kindLabel={p.dayOfWeek || "Missed connections"}
+      kindLabel={p.dayOfWeek || "Mizzed"}
       kindColor={cat.color}
       isMine={p.isMine}
       status={p.status}

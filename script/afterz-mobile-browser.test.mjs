@@ -99,7 +99,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await host.locator(".az-bring").getByText("Cards").waitFor();
   await host.getByRole("checkbox",{name:/18 or older/i}).check();
   await host.getByRole("button",{name:/Create Afterz/i}).tap();
-  await door(host,"Manage Zay'list");
+  await door(host,"Manage Zaylist");
   await host.getByRole("heading",{name:"Waitlist · 0",exact:true}).waitFor();
   const [{ id }] = await (await host.request.get("/api/afterz/gatherings")).json();
   const privateLocation = "/api/afterz/gatherings/" + id + "/chat/location";
@@ -113,7 +113,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   assert.equal(link.searchParams.get("gathering"),id);
   const guest = await phone(320);
   await open(guest,link.href);
-  await door(guest,"Get on the Zay'list");
+  await door(guest,"Get on the Zaylist");
   await guest.getByRole("button",{name:/^use an alias$/i,pressed:true}).waitFor();
   await guest.getByRole("textbox",{name:/^ZayDark name$/i}).fill("Midnight");
   await guest.getByRole("checkbox",{name:/18 or older/i}).check();
@@ -149,9 +149,9 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
   await host.getByRole("button",{name:"Invite as greeter"}).tap();
   await host.getByRole("button",{name:"Cancel greeter invite"}).waitFor();
   await guest.reload({waitUntil:"domcontentloaded"});
-  await door(guest,"You're on Zay'list");
+  await door(guest,"You're on Zaylist");
   await open(guest,"/afterz?gathering="+id);
-  await door(guest,"You're on Zay'list");
+  await door(guest,"You're on Zaylist");
   assert.equal(await guest.locator("header.site-header,nav.z-mobile-dock").count(),0);
   await open(guest,"/?drawer=afterz&gathering="+id+"&share=1");
   const confirmAttendance = guest.getByRole("button",{name:/^I’m going$/i});
@@ -248,7 +248,7 @@ test("Afterz mobile host, private invitation, approval and Inbox report", {
     await host.getByRole("button",{name:/Review invite/i}).tap();
     await host.getByRole("checkbox",{name:/18 or older/i}).check();
     await host.getByRole("button",{name:/Create Afterz/i}).tap();
-    await door(host,"Manage Zay'list");
+    await door(host,"Manage Zaylist");
     await open(host,"/afterz");
     await host.getByRole("navigation", { name: "Afterz" }).getByRole("button", { name: "Host", exact: true }).tap();
     const linked=host.getByRole("article",{name:"Event night"});

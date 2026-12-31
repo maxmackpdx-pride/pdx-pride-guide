@@ -82,10 +82,10 @@ const PATH_ALIASES: Record<string, string> = {
   "/brand/family/rezources.svg": "/brand/family/needz.svg",
   "/brand/family/rezources.png": "/brand/family/needz.svg",
   "/brand/family/rezources-mobile.webp": "/brand/family/needz.svg",
-  "/brand/family/the-hauz.svg": "/brand/family/my-houz.svg",
+  "/brand/family/the-hauz.svg": "/brand/family/our-hauz.svg",
   "/og/zaylist-hauz-logo-v2.png": "/og/zaylist-my-houz-v1.png",
   "/og/zaylist-housing-1200x630.png": "/og/zaylist-my-houz-v1.png",
-  "/brand/waypoints/zayhaus-clean-margin.png": "/brand/family/my-houz.svg",
+  "/brand/waypoints/zayhaus-clean-margin.png": "/brand/family/our-hauz.svg",
   // Rooms moved to their own names; old addresses keep working forever.
   "/pride-work": "/gigz",
   "/gifting": "/giftz",

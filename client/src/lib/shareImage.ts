@@ -83,7 +83,7 @@ export async function renderRoomShareCard(card: RoomShareCard): Promise<HTMLCanv
   const ctx = canvas.getContext("2d")!;
   await Promise.all([
     document.fonts?.load('900 64px "Barlow Condensed"'),
-    document.fonts?.load('600 34px "Inter"'),
+    document.fonts?.load('600 34px "Barlow"'),
   ].filter(Boolean)).catch(() => undefined);
   const mark = await loadImage(card.mark);
 
@@ -114,7 +114,7 @@ export async function renderRoomShareCard(card: RoomShareCard): Promise<HTMLCanv
   ctx.fillText(card.room, pad, y);
   if (card.line) {
     y += 70;
-    ctx.fillStyle = "#e6e3da"; ctx.font = '600 34px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = "#e6e3da"; ctx.font = '600 34px "Barlow", system-ui, sans-serif';
     ctx.fillText(card.line, pad, y, W - pad * 2);
   }
   ctx.fillStyle = "#999999"; ctx.font = '500 26px ui-monospace, SFMono-Regular, Menlo, monospace';

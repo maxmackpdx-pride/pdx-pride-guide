@@ -75,7 +75,7 @@ export function BoardFilterChip({
   active,
   onClick,
   children,
-  accent = "lime",
+  accent,
   count,
 }: {
   active: boolean;

@@ -146,7 +146,7 @@ export function weatherStyle(code: number) {
   }
   if (code === 2 || code === 3) {
     return {
-      sunGradient: "radial-gradient(circle,#d8d8d8,#8a8a8a)",
+      sunGradient: "radial-gradient(circle,#d3d9df,#8a8a94)",
       sunGlow: "0 0 18px rgba(200,200,200,.35)",
     };
   }

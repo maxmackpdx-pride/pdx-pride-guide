@@ -8,13 +8,11 @@
 
 export type MapDrawerRoomId = "placez" | "needz" | "outzide" | "afterz" | "zaydark";
 
-/**
- * Master switch. While false, UnifiedMap keeps serving the legacy
- * per-mode drawers (PlacezMapDrawer / OutzideDrawer / AfterzMapDrawer and
- * the ZayDark CUMING SOON overlay) and none of this system mounts.
- * Astra: set to true to install the Five Map Drawers.
+/*
+ * The MAP_DRAWERS_V2_ENABLED master switch was removed on 2026-12-30: the
+ * Five Map Drawers are the only map drawers, and the legacy per-mode drawers
+ * and the ZayDark CUMING SOON overlay were deleted as dead weight.
  */
-export const MAP_DRAWERS_V2_ENABLED = true;
 
 /**
  * COMING SOON veil on the map strip, per room. Launch state per Tucker's

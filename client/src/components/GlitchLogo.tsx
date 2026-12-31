@@ -30,6 +30,10 @@ export default function GlitchLogo({ src, alt, className = "", hero = false }: G
   }, [hero]);
   return (
     <span ref={ref} className={`glitch-logo${hero ? " glitch-logo--hero" : ""}${className ? ` ${className}` : ""}`}>
+      {/* Guide bloom (brand guide v2 §03): three blurred passes of the mark in its own stop colors (audit C001). */}
+      <img src={src} alt="" aria-hidden="true" className="glitch-logo__bloom glitch-logo__bloom--atmos" decoding="async" />
+      <img src={src} alt="" aria-hidden="true" className="glitch-logo__bloom glitch-logo__bloom--outer" decoding="async" />
+      <img src={src} alt="" aria-hidden="true" className="glitch-logo__bloom glitch-logo__bloom--inner" decoding="async" />
       <img
         src={src}
         alt={alt}

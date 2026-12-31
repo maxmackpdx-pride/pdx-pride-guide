@@ -554,7 +554,7 @@ function validateEventDates(
   if (isPostEventWeekListingCapActive() && start) {
     const startDay = pacificCalendarDate(start);
     if (startDay && startDay > EVENT_WEEK_END_DATE) {
-      return "Post–Pride week events open Sunday July 19 at 6pm Pacific. Until then, list nights through July 19 only.";
+      return "Post-Pride week events open Sunday July 19 at 6:00 PM Pacific. Until then, list nights through July 19 only.";
     }
   }
 
@@ -5793,11 +5793,11 @@ export function registerRoutes(httpServer: Server, app: Express) {
       if (!isAllowedCarpoolTripDate(tripDate)) {
         return res.status(400).json({ error: "Pick a day from today through the next 7 days" });
       }
-      if (!isValidRiverBratsHour(leaveHour)) return res.status(400).json({ error: "Leave time required (7am–9pm)" });
+      if (!isValidRiverBratsHour(leaveHour)) return res.status(400).json({ error: "Leave time required (7:00 AM to 9:00 PM)" });
       if (!departureArea) return res.status(400).json({ error: "Departure area required" });
       if (!note || note.length < 8) return res.status(400).json({ error: "Add a short note (min 8 characters)" });
       if (postType === "OFFERING_RIDE" && (!seats || seats < 1 || seats > 4)) {
-        return res.status(400).json({ error: "Seats required (1–4) when offering a ride" });
+        return res.status(400).json({ error: "Seats required (1 to 4) when offering a ride" });
       }
       if (moderationGate(res, "River Brats carpool", { note, departureArea })) return;
       const row = storage.createBeachCarpoolPost(insertBeachCarpoolPostSchema.parse({
@@ -8221,7 +8221,7 @@ export function registerRoutes(httpServer: Server, app: Express) {
       try {
         const files = Array.isArray(req.files) ? req.files : [];
         if (!files.length) {
-          return res.status(400).json({ error: "Upload 1–12 flyer images (jpg/png/webp/gif)" });
+          return res.status(400).json({ error: "Upload 1 to 12 flyer images (jpg/png/webp/gif)" });
         }
         const venueHint = req.body?.venueHint != null ? String(req.body.venueHint) : null;
         const allDrafts: import("./ingest/types").IngestEventDraft[] = [];

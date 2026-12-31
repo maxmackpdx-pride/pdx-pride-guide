@@ -52,7 +52,7 @@ export const mapLightShaftBackground =
   "linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015) 50%, transparent)";
 
 const MULTI_CONIC =
-  "conic-gradient(var(--purple,#7B00FF),var(--blue,#1A4DFF),var(--cyan,#00FFFF),var(--green,#2BFF00),var(--yellow,#FFDD00),var(--orange,#FF7B00),var(--pink,#FF1FA0),var(--purple,#7B00FF))";
+  "conic-gradient(var(--purple,#7B00FF),var(--blue,#004DFF),var(--cyan,#00FFFF),var(--green,#2BFF00),var(--yellow,#FFDD00),var(--orange,#FF7B00),var(--pink,#FF1FA0),var(--purple,#7B00FF))";
 
 /** Pin core shadow: thin black ring + inward hole only - no outer neon bloom. */
 const PIN_INSET =
@@ -188,7 +188,7 @@ export const LIVE_MAP_CHROME_CSS = `
 }
 /* Map key panel: OLED glass well (swatches stay ring-pin shapes) */
 .pdx-map-live .map-legend{
-  color:#c8c5bc;
+  color:#c8c4bb;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.05), transparent 55%),
     radial-gradient(90% 80% at 50% 100%, rgba(0,0,0,.55), transparent 60%),

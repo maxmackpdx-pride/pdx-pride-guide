@@ -335,7 +335,7 @@ export default function DiscoveryDirectory({initialType}: {initialType: string})
     </div>
     </>}
     <nav className="pzr-links" aria-label="More Placez">
-      <Link href="/directory/a-z" state={{fromDrawer:true}}>A–Z directory</Link>
+      <Link href="/directory/a-z" state={{fromDrawer:true}}>A to Z directory</Link>
       <MapShortcut room="placez">Mapz</MapShortcut>
       <Link href="/b?drawer=glitz" state={{fromDrawer:true}}>Glitz</Link>
       <Link href="/b?drawer=needz" state={{fromDrawer:true}}>Needz</Link>

@@ -114,6 +114,20 @@ test("the discontinued bare Board map enters Haüz while Glitz keeps its explici
   assert.equal(open("/map?mode=boardz&mapRoom=glitz").room, "boardz");
 });
 
+test("the housing map is its own houz mode and old mode=boardz housing links redirect to it", () => {
+  const legacy = open("/map?mode=boardz&layer=housing&mapRoom=houz");
+  assert.equal(legacy.room, "houz");
+  assert.equal(legacy.record.mode, "boardz");
+  assert.equal(legacy.normalized?.get("mode"), "houz");
+  const current = open("/map?mode=houz&layer=housing&mapRoom=houz");
+  assert.equal(current.room, "houz");
+  assert.equal(current.record.mode, "boardz");
+  assert.equal(current.normalized, null);
+  assert.equal(open("/map?mode=houz").room, "houz");
+  assert.equal(fullMapHref("houz"), "/map?mode=houz&layer=housing&mapRoom=houz");
+  assert.equal(open("/map?mode=boardz&mapRoom=glitz").normalized?.get("mode") ?? "boardz", "boardz");
+});
+
 test("a main world remains authoritative over the map's legacy mode and markers", () => {
   for (const [room,mode] of Object.entries({
     placez:"mapz", scenez:"mapz", eventz:"mapz", needz:"mapz", ridez:"mapz",

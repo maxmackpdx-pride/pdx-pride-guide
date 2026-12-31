@@ -33,7 +33,7 @@ function solidBannerStyle(hex: string): CSSProperties {
       `radial-gradient(ellipse 55% 70% at 50% 48%, color-mix(in srgb, ${hex} 18%, transparent), transparent 72%)`,
       `repeating-linear-gradient(-45deg, transparent, transparent 5px, color-mix(in srgb, ${hex} 22%, transparent) 5px, color-mix(in srgb, ${hex} 22%, transparent) 6px)`,
       `radial-gradient(120% 110% at 15% -10%, color-mix(in srgb, ${hex} 55%, transparent), transparent 58%)`,
-      `linear-gradient(160deg, color-mix(in srgb, ${hex} 28%, #0b0b0b), #060300 85%)`,
+      `linear-gradient(160deg, color-mix(in srgb, ${hex} 28%, #0b0b0b), #000000 85%)`,
     ].join(", "),
   };
 }

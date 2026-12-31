@@ -3,21 +3,21 @@
   --ezb-line: color-mix(in srgb, var(--text-hi) 20%, transparent);
   --ezb-surface: var(--evz-ink-0a0a0e);
   --ezb-edge: color-mix(in srgb, var(--z-black) 85%, transparent);
-  --ezb-ease: cubic-bezier(.2,.8,.2,1);
+  --ezb-ease: var(--ease-out);
 }
 .ezb :is(.ezb-card,.ezb-spot,.ezb-hero).pdx-glass-rebind, .ezb.ezb-detail.pdx-glass-rebind {
   --ezb-ink: color-mix(in srgb, var(--ezb-color) 66%, var(--text-hi));
   --c: var(--ezb-color);
 }
 .ezb .ezb-card {
-  position: relative; min-width: 0; border: 1px solid color-mix(in srgb, var(--ezb-color) 38%, transparent);
+  position: relative; min-width: 0; border: 1px solid var(--ezb-color); /* edge is the exact token (glass physics, locked) */
   background: var(--ezb-surface); overflow: hidden; isolation: isolate;
   box-shadow: 0 0 14px color-mix(in srgb, var(--ezb-color) 10%, transparent), 0 10px 22px -12px var(--ezb-edge);
   transition: box-shadow .22s var(--ezb-ease), border-color .22s var(--ezb-ease), transform .15s var(--ezb-ease);
   -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
 }
 .ezb .ezb-card:is([data-interest],[data-active],:focus-within) {
-  border-color: color-mix(in srgb, var(--ezb-color) 62%, transparent);
+  border-color: var(--ezb-color);
   box-shadow: 0 0 20px color-mix(in srgb, var(--ezb-color) 20%, transparent), 0 10px 22px -12px var(--ezb-edge);
 }
 .ezb .ezb-card:has(.ezb-open:active) {
@@ -51,7 +51,8 @@
 }
 .ezb .ezb-views [aria-pressed=true] { color: var(--text-inverse); background: var(--ez-cyan); }
 .ezb .ezb-minis, .ezb .ezb-posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 9px; align-items: start; }
-.ezb .ezb-mini { width: 100%; aspect-ratio: 3/4.15; border-radius: 10px; scroll-margin-block: 65px 10px; }
+/* Posters, minis and calendar art run the 4:5 Eventz poster contract (audit C055, Dec 30 2026). */
+.ezb .ezb-mini { width: 100%; aspect-ratio: 4/5; border-radius: 10px; scroll-margin-block: 65px 10px; }
 .ezb .ezb-mini[data-past] { border-color: var(--ezb-line); }
 .ezb .ezb-mini[data-past] .ezb-art { filter: grayscale(1) brightness(.7); }
 .ezb h3[tabindex] { scroll-margin-top: 68px; outline: none; }
@@ -73,7 +74,7 @@
   text-shadow: 0 1px 6px var(--ezb-edge);
 }
 .ezb .ezb-time { font: 700 9px/1.25 var(--font-mono); text-transform: uppercase; color: var(--evz-mist-e8f0f5); }
-.ezb .ezb-mini[data-active] { grid-column: span 2; grid-row: span 2; aspect-ratio: 3/4.15; }
+.ezb .ezb-mini[data-active] { grid-column: span 2; grid-row: span 2; aspect-ratio: 4/5; }
 .ezb .ezb-mini[data-active] .ezb-plate, .ezb .ezb-viewer .ezb-plate {
   gap: 4px; padding: 48px 12px 14px; background: linear-gradient(transparent, var(--ezb-edge) 30%, var(--z-black));
 }
@@ -86,7 +87,7 @@
 .ezb .ezb-posters { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; }
 .ezb .ezb-poster { border-radius: 14px; }
 .ezb .ezb-poster .ezb-open { position: static; display: flex; flex-direction: column; }
-.ezb .ezb-poster .ezb-art { position: relative; width: 100%; aspect-ratio: 3/4; border-bottom: 2px solid var(--ezb-color); }
+.ezb .ezb-poster .ezb-art { position: relative; width: 100%; aspect-ratio: 4/5; border-bottom: 2px solid var(--ezb-color); }
 .ezb .ezb-poster .ezb-art img { position: absolute; inset: 0; }
 .ezb .ezb-poster .ezb-plate { position: static; padding: 10px; background: none; gap: 4px; }
 .ezb .ezb-poster strong { font-size: 20px; font-weight: 800; }
@@ -109,7 +110,7 @@
   border-radius: 50%; background: color-mix(in srgb, var(--z-black) 55%, transparent);
 }
 .ezb .ezb-wide .ezb-heart[aria-pressed=true]::before { border-color: var(--ezb-color); background: color-mix(in srgb, var(--ezb-color) 16%, var(--z-black)); }
-.ezb .ezb-wide .ezb-heart svg { width: 16px; height: 16px; }
+.ezb .ezb-wide .ezb-heart svg { width: 20px; height: 20px; }
 .ezb .ezb-wide-copy { position: absolute; left: 14px; right: 54px; top: 50%; transform: translateY(-50%); text-transform: uppercase; }
 .ezb .ezb-wide-copy > :is(strong,span:last-child) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ezb .ezb-wide-copy > strong { font: 600 16px/1 var(--font-display); letter-spacing: .04em; margin-bottom: 2px; }
@@ -135,7 +136,7 @@
 .ezb .ezb-arrows button:hover { color: var(--ez-cyan); background: var(--ink-850); }
 .ezb .ezb-gallery { display: flex; margin-top: 10px; height: clamp(280px,86vw,350px); gap: 8px; }
 .ezb .ezb-viewer, .ezb .ezb-thumbs button { position: relative; overflow: hidden; border: 1px solid var(--ezb-line); border-radius: 11px; }
-.ezb .ezb-viewer { flex: 1; min-width: 0; border-radius: 17px; border-color: color-mix(in srgb,var(--ezb-color) 55%,transparent); }
+.ezb .ezb-viewer { flex: 1; min-width: 0; border-radius: 17px; border-color: var(--ezb-color); }
 .ezb .ezb-viewer strong { font-weight: 800; font-size: clamp(22px,7vw,32px); }
 .ezb .ezb-viewer .ezb-art { animation: ezb-reveal .3s ease-out; }
 .ezb .ezb-thumbs { display: grid; grid-auto-rows: minmax(0,1fr); gap: 8px; width: 20%; }
@@ -197,9 +198,16 @@
 }
 .ezb .ezb-rsvp:disabled { opacity:.68; }
 .ezb .ezb-mini:has(.ezb-rsvp) { aspect-ratio:auto; }
-.ezb .ezb-mini:has(.ezb-rsvp) .ezb-open { display:block; position:relative; height:auto; aspect-ratio:3/4.15; }
+.ezb .ezb-mini:has(.ezb-rsvp) .ezb-open { display:block; position:relative; height:auto; aspect-ratio:4/5; }
 .ezb .ezb-wide:has(.ezb-rsvp) { height:auto; }
 .ezb .ezb-wide:has(.ezb-rsvp) .ezb-open { display:block; position:relative; height:88px; }
 .ezb .ezb-poster:has(.ezb-rsvp) { display:flex; flex-direction:column; }
 .ezb .ezb-poster:has(.ezb-rsvp) .ezb-open { flex:1; height:auto; }
+/* Tall poster footer action bar: RSVP fills, heart sits at the right end (audit C021, Dec 30 2026). */
+.ezb .ezb-poster { display:flex; flex-direction:column; }
+.ezb .ezb-poster .ezb-open { flex:1; height:auto; }
+.ezb .ezb-poster .ezb-foot { display:flex; align-items:center; gap:6px; min-height:44px; padding-right:4px; border-top:1px solid var(--ezb-line); background:var(--ezb-surface); }
+.ezb .ezb-poster .ezb-foot:empty { display:none; }
+.ezb .ezb-poster .ezb-foot .ezb-rsvp { flex:1; border-top:0; }
+.ezb .ezb-poster .ezb-foot .ezb-heart.zheart-btn { position:static; flex:none; margin-left:auto; }
 .ezb .ezb-viewer .ezb-rsvp { position:absolute; left:8px; top:8px; width:auto; max-width:calc(100% - 68px); padding:4px 10px; border:1px solid var(--ezb-line); border-radius:24px; }

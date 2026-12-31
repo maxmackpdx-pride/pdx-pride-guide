@@ -24,11 +24,11 @@
   overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: var(--pp-accent, var(--neon-cyan)) #16161b;
+  scrollbar-color: var(--pp-accent, var(--neon-cyan)) #17171d;
 }
 
 .pp-event-rail__track::-webkit-scrollbar { height: 8px; }
-.pp-event-rail__track::-webkit-scrollbar-track { background: #16161b; border-radius: 999px; }
+.pp-event-rail__track::-webkit-scrollbar-track { background: #17171d; border-radius: 999px; }
 .pp-event-rail__track::-webkit-scrollbar-thumb { background: var(--pp-accent, var(--neon-cyan)); border-radius: 999px; }
 
 .pp-event-rail__card {
@@ -44,7 +44,7 @@
   box-sizing: border-box;
   padding: 18px;
   scroll-snap-align: start;
-  border: 1px solid color-mix(in srgb, var(--pp-day, #fff) 62%, #202027);
+  border: 1px solid color-mix(in srgb, var(--pp-day, #fff) 62%, #24242c);
   border-radius: 14px;
   background: #050506;
   color: inherit;
@@ -135,10 +135,10 @@
   align-items: center;
   box-sizing: border-box;
   padding: 3px 8px 2px;
-  border: 1px solid #303038;
+  border: 1px solid #303036;
   border-radius: 8px;
-  background: #111116;
-  color: #efedf4;
+  background: #101014;
+  color: #edf2f5;
   font-family: var(--font-mono, ui-monospace, Menlo, monospace);
   font-size: 9px;
   font-weight: 800;
@@ -155,11 +155,11 @@
 }
 
 .pp-event-rail__tag--detail {
-  border-color: color-mix(in srgb, var(--pp-day, #fff) 72%, #202027);
-  background: color-mix(in srgb, var(--pp-day, #fff) 14%, #0d0d11);
+  border-color: color-mix(in srgb, var(--pp-day, #fff) 72%, #24242c);
+  background: color-mix(in srgb, var(--pp-day, #fff) 14%, #0d0d10);
   color: #fff;
 }
-.pp-event-rail__tag--complementary { border-color: color-mix(in srgb,var(--pp-opposite) 72%,#202027); background: color-mix(in srgb,var(--pp-opposite) 14%,#0d0d11); color: var(--pp-opposite); }
+.pp-event-rail__tag--complementary { border-color: color-mix(in srgb,var(--pp-opposite) 72%,#24242c); background: color-mix(in srgb,var(--pp-opposite) 14%,#0d0d10); color: var(--pp-opposite); }
 
 .pp-event-rail__when {
   color: var(--pp-day, #fff);
@@ -193,8 +193,8 @@
   display: -webkit-box;
   margin-top: 5px;
   overflow: hidden;
-  color: #d8d6df;
-  font-family: var(--font-body), Inter, sans-serif;
+  color: #d8d8e0;
+  font-family: var(--font-body);
   font-size: 12px;
   line-height: 1.25;
   -webkit-line-clamp: 1;

@@ -1,7 +1,9 @@
 import { fullMapHref } from "@/components/demo-b/fullMap";
 import {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
-import {ArrowUpRight, CalendarDays, ChevronRight, Heart, MapPin, MessageCircle, Navigation, Share2, Users, X} from "lucide-react";
+import {ArrowUpRight, CalendarDays, ChevronRight, MapPin, MessageCircle, Navigation, Users, X} from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
+import ZLineIcon from "@/components/ZLineIcon";
 import {Link} from "wouter";
 import {useAuth} from "@/context/AuthContext";
 import {useToast} from "@/hooks/use-toast";
@@ -45,7 +47,7 @@ type SaveProps = {onSave: (place: Business) => void; saving: boolean};
 export function SavePlace({place, onSave, saving}: SaveProps & {place: Business}) {
   return <button type="button" className={"pzr-heart" + (place.isFollowing ? " on" : "")}
     aria-pressed={!!place.isFollowing} aria-label={(place.isFollowing ? "Saved, remove " : "Save ") + place.name}
-    disabled={saving} onClick={() => onSave(place)}><Heart aria-hidden="true"/></button>;
+    disabled={saving} onClick={() => onSave(place)}><ZLineIcon name="favorite" size={24} filled={!!place.isFollowing}/></button>;
 }
 
 export function PlaceShare({place, detail = false}: {place: Business; detail?: boolean}) {
@@ -66,7 +68,7 @@ export function PlaceShare({place, detail = false}: {place: Business; detail?: b
     }
   };
   return <>
-    <button type="button" className="pzr-share" aria-label={"Share " + place.name} onClick={share}><Share2 size={19}/></button>
+    <button type="button" className="pzr-share" aria-label={"Share " + place.name} onClick={share}><ShareIcon size={19}/></button>
     {message && <p className="pzr-d-note" role="status">{message}</p>}
   </>;
 }

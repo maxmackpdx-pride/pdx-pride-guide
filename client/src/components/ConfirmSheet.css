@@ -1,5 +1,8 @@
 /* ConfirmSheet: bottom sheet on phones, centered on desktop. Both actions are glow plates;
-   a destructive step is never the screen's primary, so there is no solid. */
+   a destructive step is never the screen's primary, so there is no solid button.
+   Dec 30 2026 audit: radius is the --radius-sheet token (C018); greys are token
+   hexes (C050/C156); a destructive confirm sits on a solid --surface-card
+   panel, not see-through glass, because it is a warning surface (C156). */
 .confirm-sheet__scrim {
   position: fixed;
   inset: 0;
@@ -17,18 +20,25 @@
   width: min(420px, calc(100vw - 32px));
   box-sizing: border-box;
   padding: 22px 22px 20px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--c) 55%, #101014);
+  border-radius: var(--radius-sheet, 24px);
+  border: 1px solid color-mix(in srgb, var(--c) 55%, var(--ink-850));
   box-shadow: 0 0 0 2px #000, 0 34px 66px -24px rgba(0, 0, 0, 0.95), var(--neon-bloom, 0 0 18px -4px color-mix(in srgb, var(--c) 8%, transparent)), inset 0 1px 0 color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.12));
-  color: #eeeeee;
-  font-family: var(--font-body, Inter, sans-serif);
+  color: var(--text-hi);
+  font-family: var(--font-body);
+}
+
+/* Warning surface: destructive confirms are solid, never glass. */
+.confirm-sheet.confirm-sheet--solid.pdx-glass-rebind {
+  background: var(--surface-card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .confirm-sheet__kicker {
   font: 500 11px/1.2 var(--font-mono, ui-monospace, monospace);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #b4b4b4;
+  color: var(--text-lo);
   margin-bottom: 10px;
 }
 
@@ -36,14 +46,14 @@
   margin: 0;
   font: 800 28px/1 var(--font-display, "Barlow Condensed", sans-serif);
   text-transform: uppercase;
-  color: #eeeeee;
+  color: var(--text-hi);
 }
 
 .confirm-sheet__body {
   margin: 10px 0 0;
   font-size: 14px;
   line-height: 1.5;
-  color: #b4b4b4;
+  color: var(--text-lo);
 }
 
 .confirm-sheet__actions {
@@ -54,7 +64,7 @@
 }
 
 .confirm-sheet__btn {
-  --button-c: #484848;
+  --button-c: var(--ink-border-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,7 +73,7 @@
   border-radius: 22px;
   border: 1px solid var(--button-c);
   background: #000;
-  color: #eeeeee;
+  color: var(--text-hi);
   font: 700 16px/1 var(--font-display, "Barlow Condensed", sans-serif);
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -72,7 +82,7 @@
 }
 
 .confirm-sheet__btn:focus-visible {
-  outline: 3px solid var(--neon-cyan, #00ffff);
+  outline: 2px solid var(--neon-cyan, #00ffff);
   outline-offset: 2px;
 }
 

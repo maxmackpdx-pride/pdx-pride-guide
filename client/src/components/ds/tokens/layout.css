@@ -5,7 +5,6 @@
 
 :root {
   /* ---- SPACE SCALE (4px base) ---------------------------- */
-  --space-0:   0;
   --space-1:   4px;
   --space-2:   8px;
   --space-3:   12px;
@@ -16,21 +15,12 @@
   --space-10:  40px;
   --space-12:  48px;
   --space-16:  64px;
-  --space-20:  80px;
-  --space-24:  96px;
-  --space-32:  128px;
 
   /* Semantic spacing */
   --gap-card:      var(--space-4);   /* inside cards */
-  --gap-list:      var(--space-3);   /* between event rows */
-  --gap-section:   var(--space-16);  /* between page sections */
-  --pad-card:      var(--space-5);   /* card padding */
-  --pad-page:      clamp(16px, 5vw, 48px); /* page gutter */
 
   /* ---- CONTENT WIDTHS ------------------------------------ */
-  --w-content:  1180px;  /* main app column */
   --w-prose:    680px;   /* readable blurb width */
-  --w-narrow:   440px;   /* forms / single column */
 
   /* ---- RADIUS (brutalist, minimal 0 to 8px) -------------- */
   --radius-xs:   2px;
@@ -40,7 +30,12 @@
   --radius-xl:   8px;
   --radius-tile: 10px;
   --radius-panel: 12px;
+  --radius-sheet: 24px;  /* modals, bottom sheets, map drawers (audit C018, Dec 30 2026) */
   --radius-pill: 999px;
+  /* Named live radii that are real decisions (audit C101, 30 Dec 2026). New or
+     touched rules use tokens; old literals move only when their surface is touched. */
+  --radius-action: 22px;  /* canonical 44px action buttons (buttons.css) */
+  --radius-modal: 14px;   /* centered modal cards */
 
   /* ---- BORDERS ------------------------------------------- */
   --bw-hair:   1px;   /* @kind other */
@@ -55,7 +50,28 @@
   --z-toast: 1000;    /* @kind other */
 }
 
-:root { --site-header-height: 120px; --hub-side-w: 266px; }
+/* ---- BREAKPOINTS (named scale, 30 Dec 2026) -------------
+   Built from the widths live already uses most. Custom properties cannot be
+   read inside @media, so these are the reference values; media queries and
+   matchMedia gates write the same numbers. Other widths fold into this scale
+   as their surface is touched.
+     phone:   max-width: 600px
+     drawer:  max-width: 959px  (drawer shell gate, App.tsx + hooks/use-mobile)
+     desktop: min-width: 960px */
+:root {
+  --bp-phone: 600px;    /* @kind other */
+  --bp-drawer: 959px;   /* @kind other */
+  --bp-desktop: 960px;  /* @kind other */
+}
+
+/* ---- SITE HEADER HEIGHT, one owner (audit C198, Dec 30 2026) ----
+   The header's sticky offset. Values are what live resolved before the
+   ten scattered definitions were collapsed here: 84px on phones and small
+   tablets (the 2.0 dock range, <=959px), 86px from 960px up. */
+:root { --site-header-height: 86px; --hub-side-w: 266px; }
+@media (max-width: 959px) {
+  :root { --site-header-height: 84px; }
+}
 
 /* ---- CANONICAL PAGE COLUMN ------------------------------
    One content datum for the whole site. Any full-width band

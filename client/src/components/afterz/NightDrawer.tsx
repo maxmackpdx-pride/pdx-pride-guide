@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useSearch } from "wouter";
+import { useSearch } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
-import DockDrawer, { type DockStop } from "@/components/dock/DockDrawer";
 import { apiRequest } from "@/lib/queryClient";
 import { pacificCalendarDate } from "@shared/missedConnections";
 import { afterzWindowState } from "@shared/afterzWindow";
@@ -165,19 +164,3 @@ export default function NightDrawer({ roomId, onRoomChange, onBackToInvites, eve
   </section>;
 }
 
-export function AfterzMapDrawer() {
-  const [, navigate] = useLocation();
-  const search = useSearch();
-  const params = new URLSearchParams(search);
-  const roomId = params.get("gathering");
-  const [stop, setStop] = useState<DockStop>(1);
-  const change = (id: string | null) => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("invites");
-    if (id) url.searchParams.set("gathering", id);
-    else url.searchParams.delete("gathering");
-    navigate(url.pathname + url.search + url.hash, { replace: true });
-  };
-  return <DockDrawer accent="var(--room-afterz)" stop={roomId ? 1 : stop} onStopChange={value => { if (!value && roomId) change(null); setStop(value); }}
-    ariaLabel="Afterz" lipLabel="Afterz" brand={<AfterzWordmark/>}><NightDrawer showWordmark={false} roomId={roomId} onRoomChange={change}/></DockDrawer>;
-}

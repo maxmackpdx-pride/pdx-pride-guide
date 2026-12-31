@@ -35,8 +35,8 @@ export const BOARD_NAV: NavLinkItem[] = [
   { href: "/gigz", label: "Gigz", accent: "gigz" },
 ];
 
-/** Every board room, including My Hoüz. */
-export const BOARDS_MENU: NavLinkItem[] = [...BOARD_NAV, { href: "/boardz?board=housing", label: "My Hoüz", accent: "hauz" }];
+/** Every board room, including Haüz. */
+export const BOARDS_MENU: NavLinkItem[] = [...BOARD_NAV, { href: "/boardz?board=housing", label: "Haüz", accent: "hauz" }];
 
 /** Shared destinations for the dock fan, desktop dropdown and page switcher. */
 export const PLACES_NAV: NavLinkItem[] = [
@@ -48,7 +48,7 @@ export const PLACES_NAV: NavLinkItem[] = [
 export const MAPS_NAV: NavLinkItem[] = [
   { href: "/placez/map?mode=mapz", label: "PlaceZ", accent: "magenta" },
   { href: "/map?mode=outzide", label: "OutZide", accent: "orange" },
-  { href: "/map?mode=boardz&layer=housing&mapRoom=houz", label: "My Hoüz", accent: "cyan" },
+  { href: "/map?mode=houz&layer=housing&mapRoom=houz", label: "Haüz", accent: "cyan" },
   { href: "/map?mode=afterz", label: "Afterz", accent: "lime" },
   { href: "/map?mode=zaydark", label: "ZayDark", accent: "violet" },
 ];
@@ -95,7 +95,7 @@ export const PAGE_HEADERS: Record<string, PageHeaderMeta> = {
   "/gigz": { section: "Our BoardZ", title: "GIGZ" },
   "/giftz": { section: "Our BoardZ", title: "GIFTZ" },
   "/sellz": { section: "Our BoardZ", title: "SELLZ" },
-  "/the-hauz": { section: "Our BoardZ", title: "My Hoüz" },
+  "/the-hauz": { section: "Our BoardZ", title: "Haüz" },
   "/mizzed": { section: "Our BoardZ", title: "MIZZED CONNECTION" },
   "/directory": { section: "PLACEZ", title: "OUR PLACEZ" },
   "/outzide": { section: "OutZide", title: "OutZide" },

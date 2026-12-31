@@ -120,11 +120,9 @@ export function createStudyWaypoint(places: readonly StudyWaypointPlace[], open:
   return { button, showFrame };
 }
 
-export function addWaypointStem(button:HTMLElement, [dx,dy]:[number,number]) {
-  if(!dx && !dy)return;
-  const stem=document.createElement('span');
-  stem.className='study-waypoint-stem';
-  stem.style.width=Math.hypot(dx,dy)+'px';
-  stem.style.transform='rotate('+Math.atan2(-dy,-dx)+'rad)';
-  button.prepend(stem);
+/** Decluttered markers float at their offset with no stem: a waypoint never
+ * draws a stem, pole or pin (icons/waypoints; audit C026, Dec 30 2026).
+ * Kept as a no-op so callers stay unchanged. */
+export function addWaypointStem(_button:HTMLElement, _offset:[number,number]) {
+  return;
 }

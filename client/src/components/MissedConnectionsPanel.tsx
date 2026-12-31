@@ -127,7 +127,7 @@ export default function MissedConnectionsPanel({
     const trimmed = title.trim();
     if (trimmed) return trimmed.slice(0, 80);
     const line = body.trim().split(/\n/)[0] || body.trim();
-    return line.slice(0, 80) || "Missed connection";
+    return line.slice(0, 80) || "Untitled post";
   };
 
   const createMutation = useMutation({
@@ -277,7 +277,7 @@ export default function MissedConnectionsPanel({
         <p className="board-copy-sm">Maybe they noticed you, too. Leave a note about where you crossed paths and what you remember.</p>
       </div>
     ) : (
-      <div style={{ color: "#9d9a92", padding: compact ? "12px 0" : "32px 0" }}>
+      <div style={{ color: "#999999", padding: compact ? "12px 0" : "32px 0" }}>
         {mode === "event"
           ? "No MIZZED CONNECTION posts for this event yet."
           : mode === "beach"
@@ -302,7 +302,7 @@ export default function MissedConnectionsPanel({
 
   const replyModal = replyingTo && (
     <div onClick={() => setReplyingTo(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.82)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: "#090909", border: "2px solid #FF1FA0", width: "100%", maxWidth: 520, padding: 22 }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: "#0a0a0a", border: "2px solid #FF1FA0", width: "100%", maxWidth: 520, padding: 22 }}>
         <h3 className="display panel-heading" style={{ color: "#FF1FA0", marginBottom: 8 }}>PRIVATE REPLY</h3>
         <p style={{ color: "#888", fontSize: "0.85rem", marginBottom: 12, lineHeight: 1.5 }}>
           {replyingTo.title}. Your reply stays anonymous in inbox until you both choose to reveal.

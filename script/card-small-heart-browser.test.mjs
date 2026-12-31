@@ -74,7 +74,7 @@ test('all small card APIs and real Directory share centered heart controls witho
    });
    await page.screenshot({path:path.join(shots,`${family}-small-closed.png`),fullPage:false});
    console.log('HEART',family,JSON.stringify(measure));
-   near(measure.faceWidth,136,`${family} small width`);near(measure.faceHeight,170,`${family} small height`);near(measure.width,40,`${family} heart width`);near(measure.height,40,`${family} heart height`);near(measure.iconWidth,18,`${family} glyph width`);near(measure.iconHeight,18,`${family} glyph height`);near(measure.centerX,0,`${family} centered x`);near(measure.centerY,0,`${family} centered y`);
+   near(measure.faceWidth,136,`${family} small width`);near(measure.faceHeight,170,`${family} small height`);near(measure.width,44,`${family} heart width`);near(measure.height,44,`${family} heart height`);near(measure.iconWidth,20,`${family} glyph width`);near(measure.iconHeight,20,`${family} glyph height`);near(measure.centerX,0,`${family} centered x`);near(measure.centerY,0,`${family} centered y`);
    if(reference){for(const k of ['top','right'])near(measure[k],reference[k],`${family} shared ${k} inset`);for(const k of ['border','color','background','radius','stroke','strokeWidth','strokeLinecap','strokeLinejoin','glyph'])assert.equal(measure[k],reference[k],`${family} same ${k}`);}else reference=measure;
    assert.deepEqual(measure.overlaps,[],`${family} heart must not overlap titles/share/waypoint`);
    if(family==='place'||family==='directory')assert.equal(await card.locator('[class*="radar"],.xr-radar,.pdxPlace__radar').count(),0,'Placez has no radar nodes');

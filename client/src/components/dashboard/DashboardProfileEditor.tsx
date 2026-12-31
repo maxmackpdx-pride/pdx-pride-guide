@@ -15,7 +15,7 @@ const labelStyle: React.CSSProperties = {
 };
 const inputStyle: React.CSSProperties = {
   width: "100%", padding: "10px 12px", border: "1px solid #333",
-  fontSize: "0.9rem", background: "#0d0d0d", color: "#fff",
+  fontSize: "0.9rem", background: "#0b0b0b", color: "#fff",
   fontFamily: "var(--font-body)", boxSizing: "border-box",
 };
 

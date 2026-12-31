@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import { Link } from "wouter";
 import { builderHref } from "@shared/discoveryRooms";
 import { TalentFlyerWall } from "@/components/board/TalentFlyers";
@@ -738,7 +739,7 @@ export default function FlyerBoard({
                   <div className="mag-s">PAST 7 DAYS · MIZZED CONNECTIONS</div>
                 </div>
               </div>
-              <p className="pile-cap">THE PILE · SWIPE ACROSS IT, DRAG IT, TWO-FINGER SWIPE IT OR JUST CLICK IT</p>
+              <p className="pile-cap">THE PILE · SWIPE ACROSS IT, PULL IT, TWO-FINGER SWIPE IT OR JUST CLICK IT</p>
             </div>
           </div>
         )}
@@ -860,7 +861,7 @@ export default function FlyerBoard({
               </div>
             </div>
             <button type="button" className="dfan-close" aria-label="Close mizzed connections" onClick={closeFan}>
-              ×
+              <ZLineIcon name="close" size={20} />
             </button>
           </>
         )}

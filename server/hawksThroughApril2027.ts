@@ -12,14 +12,14 @@ export function hawksThroughApril2027() {
   if(w===2||w===3) add('Midweek Hump','','','Tuesday and Wednesday membership special: double long-term memberships for the same price.');
   if(w===1) add('Bear Mondays','','','Monday male-only night for bears, cubs, otters, chubs and admirers.');
   if(w===2) {
-   add('EveryBody Tuesdays','','','All genders and expressions welcome. Courtyard Naked Yin Yoga starts at 7 p.m.; free confidential STI testing runs 5–8 p.m.');
-   add('Tuesday Community Health Clinic','17:00','20:00','Free, confidential STI testing, Tuesdays 5–8 p.m.',true);
+   add('EveryBody Tuesdays','','','All genders and expressions welcome. Courtyard Naked Yin Yoga starts at 7 p.m.; free confidential STI testing runs 5 to 8 p.m.');
+   add('Tuesday Community Health Clinic','17:00','20:00','Free, confidential STI testing, Tuesdays 5 to 8 p.m.',true);
   }
   if(w===3) {
-   add('Sexy Senior Social','10:00','16:00','Wednesday social for guests 65 and older, 10 a.m.–4 p.m.');
+   add('Sexy Senior Social','10:00','16:00','Wednesday social for guests 65 and older, 10 a.m. to 4 p.m.');
    add('OMEN Wednesdays! (M4M)','','','Wednesday evening male-only gathering with Oregon Men Enjoying Naturism, focused on naturism and community.');
   }
-  if(w===4) add('Thursdays Men4Men / Karaoke','10:00','02:00','Men4Men 10 a.m.–4 p.m. for people who identify as more masculine. All genders and expressions welcome 4 p.m.–2 a.m. Karaoke on the south patio 7–11 p.m.');
+  if(w===4) add('Thursdays Men4Men / Karaoke','10:00','02:00','Men4Men 10 a.m. to 4 p.m. for people who identify as more masculine. All genders and expressions welcome 4 p.m. to 2 a.m. Karaoke on the south patio 7 to 11 p.m.');
   if(w===5) add('GENDER GLOW Fridays!','','','Friday LGBTQIA2S+ mixer with karaoke, blacklight and glow sticks. Queer and questioning guests welcome.');
   if(w===6) {
    if(nth===1) add('TranSocial','','','First Saturday: day and night gathering centering trans-identified guests and their friends.');

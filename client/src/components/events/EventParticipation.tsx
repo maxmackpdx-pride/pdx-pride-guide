@@ -2,7 +2,7 @@ import type { EventListing } from "@shared/multiDayEvents";
 import { eventPath } from "@shared/eventSlug";
 import { CardHeartButton } from "../CardHeartButton";
 import { useState } from "react";
-import { Heart } from "lucide-react";
+import ZLineIcon from "@/components/ZLineIcon";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
 import { useEventRsvp } from "@/hooks/useEventRsvp";
@@ -27,7 +27,7 @@ export function EventPrivateSaveButton({ eventId, poster = false }: { eventId: n
   return <>
     <button type="button" className={poster ? "osave" : "evz-x__savet"} aria-pressed={saved}
       disabled={saves.loading || saves.pending} onClick={() => !user ? setAuth(true) : saves.error ? void saves.retry() : saves.toggleSave(eventId)}>
-      {saves.pending ? "Saving…" : saves.error ? "Retry private saves" : saved ? "Saved privately · Remove" : "Save privately to My Schedule"}
+      {saves.pending ? "Saving…" : saves.error ? "Retry private saves" : saved ? "Saved privately · Remove" : "Save privately"}
     </button>
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;
@@ -51,7 +51,7 @@ export function EventInterestedHeart({ eventId, snapshot, variant }: { eventId: 
       title={hearted ? "Interested" : "Mark interest"}
       disabled={pending}
       onClick={(e) => { e.stopPropagation(); signedIn ? toggle() : setAuth(true); }}>
-      <Heart size={variant === "poster" ? 20 : 19} aria-hidden="true" fill={hearted ? "currentColor" : "none"} />
+      <ZLineIcon name="favorite" size={20} filled={hearted} />
     </button>
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;

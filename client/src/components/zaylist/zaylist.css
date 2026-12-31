@@ -256,7 +256,7 @@
 .zl-counter { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .zl-counter-display {
   flex: 1 1 auto; text-align: center;
-  font: 700 2.6rem var(--font-display);
+  font: 700 2.6rem var(--font-hero);
   background: hsl(0 0% 16%); border: 1px solid hsl(0 0% 26%); border-radius: 16px;
   padding: 8px 0;
 }
@@ -295,7 +295,7 @@
 .zl-access form,.zl-push form { display:grid; gap:8px; }
 .zl-access summary { align-content:center; }
 .zl-hub-head {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:24px 0 18px;border-bottom:2px solid var(--zg-12);}
-.zl-hub-head h1 {font:800 clamp(2.7rem,8vw,5rem)/.97 var(--font-display);letter-spacing:-.045em;margin:4px 0 0;color:var(--zg-12);}
+.zl-hub-head h1 {font:800 clamp(2.7rem,8vw,5rem)/.97 var(--font-hero);letter-spacing:-.045em;margin:4px 0 0;color:var(--zg-12);}
 .zl-hub-head .zl-help-back {color:var(--zg-12);text-decoration:underline;text-underline-offset:.2em;}
 .zl-hub-head p {margin:0;color:var(--zg-11);}
 .zl-stat-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0;gap:8px;}

@@ -159,12 +159,15 @@ test("Outzide pan and pinch move real terrain markers without replacing the draw
   }
 });
 
-test("standalone desktop map bookmarks keep the original switcher", options, async t => {
+// Tucker, Dec 21 2026: no map switcher row and no map search on any map,
+// Outzide included. The drawer switches worlds.
+test("standalone desktop map bookmarks show no map switcher and no map search", options, async t => {
   const page = await phone(t,1180);
-  for (const path of ["/outzide","/placez/map"]) {
+  for (const [path,ready] of [["/outzide",".outz-map-gear"],["/placez/map","header.site-header"]]) {
     await open(page,path);
-    await page.locator("[data-mode-switcher]").waitFor({state:"attached"});
-    assert.equal(await page.locator("[data-mode-switcher]").count(),1);
+    await page.locator(ready).first().waitFor({state:"attached"});
+    assert.equal(await page.locator("[data-mode-switcher]").count(),0);
+    assert.equal(await page.locator('[data-testid="site-search-trigger"]').count(),0);
     assert.equal(await page.locator(".mobile-home[data-full-map]").count(),0);
   }
 });

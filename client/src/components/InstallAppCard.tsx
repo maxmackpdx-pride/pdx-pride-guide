@@ -56,7 +56,7 @@ export default function InstallAppCard() {
           >
             Install app
           </span>
-          <span style={{ display: "block", fontSize: "0.76rem", color: "#9a9aa2", marginTop: 2 }}>
+          <span style={{ display: "block", fontSize: "0.76rem", color: "#999999", marginTop: 2 }}>
             Add Zaylist to your home screen. Full-screen, one tap away.
           </span>
         </span>

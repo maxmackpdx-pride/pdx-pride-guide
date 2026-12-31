@@ -48,7 +48,7 @@
   padding: 3px 8px 2px;
   border-radius: var(--chrome-radius-tag, 7px);
   background: var(--acid-lit-chip, #D4FF00);
-  color: #101015;
+  color: #101014;
   font-family: var(--font-display, "Barlow Condensed", sans-serif);
   font-weight: 900;
   font-size: 11px;
@@ -71,11 +71,11 @@
   border-radius: 9px;
   object-fit: cover;
   border: 1px solid #000;
-  background: #0b0b0e;
+  background: #0c0c0f;
 }
 
 .home-stage-card__thumb--empty {
-  background: color-mix(in srgb, var(--c, #00ffff) 14%, #0b0b0e);
+  background: color-mix(in srgb, var(--c, #00ffff) 14%, #0c0c0f);
 }
 
 .home-stage-card__quote {
@@ -84,10 +84,10 @@
   height: 62px;
   border-radius: 9px;
   border: 1px solid #000;
-  background: color-mix(in srgb, var(--c, #ff1fa0) 14%, #0b0b0e);
+  background: color-mix(in srgb, var(--c, #ff1fa0) 14%, #0c0c0f);
   display: grid;
   place-items: center;
-  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-family: var(--font-hero, "Barlow Condensed", sans-serif);
   font-weight: 900;
   font-size: 44px;
   line-height: 0.7;
@@ -236,7 +236,7 @@ html.calm-mode .home-stage-card__dot {
 }
 
 .home-stage-card--media .home-stage-card__line {
-  color: #d9d6cf;
+  color: #e6e2d9;
 }
 
 /* The foot rule reads as a hairline on a photo, so lift it slightly. */

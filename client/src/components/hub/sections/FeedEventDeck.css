@@ -1,8 +1,8 @@
-.feed-event-carousel { width: 100%; min-width: 0; margin-top: 12px; border: 1px solid #24242c; border-radius: 14px; background: #0b0b0e; overflow: hidden; }
+.feed-event-carousel { width: 100%; min-width: 0; margin-top: 12px; border: 1px solid #24242c; border-radius: 14px; background: #0c0c0f; overflow: hidden; }
 .feed-event-carousel__track { width: 100%; }
 .feed-event-carousel__content { margin-left: -12px; padding: 14px 14px 10px; }
 .feed-event-carousel__item { padding-left: 12px; flex: 0 0 auto; }
-.feed-event-carousel__card { position: relative; display: block; width: clamp(168px, 49vw, 240px); height: clamp(242px, 66vw, 338px); padding: 0; overflow: hidden; border: 1px solid; border-radius: 14px; background: #121217; color: #fff; text-align: left; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease; }
+.feed-event-carousel__card { position: relative; display: block; width: clamp(168px, 49vw, 240px); height: clamp(242px, 66vw, 338px); padding: 0; overflow: hidden; border: 1px solid; border-radius: 14px; background: #101014; color: #fff; text-align: left; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease; }
 .feed-event-carousel__card:hover { transform: translateY(-3px); box-shadow: 0 12px 25px #0009; }
 .feed-event-carousel__card:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 2px; }
 .feed-event-carousel__card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -13,6 +13,6 @@
 .feed-event-carousel__venue { margin-top: auto; max-width: calc(100% - 40px); font: 600 14px/1.2 var(--font-body, sans-serif); text-shadow: 0 1px 5px #000; }
 .feed-event-carousel__open { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #111; }
 .feed-event-carousel__controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }
-.feed-event-carousel__count { margin-right: auto; font: 600 12px/1 var(--font-mono, monospace); color: #b8b5ac; text-transform: uppercase; }
-.feed-event-carousel__nav { width: 36px; height: 36px; min-height: 36px; border-radius: 50%; background: #15151b; color: #fff; }
+.feed-event-carousel__count { margin-right: auto; font: 600 12px/1 var(--font-mono, monospace); color: #bdbab2; text-transform: uppercase; }
+.feed-event-carousel__nav { width: 36px; height: 36px; min-height: 36px; border-radius: 50%; background: #17171d; color: #fff; }
 html.calm-mode .feed-event-carousel__card { transition: none; }

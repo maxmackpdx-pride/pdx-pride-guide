@@ -99,7 +99,7 @@ export type SpottedRow = {
 const ACCENT: Record<HomeStageBoardKey, string> = {
   events: "var(--day-fri, #FF1FA0)",
   housing: "var(--panel-cyan, #19e3ff)",
-  gifting: "var(--panel-lime, #D4FF00)",
+  gifting: "var(--room-giftz, #FFDD00)",
   gigs: "var(--panel-purple, #b06bff)",
   spotted: "var(--panel-magenta, #ff1fa0)",
 };
@@ -188,12 +188,12 @@ export function mapEventSample(
 }
 
 export function mapHousingSample(post: HousingPostView): HomeStageCardData {
-  const kicker = HOUSING_TYPE_KICKER[post.type] || "My Hoüz";
+  const kicker = HOUSING_TYPE_KICKER[post.type] || "Haüz";
   const title =
     post.displayName ||
     housingDisplayName(post.type, post.name) ||
     post.headline ||
-    "My Hoüz post";
+    "Haüz post";
   const area = (post.areas || []).filter(Boolean).slice(0, 2).join(", ");
   const line = clip(post.headline || post.body || area || "Portland");
   const metaParts: string[] = [];
@@ -220,7 +220,7 @@ export function mapHousingSample(post: HousingPostView): HomeStageCardData {
     kicker: kicker.replace(/_/g, " "),
     title,
     line,
-    meta: metaParts.filter(Boolean).join(" · ") || "My Hoüz",
+    meta: metaParts.filter(Boolean).join(" · ") || "Haüz",
     cta,
     accent: ACCENT.housing,
     thumbUrl: post.photos?.[0] ?? null,
@@ -279,7 +279,7 @@ export function mapSpottedSample(post: SpottedRow): HomeStageCardData {
   return {
     key: "spotted",
     href: spottedPostPath(post.id),
-    kicker: "Missed connections",
+    kicker: "Mizzed",
     title: post.title,
     line: clip(post.body),
     meta: [timeAgo(post.createdAt), day, place].filter(Boolean).join(" · "),
@@ -328,8 +328,8 @@ export const HOME_STAGE_DEMO_SAMPLES: HomeStageSamples = {
   housing: {
     key: "housing",
     href: "/boardz?board=housing",
-    kicker: "BUILDING A HOÜZ",
-    title: "Wildrose Hoüz, 2 in, 2 to go",
+    kicker: "BUILDING A HAÜZ",
+    title: "Wildrose Haüz, 2 in, 2 to go",
     line: "Southeast. Big kitchen, one very polite beagle.",
     meta: "$850 · Feb 1 · 4 asks",
     cta: "Ask to join",
@@ -353,7 +353,7 @@ export const HOME_STAGE_DEMO_SAMPLES: HomeStageSamples = {
     key: "gigs",
     href: "/gigz",
     kicker: "Hiring",
-    title: "Coat check, two people, 9pm to 2am",
+    title: "Coat check, two people, 9:00 PM to 2:00 AM",
     line: "Paid cash at the end of the night. Tips are yours.",
     meta: "Sat · Southeast · $25/hr",
     cta: "Say hi",
@@ -364,7 +364,7 @@ export const HOME_STAGE_DEMO_SAMPLES: HomeStageSamples = {
   spotted: {
     key: "spotted",
     href: "/mizzed",
-    kicker: "Missed connections",
+    kicker: "Mizzed",
     title: "Blue buzzcut, back patio, two waters",
     line: "You gave one to me. I did not get your name.",
     meta: "2h ago · Fri · Pearl District",

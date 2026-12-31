@@ -10,7 +10,8 @@ test('Placez Xerox artwork never reintroduces the removed radar', () => {
   assert.match(overlays, /export function PlacezXerox/);
 });
 test('small card controls share a single centered glyph without changing category transports', () => {
-  assert.match(source('CardHeartButton.tsx'), /import \{ Heart \} from 'lucide-react'/);
+  assert.match(source('CardHeartButton.tsx'), /import ZLineIcon from '@\/components\/ZLineIcon'/);
+  assert.match(source('CardHeartButton.tsx'), /<ZLineIcon name="favorite" size=\{20\} filled=\{active\}/);
   assert.match(source('CardHeartButton.css'), /gap:0!important/);
   for (const path of ['HeartButton.tsx','VenueFollowButton.tsx','events/EventParticipation.tsx','board/punk/PunkBoardCard.jsx','board/punk/ZineCard.jsx']) {
     assert.match(source(path), /CardHeartButton/, path);

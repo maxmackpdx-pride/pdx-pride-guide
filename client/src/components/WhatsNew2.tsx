@@ -23,7 +23,7 @@ const guides = {
   boardz: ["Glitz", "See what’s in the market", "Browse Artitz, Giftz and Sellz, then save the ones you want to revisit.", "--room-glitz"],
   mizzed: ["Mizzed", "Get a second chance", "Describe a missed connection and where it happened. Leave private details out of your public post.", "--room-mizzed"],
   gigz: ["Gigz", "Find work or hire", "Show your work with a photo and skills. Post your talent card to the Flyer Wall once every 90 days.", "--room-gigz"],
-  housing: ["My Hoüz", "Make a home together", "Look for a room, list an opening or start a household with others.", "--room-hauz"],
+  housing: ["Haüz", "Make a home together", "Look for a room, list an opening or start a household with others.", "--room-hauz"],
   giftz: ["Giftz", "Pass it on", "Give something away or ask the community for something you need. Everything here is free.", "--room-giftz"],
   sellz: ["Sellz", "Find a second life", "Shop secondhand finds or list something of your own.", "--room-sellz"],
   needz: ["Needz", "Start with your situation", "Choose from 15 guides and copy a question to ask when you reach out for help.", "--neon-green"],
@@ -112,7 +112,7 @@ function Welcome({ close, storage, discovery }: { close: () => void; storage: st
           <use href="#wnCurve" opacity=".4" y="-6"/><use href="#wnCurve" opacity=".2" y="-12"/>
           <use href="#wnCurve" opacity=".1" y="-18"/><use href="#wnCurve" strokeWidth="2.5"/>
         </svg>
-        <img alt="ZayList" width={2393} height={824} src="/brand/family/zaylist-primary.svg"/>
+        <img alt="Zaylist" width={2393} height={824} src="/brand/family/zaylist-primary.svg"/>
         <button type="button" onClick={close} aria-label="Close welcome"><X size={20} aria-hidden/></button>
       </div>
       <div className="wn-body">

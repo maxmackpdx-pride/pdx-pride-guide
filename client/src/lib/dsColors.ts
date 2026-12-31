@@ -38,7 +38,7 @@ const HEX_TO_DS_ACCENT: Record<string, string> = {
   "#FF1FA0": "pink",
   "#A855F7": "purple",
   "#750787": "purple",
-  "#FFD700": "amber",
+  "#FFDD00": "amber",
 };
 
 /** Map legacy dashboard hex accents to DS color names (falls back to raw hex). */

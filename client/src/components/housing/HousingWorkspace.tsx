@@ -1,5 +1,5 @@
 /**
- * The Forming a HAÜS workspace: the members-only room behind a forming post.
+ * The Forming a HAÜZ workspace: the members-only room behind a forming post.
  *
  * Warm and social on purpose. A house being built, not a project plan. Four tabs
  * over one ink panel: House chat, Places, Dates, People.
@@ -172,7 +172,7 @@ function HouseChatTab({ post, onOpenThread }: { post: HousingPostView; onOpenThr
     <div>
       <div className="hz-note">
         The house thread lives in your inbox with every other Zaylist conversation. One thread,
-        everyone in {post.displayName || "the Hoüz"}, and it follows you around the site.
+        everyone in {post.displayName || "the Haüz"}, and it follows you around the site.
       </div>
       <div className="hz-composer">
         {onOpenThread ? (
@@ -605,7 +605,7 @@ function PeopleTab({
         {workspace.isLead ? (
           <div className="hz-chiprow">
             <Chip tone={isFull ? "full" : ""} onClick={() => setFull.mutate(!isFull)}>
-              {isFull ? "We are full" : "Mark the Hoüz full"}
+              {isFull ? "We are full" : "Mark the Haüz full"}
             </Chip>
           </div>
         ) : null}
@@ -656,7 +656,7 @@ export function HousingWorkspace({
     <div className="hz-sect">
       <SectionTitle
         kicker="Members only"
-        right={<Mono micro>{data.isLead ? "You are the Lead" : "You are in this Hoüz"}</Mono>}
+        right={<Mono micro>{data.isLead ? "You are the Lead" : "You are in this Haüz"}</Mono>}
       >
         The house hunt
       </SectionTitle>

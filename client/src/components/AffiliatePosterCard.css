@@ -25,7 +25,6 @@
 .pdxBoard--affiliate {
   --ac: var(--c, #ff1f1f);
   --_day: var(--c, var(--ac));
-  --_dayt: var(--c, var(--ac));
   text-decoration: none;
   color: inherit;
   /* Entrance only - infinite filter pulse forces per-frame repaints while scrolling */
@@ -115,7 +114,7 @@
   gap: 8px;
   margin-top: auto;
   padding-top: 8px;
-  border-top: .8px solid #25252c;
+  border-top: .8px solid #24242c;
 }
 
 .pdxBoard--affiliate.pdxBoard--event-grid .pdxBoard__affShop {
@@ -227,13 +226,13 @@
 .pdxBoard--affiliate.pdxBoard--affiliate-cb .pdxBoard__poster {
   background:
     var(--poster-well-scan),
-    radial-gradient(130% 130% at 50% 14%, color-mix(in srgb, #ff1f1f 32%, #1a0808), #0a0505 72%);
+    radial-gradient(130% 130% at 50% 14%, color-mix(in srgb, #ff1f1f 32%, #1a0808), #050506 72%);
 }
 
 .pdxBoard--affiliate.pdxBoard--affiliate-mrs .pdxBoard__poster {
   background:
     var(--poster-well-scan),
-    radial-gradient(130% 130% at 50% 14%, color-mix(in srgb, #19e3ff 28%, #060c10), #05080a 72%);
+    radial-gradient(130% 130% at 50% 14%, color-mix(in srgb, #19e3ff 28%, #0a0e12), #070708 72%);
 }
 
 /*

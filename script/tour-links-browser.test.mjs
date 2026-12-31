@@ -5,9 +5,9 @@ import { isolateMobilePreview } from "./isolate-mobile-preview.mjs";
 
 const baseURL = process.env.ZAYLIST_LOCAL_PREVIEW;
 const boardActions = [
-  ["My Hoüz", "Browse available rooms", "houz", "Rooms"],
-  ["My Hoüz", "Meet people looking for a room", "houz", "Looking"],
-  ["My Hoüz", "Find a group starting a household", "houz", "Forming"],
+  ["Haüz", "Browse available rooms", "houz", "Rooms"],
+  ["Haüz", "Meet people looking for a room", "houz", "Looking"],
+  ["Haüz", "Find a group starting a household", "houz", "Forming"],
   ["Gigz", "See who’s hiring", "gigz", "Find work"],
   ["Gigz", "Find talent for your event", "gigz", "Talent"],
   ["Gigz", "Browse all gigs", "gigz", null],

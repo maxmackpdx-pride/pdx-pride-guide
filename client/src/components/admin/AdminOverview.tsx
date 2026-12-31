@@ -44,8 +44,8 @@ const QUEUE_BUCKETS: Array<{ key: keyof NonNullable<QueueBreakdown>; label: stri
   { key: "businessSubmissions", bucket: "new_venues", label: "New venues", color: "#FF8C00" },
   { key: "moderation", bucket: "moderation", label: "Moderation", color: "#FF1FA0" },
   { key: "missedConnections", bucket: "spotted", label: "Missed conn.", color: "#FF1FA0" },
-  { key: "giftingReports", bucket: "gifting", label: "GIFTZ reports", color: "#D4FF00" },
-  { key: "giftingFlagged", bucket: "gifting", label: "GIFTZ flagged", color: "#D4FF00" },
+  { key: "giftingReports", bucket: "gifting", label: "GIFTZ reports", color: "#FFDD00" },
+  { key: "giftingFlagged", bucket: "gifting", label: "GIFTZ flagged", color: "#FFDD00" },
   { key: "riverBrats", bucket: "river_brats", label: "River Brats", color: "#FF8C00" },
   { key: "pendingGigs", bucket: "gigs", label: "GIGZ", color: "#B06BFF" },
 ];

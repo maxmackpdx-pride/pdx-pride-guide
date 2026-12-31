@@ -1,0 +1,33 @@
+/* Shared toaster: success style (audit C053, Dec 30 2026).
+   Taken from the Schedule toast so Schedule can route through the one
+   shared toaster (TOAST_LIMIT 1) instead of a private second toast.
+   Token colors only. On phones and small tablets (the 2.0 dock is
+   mobile-only, <=959px) a success toast sits centered just above the
+   dock instead of at the top of the screen. */
+.zl-toast-success {
+  background: var(--ink-850);
+  border: 2px solid var(--green);
+  color: var(--text-hi);
+  border-radius: 10px;
+  padding: 12px 36px 12px 20px;
+  box-shadow: 0 0 24px -4px color-mix(in srgb, var(--green) 60%, transparent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-size: 13.5px;
+}
+.zl-toast-success .text-sm { font-size: inherit; font-weight: inherit; }
+
+@media (max-width: 959px) {
+  .zl-toast-viewport:has(.zl-toast-success) {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: calc(64px + 12px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 0;
+  }
+}

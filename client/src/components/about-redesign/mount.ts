@@ -1029,7 +1029,7 @@ function gelPlacezIcons(ctx: CanvasRenderingContext2D, cx: number, cy: number, n
   const t = (reduced || landAt < 0) ? 99 : (now - landAt) / 1000;
   ctx.save();
   ctx.globalAlpha = 0.96 * sel;
-  ctx.fillStyle = "#0a0b0e";
+  ctx.fillStyle = "#0c0c0f";
   if (t >= 2.4) {
     const dp = reduced ? 1 : Math.min(1, (t - 2.4) / 0.3);
     const e = gelSmooth(0, 1, dp);
@@ -1096,14 +1096,14 @@ function gelDevilHorns(ctx: CanvasRenderingContext2D, cx: number, cy: number, ra
   ctx.restore();
 }
 
-/* ------------- Hoüz blueprint + keyhole (clone gelHouzSig 2133-2306) -------------
-   The blueprint half of the Hoüz signature: pencil-sketch brackets
+/* ------------- Haüz blueprint + keyhole (clone gelHouzSig 2133-2306) -------------
+   The blueprint half of the Haüz signature: pencil-sketch brackets
    snapping to the box, dashed extensions + dimension line, ruler
    ticks pacing in, long-short drafting centerlines through the
    keyhole, self-writing dimension numerals ("68"), ~4-5s fade. The
    KEY itself is OverlayLayer's (clone: drawHouzKeyOverlay). */
 function gelHouzSig(ctx: CanvasRenderingContext2D, cx: number, cy: number, age: number, sessA: number, inPhase: boolean, khMul: number) {
-  /* age = seconds since the Hoüz landing (the blueprint's own
+  /* age = seconds since the Haüz landing (the blueprint's own
      section clocks + its 4-5s fade run off it, clone hz.born);
      sessA = the session alpha (clone hz a: in → min(1,t/0.35),
      hold → 1, out → 1−op over the out duration); inPhase = the
@@ -1327,7 +1327,7 @@ function gelHouzSig(ctx: CanvasRenderingContext2D, cx: number, cy: number, age: 
         for(var wi2 = 0; wi2 < NW; wi2++) wakeLast.push(0);
         var lastRoundedDisp = 0;
         /* SelectorMorph's own state: needle spring, devil horns spring,
-           the Needz box crossfade envelope, the Hoüz out-clock. */
+           the Needz box crossfade envelope, the Haüz out-clock. */
         var mNeedle = { a:-2.35, v:0 }, mNeedleLand = 0;
         var mDevilP = 0, mDevilVel = 0;
         var mEkgBeam = 0;

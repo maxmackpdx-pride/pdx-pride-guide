@@ -204,9 +204,23 @@ export function registerOutdoorHosting(
         )
       )
         return res.status(403).json({ error: "Request unavailable." });
-      db.prepare(
+      const added = db.prepare(
         "INSERT OR IGNORE INTO outdoor_cohost_requests VALUES(?,?,'pending')",
-      ).run(info.event.id, viewer);
+      ).run(info.event.id, viewer).changes;
+      // Every yes/no also lands in the Inbox (Tucker, Dec 14): the invite
+      // pop-up is not the only place a host sees a co-host ask (audit C054).
+      if (added) {
+        const who = storage.getUserById(viewer)?.username;
+        for (const h of hosts) {
+          try {
+            storage.sendMessage(viewer, h.userId, "Co-host request",
+              `${who ? "@" + who : "A member"} asked to co-host ${info.event.title}. Approve or decline it from the outing.`,
+              { contextType: "EVENT_HOST", contextId: info.event.id, contextLabel: info.event.title });
+          } catch (e) {
+            console.warn("[outdoor] cohost request inbox notice failed", e);
+          }
+        }
+      }
       return res.json({ saved: true });
     }
     if (!host)

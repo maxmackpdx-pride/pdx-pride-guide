@@ -979,7 +979,7 @@ export function registerZaylist(
       Number.isSafeInteger(id) && id > 0 ? store.entry(id) : undefined;
     const event = entry && storage.getEvent(entry.event_id);
     if (!entry || !event || event.status !== "LIVE" || !hasPublicEventFlags(event) || !visible(event)) {
-      res.status(404).json({ error: "Zay'list entry unavailable" });
+      res.status(404).json({ error: "Zaylist entry unavailable" });
       return;
     }
     res.setHeader("Cache-Control", "private, no-store");
@@ -1001,12 +1001,12 @@ export function registerZaylist(
 
   function spotError(res: Response, error: string) {
     const messages: Record<string, string> = {
-      "no-pool": "The Zay'list pool is not open for this event",
-      "pool-full": "The Zay'list pool is full",
+      "no-pool": "The Zaylist pool is not open for this event",
+      "pool-full": "The Zaylist pool is full",
       frozen: "The list is frozen at the door. The event owner can reopen it.",
       "already-settled": "This spot has already been settled.",
-      "already-on-list": "That person is already on this Zay'list",
-      "allowance-exhausted": "No spots left in your Zay'list allowance",
+      "already-on-list": "That person is already on this Zaylist",
+      "allowance-exhausted": "No spots left in your Zaylist allowance",
     };
     res.status(409).json({ error: messages[error] ?? "Could not add that spot" });
   }
@@ -1253,7 +1253,7 @@ export function registerZaylist(
     const event = res.locals.event as Event;
     const access = accessFor(event.id, viewer.id);
     if (!access.editor && !access.allowance) {
-      res.status(403).json({ error: "You cannot add people to this Zay'list" });
+      res.status(403).json({ error: "You cannot add people to this Zaylist" });
       return;
     }
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
@@ -1277,7 +1277,7 @@ export function registerZaylist(
     const event = res.locals.event as Event;
     const access = accessFor(event.id, viewer.id);
     if (!access.editor && !access.allowance) {
-      res.status(403).json({ error: "You cannot add people to this Zay'list" });
+      res.status(403).json({ error: "You cannot add people to this Zaylist" });
       return;
     }
     if (store.frozen(event.id) && !access.isOwner) return spotError(res,"frozen");
@@ -1327,7 +1327,7 @@ export function registerZaylist(
       const event = res.locals.event as Event;
       const entry = res.locals.entry;
       if (entry.event_id !== event.id) {
-        res.status(404).json({ error: "Zay'list entry unavailable" });
+        res.status(404).json({ error: "Zaylist entry unavailable" });
         return;
       }
       const access = accessFor(event.id, viewer.id);
@@ -1411,7 +1411,7 @@ export function registerZaylist(
     const viewer = res.locals.viewer;
     const event = res.locals.event as Event;
     if (!accessFor(event.id, viewer.id).isOwner) {
-      res.status(403).json({ error: "Only the owner can grant full Zay'list access" });
+      res.status(403).json({ error: "Only the owner can grant full Zaylist access" });
       return;
     }
     const target = userParam(req);
@@ -1427,7 +1427,7 @@ export function registerZaylist(
     const viewer = res.locals.viewer;
     const event = res.locals.event as Event;
     if (!accessFor(event.id, viewer.id).isOwner) {
-      res.status(403).json({ error: "Only the owner can grant full Zay'list access" });
+      res.status(403).json({ error: "Only the owner can grant full Zaylist access" });
       return;
     }
     const target = userParam(req);
@@ -1504,7 +1504,7 @@ export function registerZaylist(
     const viewer = res.locals.viewer;
     const event = res.locals.event as Event;
     if (!accessFor(event.id, viewer.id).editor) {
-      res.status(403).json({ error: "Only editors can set Zay'list messages" });
+      res.status(403).json({ error: "Only editors can set Zaylist messages" });
       return;
     }
     const generalBody =
@@ -1531,7 +1531,7 @@ export function registerZaylist(
         }
       }
     }
-    if (generalBody && moderate(res, "Zay'list message", { body: generalBody }))
+    if (generalBody && moderate(res, "Zaylist message", { body: generalBody }))
       return;
     store.setMessages(event.id, viewer.id, { generalBody, talentMessageId });
     res.json({ ok: true });
@@ -1540,7 +1540,7 @@ export function registerZaylist(
     const viewer = res.locals.viewer;
     const event = res.locals.event as Event;
     if (!accessFor(event.id, viewer.id).editor) {
-      res.status(403).json({ error: "Only editors can save Zay'list messages" });
+      res.status(403).json({ error: "Only editors can save Zaylist messages" });
       return;
     }
     const label =
@@ -1551,7 +1551,7 @@ export function registerZaylist(
       res.status(400).json({ error: "Enter a message of up to 2,000 characters" });
       return;
     }
-    if (moderate(res, "Zay'list message", { body })) return;
+    if (moderate(res, "Zaylist message", { body })) return;
     res.status(201).json({ id: store.addSavedMessage(event.id, viewer.id, label, body) });
   });
   app.delete(
@@ -1563,7 +1563,7 @@ export function registerZaylist(
       const viewer = res.locals.viewer;
       const event = res.locals.event as Event;
       if (!accessFor(event.id, viewer.id).editor) {
-        res.status(403).json({ error: "Only editors can save Zay'list messages" });
+        res.status(403).json({ error: "Only editors can save Zaylist messages" });
         return;
       }
       const saved = store.savedMessage(Number(req.params.msgId));
@@ -1592,7 +1592,7 @@ export function registerZaylist(
     }
     const key = req.body?.requestKey;
     if (key != null && (typeof key !== "string" || !/^[a-z\d-]{20,80}$/i.test(key))) return res.sendStatus(400);
-    if (moderate(res, "Zay'list message", { body })) return;
+    if (moderate(res, "Zaylist message", { body })) return;
     const record = db.transaction(() => {
       if (key) {
         const previous = db.prepare(`SELECT b.id,b.body,b.recipient_count AS recipientCount FROM zaylist_broadcast_requests r

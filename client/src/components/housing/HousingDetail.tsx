@@ -137,7 +137,7 @@ function leadPerson(group: HousingInterestGroup): HousingPerson {
   };
 }
 
-function Back({ onBack, label = "Back to My Hoüz" }: { onBack: () => void; label?: string }) {
+function Back({ onBack, label = "Back to Haüz" }: { onBack: () => void; label?: string }) {
   return (
     <button type="button" className="hz-back" onClick={onBack}>
       <Mono>&#8592; {label}</Mono>
@@ -447,7 +447,7 @@ function LookingDetail({
             <div className="hz-chiprow" style={{ margin: "16px 0 12px" }}>
               <TypeTitle label={HOUSING_TYPE_KICKER.LOOKING} />
               {verified ? <Chip>{verified}</Chip> : null}
-              {post.openToHaus ? <Chip tone="haus">Open to forming or joining a Hoüz</Chip> : null}
+              {post.openToHaus ? <Chip tone="haus">Open to forming or joining a Haüz</Chip> : null}
             </div>
 
             <h2 className="hz-title hz-dttl">{post.headline}</h2>
@@ -509,17 +509,17 @@ function LookingDetail({
           {isOwner && post.openToHaus ? (
             <div className="hz-sect">
               <SectionTitle kicker="Poster view" right={<Mono micro>Only you see this</Mono>}>
-                Turn this into a Hoüz
+                Turn this into a Haüz
               </SectionTitle>
               <p className="hz-prose">
-                You can turn this into a Hoüz without losing the post or the replies. Same post, same
+                You can turn this into a Haüz without losing the post or the replies. Same post, same
                 conversation, plus a shared workspace where the people who answer can pick places and dates
                 together.
               </p>
               <div style={{ marginTop: 12 }}>
                 <Btn kind="outline" onClick={() => h.onConvert?.()}>
                   <HousingIcon name="home" />
-                  Turn this into a Hoüz
+                  Turn this into a Haüz
                 </Btn>
               </div>
             </div>
@@ -640,7 +640,7 @@ function OfferingDetail({ post, h, isOwner }: { post: HousingPostView; h: Housin
         h={h}
         isOwner={isOwner}
         primary={
-          <RequestButton post={post} h={h} kind="CHAT" icon="message" label="Contact Hoüz" />
+          <RequestButton post={post} h={h} kind="CHAT" icon="message" label="Contact Haüz" />
         }
       />
     </div>
@@ -740,10 +740,10 @@ function ManagedDetail({ post, h }: { post: HousingPostView; h: HousingDetailHan
               kicker="Renters organizing"
               right={<Mono micro>{groups.length ? `${groups.length} forming` : "None yet"}</Mono>}
             >
-              Build a Hoüz around this place
+              Build a Haüz around this place
             </SectionTitle>
             <p className="hz-prose">
-              Nobody has to rent it alone. Start a Hoüz and the unit lands on your shortlist as the target,
+              Nobody has to rent it alone. Start a Haüz and the unit lands on your shortlist as the target,
               with the availability date already in your dates. This does not claim or reserve anything. The
               listing stays live and more than one group can form on it.
             </p>
@@ -778,7 +778,7 @@ function ManagedDetail({ post, h }: { post: HousingPostView; h: HousingDetailHan
             <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Btn kind="solid" onClick={() => h.onBuildHaus?.()}>
                 <HousingIcon name="home" />
-                Build a Hoüz around this place
+                Build a Haüz around this place
               </Btn>
             </div>
           </div>
@@ -826,7 +826,7 @@ function ManagedDetail({ post, h }: { post: HousingPostView; h: HousingDetailHan
           {post.sourceDomain ? <Mono micro>{post.sourceDomain}</Mono> : null}
           <Btn kind="outline" onClick={() => h.onBuildHaus?.()}>
             <HousingIcon name="home" />
-            Build a Hoüz
+            Build a Haüz
           </Btn>
           {post.sourceUrl ? <BtnLink href={post.sourceUrl}>View listing</BtnLink> : null}
         </div>
@@ -836,7 +836,7 @@ function ManagedDetail({ post, h }: { post: HousingPostView; h: HousingDetailHan
 }
 
 /* -------------------------------------------------------------------------- */
-/* Forming a HAÜS. Acid green. The household before the house.                 */
+/* Forming a HAÜZ. Acid green. The household before the house.                 */
 /* -------------------------------------------------------------------------- */
 
 function FormingDetail({
@@ -854,7 +854,7 @@ function FormingDetail({
   const isFull = !!post.isFull;
   const seeking = post.seeking ?? 0;
   const lead = people.find((p) => p.role === "LEAD");
-  const title = post.photos.length ? post.displayName : "Build a Hoüz";
+  const title = post.photos.length ? post.displayName : "Build a Haüz";
 
   return (
     <div className="pdx-glass-rebind" style={accentStyle(post.type)}>
@@ -920,7 +920,7 @@ function FormingDetail({
               <div className="hz-note">
                 <HousingIcon name="community" size={15} />
                 <div>
-                  This Hoüz is full. You can still join the waiting list, and the Lead reaches out if a spot
+                  This Haüz is full. You can still join the waiting list, and the Lead reaches out if a spot
                   opens.
                 </div>
               </div>
@@ -929,7 +929,7 @@ function FormingDetail({
 
           {post.flavor ? (
             <div className="hz-sect">
-              <SectionTitle kicker="How this Hoüz works">{FORMING_FLAVOR_LABEL[post.flavor]}</SectionTitle>
+              <SectionTitle kicker="How this Haüz works">{FORMING_FLAVOR_LABEL[post.flavor]}</SectionTitle>
               <p className="hz-prose">{FLAVOR_NOTE[post.flavor]}</p>
             </div>
           ) : null}

@@ -23,14 +23,15 @@ const SWATCHES = [
   "#D4FF00",
 ];
 
+/** Day colors are data: read the --day-* tokens so Calm mode reaches them. */
 const DAY_COLORS: Record<string, string> = {
-  MON: "#7B00FF",
-  TUE: "#0066FF",
-  WED: "#FFDD00",
-  THU: "#00FFFF",
-  FRI: "#FF1FA0",
-  SAT: "#2BFF00",
-  SUN: "#FF7B00",
+  MON: "var(--day-mon)",
+  TUE: "var(--day-tue)",
+  WED: "var(--day-wed)",
+  THU: "var(--day-thu)",
+  FRI: "var(--day-fri)",
+  SAT: "var(--day-sat)",
+  SUN: "var(--day-sun)",
 };
 
 type TemplatePick =
@@ -518,7 +519,7 @@ export default function AdBuilder({ onSaved }: Props) {
                 style={{
                   display: "block",
                   margin: "10px 0 8px",
-                  color: "#8a8a96",
+                  color: "#8a8a94",
                   fontSize: 10,
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",
@@ -672,7 +673,7 @@ export default function AdBuilder({ onSaved }: Props) {
             style={{
               display: "block",
               margin: "14px 0 8px",
-              color: "#8a8a96",
+              color: "#8a8a94",
               fontSize: 10,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
@@ -684,7 +685,7 @@ export default function AdBuilder({ onSaved }: Props) {
           <div className="ad-mgr__days">
             {EVENT_WEEK_DAYS.map((day) => {
               const on = draft.days.includes(day);
-              const color = DAY_COLORS[day] || "#19e3ff";
+              const color = DAY_COLORS[day] || "var(--neon-cyan)";
               return (
                 <button
                   key={day}

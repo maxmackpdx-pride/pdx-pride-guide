@@ -24,8 +24,8 @@ type CatalogRow = OutzBrowseCatalogRow & { region?: string };
 
 export default function OutzideIndex() {
   usePageSeo(
-    "Every OutZide location, A–Z · Zaylist",
-    "Every OutZide destination on Zaylist, in one A–Z list, with its area.",
+    "Every OutZide location, A to Z · Zaylist",
+    "Every OutZide destination on Zaylist, in one A to Z list, with its area.",
   );
   const snapshot = useQuery<{ data: OutzSnapshot }>({ queryKey: ["/api/outz"] });
   const catalog = useQuery<{ places: CatalogRow[] }>({
@@ -60,12 +60,12 @@ export default function OutzideIndex() {
 
   return (
     <main className="az-page">
-      <h1>Every OutZide location, A–Z</h1>
+      <h1>Every OutZide location, A to Z</h1>
       <p className="az-lede">
         Every trailhead, campground, beach and stay on OutZide in one alphabetical list.
         {catalog.data ? ` ${entries.length} locations.` : ""} The area rides after the name,
         because half the state has a Badger Lake. City side instead?{" "}
-        <Link href="/directory/a-z">Places &amp; groups A–Z</Link>.
+        <Link href="/directory/a-z">Places &amp; groups A to Z</Link>.
       </p>
       {catalog.isError ? (
         <p role="alert" className="az-status">

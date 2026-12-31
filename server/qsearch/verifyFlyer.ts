@@ -218,7 +218,7 @@ export async function verifyAndRepairFlyers(
           suspect = true;
           flagged++;
         } else if (chk.match < MATCH_OK) {
-          warn("AI flyer: weak match — double-check");
+          warn("AI flyer: weak match, double-check");
           flagged++;
         }
       }

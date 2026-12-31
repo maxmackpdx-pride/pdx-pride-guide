@@ -9,9 +9,10 @@
  * product wordmark, one full-bleed motif, one slot, one action row. Per-card
  * accent comes from the destination page, as a token so calm mode works.
  *
- * This module is data only. Live wiring lives in `useHomeWorlds`, rendering in
- * `HomeWorldCard`. Demo rows below are the fallback that shows when a board has
- * nothing live yet; they always render with a DEMO sticker.
+ * This module is data only. The old homepage world card and its `useHomeWorlds`
+ * wiring were removed as dead weight on 2026-12-30; the wordmarks and doorways
+ * that import this module still read it. Demo rows below are the fallback that
+ * shows when a board has nothing live yet; they always render with a DEMO sticker.
  */
 
 export type WorldKey =
@@ -184,7 +185,7 @@ export const WORLDS: WorldSpec[] = [
     action: "See PlaceZ on the map",
     href: "/placez/map?layer=places",
     accent: "var(--room-placez)",
-    mark: "/brand/family/our-placez.svg",
+    mark: "/brand/family/placez.svg",
     slot: "promo",
     promoLines: ["Queer-owned and queer-friendly", "Bars, food, shops and services", "Know exactly where to go"],
     mapLayer: "PlaceZ",
@@ -192,13 +193,13 @@ export const WORLDS: WorldSpec[] = [
   {
     key: "hauz",
     number: "04",
-    title: "My Hoüz",
+    title: "Haüz",
     eyebrow: "Rooms and people",
     body: "Find the room, roommate, home, or people that fit your actual life.",
-    action: "See My Hoüz on the map",
+    action: "See Haüz on the map",
     href: "/map?layer=houz",
     accent: "var(--room-hauz)",
-    mark: "/brand/family/my-houz.svg",
+    mark: "/brand/family/our-hauz.svg",
     slot: "promo",
     promoLines: ["Rooms and homes available", "Roommates looking for people", "New households forming together"],
     mapLayer: "HouZ",
@@ -226,7 +227,7 @@ export const WORLDS: WorldSpec[] = [
     action: "See GigZ on the map",
     href: "/map?layer=gigz",
     accent: "var(--room-gigz)",
-    mark: "/brand/family/gigz.svg?v=20261013-texture",
+    mark: "/brand/family/gigz.svg?v=20261230-family",
     slot: "promo",
     promoLines: ["Local gigs and remote work", "Post what you need or what you do", "Talent already connected to the scene"],
     mapLayer: "GigZ",
@@ -254,7 +255,7 @@ export const WORLDS: WorldSpec[] = [
     action: "See Mizzed on the map",
     href: "/map?layer=mizzed",
     accent: "var(--room-mizzed)",
-    mark: "/brand/family/mizzed-connection.svg?v=20261013-texture",
+    mark: "/brand/family/mizzed-connection.svg?v=20261230-family",
     slot: "promo",
     promoLines: ["Post where the moment happened", "Private replies by default", "Consent before connection"],
     mapLayer: "Mizzed",
@@ -336,8 +337,8 @@ export const DEMO_POSTINGS: Record<"hauz" | "giftz" | "gigz" | "mizzed", WorldPo
     {
       id: "demo-hauz-1",
       href: "/boardz?board=housing",
-      kicker: "Building a Hoüz",
-      title: "Wildrose Haüs",
+      kicker: "Building a Haüz",
+      title: "Wildrose Haüz",
       line: "Southeast. Big kitchen, one very polite beagle.",
       meta: "$850 · FEB 1 · 2 IN 2 TO GO",
       action: "Ask to join",
@@ -347,7 +348,7 @@ export const DEMO_POSTINGS: Record<"hauz" | "giftz" | "gigz" | "mizzed", WorldPo
     {
       id: "demo-hauz-2",
       href: "/boardz?board=housing",
-      kicker: "Building a Hoüz",
+      kicker: "Building a Haüz",
       title: "Cully Room Open",
       line: "Quiet room in a shared craftsman near the Cully Kitchen.",
       meta: "2H AGO · 1 IN 3 TO GO",
@@ -385,7 +386,7 @@ export const DEMO_POSTINGS: Record<"hauz" | "giftz" | "gigz" | "mizzed", WorldPo
       id: "demo-gigz-1",
       href: "/gigz",
       kicker: "Hiring",
-      title: "Coat check, two people, 9pm to 2am",
+      title: "Coat check, two people, 9:00 PM to 2:00 AM",
       line: "Paid cash at the end of the night. Tips are yours.",
       meta: "SAT · SOUTHEAST · $25/HR",
       action: "Say hi",
@@ -408,7 +409,7 @@ export const DEMO_POSTINGS: Record<"hauz" | "giftz" | "gigz" | "mizzed", WorldPo
     {
       id: "demo-mizzed-1",
       href: "/mizzed",
-      kicker: "Missed connections",
+      kicker: "Mizzed",
       title: "Blue buzzcut, back patio, two waters",
       line: "You gave one to me. I did not get your name.",
       meta: "2H AGO · FRI · PEARL DISTRICT",
@@ -442,14 +443,16 @@ export const DEMO_ITEMS: WorldItem[] = [
 export const AFTERZ_WORDMARK = "/brand/family/afterz.svg";
 
 /**
- * NEXT is the teaser for the three unbuilt products. My Hoüz, OUTZ and
+ * NEXT is the teaser for the three unbuilt products. Haüz, OUTZ and
  * Z/SPACE graduated into the rail above, so they are not restated here.
  * `#next-preview` further down the page stays the detail view.
  */
 export const ROADMAP_MARKS: WorldRoadmapMark[] = [
-  { name: "ZAYDARK", src: "/brand/family/zaydark.svg", glow: "#ff1f1f", width: "82%", rotate: "0deg" },
-  { name: "AFTERZ", src: AFTERZ_WORDMARK, glow: "#ffb400", width: "82%", rotate: "0deg" },
-  { name: "ZENEGADES", src: "/brand/family/zenegades.svg", glow: "#ff2d2d", width: "94%", rotate: "-3deg" },
+  // Marks are never tilted (logo library: never alter angles). Glows use the
+  // nearest exact tokens: --neon-red #FF0000, --amber #FFB23D (audit C166, Dec 30 2026).
+  { name: "ZAYDARK", src: "/brand/family/zaydark.svg", glow: "#FF0000", width: "82%", rotate: "0deg" },
+  { name: "AFTERZ", src: AFTERZ_WORDMARK, glow: "#FFB23D", width: "82%", rotate: "0deg" },
+  { name: "ZENEGADES", src: "/brand/family/zenegades.svg", glow: "#FF0000", width: "94%", rotate: "0deg" },
 ];
 
 /** How many live records each slot asks its API for. */

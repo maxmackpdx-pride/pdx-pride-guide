@@ -19,7 +19,7 @@
   --mb-primary: linear-gradient(115deg, rgb(156 120 46), rgb(242 221 160) 40%, var(--room-glitz) 66%, rgb(242 221 160));
 }
 .mbuild[data-builder=sellz] {
-  --mb-accent: var(--glitz-silver);
+  --mb-accent: var(--glitz-platinum);
   --mb-primary: linear-gradient(115deg, rgb(146 156 165), rgb(238 243 247) 40%, rgb(172 183 194) 66%, rgb(237 242 245));
 }
 .mbuild[data-builder=artitz] {

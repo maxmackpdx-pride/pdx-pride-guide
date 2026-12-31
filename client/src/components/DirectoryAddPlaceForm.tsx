@@ -275,7 +275,7 @@ return <>{showAuth&&<AuthModal onClose={()=>setShowAuth(false)} defaultTab="logi
               </label>
               <label>
                 Hours
-                <input className="board-text-field" value={form.hours} onChange={e => setForm(f => ({ ...f, hours: e.target.value }))} placeholder="e.g. Mon to Sat, 4pm to 2am" />
+                <input className="board-text-field" value={form.hours} onChange={e => setForm(f => ({ ...f, hours: e.target.value }))} placeholder="e.g. Mon to Sat, 4:00 PM to 2:00 AM" />
               </label>
               <label>
                 Phone

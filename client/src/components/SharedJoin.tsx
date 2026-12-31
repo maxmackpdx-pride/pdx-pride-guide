@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useLocation, useSearch } from "wouter";
@@ -18,8 +19,8 @@ export default function SharedJoin() {
   const target = new URL(window.location.href);
   target.searchParams.delete("via");
   target.searchParams.set("auth", "register");
-  return <aside id="zsJoin" aria-label="Join ZayList">
-    <a href={target.pathname + target.search}><strong>Join ZayList</strong><span>{path === "/needz" ? "Keep resources handy" : "Save your finds and make plans"}</span></a>
-    <button type="button" aria-label="Dismiss" onClick={() => setClosed(true)}>×</button>
+  return <aside id="zsJoin" aria-label="Join Zaylist">
+    <a href={target.pathname + target.search}><strong>Join Zaylist</strong><span>{path === "/needz" ? "Keep resources handy" : "Save your finds and make plans"}</span></a>
+    <button type="button" aria-label="Dismiss" onClick={() => setClosed(true)}><ZLineIcon name="close" size={20} /></button>
   </aside>;
 }
