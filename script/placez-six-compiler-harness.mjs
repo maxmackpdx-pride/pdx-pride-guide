@@ -117,7 +117,10 @@ async function sample(browser,mode,round,prepared,evidenceDir){
          const tabs=[...element.querySelectorAll('[role=tab]')],index=tabs.findIndex(tab=>tab.getAttribute('aria-selected')==='true');
          const text=element.innerText.replace(/\s+/g,' ').trim();
          const state={text,selected:tabs[index]?.textContent,scrollLeft:viewport?.scrollLeft,width:viewport?.clientWidth,pageStatus:element.querySelector('.pz-page-status')?.textContent};
-         const valid=state.selected===label&&state.width>0&&Math.abs(state.scrollLeft-index*state.width)<=1;
+         // The Maps tab is selected before its lazy DirectoryMap resolves.
+         // Never fingerprint Suspense in one mode and live content in the other.
+         const mounted=label!=='Maps'||!!element.querySelector('.place-modal-panel__map .directory-map--place-minimap');
+         const valid=mounted&&state.selected===label&&state.width>0&&Math.abs(state.scrollLeft-index*state.width)<=1;
          const key=JSON.stringify(state),now=performance.now();
          if(!valid||key!==previous){previous=key;stableSince=now;}
          // Pager has a 90ms scroll-settle callback. Require stable text,

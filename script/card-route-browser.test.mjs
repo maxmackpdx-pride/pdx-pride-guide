@@ -3,7 +3,6 @@ import {checkPlaceStage,placeDialog} from './placez-stage-browser-helpers.mjs';
  * Uses a local Vite fixture; mocks APIs and the map iframe to avoid network/data writes.
  * This checks host geometry and card actions, not the map iframe's internal controls.
  */
-import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import path from 'node:path';
@@ -23,30 +22,6 @@ assert.ok(['chromium','webkit'].includes(browserEngine),`Unsupported card QA bro
 const near=(a,b,message)=>assert.ok(Math.abs(a-b)<=1.1,`${message}: ${a} vs ${b}`);
 const overlaps=(a,b)=>Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1 && Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;
 async function snapshot(page){return page.locator('#qa-grid').evaluate(grid=>[...grid.children].filter(el=>el.getBoundingClientRect().width>0).map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));}
-async function directoryTrace(page,phase,width,revision) {
- const source=page.locator('.eb-grid .rd-card[data-card-category="placez"]').first();
- const box=await source.boundingBox();
- const metrics=await source.evaluate(el=>{
-  const bounds=node=>{
-   if(!node)return null;
-   const r=node.getBoundingClientRect();
-   return [r.x,r.y,r.width,r.height,node.scrollTop];
-  };
-  const rows=[];
-  for(let n=el;n && n!==document.body;n=n.parentElement){
-   const prev=n.previousElementSibling;
-   if(prev)rows.push([prev.className?.toString().slice(0,36),bounds(prev)]);
-  }
-  return {dom:bounds(el),y:el.getBoundingClientRect().y+scrollY,scrollY,body:document.body.style.top,
-    viewport:[innerWidth,innerHeight,document.documentElement.clientWidth,visualViewport?.height,visualViewport?.offsetTop],
-    focus:[document.activeElement?.tagName,document.activeElement?.className?.toString().slice(0,40)],
-    drawer:bounds(document.querySelector('.discovery-drawer,.zaylist-unified-map [data-drawer-open]')),
-    map:bounds(document.querySelector('.zaylist-unified-map')),dock:bounds(document.querySelector('.mobile-world-dock,.z-mobile-dock')),
-    stage:bounds(document.querySelector('.placez-native-dialog')),rows,fonts:document.fonts.status,
-    animations:document.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName||a.transitionProperty||'js').slice(0,6)};
- });
- console.log('DIRECTORY_GEOMETRY '+JSON.stringify({phase,width,revision,box,...metrics}));
-}
 async function settled(page){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.waitForTimeout(450);}
 // Playwright's boundingBox x coordinate differs from DOM getBoundingClientRect
 // by 10px in Linux WebKit on this route. Compare *both* card states in the same
@@ -204,39 +179,48 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
  assert.equal(await page.locator('.zay-card-expanded:visible').count(),0,`${kind}: Escape closes`);
  await page.close();
  }
- // Temporary paired measurement in the existing full-history WebKit job.
- if(focus==='grid-boards' && browserEngine==='webkit'){
-  const pinned='4dbdd73e13778372295f865a8045f3349a7d7af4';
-  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-  const paths=git('diff','--name-only',pinned,'HEAD','--','client/src').split('\n');
-  const originals=new Map(paths.map(file=>[path.join(root,file),execFileSync('git',['show',pinned+':'+file],{cwd:root,encoding:'utf8'})]));
-  const baselinePlugin={name:'directory-master-control',enforce:'pre',load(id){return originals.get(id.split('?')[0])??null;}};
- const control=await createServer({configFile:false,root,cacheDir:path.join(cacheDir,"baseline"),optimizeDeps:{entries:[fixture],include:['react/jsx-runtime','react/jsx-dev-runtime']},publicDir:path.join(root,'client/public'),plugins:[baselinePlugin,react(),...(process.env.CARD_ROUTE_QA_COMPILER==='1'?[babel({presets:[reactCompilerPreset({compilationMode:'infer'})],include:cardSourcePatterns,exclude:cardCompilerExcludedPatterns})]:[]),{name:'card-qa-fixture',configureServer(s){s.middlewares.use(async(req,res,next)=>{if(!req.url?.startsWith('/__route-qa'))return next();const html=await s.transformIndexHtml(req.url,'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style></head><body><div id="root"></div><script type="module" src="/script/fixtures/card-route-browser.tsx"></script></body></html>');res.setHeader('Content-Type','text/html');res.end(html);});}}],resolve:{alias:{'@':path.join(root,'client/src'),'@shared':path.join(root,'shared'),'@assets':path.join(root,'attached_assets')}},server:{host:'127.0.0.1',port:0,hmr:false,watch:null},define:{__OUTZIDE_ASSETS__:JSON.stringify({script:'/outzide-map/app.js',maplibre:'/home-flight/vendor/maplibre-gl-5.6.2.js',maplibreCss:'/home-flight/vendor/maplibre-gl-5.6.2.css'}),__MAPZ_ASSETS__:'{}',__HOME_FLIGHT_BASE__:JSON.stringify('/home-flight')}});
-  try{
-   await control.listen();
-   for(const [label,url] of [['master',control.resolvedUrls.local[0]],['review',base]])for(const width of [1280,390,320,402]){
-    const tab=await context.newPage();
-    tab.on('pageerror',err=>errors.push(err.message));
-    await tab.setViewportSize({width,height:width===320?640:width===402?874:1000});
-    await tab.goto(url+'__route-qa/directory?type=ALL&layout=grid',{waitUntil:'networkidle'});await settled(tab);
-    const first=tab.locator('.eb-grid .rd-card[data-card-category="placez"]').first();
-    await first.scrollIntoViewIfNeeded();await settled(tab);
-    await directoryTrace(tab,'before',width,label);
-    await first.click({position:{x:60,y:75}});await settled(tab);
-    const modal=placeDialog(tab);await modal.getByText('Fresh detail for QA Cafe 1',{exact:true}).waitFor();
-    await directoryTrace(tab,'open',width,label);
-    await tab.screenshot();
-    await tab.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
-    await directoryTrace(tab,'hidden',width,label);
-    await settled(tab);await directoryTrace(tab,'returned',width,label);
-    await tab.close();
-   }
-  }finally{await control.close();}
+ // Keep the real map host, discovery drawer and gel rim mounted. No live
+ // map assets or private records are needed to assert their layout.
+ if(!focus)for(const width of [320,402]){
+  const tab=await context.newPage();
+  tab.on('pageerror',e=>errors.push(e.message));
+  await tab.route('**/map-assets/**',route=>route.abort('blockedbyclient'));
+  await tab.setViewportSize({width,height:width===320?640:874});
+  await tab.goto(base+'__route-qa/placez-shell',{waitUntil:'networkidle'});
+  const button=tab.locator('#pzr .pzr-card-open').first();
+  await button.waitFor();
+  const shell=tab.locator('.zaylist-unified-map');
+  await shell.locator('.mobile-home__sheet[data-stop="half"] canvas[data-rim]').waitFor();
+  await button.scrollIntoViewIfNeeded();
+  await settled(tab);
+  const host=await shell.elementHandle();
+  const geometry=()=>host.evaluate(node=>{
+   if(!node.isConnected)throw Error('Placez host remounted');
+   const bounds=el=>{const {x,y,width,height}=el.getBoundingClientRect();return [x,y,width,height]};
+   return {map:bounds(node),sheet:bounds(node.querySelector('.mobile-home__sheet')),
+    wheel:bounds(node.querySelector('canvas[data-rim]')),dock:bounds(node.querySelector('nav.mobile-world-dock')),
+    scroll:[node.querySelector('#home-drawer').scrollTop,scrollY]};
+  });
+  const before=await geometry(),url=tab.url();
+  near(before.wheel[1]+before.wheel[3]/2,before.sheet[1],'gel rim aligned');
+  const check=async phase=>{
+   const actual=await geometry();
+   console.log('PLACEZ_SHELL',width,phase,JSON.stringify(actual));
+   for(const key of Object.keys(before))before[key].forEach((value,index)=>near(actual[key][index],value,phase+' '+key+' '+index));
+  };
+  await button.click();const detail=tab.locator('#pzrDetail[open]');
+  await detail.waitFor();await settled(tab);await check('detail');
+  await detail.locator('.pzr-more').click();
+  await placeDialog(tab).waitFor();await settled(tab);await checkPlaceStage(tab);await check('expanded');
+  await tab.keyboard.press('Escape');await placeDialog(tab).waitFor({state:'hidden'});
+  await tab.waitForURL(url);await settled(tab);await check('closed');
+  assert.equal(await button.evaluate(el=>document.activeElement===el),true,'Placez restores original discovery action');
+  await tab.close();
  }
  // Directory uses its actual responsive grid, not a fixture-sized collection.
- for(const width of focus?[]:[1280,390]){
+ for(const width of focus?[]:[1280,390,320,402]){
  page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.setViewportSize({width,height:1000});
+ await page.setViewportSize({width,height:width===320?640:width===402?874:1000});
  await page.goto(`${base}__route-qa/directory?type=ALL&layout=grid`,{waitUntil:'networkidle'});await settled(page);
  const cards=page.locator('.eb-grid .rd-card[data-card-category="placez"]');
  if(!(await cards.count()))console.log('CARD_ROUTE_DIRECTORY_PROBE',JSON.stringify(await page.evaluate(()=>({url:location.href,results:document.querySelector('[data-testid=directory-result-count]')?.textContent,gridCount:document.querySelectorAll('.eb-grid').length,cardCount:document.querySelectorAll('[data-card-size]').length,visibleText:document.body.innerText.slice(0,950)}))),errors.slice(-5));
@@ -246,15 +230,26 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
  for(let i=0;i<boxes.length;i++){assert.ok(boxes[i].width>=100&&boxes[i].height>=100,'Directory discovery card has usable dimensions');for(let j=i+1;j<boxes.length;j++)assert.ok(!overlaps(boxes[i],boxes[j]),`Directory ${width}: closed cards overlap`);}
  await cards.first().scrollIntoViewIfNeeded();await settled(page);
  const title=cards.first().locator('.rd-card-copy h3');assert.ok(await title.isVisible(),'Directory title visible');
- await directoryTrace(page,'before',width,'suite');
  const face=await cards.first().boundingBox();const scrollBeforeOpen=await page.evaluate(()=>scrollY);const titleBox=await title.boundingBox();assert.ok(titleBox.y>=face.y&&titleBox.y+titleBox.height<=face.y+face.height,'Directory title stays within face');
+ const metrics=()=>cards.first().evaluate(el=>{
+  const intro=el.closest('.eb-page--places').querySelector('.rd-intro--placez');
+  return {scrollY,viewport:document.documentElement.clientWidth,source:el.getBoundingClientRect().width,
+    introHeight:intro.getBoundingClientRect().height,focus:document.activeElement?.tagName};
+ });
+ const initial=await metrics();
  await cards.first().click({position:{x:60,y:75}});await settled(page);
  const dialog=await checkPlaceStage(page);
  await dialog.getByText('Fresh detail for QA Cafe 1',{exact:true}).waitFor();
+ const locked=await metrics();
  await page.screenshot({path:`/tmp/directory-${width}-expanded.png`});
  await page.keyboard.press('Escape');await placeDialog(page).waitFor({state:'hidden'});await settled(page);
- await directoryTrace(page,'returned',width,'suite');
  const returned=await cards.first().boundingBox();
+ const restored=await metrics();
+ console.log('DIRECTORY_RETURN',JSON.stringify({width,initial,locked,restored,documentY:[face.y+scrollBeforeOpen,returned.y+restored.scrollY]}));
+ near(locked.source,initial.source,'Directory keeps card width while open');
+ near(locked.introHeight,initial.introHeight,'Directory keeps intro wrapping while open');
+ near(restored.scrollY,initial.scrollY,'Directory restores scroll offset');
+ near(restored.introHeight,initial.introHeight,'Directory restores intro height');
  near(returned.x,face.x,'Directory grid restores source x');
  near(returned.y+await page.evaluate(()=>scrollY),face.y+scrollBeforeOpen,'Directory grid restores document y');
  await page.close();

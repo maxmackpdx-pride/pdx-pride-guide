@@ -44,5 +44,9 @@ function ProfileFlyers() {
   const selected = rows?.find(row => row.id === id && hasPublicEventFlags(row));
   return <><Events/>{selected && <EventzExpanded event={selected} onClose={() => history.back()}/>}</>;
 }
-const Page = qaRoute.includes('adult-gate') ? AdultGateFixture : qaRoute.includes('boards') ? Boards : qaRoute.includes('directory') ? Directory : qaRoute.includes('events') ? ProfileFlyers : Resources;
+const MapHost=React.lazy(()=>import('@/pages/UnifiedMap'));
+function PlacezShell(){
+  return <React.Suspense fallback={null}><MapHost inlineRoom="placez"/></React.Suspense>;
+}
+const Page = qaRoute.includes('placez-shell') ? PlacezShell : qaRoute.includes('adult-gate') ? AdultGateFixture : qaRoute.includes('boards') ? Boards : qaRoute.includes('directory') ? Directory : qaRoute.includes('events') ? ProfileFlyers : Resources;
 createRoot(document.getElementById('root')!).render(<QueryClientProvider client={queryClient}><AuthProvider><ThemeProvider><InboxSheetProvider><React.Profiler id="zay-whole-page" onRender={(_id,phase,actualDurationMs,baseDurationMs)=>{if(window.__zayWholePageProfilerEnabled)window.__zayWholePageProfiler?.push({phase,actualDurationMs,baseDurationMs});}}><Page/></React.Profiler></InboxSheetProvider></ThemeProvider></AuthProvider></QueryClientProvider>);
