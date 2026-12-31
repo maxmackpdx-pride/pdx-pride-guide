@@ -1,3 +1,11 @@
+:root {
+  --home-dock-height: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-height: 700px) {
+  :root {
+    --home-dock-height: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
 #root:has(.app-shell--mobile-home), .app-shell.app-shell--mobile-home {
   min-height: 0;
   height: 100dvh;
@@ -8,7 +16,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --rim-clearance: 44px;
   --rim-gap: 22px;
-  --dock: calc(58px + env(safe-area-inset-bottom, 0px));
+  --dock: var(--home-dock-height);
   --peek: calc(var(--dock) + 70px + var(--rim-gap));
   --room-height: 290px;
   --half-top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - var(--room-height)));
@@ -85,10 +93,7 @@
   transition: top .3s cubic-bezier(.23,.85,.25,1), transform .3s cubic-bezier(.23,.85,.25,1);
 }
 .mobile-home[data-room=needz] { --rim-clearance: 62px; }
-/* Taller phones give the world ribbon room for its dial curve. */
-@media (min-height: 700px) {
-  .mobile-home { --dock: calc(72px + env(safe-area-inset-bottom, 0px)); }
-}
+
 .mobile-home__sheet > .mobile-lip { margin-top: var(--rim-gap); }
 /* Keep the top half of the mark clear of the counters at full extension. */
 .mobile-home__sheet[data-stop=full]:not([data-dragging])::before {
@@ -266,3 +271,10 @@
   .mobile-home { --half-top: var(--rim-clearance); }
 }
 @media (prefers-reduced-motion: reduce) { .mobile-home__sheet { transition: none; } }
+
+/* Only a mounted drawer owns vertical overscroll at the viewport boundary.
+   Keep native scroll, pinch zoom and ordinary reload available. */
+html:has(.mobile-home[data-no-pull-to-refresh]),
+body:has(.mobile-home[data-no-pull-to-refresh]) {
+  overscroll-behavior-y: contain;
+}

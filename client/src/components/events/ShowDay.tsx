@@ -1,3 +1,4 @@
+import { weekdayStyle } from "@/lib/dsColors";
 import {useContext, useLayoutEffect, useRef, useState, type CSSProperties} from "react";
 import { CalendarDays, ChevronRight, Search } from "lucide-react";
 import { Link } from "wouter";
@@ -13,7 +14,10 @@ import "./ShowDay.css";
 
 const named=(day:string)=>new Date(day+"T12:00Z");
 const stamp=(day:string)=>named(day).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
-const dayTone=(day:string)=>({"--show-color":"var(--day-"+named(day).toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"}).toLowerCase()+", var(--room-eventz))"} as CSSProperties);
+const dayTone=(day:string)=>{
+  const tone=weekdayStyle(named(day).toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"}));
+  return {...tone,"--show-color":tone["--weekday"]} as CSSProperties;
+};
 export function VoteForBoth({first,second,signedIn,signIn}:{
   first:Item;second:Item;signedIn:boolean;signIn:()=>void;
 }){
@@ -30,10 +34,12 @@ export default function ShowDay({today,now,items,onOpen,loading,error,retry,sign
   const [dates,setDates]=useState(false);
   const [custom,setCustom]=useState("");
   const clock=now??Date.now();
+  const dayStamp = (day:string) => <span style={dayTone(day)}>{stamp(day)}</span>;
+  const range = <>{dayStamp(today)} to {dayStamp(dateAfter(today,6))}</>;
   const choices=[
-    {id:"today",label:eveningLabel(today,clock),date:stamp(today)},
-    {id:"tomorrow",label:"Tomorrow",date:stamp(dateAfter(today,1))},
-    {id:"week",label:"This week",date:stamp(today)+" to "+stamp(dateAfter(today,6))},
+    {id:"today",label:eveningLabel(today,clock),date:dayStamp(today)},
+    {id:"tomorrow",label:"Tomorrow",date:dayStamp(dateAfter(today,1))},
+    {id:"week",label:"This week",date:range},
   ] as const;
   const list=upcoming(items,custom||today,custom?"today":section).filter(r=>!custom||r.day===custom);
   const rows=groupShows(list);
@@ -78,7 +84,7 @@ export default function ShowDay({today,now,items,onOpen,loading,error,retry,sign
     {loading?<p role="status">Loading shows…</p>:error?<div role="alert"><p>Shows couldn’t load.</p>
       <button className="ez-pair" type="button" onClick={retry}>Try again</button></div>:
     section==="week"? <section className="ez-brief">
-      <header><h2>Portland</h2>{choose}<span>{stamp(today)} to {stamp(dateAfter(today,6))}</span></header>
+      <header><h2>Portland</h2>{choose}<span>{range}</span></header>
       {list.slice(0,limit).map(r=>show(r,true))}
       <Link className="ez-pair" href="/flyer-wall" state={{flyerFromZaylist:true}}>Open Flyer Wall</Link>
     </section>:rows.slice(0,limit).map(([a,b],i)=>

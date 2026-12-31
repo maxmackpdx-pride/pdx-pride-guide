@@ -68,8 +68,8 @@ export function InboxLanes({lane,select,find,children,close}:Props) {
   },[current,find,lane,loading,select]);
   const back = () => {setDetail(null);action.reset();};
   const open = (item:Detail) => {select(current);setDetail(item);};
-  const row = (key:string,label:string,title:string,subtitle:ReactNode,cta:string,run:()=>void,screen?:string) =>
-    <button type="button" className="il-row" key={key} onClick={run} disabled={action.isPending} data-inbox={screen}>
+  const row = (key:string,label:string,title:string,subtitle:ReactNode,cta:string,run:()=>void,screen?:string,destination?:"gigz"|"houz"|"ridez"|"afterz") =>
+    <button type="button" className="il-row" key={key} onClick={run} disabled={action.isPending} data-inbox={screen} data-destination={destination}>
       <span>
         <span className="il-kicker">{label}</span>
         <strong>{title}</strong>
@@ -128,14 +128,15 @@ export function InboxLanes({lane,select,find,children,close}:Props) {
             const area = w.target==="gigz" ? "Gigz" : review || w.target==="access" ? "Administration" : "Haüz";
             return row("work"+w.key,area+" / "+date.format(Date.parse(w.at)),review ? "Approve a manager?" : w.title,
               review ? "A property manager application is pending." : "",review ? "Open decision" : "View request",
-              ()=>review ? open({type:"work",key:w.key}) : action.mutate(w.key),review ? "B16" : undefined);
+              ()=>review ? open({type:"work",key:w.key}) : action.mutate(w.key),review ? "B16" : undefined,
+              w.target==="gigz" ? "gigz" : area==="Haüz" ? "houz" : undefined);
           }
           if (entry.kind==="pickup") {
             const s=entry.item;
             return row("pickup"+s.id,"Ridez / @"+s.peer,s.title,
               (s.driver ? "Waiting for a reply about " : "Move pickup to ")+moment(s.proposedAt!)+(s.driver ? "." : "?"),
               s.driver ? "View proposal" : "Review pickup",
-              ()=>open({type:"pickup",id:s.id,version:s.version}));
+              ()=>open({type:"pickup",id:s.id,version:s.version}),undefined,"ridez");
           }
           if (entry.kind==="invite") {
             const g=entry.item;
@@ -143,7 +144,7 @@ export function InboxLanes({lane,select,find,children,close}:Props) {
               g.role==="waitlisted" ? "On the waitlist" : g.role==="pending" ? "Waiting for the host" : "",
               id==="answer" ? "Open invitation" : "Review request",()=>{
                 close();navigate("/b?drawer=afterz&tab=invites&gathering="+encodeURIComponent(g.id));
-              });
+              },undefined,"afterz");
           }
           const p=entry.item, poll=p.poll, status=poll?.pick ? "The group picked a show." : "";
           const joined = p.members.filter(m=>m.status==="joined").length;

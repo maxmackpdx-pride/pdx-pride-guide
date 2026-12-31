@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { DrawerCalendarDay } from "@shared/drawerTop";
-import { dayAccentToken } from "@/lib/dsColors";
+import { dayAccentToken, weekdayStyle } from "@/lib/dsColors";
 import "./DrawerTop.css";
 
 /**
@@ -37,7 +37,7 @@ export default function PlacezCalendarFilter({
               key={day.key}
               type="button"
               className="pz-calendar-day drawer-cal__day"
-              style={{ "--piece": dayAccentToken(day.weekday), "--day": dayAccentToken(day.weekday) } as CSSProperties}
+              style={{ ...weekdayStyle(day.weekday), "--piece": dayAccentToken(day.weekday), "--day": dayAccentToken(day.weekday) } as CSSProperties}
               role="option"
               aria-selected={pressed}
               aria-pressed={pressed}

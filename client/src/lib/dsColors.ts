@@ -58,3 +58,12 @@ export function dashVarToDsAccent(cssVar: string): string {
   if (v.includes("green")) return "green";
   return "lime";
 }
+/** Shared by recurring labels and dated calendar cells. Dates are formatted by their owner. */
+export function weekdayStyle(label: string) {
+  const code = label.trim().slice(0, 3).toUpperCase();
+  const valid = (EVENT_WEEK_DAYS as readonly string[]).includes(code);
+  return {
+    "--weekday": valid ? dayAccentToken(code) : "var(--day-unknown)",
+    "--weekday-label": valid ? dayTextToken(code) : "var(--day-unknown)",
+  };
+}

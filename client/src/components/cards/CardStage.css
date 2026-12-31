@@ -47,10 +47,149 @@
 .zay-card-stage.placez-stage .place-modal-overlay { display: block; padding: 0; backdrop-filter: none; background: transparent; }
 /* The scroll lock pins the body at its saved scroll offset. Keep its sticky
    header on screen while opening from a poster far down the board. */
-body:has(> .zay-card-stage[data-active]) .site-header.site-header--glass { position: fixed; inset-inline: 0; margin-inline: auto; margin-block-start: 0; }
+body:has(.zay-card-stage[data-active]) .site-header.site-header--glass { position: fixed; inset-inline: 0; margin-inline: auto; margin-block-start: 0; }
 
 .map-place-preview { width: min(380px, calc(100% - 32px)); }
 
 .zay-card-stage--expanded > .evz-x[data-card-motion="shared"] { animation: none; }
 
 .zay-card-stage__scrim { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+/* The raised card shares its visit but sits outside the transformed sheet. */
+body:has(.mobile-home) .zay-card-stage--expanded:has(> .evz-x),
+.zay-card-stage[data-drawer-card].zay-card-stage--expanded {
+  inset-block: max(8px, var(--card-stage-top, 0px), env(safe-area-inset-top, 0px))
+    max(var(--card-stage-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: start;
+}
+body:has(.mobile-home) .zay-card-stage--expanded > .evz-x,
+.zay-card-stage[data-drawer-card].zay-card-stage--expanded > .evz-x { align-self: start; }
+.drawer-stage > .drawer-card-scroll {
+  box-sizing: border-box;
+  width: min(620px, calc(100% - 20px));
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--ink-800);
+  color: var(--text-hi);
+}
+.inbox-profile-stage > .b-profile-cover { position: absolute; inset: 0; }
+.inbox-profile-stage > .b-profile {
+  position: relative; inset: auto; margin: 0; max-height: 100%; box-sizing: border-box;
+}
+.drawer-card-scroll .mc { margin-block: 0; }
+.drawer-card-close {
+  position: sticky; top: 0; z-index: 2; min-height: 44px; padding-inline: 16px;
+  background: var(--ink-800); color: var(--text-hi); border: 0; cursor: pointer;
+}
+
+/* Reuse the event poster's fade while retaining each world's own art,
+   image crop, action controls and surface token. */
+:is(.zay-card-stage[data-drawer-card], #pzrDetail .pzr-sheet) {
+  --card-fade: linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.12) 32%,rgba(3,4,5,.58) 54%,var(--pzr-s1, var(--ink-800)) 88%);
+}
+.zay-card-stage[data-drawer-card] .mc-cover:has(img)::after,
+.zay-card-stage[data-drawer-card] .rg-detail-art::after,
+.zay-card-stage[data-drawer-card] .outz-native-expanded-hero .outz-expanded-identity::before {
+  content:""; position:absolute; inset:0; background:var(--card-fade);
+  pointer-events:none;
+}
+.zay-card-stage[data-drawer-card] .outz-expanded-identity { isolation:isolate; }
+.zay-card-stage[data-drawer-card] .outz-expanded-identity::before { z-index:-1; }
+html:has(.mobile-home) #pzrDetail .pzr-sheet:has(> .pzr-venue-title + .pzr-d-art) {
+  display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > .pzr-d-art {
+  grid-area:1/1; width:100%; margin:0; border-radius:0;
+  height:100%; min-height:clamp(230px,38dvh,370px); max-height:none; aspect-ratio:auto;
+  padding-bottom:80px; box-sizing:border-box;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > .pzr-d-art::after {
+  display:block; inset:0; height:auto;
+  background:var(--card-fade); box-shadow:none;pointer-events:none;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > .pzr-venue-title {
+  grid-area:1/1; align-self:end; z-index:1; text-align:center; padding:96px 22px 18px;
+}
+html:has(.mobile-home) #pzrDetail .pzr-venue-title .pzr-d-name {
+  font:800 clamp(25px,7.7vw,31px)/.98 var(--font-display);
+  overflow-wrap:anywhere; text-wrap:balance;
+}
+html:has(.mobile-home) #pzrDetail .pzr-sheet > button { z-index:3; }
+
+.zay-card-stage[data-drawer-card].outz-family-stage { padding-block:0; }
+
+/* Phone map only. Keep the dismissible stage over the whole visit while
+   reserving space above its sheet, independent of the drawer's snap point. */
+@media (max-width: 959px) {
+  html:has(.mobile-home > .mobile-world-dock) {
+    --map-detail-space: max(env(safe-area-inset-top, 0px), 26dvh);
+  }
+  html:has(.mobile-home > .mobile-world-dock)
+  .zay-card-stage--expanded:is([data-drawer-card], :has(> .evz-x), .inbox-profile-stage, .placez-stage) {
+    --map-detail-sheet: 1;
+    --sheet-space: var(--map-detail-space);
+    inset-block: 0 max(var(--home-dock-height), var(--card-stage-bottom, 0px));
+    padding-block: max(var(--sheet-space), var(--card-stage-top, 0px)) 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: end;
+  }
+  html:has(.mobile-home > .mobile-world-dock) .zay-card-stage--expanded > .evz-x {
+    align-self: end;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.calm-mode,[data-calm="true"]):has(.mobile-home > .mobile-world-dock)
+    .zay-card-stage--expanded > :is(.drawer-card-scroll,.b-profile,.placez-native-overlay,.outz-native-dialog):not([data-card-motion]) {
+      animation: map-sheet-up .3s cubic-bezier(.2,.8,.2,1);
+    }
+    @keyframes map-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+  }
+}
+
+/* These existing forms portal outside the active sheet. Scope them to a
+   destination or a suspended map profile, never standalone sign-in or edit. */
+@media (max-width: 959px) {
+  @media not (prefers-reduced-transparency: reduce) {
+    html:has(.mobile-home > .mobile-world-dock)
+    .zay-card-stage--expanded:is([data-drawer-card], :has(> .evz-x), .inbox-profile-stage, .placez-stage) > .zay-card-stage__scrim {
+      opacity: .48;
+    }
+  }
+  html:has(.mobile-home > .mobile-world-dock) {
+    --map-child-height: calc(100dvh - var(--map-detail-space) - min(32px, 4dvh) - var(--home-dock-height));
+  }
+  html:has(.mobile-home > .mobile-world-dock):has(.outz-native-dialog) .pdx-auth-scrim,
+  html:has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close) .mp-modal-overlay {
+    align-items: end;
+    padding: 0 12px var(--home-dock-height);
+    box-sizing: border-box;
+  }
+  html:has(.mobile-home > .mobile-world-dock):has(.outz-native-dialog) .pdx-auth-scrim > .pdx-auth-panel,
+  html:has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close) .mp-modal {
+    max-height: var(--map-child-height);
+    box-sizing: border-box;
+    border-radius: 18px;
+    overscroll-behavior: contain;
+  }
+  html:has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close)
+  .profile-edit-drawer.event-modal.event-modal--reference {
+    inset-block: auto var(--home-dock-height);
+    translate: none;
+    inset-inline: 12px;
+    margin-inline: auto;
+    height: var(--map-child-height) !important;
+    max-height: var(--map-child-height) !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.calm-mode,[data-calm="true"]):has(.mobile-home > .mobile-world-dock):has(.outz-native-dialog)
+    .pdx-auth-scrim > .pdx-auth-panel,
+    html:not(.calm-mode,[data-calm="true"]):has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close)
+    :is(.mp-modal, .profile-edit-drawer.event-modal):not([data-state="closed"]) {
+      animation: map-sheet-up .3s cubic-bezier(.2,.8,.2,1);
+    }
+  }
+}

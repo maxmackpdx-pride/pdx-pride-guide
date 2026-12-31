@@ -4,8 +4,11 @@ import { Router, useLocation, type RouterProps } from "wouter";
 import { useHistoryState, useSearch } from "wouter/use-browser-location";
 
 type Visit = { id: string; path: string; search: string };
+// A card belongs to its visit. Detach, remember scroll and restore focus
+// together with the drawer when the user opens another destination.
+export const VisitHost = createContext<HTMLElement | null>(null);
 export const ActiveDrawer = createContext(true);
-type HandOff = { drawerVisit?: string; fromDrawer?: boolean; eventFromBrowse?: boolean; builderFromBrowse?: boolean; flyerFromZaylist?: boolean };
+type HandOff = { placeSearch?: string; drawerVisit?: string; fromDrawer?: boolean; eventFromBrowse?: boolean; builderFromBrowse?: boolean; flyerFromZaylist?: boolean };
 
 // Save just a visit key. Filters, members, locations and drafts stay in the
 // mounted component and never get serialized into another history entry.
@@ -13,7 +16,11 @@ export const navigateDrawer: NonNullable<RouterProps["aroundNav"]> = (navigate, 
   const state: HandOff = options?.state ?? {};
   const handoff = state.fromDrawer || state.eventFromBrowse || state.builderFromBrowse || state.flyerFromZaylist;
   const current: HandOff = window.history.state ?? {};
-  if (options?.replace && current.drawerVisit && !state.drawerVisit) {
+  // A directory dialog is an overlay within the current visit. Preserve
+  // the route and Back entry without detaching the existing map and list.
+  if (state.fromDrawer && state.placeSearch && !options?.replace) {
+    navigate(to, {...options, state: {...state, drawerVisit: current.drawerVisit}});
+  } else if (options?.replace && current.drawerVisit && !state.drawerVisit) {
     // Changing a tab, picker selection or filter replaces this visit.
     navigate(to, { ...options, state: { ...state, fromDrawer: true, drawerVisit: current.drawerVisit } });
   } else if (!options?.replace && (handoff || /[?&](builder|mapRoom)=/.test(to))) {
@@ -61,7 +68,9 @@ function Surface({ visit, active, children }: { visit: Visit; active: boolean; c
   }, [active, container]);
   return <div ref={host} style={{display:"contents"}}>
     {ready && createPortal(<Router hook={() => [visit.path, navigate]} searchHook={() => visit.search}>
-      <ActiveDrawer.Provider value={active}>{children}</ActiveDrawer.Provider>
+      <ActiveDrawer.Provider value={active}>
+        <VisitHost.Provider value={container}>{children}</VisitHost.Provider>
+      </ActiveDrawer.Provider>
     </Router>, container)}
   </div>;
 }
