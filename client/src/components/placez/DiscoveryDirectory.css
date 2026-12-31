@@ -349,6 +349,10 @@ html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
 
 /* Map venue body only. Leave the shared poster, drawer and sheet bounds intact. */
 @media (max-width: 959px) {
+  html:has(.mobile-home > .mobile-world-dock) #pzrDetail .pzr-sheet > .pzr-d-close {
+    border-color: color-mix(in srgb, var(--text-hi) 80%, transparent);
+    &:focus-visible { outline-offset: -1px; }
+  }
   html:has(.mobile-home > .mobile-world-dock) #pzrDetail .pzr-sheet:has(> .pzr-venue-title + .pzr-d-art) {
     --venue-inset: clamp(16px, 5.25vw, 21px);
     --venue-crest: clamp(116px, 20dvh, 176px);
