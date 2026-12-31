@@ -422,6 +422,10 @@ html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
       font: 800 16px/1.15 var(--font-display);
       letter-spacing: .08em;
     }
+    & > a.pzr-route[href^="/b?drawer=gigz&board=gigz&"] {
+      background: var(--board-gigs);
+      color: var(--text-hi);
+    }
     & > .pzr-route:has(+ .pzr-d-acts) { margin-bottom: 24px; }
   }
 }
