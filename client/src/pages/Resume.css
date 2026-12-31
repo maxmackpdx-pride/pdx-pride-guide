@@ -295,7 +295,7 @@
   /* Flat, rounded tape wearing the lit plate stack: black keyline, top bevel,
      floor bloom in the tape's own color. No tilt, no hard offset
      (treatments/brand-motifs + brand-bloom; audit C206, Dec 30 2026). */
-  --resume-tape-color: var(--neon-yellow, #D4FF00);
+  --resume-tape-color: var(--neon-yellow);
   border-radius: var(--chrome-radius-tag, 7px);
   transform: none;
   box-shadow:
@@ -333,42 +333,42 @@ html.calm-mode .resume-tape,
 
 /* Site neon palette for every employer tape */
 .resume-tape--lime {
-  --resume-tape-color: var(--neon-yellow, #D4FF00);
+  --resume-tape-color: var(--neon-yellow);
   background: var(--resume-tape-color);
   color: #111;
 }
 .resume-tape--cyan {
-  --resume-tape-color: var(--neon-cyan, #00ffff);
+  --resume-tape-color: var(--neon-cyan);
   background: var(--resume-tape-color);
   color: #111;
 }
 .resume-tape--magenta {
-  --resume-tape-color: var(--neon-magenta, #FF1FA0);
+  --resume-tape-color: var(--neon-magenta);
   background: var(--resume-tape-color);
   color: #fff;
 }
 .resume-tape--red {
-  --resume-tape-color: var(--neon-red, #FF0000);
+  --resume-tape-color: var(--neon-red);
   background: var(--resume-tape-color);
   color: #fff;
 }
 .resume-tape--blue {
-  --resume-tape-color: var(--neon-blue, #0066FF);
+  --resume-tape-color: var(--neon-blue);
   background: var(--resume-tape-color);
   color: #fff;
 }
 .resume-tape--violet {
-  --resume-tape-color: var(--neon-violet, #7B00FF);
+  --resume-tape-color: var(--neon-violet);
   background: var(--resume-tape-color);
   color: #fff;
 }
 .resume-tape--green {
-  --resume-tape-color: var(--neon-green, #2BFF00);
+  --resume-tape-color: var(--neon-green);
   background: var(--resume-tape-color);
   color: #101014;
 }
 .resume-tape--orange {
-  --resume-tape-color: var(--neon-orange, #FF7B00);
+  --resume-tape-color: var(--neon-orange);
   background: var(--resume-tape-color);
   color: #101014;
 }
