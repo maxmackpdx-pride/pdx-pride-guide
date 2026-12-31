@@ -30,7 +30,7 @@ import { closeOpenCard } from "@/components/cards/react19CardModel";
 import { useOpenCardClose } from "@/hooks/useOpenCardClose";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
-import { dayAccentToken } from "@/lib/dsColors";
+import { dayAccentToken, weekdayStyle } from "@/lib/dsColors";
 import { listingDay, listingPosterUrl } from "@/lib/dsEvent";
 import { formatPacificDateTime } from "@/lib/countdown";
 import { eventTimeLabel } from "@/lib/eventDisplay";
@@ -506,7 +506,7 @@ function EventzExpandedInner({ suggestions, event, onClose, onManage, onOpenEven
                 <div className="evz-x__sech"><span>More at {event.venueName}</span><span className="evz-x__sech-r">Next 7 days</span></div>
                 <div className="evz-x__days">
                   {stripDays.map((d) => (
-                    <button key={d.key} type="button" className={selectedDay?.key === d.key ? "evz-x__day hot" : "evz-x__day"} onClick={() => setVenueDay(d.key)} aria-pressed={selectedDay?.key === d.key}>
+                    <button key={d.key} type="button" style={weekdayStyle(d.dow) as React.CSSProperties} className={selectedDay?.key === d.key ? "evz-x__day hot" : "evz-x__day"} onClick={() => setVenueDay(d.key)} aria-pressed={selectedDay?.key === d.key}>
                       <span className="evz-x__day-d">{d.dow}</span>
                       <span className="evz-x__day-n">{d.num}</span>
                       <span className="evz-x__day-c">{d.events.length ? `${d.events.length} event${d.events.length === 1 ? "" : "s"}` : "–"}</span>

@@ -1,3 +1,4 @@
+import { weekdayStyle } from "./dsColors";
 import type { Event } from "@shared/schema";
 import type { EventListing } from "@shared/multiDayEvents";
 import { EVENT_WEEK_DAY_OPTIONS, EVENT_WEEK_START_DATE } from "@shared/eventWeek";
@@ -299,8 +300,7 @@ export function formatHomeWhen(event: Event): string {
 }
 
 export function dayColorVar(day?: string | null): string {
-  if (!day) return HOME_DAY_META.SAT.color;
-  return HOME_DAY_META[day as HomeDayKey]?.color ?? HOME_DAY_META.SAT.color;
+  return weekdayStyle(day ?? "")["--weekday"];
 }
 
 export function homeListingProps(event: Event) {

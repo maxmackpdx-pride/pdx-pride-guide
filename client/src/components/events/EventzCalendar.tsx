@@ -1,3 +1,4 @@
+import { weekdayStyle } from "@/lib/dsColors";
 import RidePickups from "@/components/plans/RidePickups";
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { EventzMapFilter } from "@/components/demo-b/sharedMapWorld";
@@ -266,7 +267,7 @@ function Calendar(props: Props & {params: URLSearchParams}) {
         }}>
         {rail.map(d => {
           const count = counts.get(d.key) ?? 0;
-          return <button type="button" key={d.key} style={{"--ez-accent":d.color} as CSSProperties}
+          return <button type="button" key={d.key} style={{...weekdayStyle(d.name),"--ez-accent":d.color} as CSSProperties}
             aria-pressed={d.key === day} aria-label={d.name + " " + d.short + ", " + count + (count === 1 ? " event" : " events")}
             onClick={() => {setRange(day === d.key ? "Coming up" : d.key);setLimit(10);}}>
             {d.key === today ? "Today" : d.name}<strong>{d.number}</strong><span aria-hidden>{"•".repeat(Math.min(count,3))}</span>
@@ -316,7 +317,7 @@ function Flyer({row, open, save, saving}: {row: Item; open: Props["onOpen"]; sav
       <span className="ez-art">{poster && poster !== failed ?
         <img loading="lazy" src={poster} alt="" onError={() => setFailed(poster)} /> :
         <><Ticket size={35} aria-hidden />{event.title}</>}</span>
-      <span className="ez-date">{date.name} {date.short} · {time}</span>
+      <span className="ez-date" style={weekdayStyle(date.name) as CSSProperties}>{date.name} {date.short} · {time}</span>
       <strong>{event.title}</strong><span>{event.venueName}</span>
       <span className="ez-facts">{facts}{going && !past ? " · Going" : ""}</span>
     </button>

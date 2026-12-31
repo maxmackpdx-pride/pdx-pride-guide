@@ -1,3 +1,4 @@
+import { weekdayStyle } from "@/lib/dsColors";
 import {useEffect,useLayoutEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {X,Lock,Check} from "lucide-react";
@@ -128,14 +129,14 @@ function Editor({place,member,close,submitted,follow,entry}:Props&{entry?:Saved}
  return <>
  <fieldset disabled={act.isPending} style={{border:0,padding:0,margin:0,minWidth:0}}>
  <legend className="ozh-lab">Weekly availability · Pick one or both</legend>
- <div className="ozh-slots">{weekdays.map(day=><div className="ozh-row" key={day}>
+ <div className="ozh-slots">{weekdays.map(day=><div className="ozh-row" key={day} style={weekdayStyle(day) as React.CSSProperties}>
    <span>{day}</span>
    {periods.map(slot=><button type="button" key={slot} aria-label={day+" "+slot}
      aria-pressed={windows.some(x=>x.day===day&&x.slot===slot)}
      onClick={()=>toggle(day,slot)}>{slot}</button>)}
  </div>)}</div>
  </fieldset>
- <p className="ozh-note"><Lock/><span>Your availability repeats weekly until you edit or stop. When someone matches here, a private chat appears automatically in your Inbox. Matches see your profile and only the time you share.</span></p>
+ <p className="ozh-note"><Lock/><span>Repeats weekly until you edit or stop. Matches here automatically open a private Inbox chat. Only your profile and shared times are visible to matches.</span></p>
  <div className="ozh-btns">
  <button className="ozh-primary" disabled={act.isPending||!windows.length||!dirty} onClick={()=>act.mutate("submit-weekly")}><Check/>Save weekly availability</button>
  {!!entry?.windows?.length&&<><p role="status">{matched(entry)?ready:waiting} Stopping keeps existing chats.</p>
