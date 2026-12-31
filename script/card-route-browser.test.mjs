@@ -81,7 +81,7 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
   dayOfWeek:['WED','THU','FRI','SAT','SUN','MON','TUE','WED'][i],
   eventType:'NIGHTLIFE',admission:'FREE',ageRequirement:'21_PLUS',
   posterUrl:null,imageUrl:null,ticketUrl:null,website:null,lat:null,lng:null,
-  status:'PUBLISHED',isFeatured:false,
+  status:'LIVE',isPublic:true,isPrivate:false,isFeatured:false,
  }));
  const mockApi=route=>{const p=new URL(route.request().url()).pathname;if(route.request().method()!=='GET')return route.abort('blockedbyclient');if(p==='/api/auth/session')return route.fulfill({contentType:'application/json',body:'null'});if(p==='/api/directory')return route.fulfill({json:businesses});if(p==='/api/ads/serve')return route.fulfill({json:{ads:[]}});if(p==='/api/events')return route.fulfill({json:events});if(/^\/api\/events\/\d+$/.test(p)){const event=events.find(item=>item.id===Number(p.split('/').pop()));return route.fulfill({status:event?200:404,json:event??{error:'Not found'}});}if(/^\/api\/directory\/\d+$/.test(p)){const business=businesses.find(item=>item.id===Number(p.split('/').pop()));return route.fulfill({status:business?200:404,json:business?{...business,description:`Fresh detail for ${business.name}`}:{error:'Not found'}});}if(p==='/api/housing')return route.fulfill({json:{posts:[]}});if(p.startsWith('/api/gifting'))return route.fulfill({json:p==='/api/gifting'?gifts:gifts[0]});return route.fulfill({json:[]});};
  await context.route('**/api/**',mockApi);
@@ -99,7 +99,7 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
   const rounds=roundEnv===undefined?[1,2,3,4]:[Number(roundEnv)];
   assert.ok(rounds.every(round=>Number.isInteger(round)&&round>=1&&round<=4),'Profile round must be 1, 2, 3, or 4');
   for(const kind of ['events','resources','boards','directory']){
-   const selector=kind==='events'?'.events-poster-grid [data-card-category="eventz"]':kind==='resources'?'.rd-card[data-card-category="needz"]':kind==='boards'?'.boardz-production-card':'.eb-grid .rd-card[data-card-category="placez"]';
+   const selector=kind==='events'?'.flyer-wall .poster[role="button"][data-event-id]':kind==='resources'?'.rd-card[data-card-category="needz"]':kind==='boards'?'.boardz-production-card':'.eb-grid .rd-card[data-card-category="placez"]';
    for(const round of rounds){
     page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
     const search=kind==='events'?'?window=ALL':kind==='directory'?'?type=ALL&layout=grid':'?layout=grid';
@@ -112,7 +112,11 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
     assert.ok(before.length>=1,kind+': expected production cards');
     const fingerprint=createHash('sha256').update(JSON.stringify(before)).digest('hex').slice(0,16);
     await page.evaluate(()=>{window.__zayWholePageProfiler=[];window.__zayWholePageProfilerEnabled=true;});
-    if(kind==='events')await card.locator('.tonight-card__open').click();
+    if(kind==='events'){
+     const id=await card.getAttribute('data-event-id');
+     await card.focus();await page.keyboard.press('Enter');
+     await page.waitForURL(url=>url.pathname.startsWith('/events/'+id+'/'));
+    }
     else if(kind==='boards')await card.locator('.punk-open-target').click();
     else await card.click({position:{x:kind==='resources'?80:60,y:kind==='resources'?90:75}});
     const expanded=page.locator(kind==='events'?'[data-testid="event-modal"]':kind==='directory'?'.placez-native-dialog':'.zay-card-expanded');
