@@ -339,3 +339,10 @@ html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
   max-height: calc(100% - var(--sheet-top) - var(--home-dock-height));
   border-radius: 26px;
 }
+@media (max-width: 959px) {
+  html:has(.mobile-home > .mobile-world-dock) .pzr-layer .pzr-sheet {
+    --sheet-top: var(--map-detail-space, 26dvh);
+    top: auto;
+    bottom: var(--home-dock-height);
+  }
+}

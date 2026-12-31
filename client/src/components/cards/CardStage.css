@@ -122,3 +122,80 @@ html:has(.mobile-home) #pzrDetail .pzr-venue-title .pzr-d-name {
 html:has(.mobile-home) #pzrDetail .pzr-sheet > button { z-index:3; }
 
 .zay-card-stage[data-drawer-card].outz-family-stage { padding-block:0; }
+
+/* Phone map only. Keep the dismissible stage over the whole visit while
+   reserving space above its sheet, independent of the drawer's snap point. */
+@media (max-width: 959px) {
+  html:has(.mobile-home > .mobile-world-dock) {
+    --map-detail-space: max(env(safe-area-inset-top, 0px), 26dvh);
+  }
+  html:has(.mobile-home > .mobile-world-dock)
+  .zay-card-stage--expanded:is([data-drawer-card], :has(> .evz-x), .inbox-profile-stage, .placez-stage) {
+    --map-detail-sheet: 1;
+    --sheet-space: var(--map-detail-space);
+    inset-block: 0 max(var(--home-dock-height), var(--card-stage-bottom, 0px));
+    padding-block: max(var(--sheet-space), var(--card-stage-top, 0px)) 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: end;
+  }
+  html:has(.mobile-home > .mobile-world-dock) .zay-card-stage--expanded:has(> #ozHeartSheet) {
+    --sheet-space: calc(var(--map-detail-space) + min(32px, 4dvh));
+  }
+  html:has(.mobile-home > .mobile-world-dock) .zay-card-stage--expanded > .evz-x {
+    align-self: end;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.calm-mode,[data-calm="true"]):has(.mobile-home > .mobile-world-dock)
+    .zay-card-stage--expanded > :is(.drawer-card-scroll,.b-profile,.placez-native-overlay,.outz-native-dialog):not([data-card-motion]) {
+      animation: map-sheet-up .3s cubic-bezier(.2,.8,.2,1);
+    }
+    @keyframes map-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+  }
+}
+
+/* These existing forms portal outside the active sheet. Scope them to a
+   destination or a suspended map profile, never standalone sign-in or edit. */
+@media (max-width: 959px) {
+  @media not (prefers-reduced-transparency: reduce) {
+    html:has(.mobile-home > .mobile-world-dock)
+    .zay-card-stage--expanded:is([data-drawer-card], :has(> .evz-x), .inbox-profile-stage, .placez-stage) > .zay-card-stage__scrim {
+      opacity: .48;
+    }
+    html:has(.mobile-home > .mobile-world-dock) .zay-card-stage--expanded:has(> #ozHeartSheet) > .zay-card-stage__scrim {
+      opacity: .28;
+    }
+  }
+  html:has(.mobile-home > .mobile-world-dock) {
+    --map-child-height: calc(100dvh - var(--map-detail-space) - min(32px, 4dvh) - var(--home-dock-height));
+  }
+  html:has(.mobile-home > .mobile-world-dock):has(.outz-native-dialog) .pdx-auth-scrim,
+  html:has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close) .mp-modal-overlay {
+    align-items: end;
+    padding: 0 12px var(--home-dock-height);
+    box-sizing: border-box;
+  }
+  html:has(.mobile-home > .mobile-world-dock):has(.outz-native-dialog) .pdx-auth-scrim > .pdx-auth-panel,
+  html:has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close) .mp-modal {
+    max-height: var(--map-child-height);
+    box-sizing: border-box;
+    border-radius: 18px;
+    overscroll-behavior: contain;
+  }
+  html:has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close)
+  .profile-edit-drawer.event-modal.event-modal--reference {
+    inset-block: auto var(--home-dock-height);
+    translate: none;
+    inset-inline: 12px;
+    margin-inline: auto;
+    height: var(--map-child-height) !important;
+    max-height: var(--map-child-height) !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.calm-mode,[data-calm="true"]):has(.mobile-home > .mobile-world-dock):has(.outz-native-dialog)
+    .pdx-auth-scrim > .pdx-auth-panel,
+    html:not(.calm-mode,[data-calm="true"]):has(.mobile-home > .mobile-world-dock):has(.drawer-stage[inert] .drawer-card-close)
+    :is(.mp-modal, .profile-edit-drawer.event-modal):not([data-state="closed"]) {
+      animation: map-sheet-up .3s cubic-bezier(.2,.8,.2,1);
+    }
+  }
+}

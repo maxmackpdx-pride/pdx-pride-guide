@@ -429,7 +429,11 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
             setDrawerStop("full");
           }
         }}
-        onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
+        onKeyDown={e => {
+          if (e.key !== "Escape" || e.defaultPrevented || !(e.target instanceof Element)) return;
+          // Inline modals can handle Escape on document, after this event bubbles.
+          if (e.currentTarget.contains(e.target) && !e.target.closest('[role="dialog"][aria-modal="true"], dialog[open]')) setStop("peek");
+        }}>
         <div className="mobile-home__band" data-world-control>
           <WorldSlider2 rim onHub={() => { setWorld(0); open("hub"); }}
             discovery={discovery} worldIndex={selected} onWorldChange={choose}
