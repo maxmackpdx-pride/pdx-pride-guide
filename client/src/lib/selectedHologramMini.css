@@ -9,3 +9,23 @@
 .z-mini-hologram-close{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text-hi);font-size:24px;line-height:44px;cursor:pointer;isolation:isolate}
 .z-mini-hologram-close::before{content:"";position:absolute;inset:8px;border-radius:50%;z-index:-1;background:color-mix(in srgb,var(--z-black) 76%,transparent)}
 .z-mini-hologram-open:focus-visible,.z-mini-hologram-close:focus-visible{outline:1px solid var(--holo-origin);outline-offset:-3px}
+
+/* The pinned event dialog reserves space for the standalone website header
+   and dock. A selected hologram already covers both. Fit this dialog to the
+   available screen, preserving the existing event card and its controls. */
+html .mapz-map-dialog.is-expanded.is-event-card:has(.evz-x--map[data-event-id][data-event-date]) {
+  width: 100%;
+  max-width: 100%;
+}
+@media (max-height: 780px) {
+  html .mapz-map-dialog.is-expanded.is-event-card:has(.evz-x--map[data-event-id][data-event-date]) {
+    top: env(safe-area-inset-top, 0px);
+    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Keep the native details scroll area usable in very short viewports. */
+  html .mapz-map-dialog.is-expanded.is-event-card:has(.evz-x--map[data-event-id][data-event-date]) > .mapz-map-object {
+    min-height: 610px;
+  }
+}

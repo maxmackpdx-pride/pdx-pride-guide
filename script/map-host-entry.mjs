@@ -101,6 +101,21 @@ export function mapHostEntry(source) {
     ['history.replaceState({}, "", location.pathname', 'hostElement.isConnected && history.replaceState(history.state, "", location.pathname'],
     ['history.replaceState({}, "", xW(', 'history.replaceState(history.state, "", xW('],
     ['window.history.replaceState(null, "",', 'window.history.replaceState(window.history.state, "",'],
+    // Expand only an activation forwarded by this host preview. Ordinary selections keep the pinned flow.
+    ["\"data-event-id\": s.id,\n\t\t\"data-selected\": a,", "\"data-event-id\": s.id,\n\t\t\"data-event-start\": s.startAt,\n\t\t\"data-selected\": a,"],
+    ["x = () => o(e.id, s.id), S = (e) => {", "x = (click) => {\n\t\tconst at = click?.currentTarget?.dataset.expandOccurrence;\n\t\tif (at == null) return o(e.id, s.id);\n\t\tif (at === s.startAt) o(e.id, { id: s.id, hostStart: at });\n\t}, S = (e) => {"],
+    ["Ft = Fe ? (worldLayer.main ? hostedItems : c).find((e) => e.id === Fe) : void 0,", "Ft = Fe ? (worldLayer.main ? hostedItems : c).find((e) => e.id === Fe && (!Le?.hostStart || e.events.some(event => event.id === Le.id && event.startAt === Le.hostStart))) : void 0,"],
+    // Key by occurrence so repeat listings at one venue cannot reuse another date or card state.
+    ["entity: Ft,\n\t\t\t\teventId: Le,", "entity: Ft,\n\t\t\t\teventId: Le?.hostStart ? Le.id : Le,\n\t\t\t\thostStart: Le?.hostStart,"],
+    ["controller: ht\n\t\t\t}, Fe),", "controller: ht\n\t\t\t}, Le?.hostStart ? JSON.stringify([Fe, Le.id, Le.hostStart]) : Fe),"],
+    ["[l, u] = (0, Z.useState)(!1), d = Rn(n, r ? \"event\" : \"place\")", "[l, u] = (0, Z.useState)(!!e.hostStart), d = Rn(n, r ? \"event\" : \"place\")"],
+    ["x = r ? n.events.find((e) => e.id === r) : yn(n)", "x = r ? n.events.find((event) => event.id === r && (!e.hostStart || event.startAt === e.hostStart)) : yn(n)"],
+    ["(MG, {\n\t\tentity: n,\n\t\tevent: S,", "(MG, {\n\t\tentity: n,\n\t\tevent: e.hostStart ? { ...S, hostHologram: true } : S,"],
+    // The detail API returns the first listing of a series. Keep the selected occurrence and its art.
+    ["let l = (0, Z.useMemo)(() => _n(e, t), [e, t]), u = Number(t.id), [d, f] = (0, Z.useState)(null),", "const occurrenceDetail = (record) => {\n\t\tif (!t.hostHologram) return record;\n\t\tconst row = record.event;\n\t\treturn String(row?.id) === String(t.id) && It(row?.dateStart) === Date.parse(t.startAt)\n\t\t\t? record : { event: l };\n\t};\n\tlet l = (0, Z.useMemo)(() => _n(e, t), [e, t]), u = Number(t.id), [d, f] = (0, Z.useState)(null),"],
+    ["yG(t.data).event ? f(yG(t.data)) : m(!0)", "yG(t.data).event ? f(occurrenceDetail(yG(t.data))) : m(!0)"],
+    ["return d?.event ? {\n\t\t\t...n,\n\t\t\t...yG(d.event)\n\t\t} : n;", "if (t.hostHologram) {\n\t\t\tconst detail = d?.event ? yG(d.event) : {};\n\t\t\treturn { ...n, ...detail, id: n.id, title: n.title, venueName: n.venueName, dateStart: t.startAt,\n\t\t\t\tdateEnd: n.dateEnd, posterImageUrl: n.posterImageUrl, accentColor: e.accent };\n\t\t}\n\t\treturn d?.event ? {\n\t\t\t...n,\n\t\t\t...yG(d.event)\n\t\t} : n;"],
+    ["className: \"evz-x evz-x--map\",\n\t\tstyle:", "className: \"evz-x evz-x--map\",\n\t\t\"data-event-id\": t.hostHologram ? t.id : undefined,\n\t\t\"data-event-date\": t.hostHologram ? iG(t.startAt) : undefined,\n\t\tstyle:"],
   ];
   for (const [from,to] of edits) {
     const index = result.indexOf(from);
