@@ -2,6 +2,7 @@ import {readFileSync,existsSync,mkdirSync,rmSync,writeFileSync,copyFileSync} fro
 import {resolve,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {verifyCityRelease} from './verify-city-release.mjs';
 import {mapHostEntry} from './map-host-entry.mjs';
 const root=resolve(import.meta.dirname,'..');
 export function validateMapRelease(lock){
@@ -14,6 +15,8 @@ export function validateMapRelease(lock){
 }
 function validEntry(name){return typeof name==='string'&&/^[a-zA-Z0-9_./-]+$/.test(name)&&!name.startsWith('/')&&!name.split('/').includes('..');}
 export function prepareMapRelease(output=join(root,'dist/public')){
+ verifyCityRelease(join(root,'client/public/city-map'));
+ if(resolve(output)===join(root,'dist/public'))verifyCityRelease(join(output,'city-map'));
  const lock=validateMapRelease(JSON.parse(readFileSync(join(root,'shared/mapReleaseLock.json'),'utf8')));
  const archive=lock.archiveParts?join(root,'.local',`map-release-${lock.tag}.tar.gz`):join(root,lock.archive);
  if(lock.archiveParts){mkdirSync(join(root,'.local'),{recursive:true});writeFileSync(archive,Buffer.concat(lock.archiveParts.map(file=>readFileSync(join(root,file)))));}
@@ -29,7 +32,13 @@ export function prepareMapRelease(output=join(root,'dist/public')){
  for(const file of [lock.entry,...lock.styles,'maplibre-worker-6.16.0.cjs'])if(!existsSync(join(destination,file)))throw Error(`Pinned map release is missing ${file}`);
  if(/\bprocess\.env\.NODE_ENV\b/.test(readFileSync(join(destination,lock.entry),'utf8')))throw Error('Browser map artifact still contains an unresolved Node environment global');
  const host=JSON.parse(readFileSync(join(root,'shared/mapHostEntry.json'),'utf8'));
- const entry=mapHostEntry(readFileSync(join(destination,lock.entry),'utf8'));
+ const native=readFileSync(join(destination,lock.entry),'utf8');
+ // Cached shells can finish their visit on the exact previous ESM.
+ const previous=mapHostEntry(native,false);
+ const previousDigest=createHash('sha256').update(previous).digest('hex');
+ if(previousDigest!=='432706de0048c7c467ba2751c3bf035d62357146078c5266dc66357a9032d736')throw Error('Previous map host mismatch');
+ writeFileSync(join(destination,'map-host-'+previousDigest.slice(0,12)+'.js'),previous);
+ const entry=mapHostEntry(native);
  const digest=createHash('sha256').update(entry).digest('hex');
  if(digest!==host.sha256||host.entry!==`map-host-${digest.slice(0,12)}.js`)throw Error('Map host entry checksum mismatch');
  writeFileSync(join(destination,host.entry),entry);

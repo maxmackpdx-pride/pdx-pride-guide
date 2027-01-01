@@ -24,6 +24,7 @@ import AuthModal from '@/components/AuthModal';
 import {usePageSeo} from '@/hooks/usePageSeo';
 import release from '@shared/mapReleaseLock.json';
 import {acquirePinnedMapModule} from '@/lib/pinnedMapModule';
+import { attachCity } from '@/lib/city/attachCity';
 import {installSelectedHologramMini} from '@/lib/selectedHologramMini';
 import { MainMap, WorldMapStatus, type WorldMapPhase } from '@/components/demo-b/WorldMap';
 import "@/components/ui/mobile-dock-shell.css";
@@ -145,7 +146,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
      window.history.pushState(state,'',target.pathname+target.search+target.hash);
      setDrawerOpen(true);
    });
-   return store;
+   return Object.assign(store,{attachCity});
  },[user?.id]);
  const ridezPoints=useMemo(()=>isRidez && ridePins.isSuccess ? ridezMapMarkers(ridePins.data) : [],[isRidez,ridePins.data,ridePins.isSuccess]);
  const rideEvent=params.get('rideEvent'),rideDate=params.get('rideDate');

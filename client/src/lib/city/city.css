@@ -1,0 +1,82 @@
+/* Keep the native camera tools. The pinned package's prototype controls
+   are for review, including on a direct city bookmark. */
+.zaylist-unified-map:is([data-live-mode="mapz"],[data-live-mode="boardz"])
+  .app :is(.prototype-settings, .settings-panel) { display: none; }
+.zaylist-unified-map .city-status,
+.zaylist-unified-map .city-retry {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--ink-border-strong);
+  border-radius: 12px;
+  color: var(--text-hi, white);
+  background: color-mix(in srgb, var(--z-black) 88%, transparent);
+  font: 700 14px/1.05 "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.zaylist-unified-map .city-status { pointer-events: none; }
+.zaylist-unified-map .city-status[hidden] { display: none; }
+.zaylist-unified-map .city-retry { top: 26%; left: 50%; min-height: 44px; cursor: pointer; }
+.zaylist-unified-map .city-retry:focus-visible { outline: 2px solid var(--neon-cyan); }
+
+.zaylist-unified-map .city-credits:not([hidden]) {
+  position:absolute;
+  z-index:2;
+  bottom:16px;
+  left:max(24px, env(safe-area-inset-left));
+  display:grid;
+  align-content:center;
+  min-height:44px;
+  max-width:calc(100% - 176px);
+  background:transparent;
+  color:var(--text-hi,white);
+  font:500 11px/1.25 "Barlow", sans-serif;
+  text-decoration:underline;
+  text-underline-offset:2px;
+  text-align:left;
+  text-shadow:0 1px 3px var(--z-black);
+  pointer-events:auto;
+  cursor:pointer;
+}
+.zaylist-unified-map[data-inline-room] .city-credits:not([hidden]) {
+  top:calc(env(safe-area-inset-top,0px) + 28px);
+  left:max(12px,env(safe-area-inset-left));
+  bottom:auto;right:auto;
+}
+@media (max-width:799px) {
+  .zaylist-unified-map:not([data-inline-room]) .city-credits:not([hidden]) {
+    top:calc(env(safe-area-inset-top,0px) + 96px);
+    left:max(12px,env(safe-area-inset-left));
+    bottom:auto;right:auto;
+  }
+}
+.city-sources {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(390px,calc(100vw - 24px));
+  max-height:80dvh;
+  padding:16px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--ink-border-strong);
+  border-radius:16px;
+  color:var(--text-hi,white);
+  background:var(--z-black);
+  font:400 16px/1.55 "Barlow", sans-serif;
+}
+.city-sources[open] { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; }
+.city-sources::backdrop { background:color-mix(in srgb,var(--z-black) 68%,transparent); }
+.city-sources h2 { font:900 21px/1.05 "Barlow Semi Condensed",sans-serif; letter-spacing:.015em; text-transform:uppercase; }
+.city-sources p,.city-sources a { grid-column:1/-1; margin:0; }
+.city-sources a { color:var(--neon-cyan); text-decoration:underline; }
+.city-sources button {
+  min-height:44px; padding:0 12px; color:var(--neon-cyan); cursor:pointer;
+  font:700 16px/1.05 "Barlow Semi Condensed",sans-serif; letter-spacing:.06em; text-transform:uppercase;
+}
+.city-credits:focus-visible,.city-sources :focus-visible { outline:2px solid var(--neon-cyan); }

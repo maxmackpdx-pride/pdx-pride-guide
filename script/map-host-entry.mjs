@@ -15,7 +15,7 @@ const slots = [
   ['welcome chooser', /\bchoices:.*\bonChoose:.*\bonSkip:/s],
 ];
 
-export function mapHostEntry(source) {
+export function mapHostEntry(source, city = true) {
   if (createHash('sha256').update(source).digest('hex') !== 'deea7378c547192c7fe59548ac424a02a4f75a30e4a0ae2063d213b8e272107c') {
     throw Error('Review the new pinned map host contract before adapting its navigation.');
   }
@@ -63,8 +63,8 @@ export function mapHostEntry(source) {
     ['let e = !0, t = async () => {\n\t\t\ttry {\n\t\t\t\tlet t = await $U();', 'if (worldStore.getSnapshot().main) return;\n\t\tlet e = !0, t = async () => {\n\t\t\ttry {\n\t\t\t\tlet t = await $U();'],
     // Camera bookmarks are for dedicated map routes. An invitation or a
     // drawer URL can never seed the public basemap with a private center.
-    ['function vW({ mode: e, nightPoints:', 'function vW({ hostMain, mode: e, nightPoints:'],
-    ['(vW, {\n\t\t\t\tmode: g,', '(vW, {\n\t\t\t\thostMain: !!worldLayer.main, mode: g,'],
+    ['function vW({ mode: e, nightPoints:', city ? 'function vW({ hostMain, hostCity, mode: e, nightPoints:' : 'function vW({ hostMain, mode: e, nightPoints:'],
+    ['(vW, {\n\t\t\t\tmode: g,', city ? '(vW, {\n\t\t\t\thostMain: !!worldLayer.main, hostCity: worldLayer.main?.veiled ? undefined : worldStore.attachCity, mode: g,' : '(vW, {\n\t\t\t\thostMain: !!worldLayer.main, mode: g,'],
     ['let t = e === "afterz" || e === "zaydark" || e === "outzide" ? null : cH(', 'let t = hostMain || e === "afterz" || e === "zaydark" || e === "outzide" ? null : cH('],
     ['let n = cH(new URLSearchParams(location.search));', 'let n = worldStore.getSnapshot().main ? null : cH(new URLSearchParams(location.search));'],
     ['if (n.set("mode", e), n.delete("item"),', 'if (!worldStore.getSnapshot().main && n.set("mode", e), n.delete("item"),'],
@@ -79,6 +79,25 @@ export function mapHostEntry(source) {
     ['onCenter: (e) => {\n\t\t\tot.current ?', 'onCenter: (e) => {\n\t\t\tif (ot.current && worldStore.getSnapshot().main) beforeLocate.current ??= lH(ot.current);\n\t\t\tot.current ?'],
     ['let yt = (0, Z.useRef)(Mj()),', '(0, Z.useLayoutEffect)(() => { if (worldLayer.main?.veiled && beforeLocate.current) { ot.current?.jumpTo(beforeLocate.current); beforeLocate.current = null; } }, [worldLayer.main?.veiled]);\n\tlet yt = (0, Z.useRef)(Mj()),'],
     ['onRuntime: f\n\t\t\t}),', 'onRuntime: state => { f(state); hostRuntime?.(state); }\n\t\t\t}),'],
+    // Only the full host surface gets a City adapter. A picker or a covered
+    // room never starts geometry requests. Style changes retain the camera.
+    ...(city ? [
+    ['let xe = (0, Z.useCallback)(() => k((e) => e + 1), []), Se = (0, Z.useRef)(v);',
+      `const [cityInView, setCityInView] = (0, Z.useState)(false);
+      const allowCity = !!hostCity && (e === "mapz" || e === "boardz");
+      const cityOwns = allowCity && cityInView;
+      (0, Z.useEffect)(() => {
+        const map = b && y.current?.getMap();
+        if (!allowCity || !map) { setCityInView(false); return; }
+        return hostCity(map, setCityInView);
+      }, [hostCity, allowCity, b, w]);
+      let xe = (0, Z.useCallback)(() => k((e) => e + 1), []), Se = (0, Z.useRef)(v);`],
+    ['if (t.id.startsWith("demo-")) continue;', 'if (t.id.startsWith("demo-") || t.id.startsWith("zay-city-")) continue;'],
+    ['if (t) return aH(t, { still: ae || _ === "low" });\n\t}, [\n\t\te,',
+      'if (t && !cityOwns) return aH(t, { still: ae || _ === "low" });\n\t}, [\n\t\tcityOwns, e,'],
+    ['if (t) return GP(t, i, { still: ae || _ === "low" });\n\t}, [\n\t\te,',
+      'if (t && !cityOwns) return GP(t, i, { still: ae || _ === "low" });\n\t}, [\n\t\tcityOwns, e,'],
+    ] : []),
     ['ot.current = e, Q(e);', 'const resume = worldStore.resumeCamera(); if (e && resume) e.jumpTo(resume);\n\t\tot.current = e, Q(e);'],
     ['let t = uH(new URLSearchParams(location.search), lH(e));', 'if (worldStore.getSnapshot().main) return worldStore.rememberCamera(lH(e));\n\t\tlet t = uH(new URLSearchParams(location.search), lH(e));'],
     ['X = aj(g), Ee =', 'X = aj(g === "mapz" ? "boardz" : g), Ee ='],
