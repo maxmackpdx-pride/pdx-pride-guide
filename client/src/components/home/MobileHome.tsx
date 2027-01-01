@@ -1,3 +1,4 @@
+import { InDrawer } from "../cards/CardStage";
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
@@ -84,7 +85,15 @@ function releaseGrip(el: HTMLElement, d: GripTravel, y = d.lastY) {
 }
 
 function HomeGlobe({ paused, discovery, hub }: { paused: boolean; discovery: boolean; hub: boolean }) {
-  const mark = <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="2393" height="824" />;
+  // Guide bloom (brand guide v2 §03): three passes of the mark itself, so each
+  // stop glows in its own color, screen blend, over the black halo (audit C001).
+  const markSrc = "/brand/family/zaylist-primary.svg";
+  const mark = <span className="mobile-home__mark">
+    <img className="mobile-home__mark-bloom mobile-home__mark-bloom--atmos" src={markSrc} alt="" aria-hidden="true" width="2393" height="824" />
+    <img className="mobile-home__mark-bloom mobile-home__mark-bloom--outer" src={markSrc} alt="" aria-hidden="true" width="2393" height="824" />
+    <img className="mobile-home__mark-bloom mobile-home__mark-bloom--inner" src={markSrc} alt="" aria-hidden="true" width="2393" height="824" />
+    <img className="mobile-home__mark-main" src={markSrc} alt="Zaylist" width="2393" height="824" />
+  </span>;
   const { calmMode } = useTheme();
   const [still, setStill] = useState(prefersStillMotion);
   useEffect(() => {
@@ -121,7 +130,10 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
   const inboxHost = useInboxHostRef();
   const { user, loading } = useAuth();
   const [path, navigate] = useLocation();
-  const { drawer: homeDrawer, discovery: homeDiscovery, builder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer(pageRoom);
+  const { drawer: homeDrawer, discovery: homeDiscovery, builder: routeBuilder, closeBuilder, initialType, closeDrawer, openRoom, query } = useHomeDrawer(pageRoom);
+  // The room query returns null and the detail route omits builder.
+  // Treat both as the same state so opening a card keeps the scroll position.
+  const builder = routeBuilder ?? null;
   const discovery = homeDiscovery || !!mapRoom;
   const requested = mapRoom ?? homeDrawer;
   // Keep old Mizzed post and builder URLs working, including guest and map links.
@@ -139,7 +151,7 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
   const guest = !loading && !user;
   const guestTour = guest && !pageRoom && !mapRoom && !drawer;
   const homeEntry: Stop = pageRoom || hubTab==="schedule" || hubTab==="manage" || hubTab==="mizzed" ? "full" : "half";
-  const drawerEntry: Stop = detail ? "full" : mapRoom && !inlineMap ? "half" : entry(drawer);
+  const drawerEntry: Stop = pageRoom ? "full" : mapRoom && !inlineMap ? "half" : entry(drawer);
   function swipeEntry(): Stop | undefined {
     const swipe = window.history.state?.worldSwipe as { url: string; stop: Stop } | undefined;
     const url = query ? path + "?" + query : path;
@@ -222,7 +234,10 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
       setDrawerStop(swipeEntry() ?? drawerEntry);
       // A detail dialog may already have focused itself in a child layout
       // effect. Moving focus back to its drawer would dismiss it on WebKit.
-      if (!body.current?.contains(document.activeElement)) body.current?.focus({ preventScroll: true });
+      if (!body.current?.contains(document.activeElement) &&
+          !document.activeElement?.closest('.zay-card-stage, [role="dialog"]')) {
+        body.current?.focus({ preventScroll: true });
+      }
     } else if (requested === "hub" || memberMizzed) {
       setWorld(0);
       setTab(hubTab === "schedule" || hubTab === "deck" || hubTab === "updates" || hubTab === "manage" || hubTab === "mizzed" ? hubTab : "hub");
@@ -425,7 +440,11 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
             setDrawerStop("full");
           }
         }}
-        onKeyDown={e => { if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) setStop("peek"); }}>
+        onKeyDown={e => {
+          if (e.key !== "Escape" || e.defaultPrevented || !(e.target instanceof Element)) return;
+          // Inline modals can handle Escape on document, after this event bubbles.
+          if (e.currentTarget.contains(e.target) && !e.target.closest('[role="dialog"][aria-modal="true"], dialog[open]')) setStop("peek");
+        }}>
         <div className="mobile-home__band" data-world-control>
           <WorldSlider2 rim onHub={() => { setWorld(0); open("hub"); }}
             discovery={discovery} worldIndex={selected} onWorldChange={choose}
@@ -451,10 +470,11 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
               if (e.key === "ArrowUp") setStop(stop === "peek" ? "half" : "full");
               if (e.key === "ArrowDown") setStop(stop === "full" ? "half" : "peek");
             }}>
-            <span />{guestTour && "Drag"}
+            <span />{guestTour && "Pull"}
           </button>
         </MobileLip>
         <div id="home-drawer" className="mobile-home__body" ref={body} tabIndex={drawer ? -1 : undefined} inert={stop === "peek"}>
+          <InDrawer.Provider value>
           {pageRoom ? <Suspense fallback={<p role="status">Opening page…</p>}>{children}</Suspense> : drawer ? <Suspense fallback={<p role="status">Opening {drawer === "mizzed" ? "Mizzed" : (discovery && worlds[drawerIndex][0] === "boardz" ? "Glitz" : worlds[drawerIndex][1])}…</p>}>
             {drawer === "eventz" ? <EventzDrawer demoB={discovery} />
               : drawer === "placez" ? <PlacezDrawer embedded key={initialType} initialType={initialType} />
@@ -464,6 +484,7 @@ export default function MobileHome({ mapRoom, inlineMap, onMapReveal, mapDrawerO
             : user && <Suspense fallback={<p role="status">Opening Hub…</p>}>
                 <MobileHubBody key={hubVisit} tab={tab} onTab={(next: Tab) => open(next, false, stop === "peek" ? undefined : stop)} />
               </Suspense>)}
+          </InDrawer.Provider>
         </div>
       </section>
       <MobileWorldDock discovery={discovery} index={scrub ?? selected} choose={choose} openWorld={openWorld} />

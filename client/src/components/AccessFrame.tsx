@@ -26,7 +26,7 @@ export function AccessFrame({ screen, label, kicker, title, intro, children, onC
   }, [screen]);
   return createPortal(
     <div className="pdx-auth-scrim" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="pdx-auth-panel" data-access={screen} ref={ref} role="dialog" aria-modal="true"
+      <div className="pdx-auth-panel" data-glass-piece="overlay" data-access={screen} ref={ref} role="dialog" aria-modal="true"
         aria-label={label} tabIndex={-1} onClick={e=>e.stopPropagation()}>
         <div className="access-mast">
           <img src="/brand/family/zaylist-primary.svg" alt="Zaylist" width="148" height="51" />

@@ -1,7 +1,7 @@
 /* Card morphs use the View Transition pseudo tree. Resting card sizes stay on the real elements. */
 ::view-transition-group(.zay-card-morph) {
   animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-timing-function: var(--ease-out);
 }
 ::view-transition-old(.zay-card-morph),
 ::view-transition-new(.zay-card-morph) {

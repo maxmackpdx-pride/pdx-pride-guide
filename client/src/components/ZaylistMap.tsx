@@ -122,10 +122,10 @@ export function ZaylistMap({
     };
     const apply = () => {
       originals.clear();
-      tint("water", "fill-color", mixHex("#2C353C", accent, 0.22));
-      const park = mixHex("#0e0e0e", accent, 0.16);
+      tint("water", "fill-color", mixHex("#303036", accent, 0.22));
+      const park = mixHex("#0b0b0b", accent, 0.16);
       for (const id of ["park_national_park", "park_nature_reserve", "landcover"]) tint(id, "fill-color", park);
-      tint("watername_lake", "text-color", mixHex("#8a8a8a", accent, 0.45));
+      tint("watername_lake", "text-color", mixHex("#8a8a94", accent, 0.45));
     };
     if (map.isStyleLoaded()) apply();
     map.on("style.load", apply);

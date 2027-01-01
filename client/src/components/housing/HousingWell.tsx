@@ -9,6 +9,7 @@
  * onto its own row. Do not reintroduce a suffix special case here.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   clearDynamicTextCache,
   HOUSING_FIT_WITHIN_FRAME,
@@ -167,10 +168,10 @@ export function HousingWell({
       {count > 1 ? (
         <>
           <button type="button" className="hz-nav hz-nav--prev" onClick={step(-1)} aria-label="Previous photo">
-            &#8249;
+            <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
           <button type="button" className="hz-nav hz-nav--next" onClick={step(1)} aria-label="Next photo">
-            &#8250;
+            <ChevronRight size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
         </>
       ) : null}
@@ -183,6 +184,7 @@ export function HousingWell({
             height: frameH || undefined,
             visibility: showName ? "visible" : "hidden",
           }}
+          role={title ? "img" : undefined}
           aria-label={title || undefined}
         >
           {layout.lines.map((line, i) => (

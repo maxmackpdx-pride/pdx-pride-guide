@@ -171,7 +171,7 @@ export const discoveredQueerEvents20260928 = [
   },
   {
     "title": "Shock Show in Space",
-    "description": "Sci-fi horror drag show hosted by XO Skeleton, featuring Portland drag performers. Doors 7 p.m.; show 8–10 p.m. Ages 21+. Listed admission $18.",
+    "description": "Sci-fi horror drag show hosted by XO Skeleton, featuring Portland drag performers. Doors 7 p.m.; show 8 to 10 p.m. Ages 21+. Listed admission $18.",
     "venueName": "Clinton Street Theater",
     "address": "2522 SE Clinton St, Portland, OR 97202",
     "lat": null,
@@ -315,7 +315,7 @@ export const discoveredQueerEvents20260928 = [
   },
   {
     "title": "The Big Trans Comedy Show",
-    "description": "Hear You Loud & Queer presents an all-trans stand-up lineup celebrating Trans Awareness Month, with proceeds benefiting SMYRC. Doors 7 p.m.; show 8 p.m. Ages 18+; ages 18–20 must be accompanied by a parent or guardian.",
+    "description": "Hear You Loud & Queer presents an all-trans stand-up lineup celebrating Trans Awareness Month, with proceeds benefiting SMYRC. Doors 7 p.m.; show 8 p.m. Ages 18+; ages 18 to 20 must be accompanied by a parent or guardian.",
     "venueName": "Alberta Rose Theatre",
     "address": "3000 NE Alberta St, Portland, OR 97211",
     "lat": 45.558981232861,
@@ -363,7 +363,7 @@ export const discoveredQueerEvents20260928 = [
   },
   {
     "title": "Stage Fright Festival",
-    "description": "Queer horror theater festival, October 8–18. Opening preview and trivia: October 8 at 7:30 p.m. Closing Macabre Cabaret: October 18 at 7:30 p.m., lasting 90 minutes. Separate performances take place across the festival; this date range does not mean continuous opening hours. Consult the linked program for each performance, content rating, and ticket.",
+    "description": "Queer horror theater festival, October 8 to 18. Opening preview and trivia: October 8 at 7:30 p.m. Closing Macabre Cabaret: October 18 at 7:30 p.m., lasting 90 minutes. Separate performances take place across the festival; this date range does not mean continuous opening hours. Consult the linked program for each performance, content rating, and ticket.",
     "venueName": "CoHo Theatre",
     "address": "2257 NW Raleigh St, Portland, OR 97210",
     "lat": null,
@@ -387,7 +387,7 @@ export const discoveredQueerEvents20260928 = [
   },
   {
     "title": "QDoc Film Festival",
-    "description": "LGBTQ+ documentary festival at Cinema 21, October 23–25. Festival pass pickup reception is October 23, 5–6:30 p.m.; individual screening times vary. The organizer’s festival-pass listing gives an overall October 23 at 5 p.m. to October 25 at 10 p.m. window; this is not continuous screening or venue operating hours. Check the festival program for screening tickets and age guidance.",
+    "description": "LGBTQ+ documentary festival at Cinema 21, October 23 to 25. Festival pass pickup reception is October 23, 5 to 6:30 p.m.; individual screening times vary. The organizer’s festival-pass listing gives an overall October 23 at 5 p.m. to October 25 at 10 p.m. window; this is not continuous screening or venue operating hours. Check the festival program for screening tickets and age guidance.",
     "venueName": "Cinema 21",
     "address": "616 NW 21st Ave, Portland, OR 97209",
     "lat": null,

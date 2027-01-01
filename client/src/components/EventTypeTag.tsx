@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   EVENT_TYPE_TAG_COLORS,
   isEventTypeFilterLabel,
@@ -31,14 +32,9 @@ export default function EventTypeTag({
     : { color: "var(--text-meta)", borderColor: "var(--text-meta)" };
 
   if (interactive) {
+    // Selected chip draws its edge and tonal fill from the tag color in CSS (audit C096).
     const activeStyle = active
-      ? {
-          color: "#000",
-          background: colors.color,
-          borderColor: colors.borderColor,
-          boxShadow: `0 0 16px ${colors.color}99, 2px 2px 0 rgba(0,0,0,0.7)`,
-          fontWeight: 900 as const,
-        }
+      ? ({ "--tag-c": colors.borderColor } as CSSProperties)
       : undefined;
 
     return (

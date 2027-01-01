@@ -28,10 +28,10 @@ function applyEventPalette(map: MapLibreMap, primary: string, complementary: str
         map.setPaintProperty(layer.id, "text-halo-color", "#050506");
         map.setPaintProperty(layer.id, "text-halo-width", 1.4);
       } else if (layer.type === "line") {
-        const strength = /road|street|bridge|tunnel/i.test(layer.id) ? primary : mixHex("#16161c", primary, 0.38);
+        const strength = /road|street|bridge|tunnel/i.test(layer.id) ? primary : mixHex("#17171d", primary, 0.38);
         map.setPaintProperty(layer.id, "line-color", strength);
       } else if (layer.type === "fill" && /building|water|park|landcover|landuse/i.test(layer.id)) {
-        map.setPaintProperty(layer.id, "fill-color", mixHex("#09090c", primary, /building/i.test(layer.id) ? 0.22 : 0.14));
+        map.setPaintProperty(layer.id, "fill-color", mixHex("#08080c", primary, /building/i.test(layer.id) ? 0.22 : 0.14));
       }
     } catch {
       // CARTO occasionally changes optional layers; keep the rest of the map usable.

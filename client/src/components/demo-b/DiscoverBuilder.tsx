@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
 import { useBuilderClose } from "./builders";
@@ -14,7 +15,9 @@ function Suggestion({ onClose }: Pick<Props, "onClose">) {
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState("idle");
   useBuilderClose(() => {
-    if (status !== "sending" && (status === "sent" || !dirty || window.confirm("Discard your suggestion?"))) onClose();
+    if (status === "sending") return;
+    if (status === "sent" || !dirty) { onClose(); return; }
+    void confirmSheet({ kicker: "NEEDZ · SUGGESTION", title: "Discard your suggestion?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }).then(ok => { if (ok) onClose(); });
   });
   return <div onChangeCapture={() => setDirty(true)} aria-busy={status === "sending"}>
     <ResourceForm resourceSheet={setStatus} onClose={onClose} />

@@ -88,7 +88,7 @@
 
 .resume-hero__name {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-hero);
   font-weight: 900;
   text-transform: uppercase;
   font-size: clamp(3.2rem, 9vw, 6rem);
@@ -147,7 +147,7 @@
 }
 
 .resume-tm {
-  font-family: var(--font-display);
+  font-family: var(--font-hero);
   font-weight: 900;
   font-size: clamp(5rem, 14vw, 8.5rem);
   line-height: 0.8;
@@ -171,8 +171,8 @@
   border-radius: 4px;
   background: var(--neon-yellow, #D4FF00);
   color: #000;
-  border: 3px solid #050505;
-  box-shadow: 4px 4px 0 #050505;
+  border: 3px solid #050506;
+  box-shadow: 4px 4px 0 #050506;
   transform: rotate(-4deg);
 }
 
@@ -185,7 +185,7 @@
     --grad-rainbow,
     linear-gradient(90deg, #00ffff, #D4FF00, #FF1FA0, #FF7B00)
   );
-  border-block: 3px solid #050505;
+  border-block: 3px solid #050506;
   padding-block: 9px;
 }
 
@@ -236,7 +236,7 @@
   flex-direction: column;
   gap: 9px;
   padding: 18px 18px 16px;
-  background: #050505;
+  background: #050506;
   border: 2px solid var(--_c);
   border-radius: 10px;
   box-shadow: 0 0 22px -12px var(--_c);
@@ -262,7 +262,7 @@
 }
 
 .resume-stat__num {
-  font-family: var(--font-display);
+  font-family: var(--font-hero);
   font-weight: 900;
   font-size: 2.7rem;
   line-height: 0.82;
@@ -292,9 +292,22 @@
   color: #111;
   background: var(--neon-yellow, #D4FF00);
   padding: 3px 12px 4px;
-  transform: rotate(-1.6deg);
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  /* Flat, rounded tape wearing the lit plate stack: black keyline, top bevel,
+     floor bloom in the tape's own color. No tilt, no hard offset
+     (treatments/brand-motifs + brand-bloom; audit C206, Dec 30 2026). */
+  --resume-tape-color: var(--neon-yellow);
+  border-radius: var(--chrome-radius-tag, 7px);
+  transform: none;
+  box-shadow:
+    var(--chrome-keyline),
+    var(--chrome-bevel),
+    0 12px 26px -14px color-mix(in srgb, var(--resume-tape-color) 90%, transparent),
+    0 0 18px -4px color-mix(in srgb, var(--resume-tape-color) var(--bloom-alpha, 8%), transparent);
   position: relative;
+}
+html.calm-mode .resume-tape,
+:root[data-calm="true"] .resume-tape {
+  box-shadow: var(--chrome-keyline), var(--chrome-bevel);
 }
 
 .resume-tape::before {
@@ -307,57 +320,57 @@
     rgba(255, 255, 255, 0) 44%,
     rgba(0, 0, 0, 0.07)
   );
+  border-radius: inherit;
   pointer-events: none;
 }
 
 .resume-tape--inline {
   font-size: 0.82em;
   padding: 1px 7px 2px;
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
   white-space: nowrap;
   vertical-align: baseline;
 }
 
 /* Site neon palette for every employer tape */
 .resume-tape--lime {
-  background: var(--neon-yellow, #D4FF00);
+  --resume-tape-color: var(--neon-yellow);
+  background: var(--resume-tape-color);
   color: #111;
-  transform: rotate(-1.4deg);
 }
 .resume-tape--cyan {
-  background: var(--neon-cyan, #00ffff);
+  --resume-tape-color: var(--neon-cyan);
+  background: var(--resume-tape-color);
   color: #111;
-  transform: rotate(1.2deg);
 }
 .resume-tape--magenta {
-  background: var(--neon-magenta, #FF1FA0);
+  --resume-tape-color: var(--neon-magenta);
+  background: var(--resume-tape-color);
   color: #fff;
-  transform: rotate(-0.9deg);
 }
 .resume-tape--red {
-  background: var(--neon-red, #FF0000);
+  --resume-tape-color: var(--neon-red);
+  background: var(--resume-tape-color);
   color: #fff;
-  transform: rotate(1.1deg);
 }
 .resume-tape--blue {
-  background: var(--neon-blue, #0066FF);
+  --resume-tape-color: var(--neon-blue);
+  background: var(--resume-tape-color);
   color: #fff;
-  transform: rotate(-1.2deg);
 }
 .resume-tape--violet {
-  background: var(--neon-violet, #7B00FF);
+  --resume-tape-color: var(--neon-violet);
+  background: var(--resume-tape-color);
   color: #fff;
-  transform: rotate(0.8deg);
 }
 .resume-tape--green {
-  background: var(--neon-green, #2BFF00);
-  color: #101015;
-  transform: rotate(-0.7deg);
+  --resume-tape-color: var(--neon-green);
+  background: var(--resume-tape-color);
+  color: #101014;
 }
 .resume-tape--orange {
-  background: var(--neon-orange, #FF7B00);
-  color: #101015;
-  transform: rotate(1deg);
+  --resume-tape-color: var(--neon-orange);
+  background: var(--resume-tape-color);
+  color: #101014;
 }
 
 /* ── Experience cards ── */
@@ -394,7 +407,7 @@
 }
 
 .resume-xp__card:hover {
-  border-color: #3a3a3a;
+  border-color: #333333;
   box-shadow: 0 0 26px -12px var(--_g);
 }
 

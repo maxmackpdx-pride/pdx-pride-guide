@@ -391,6 +391,15 @@ function recoverToFit(result: ScoredResult, frameH: number, fitWithinFrame: bool
  *                        ratio. Also a per-caller decision, not a default —
  *                        verify against a real regression set before
  *                        adopting a specific threshold elsewhere.
+ * @param readableRowPx   Defaults to null (off). When set, and the winning
+ *                        grouping of a three-word title has a row smaller
+ *                        than this (in the same px units as frameW), the
+ *                        solver also scores the one-word-per-row split and
+ *                        keeps whichever has the larger smallest row. This
+ *                        is the readability candidate service name marks
+ *                        used to force in their own caller; it now lives
+ *                        here so no caller pre-splits a title (audit C208,
+ *                        30 Dec 2026). Authored manual breaks skip it.
  */
 export function solveDynamicText(
   source: string,
@@ -399,6 +408,25 @@ export function solveDynamicText(
   fitWithinFrame: boolean = false,
   preferTwoRows: boolean = false,
   maxNeighborRatio: number | null = null,
+  readableRowPx: number | null = null,
+): DynamicTextResult {
+  const result = solveSearch(source, frameW, frameH, fitWithinFrame, preferTwoRows, maxNeighborRatio);
+  if (readableRowPx === null || !result.sizes.length) return result;
+  const trimmed = String(source).trim();
+  if (/\n/.test(trimmed)) return result;
+  const words = trimmed.toUpperCase().split(/\s+/).filter(Boolean);
+  if (words.length !== MAX_ROWS || Math.min(...result.sizes) >= readableRowPx) return result;
+  const wholeWordRows = recoverToFit(scoreRows(words, frameW, frameH, maxNeighborRatio), frameH, fitWithinFrame);
+  return Math.min(...wholeWordRows.sizes) > Math.min(...result.sizes) ? wholeWordRows : result;
+}
+
+function solveSearch(
+  source: string,
+  frameW: number,
+  frameH: number,
+  fitWithinFrame: boolean,
+  preferTwoRows: boolean,
+  maxNeighborRatio: number | null,
 ): DynamicTextResult {
   const manualRows = String(source)
     .trim()

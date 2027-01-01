@@ -213,7 +213,7 @@ export default function AdminProfileModeration({
         .pp-admin-mod__panel {
           margin-top: 8px;
           padding: 10px;
-          background: #0a0a0f;
+          background: #0a0a0e;
           border: 1px solid #333;
           display: flex;
           flex-direction: column;

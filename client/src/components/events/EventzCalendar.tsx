@@ -1,3 +1,4 @@
+import { weekdayStyle } from "@/lib/dsColors";
 import RidePickups from "@/components/plans/RidePickups";
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { EventzMapFilter } from "@/components/demo-b/sharedMapWorld";
@@ -47,8 +48,8 @@ type Period = typeof periods[number][0];
 const filterTags = DRAWER_TAG_FILTERS.filter(tag => tag.id !== "public" && isEventTypeFilterLabel(tag.label))
   .sort((a,b) => Number(b.id === "21plus") - Number(a.id === "21plus"));
 const sorts = [
-  ["start_time","Soonest"], ["reverse","Latest"], ["title_az","A–Z"], ["title_za","Z–A"],
-  ["venue_az","Venue A–Z"], ["end_time","End time"], ["day_start","Weekday"],
+  ["start_time","Soonest"], ["reverse","Latest"], ["title_az","A to Z"], ["title_za","Z to A"],
+  ["venue_az","Venue A to Z"], ["end_time","End time"], ["day_start","Weekday"],
 ] as const;
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const month = new Intl.DateTimeFormat("en-US", {month: "short", timeZone: "UTC"});
@@ -173,8 +174,8 @@ function Calendar(props: Props & {params: URLSearchParams}) {
   const past = filtered.filter(row => row.past).sort((a,b) => b.start - a.start);
   const weekendDates = props.demoB && (sunday === 0 || weekend.night)
     ? (weekend.night ? "Sunday night" : "Until Mon 2 AM")
-    : calendar[friday].short + " – " + calendar[sunday].short;
-  const labels = ["6 PM – 2 AM", weekendDates,
+    : calendar[friday].short + " to " + calendar[sunday].short;
+  const labels = ["6 PM to 2 AM", weekendDates,
     "Through " + calendar[sunday].short, "All dates"];
 
   function choose(range: Period) {
@@ -266,7 +267,7 @@ function Calendar(props: Props & {params: URLSearchParams}) {
         }}>
         {rail.map(d => {
           const count = counts.get(d.key) ?? 0;
-          return <button type="button" key={d.key} style={{"--ez-accent":d.color} as CSSProperties}
+          return <button type="button" key={d.key} style={{...weekdayStyle(d.name),"--ez-accent":d.color} as CSSProperties}
             aria-pressed={d.key === day} aria-label={d.name + " " + d.short + ", " + count + (count === 1 ? " event" : " events")}
             onClick={() => {setRange(day === d.key ? "Coming up" : d.key);setLimit(10);}}>
             {d.key === today ? "Today" : d.name}<strong>{d.number}</strong><span aria-hidden>{"•".repeat(Math.min(count,3))}</span>
@@ -316,12 +317,12 @@ function Flyer({row, open, save, saving}: {row: Item; open: Props["onOpen"]; sav
       <span className="ez-art">{poster && poster !== failed ?
         <img loading="lazy" src={poster} alt="" onError={() => setFailed(poster)} /> :
         <><Ticket size={35} aria-hidden />{event.title}</>}</span>
-      <span className="ez-date">{date.name} {date.short} · {time}</span>
+      <span className="ez-date" style={weekdayStyle(date.name) as CSSProperties}>{date.name} {date.short} · {time}</span>
       <strong>{event.title}</strong><span>{event.venueName}</span>
       <span className="ez-facts">{facts}{going && !past ? " · Going" : ""}</span>
     </button>
     {!past && <button type="button" className="ez-save" disabled={saving} aria-pressed={saved}
-      aria-label={(saved ? "Remove private save for " : "Save privately to My Schedule, ") + event.title}
+      aria-label={(saved ? "Remove private save for " : "Save privately, ") + event.title}
       onClick={() => save(event.id)}><Bookmark fill={saved ? "currentColor" : "none"} size={18} aria-hidden /></button>}
   </article>;
 }

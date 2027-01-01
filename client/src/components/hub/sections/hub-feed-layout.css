@@ -57,7 +57,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Compact listing face — same hierarchy as HAÜSING / board cards, hub scale. */
+/* Compact listing face — same hierarchy as HAÜZ / board cards, hub scale. */
 .hub-feed-card--listing {
   padding: 10px 10px 12px;
 }
@@ -78,7 +78,7 @@
   height: 148px;
   border-radius: 10px;
   overflow: hidden;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--c, #19e3ff) 55%, #111), #0a0a0c);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c, #19e3ff) 55%, #111), #0a0a0a);
   border: 1px solid #000;
 }
 .hub-feed-board__well img {
@@ -93,7 +93,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 800 56px/1 var(--font-display);
+  font: 800 56px/1 var(--font-hero);
   color: #fff;
   text-shadow: 0 2px 0 #000;
 }

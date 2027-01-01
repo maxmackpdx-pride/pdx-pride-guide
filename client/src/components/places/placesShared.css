@@ -43,8 +43,10 @@
   position: absolute; inset: 0; border-radius: 999px;
   background: linear-gradient(165deg, color-mix(in srgb, var(--page-accent, var(--neon-orange)) 16%, transparent), color-mix(in srgb, var(--z-black) 42%, transparent));
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-  border: 1px solid color-mix(in srgb, var(--page-accent, var(--neon-orange)) 55%, var(--z-black));
-  box-shadow: 0 0 0 2px var(--z-black), 0 0 7px 1px color-mix(in srgb, var(--page-accent, var(--neon-orange)) 36%, transparent), 0 0 14px color-mix(in srgb, var(--page-accent, var(--neon-orange)) 16%, transparent);
+  /* Slider spec (audit C051, Dec 30 2026): edge is the active accent itself,
+     bloom 0 0 18px at 45% and 0 0 42px at 22%. */
+  border: 1px solid var(--page-accent, var(--neon-orange));
+  box-shadow: 0 0 0 2px var(--z-black), 0 0 18px color-mix(in srgb, var(--page-accent, var(--neon-orange)) 45%, transparent), 0 0 42px color-mix(in srgb, var(--page-accent, var(--neon-orange)) 22%, transparent);
   transition: border-color .45s ease, box-shadow .45s ease, background .45s ease;
 }
 @media (min-width: 600px) {

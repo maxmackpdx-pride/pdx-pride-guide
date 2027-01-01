@@ -5,7 +5,6 @@ import RoomComposer from "@/components/board/RoomComposer";
 import { useEffect, useMemo, useState } from "react";
 import BoardMapLocationSetting, { type BoardMapPoint } from "@/components/BoardMapLocationSetting";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import BoardLoadingState from "./BoardLoadingState";
@@ -26,7 +25,7 @@ function deriveTitle(title: string, body: string): string {
   const trimmed = title.trim();
   if (trimmed) return trimmed.slice(0, BOARD_TEXT_LIMITS.title);
   const line = body.trim().split(/\n/)[0] || body.trim();
-  return line.slice(0, BOARD_TEXT_LIMITS.title) || "Missed connection";
+  return line.slice(0, BOARD_TEXT_LIMITS.title) || "Untitled post";
 }
 
 type Props = {
@@ -141,7 +140,7 @@ export default function SpottedCardGrid({
           }}
           aria-expanded={composeOpen}
         >
-          {composeOpen ? <><X size={16} aria-hidden="true" /> Cancel</> : <><ZLineIcon name="add" size={16} /> Saw someone? Write a note</>}
+          {composeOpen ? <><ZLineIcon name="close" size={20} /> Cancel</> : <><ZLineIcon name="add" size={20} /> Saw someone? Write a note</>}
         </button>
       )}
 
@@ -440,7 +439,7 @@ export function MizzedComposer({linkableEvents, onPosted, initialSource, eventSt
             rows={4}
             maxLength={500}
           />
-          <span className="board-copy-sm" style={{ marginTop: 6, display: "block", color: "#6a675f" }}>
+          <span className="board-copy-sm" style={{ marginTop: 6, display: "block", color: "#666666" }}>
             {500 - draftBody.length} left
           </span>
         </label>

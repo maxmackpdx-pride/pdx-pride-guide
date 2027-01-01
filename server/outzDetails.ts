@@ -35,7 +35,7 @@ export function usfsFacts(a: Record<string, unknown>, href: string): OutzSpotFac
     const value = clean(a[field]);
     return !value || /^(none|null|unknown|n\/a|feet)$/i.test(value) ? [] : [{label,value,source:'US Forest Service',href,asOf}];
   });
-  if (!facts.some(f=>f.label==='Fees') && ['Y','N'].includes(String(a.fee_charged))) facts.push({label:'Fees',value:a.fee_charged==='Y'?'Fee charged — check visitor page':'No fee listed in USFS record',source:'US Forest Service',href,asOf});
+  if (!facts.some(f=>f.label==='Fees') && ['Y','N'].includes(String(a.fee_charged))) facts.push({label:'Fees',value:a.fee_charged==='Y'?'Fee charged. Check the visitor page':'No fee listed in USFS record',source:'US Forest Service',href,asOf});
   return facts;
 }
 export function forestVisitorFacts(html: string, href: string): OutzSpotFact[] {

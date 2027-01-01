@@ -9,18 +9,19 @@ import type { GelState } from "./worldGel2";
 import "./WorldSlider2.css";
 
 // Mizzed is a Hub tab. discoveryGel skips its original artwork slot.
+// Owner direction (29 Dec 2026): Scenez sits sixth, in the slot Mizzed left.
 export const worlds = [
   ["hub", "Hub", "/hub"],
   ["placez", "Placez", "/directory"],
   ["afterz", "Afterz", "/map?mode=afterz"],
   ["outzide", "Outzide", "/outzide"],
   ["zaydark", "ZayDark", "/map?mode=zaydark"],
+  ["scenez", "Scenez", "/scenez"],
   ["ridez", "Ridez", "/placez/map?mode=mapz&drawer=ridez"],
   ["houz", "Haüz", "/boardz?board=housing"],
   ["needz", "Needz", "/needz"],
   ["gigz", "Gigz", "/boardz?board=gigz"],
   ["boardz", "Glitz", "/boardz"],
-  ["scenez", "Scenez", "/scenez"],
   ["eventz", "Eventz", "/?drawer=eventz"],
 ] as const;
 // Keep the original deep links outside /b, including the dedicated flyer wall.

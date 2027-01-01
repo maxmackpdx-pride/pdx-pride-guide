@@ -32,7 +32,7 @@ export default function ProfileWidgetGrid({ username, sections, arrangeable = tr
   return (
     <section className="pp-widget-board" data-profile-composition aria-label="Profile sections">
       {arrangeable && <div className="pp-widget-board__toolbar" aria-label="Arrange profile sections">
-        <p>{editing ? "Drag a section heading to move it. On touch, press and hold. Keyboard: Alt + arrow keys." : "Your view · saved on this device"}</p>
+        <p>{editing ? "Pull a section heading to move it. On touch, press and hold. Keyboard: Alt + arrow keys." : "Your view · saved on this device"}</p>
         <div>
           {editing && <button type="button" onClick={() => { save(sections); setRevision(v => v + 1); }}>Reset layout</button>}
           <button type="button" aria-pressed={editing} onClick={() => setEditing(v => !v)}>{editing ? "Done arranging" : "Arrange view"}</button>

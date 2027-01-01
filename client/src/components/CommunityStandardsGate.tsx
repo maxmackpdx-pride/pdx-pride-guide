@@ -21,7 +21,7 @@ function StandardsScroll({ blocks }: { blocks: CommunityStandardsBlock[] }) {
         WebkitOverflowScrolling: "touch",
         padding: "12px 14px",
         border: "2px solid #000",
-        background: "#f7f7f2",
+        background: "#f4f1ea",
         fontSize: "0.88rem",
         lineHeight: 1.55,
         color: "#111",

@@ -57,7 +57,7 @@ export default function QrPass({ token, label }: { token: string; label?: string
     <svg
       viewBox={`0 0 ${size} ${size}`}
       role="img"
-      aria-label={label ?? "Your Zay'list entry code"}
+      aria-label={label ?? "Your Zaylist entry code"}
       shapeRendering="crispEdges"
     >
       <rect width={size} height={size} fill="#ffffff" />

@@ -6,11 +6,11 @@ import {boardMotionTiming} from '../../../../../shared/boardMotion';
 import {boardTextError,BOARD_TEXT_LIMITS} from '../../../../../shared/boardCardPresentation';
 import {housingPrice,housingFaceSlots} from './houz-model.js';
 const house:any={id:12,type:'OFFERING',headline:'A bright room',body:'Full description',areas:['NE'],photos:['room1.jpg','room2.jpg'],rent:'900/mo',budget:null,author:{userId:1,displayName:'Alex',photoUrl:'profile.jpg'},household:[{kind:'OFFPLATFORM',name:'Jo',photoUrl:'jo.jpg'},{kind:'OFFPLATFORM',name:'Sam',photoUrl:'sam.jpg'}],openSlots:1,tags:[],motifChoice:'paper:mount-hood'};
-test('Hoüz adds the poster once, preserves roommates and open spots, and keeps all photos',()=>{
+test('Haüz adds the poster once, preserves roommates and open spots, and keeps all photos',()=>{
  const post=toPunkPost(toBoardPosts('housing',{posts:[house]} as any)[0]);
  assert.equal(post.capacity,4);assert.equal(post.openRooms,1);assert.equal(post.peopleIn,3);
  assert.deepEqual(post.photos,house.photos);assert.equal(post.collageChoice,'mount-hood');
- assert.equal(post.kicker,'JOIN OUR HOÜZ');assert.equal(housingPrice(post.amount,post.priceSuffix),'$900/MO');
+ assert.equal(post.kicker,'JOIN OUR HAÜZ');assert.equal(housingPrice(post.amount,post.priceSuffix),'$900/MO');
  const faces=housingFaceSlots(post);assert.equal(faces.length,4);assert.equal(faces[0].photo,'profile.jpg');assert.equal(faces[3].open,true);
  const withLead=toPunkPost(toBoardPosts('housing',{posts:[{...house,household:[{kind:'MEMBER',role:'LEAD',userId:1},...house.household]}]} as any)[0]);assert.equal(withLead.capacity,4);
 });

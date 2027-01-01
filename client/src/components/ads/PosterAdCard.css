@@ -10,7 +10,7 @@
   --dir-gm: 8;
 }
 .poster-ad:hover { text-decoration: none; color: var(--text-hi); }
-.poster-ad:focus-visible { outline: 3px solid var(--chrome-focus, var(--neon-cyan)); outline-offset: 3px; }
+.poster-ad:focus-visible { outline: 2px solid var(--chrome-focus, var(--neon-cyan)); outline-offset: 3px; }
 .poster-ad > .pdx-glass-sheen, .poster-ad > .pdx-glass-sheen--specular { position: absolute; inset: 0; pointer-events: none; z-index: 1; border-radius: inherit; }
 .poster-ad__media { position: relative; z-index: 2; flex: none; aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: var(--poster-well-bg); }
 .poster-ad__image, .poster-ad__slides, .poster-ad__slide { position: absolute; inset: 0; width: 100%; height: 100%; }

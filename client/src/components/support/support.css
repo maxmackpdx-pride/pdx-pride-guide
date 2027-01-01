@@ -53,7 +53,7 @@
 .support-keepalive .about-v2-donate__copy p {
   font-size: 1.02rem;
   line-height: 1.6;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   margin: 0;
   max-width: 560px;
 }
@@ -258,7 +258,7 @@
   --c: var(--glass-neutral-c2, #b8b8c2);
   --dir-gm: 36;
   background:
-    radial-gradient(90% 70% at 50% 40%, #000 0%, #000 40%, #030304 78%, color-mix(in srgb, #4a4a52 8%, #050408) 100%),
+    radial-gradient(90% 70% at 50% 40%, #000 0%, #000 40%, #030304 78%, color-mix(in srgb, #4a4a52 8%, #08080c) 100%),
     radial-gradient(120% 70% at 50% 120%, rgba(184, 184, 194, 0.12), transparent 56%);
   border: 1px solid color-mix(in srgb, #b8b8c2 38%, #101014);
   box-shadow:
@@ -296,7 +296,7 @@
 .support-sponsors__copy p {
   font-size: 1rem;
   line-height: 1.62;
-  color: var(--text-mid, #c8c5bc);
+  color: var(--text-mid, #c8c4bb);
   max-width: 520px;
   margin: 0 0 18px;
 }
@@ -324,9 +324,9 @@
   overflow: hidden;
   --c: var(--lime, #D4FF00);
   background:
-    radial-gradient(90% 70% at 50% 46%, #000 0%, #000 40%, #050508 100%),
+    radial-gradient(90% 70% at 50% 46%, #000 0%, #000 40%, #050506 100%),
     radial-gradient(100% 80% at 0% 50%, color-mix(in srgb, var(--c) 14%, transparent), transparent 55%);
-  border: 1px solid color-mix(in srgb, var(--c) 28%, #1a1a14);
+  border: 1px solid color-mix(in srgb, var(--c) 28%, #1a1a1a);
   border-left: 3px solid var(--c);
   box-shadow:
     0 0 0 1px #000,
@@ -335,7 +335,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   font-size: 0.92rem;
   line-height: 1.5;
-  color: #d8d4cb;
+  color: #e6e2d9;
 }
 
 .support-sponsors__check .mark {
@@ -398,7 +398,7 @@
 .support-sponsors__lede {
   margin: 10px 0 0;
   font-size: 0.85rem;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   max-width: 420px;
 }
 

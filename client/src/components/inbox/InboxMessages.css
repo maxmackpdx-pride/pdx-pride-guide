@@ -144,7 +144,7 @@
 .b-inbox .wi-recovery li:is([data-origin=gigs],[data-origin=gigz],[data-origin=gig-note]) { --recipient-color: var(--room-gigz-ink); }
 .b-inbox .wi-recovery li:is([data-origin=gifting],[data-origin=giftz]) { --recipient-color: var(--room-giftz); }
 .b-inbox .wi-recovery li[data-origin=artitz] { --recipient-color: var(--room-artitz); }
-.b-inbox .wi-recovery li[data-origin=sellz] { --recipient-color: var(--glitz-silver); }
+.b-inbox .wi-recovery li[data-origin=sellz] { --recipient-color: var(--glitz-platinum); }
 .b-inbox .wi-recovery li > div { min-width: 0; padding-left: 12px; border-left: 4px solid var(--recipient-color); }
 .b-inbox .wi-recovery strong { display: block; font-size: 17px; }
 .b-inbox .wi-recovery button, .b-inbox [data-inbox=U81] p button {

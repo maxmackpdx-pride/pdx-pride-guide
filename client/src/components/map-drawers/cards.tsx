@@ -9,7 +9,6 @@
 import { formatPacificDateTime, formatCardCountdown, parsePacificEventTime } from "@/lib/countdown";
 import { useDrawerClock } from "@/components/drawers/useDrawerClock";
 import {DrawerMiniCard} from "@/components/drawers";
-import { useHeart } from "@/hooks/useHearts";
 import { centerThenOpenFromDrawer } from "@/lib/placezEventsDrawerApi";
 import type { DrawerTopEvent } from "@shared/drawerTop";
 
@@ -32,36 +31,11 @@ export function openDrawerEvent(event: DrawerTopEvent) {
   });
 }
 
-function EventHeart({ event }: { event: DrawerTopEvent }) {
-  const { hearted, toggle } = useHeart("event", String(event.id), {
-    title: event.title,
-    subtitle: event.venueName ?? null,
-    image: event.posterImageUrl ?? null,
-    href: `/events/${event.id}`,
-    accent: event.accentColor ?? null,
-  });
-  return (
-    <button
-      type="button"
-      className="md-heart"
-      aria-pressed={hearted}
-      aria-label={hearted ? "Remove from favorites" : "Add to favorites"}
-      onClick={e => {
-        e.stopPropagation();
-        toggle();
-      }}
-    >
-      {hearted ? "♥" : "♡"}
-    </button>
-  );
-}
-
-/** Mini event card — poster front, title, one meta line, countdown, heart. */
+/** Mini event card — poster front only. Minis carry no heart (glass/event-card-system). */
 export function MiniEventCard({ event }: { event: DrawerTopEvent }) {
   return (
     <article className="md-event-card">
       <DrawerMiniCard event={event} onOpen={openDrawerEvent}/>
-      <EventHeart event={event} />
     </article>
   );
 }

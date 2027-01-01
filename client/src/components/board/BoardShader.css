@@ -52,7 +52,6 @@
 /* Room CSS may load after this module; the background belongs to this shell. */
 html body .board-shader-page[data-shader-room] {
   --page-accent:var(--board-shader-color);
-  --font-body:Inter, system-ui, sans-serif;
   background-color: var(--z-black);
   background-image:
     radial-gradient(ellipse 60% 40% at 20% 15%, rgba(30,30,30,0.45) 0%, transparent 55%),

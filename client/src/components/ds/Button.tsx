@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React from "react";
+import { ArrowRight } from "lucide-react";
 
 /* Shared action appearance and states live in tokens/buttons.css. */
 const ACCENTS = {
@@ -42,7 +43,7 @@ export function Button({
       {leadingIcon}
       {children}
       {trailingIcon}
-      {arrow && <span className="pdxBtn__arrow" aria-hidden="true">&rarr;</span>}
+      {arrow && <span className="pdxBtn__arrow" aria-hidden="true"><ArrowRight size={18} strokeWidth={2.2} /></span>}
     </Tag>
   );
 }

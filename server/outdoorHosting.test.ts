@@ -108,14 +108,15 @@ test("outings respect catalog approval and cohost permissions; board titles resp
   assert.equal((await call(co, 1, "POST", { action: "approve", userId: 2 })).status, 409);
   assert.equal(role(), undefined, "pending Inbox invitations reserve the available seats");
   assert.equal(db.prepare("SELECT state FROM outdoor_cohost_requests WHERE event_id=11 AND user_id=2").pluck().get(), "pending");
-  assert.equal(db.prepare("SELECT COUNT(*) FROM messages").pluck().get(), 0);
+  // The co-host ask itself reaches the host's Inbox (audit C054); no approval message yet.
+  assert.deepEqual(db.prepare("SELECT from_user_id, to_user_id, subject FROM messages").all(), [{ from_user_id: 2, to_user_id: 1, subject: "Co-host request" }]);
   db.exec("UPDATE event_cohost_invites SET status='declined' WHERE event_id=11 AND user_id=3");
   assert.equal(
     (await call(co, 1, "POST", { action: "approve", userId: 2 })).status,
     200,
   );
   assert.equal(role(), "COHOST");
-  assert.deepEqual(db.prepare("SELECT from_user_id, to_user_id FROM messages").all(), [{ from_user_id: 1, to_user_id: 2 }]);
+  assert.deepEqual(db.prepare("SELECT from_user_id, to_user_id FROM messages WHERE subject<>'Co-host request'").all(), [{ from_user_id: 1, to_user_id: 2 }]);
   const board = "/api/communities/hidden/board";
   assert.equal((await call(board, 3)).status, 404);
   assert.equal(

@@ -168,7 +168,7 @@ export function drawVines(e: CanvasRenderingContext2D | OffscreenCanvasRendering
   for(const patch of a) if(patch.stem) {
     const [p,q]=patch.stem, width=patch.stemWidth ?? 2;
     e.save(); e.lineCap='round'; e.beginPath(); e.moveTo(p.x,p.y); e.lineTo(q.x,q.y);
-    e.strokeStyle='#020503'; e.lineWidth=width*1.6; e.stroke();
+    e.strokeStyle='#050506'; e.lineWidth=width*1.6; e.stroke();
     e.strokeStyle='#086626'; e.lineWidth=width; e.stroke();
     e.strokeStyle='#ef1684'; e.lineWidth=width*.28; e.stroke(); e.restore();
   }

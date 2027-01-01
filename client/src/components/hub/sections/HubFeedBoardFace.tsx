@@ -10,7 +10,7 @@ function stopCardNav(e: MouseEvent) {
 }
 
 const KIND_KICKER: Record<string, string> = {
-  housing: "My Hoüz",
+  housing: "Haüz",
   gig: "GIGZ",
   gifting: "GIFTZ",
   sellz: "SELLZ",

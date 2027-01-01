@@ -34,16 +34,28 @@ async function snapshot(page){await geometryReady(page);return page.locator('#qa
 async function documentBox(locator){return locator.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height};});}
 async function openEventDetails(page, trigger) {
  await trigger.click();
- const front=page.locator('.event-front-dialog');
- await front.waitFor();
- const stage=page.locator('.zay-card-stage--front');
- const frontBox=await front.boundingBox(), stageBox=await stage.boundingBox();
- near(frontBox.x+frontBox.width/2,stageBox.x+stageBox.width/2,'event front centered horizontally');
- near(frontBox.y+frontBox.height/2,stageBox.y+stageBox.height/2,'event front centered vertically');
- await front.getByRole('button',{name:/View details/}).click();
+ // The flyer opens the expanded card directly. Verify the centered stage,
+ // exact five destinations and a single modal rather than a second front.
  const details=page.locator('.zay-card-stage--expanded .evz-x[role=dialog]');
  await details.waitFor();await details.locator('[aria-label=Info][aria-hidden=false]').waitFor();
+ const box=await details.boundingBox(), stage=await details.locator('..').boundingBox();
+ near(box.x+box.width/2,stage.x+stage.width/2,'event centered in its stage');
+ assert.ok(box.y>=stage.y-1&&box.y+box.height<=stage.y+stage.height+1,'event fits the stage');
+ assert.equal(await page.locator('.event-front-dialog:visible').count(),0);
+ assert.deepEqual(await details.locator('nav button').allTextContents(),['Feed','Info','People','More','Nearby']);
  return details;
+}
+async function destination(page){
+ await page.locator('[data-card-expanded="true"] .zay-card-expanded').waitFor({state:'attached'});
+ // PausedCard keeps previous destinations mounted in hidden React Activities.
+ // Exactly one dialog may be visible and exposed to assistive technology.
+ const dialog=page.locator('.outz-family-stage .outz-native-dialog[aria-modal=true]:visible');
+ await dialog.waitFor();
+ assert.equal(await page.getByRole("dialog").count(),1);
+ assert.equal(await page.locator('[aria-modal=true]:visible').count(),1);
+ const box=await dialog.boundingBox(), view=page.viewportSize();
+ assert.ok(box.width>200&&box.height>150&&box.x>=-1&&box.y>=-1&&box.x+box.width<=view.width+1&&box.y+box.height<=view.height+1,'one destination fits the viewport');
+ return dialog;
 }
 async function settled(page){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.waitForTimeout(450);}
 
@@ -63,6 +75,10 @@ test('production cards preserve source geometry across viewport and in-flow pres
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const context=await browser.newContext({viewport:{width:1280,height:1000},reducedMotion:'reduce'});
   await context.route('**/api/**',route=>{const p=new URL(route.request().url()).pathname;if(route.request().method()!=='GET')return route.abort('blockedbyclient');if(p==='/api/auth/session')return route.fulfill({contentType:'application/json',body:'null'});
+    // Match the public destination snapshot and board-count envelopes used by DestinationCardById.
+    if(p==='/api/outz')return route.fulfill({json:{data:{destinations:[],catalog:[],communityStays:[]},stale:true}});
+    if(p==='/api/outz/board/counts')return route.fulfill({json:{items:[]}});
+    if(p==='/api/card-notifications')return route.fulfill({json:{outzide:[]}});
     if(p.endsWith('/planning'))return route.fulfill({json:{checked:false,onSiteWindow:false,poster:null,venue:'QA venue',title:'QA Event',open:true,canPostGig:false,gigs:[],rides:null}});
     return route.fulfill({json:[]});});
   await context.route('**/outzide-map/index.html?*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><h2>Destination detail fixture</h2><p>Map internals intentionally isolated from host geometry tests.</p></body></html>'}));
@@ -110,21 +126,28 @@ test('production cards preserve source geometry across viewport and in-flow pres
      restored.forEach((r,i)=>{for(const axis of ['x','y','width','height'])near(r[axis],original[i][axis],`place/${size}: restored source ${i} ${axis}`);});
      continue;
     }
-    if(family==='needz'&&size==='small'&&index===1){await open.focus();await page.keyboard.press('Enter');}else await open.click();await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
+    if(family==='needz'&&size==='small'&&index===1){await open.focus();await page.keyboard.press('Enter');}else await open.click();if(family==='outz')await destination(page);else await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
     const after=await snapshot(page);const expanded=await documentBox(page.locator('[data-card-expanded="true"]'));assert.ok(expanded);
     const openedScroll=await page.evaluate(()=>({x:scrollX,y:scrollY}));near(openedScroll.x,originalScroll.x,`${family}/${size}: no unrequested horizontal scroll`);near(openedScroll.y,originalScroll.y,`${family}/${size}: no unrequested vertical scroll`);
     near(expanded.y,original[index].y,`${family}/${size} col${index+1}: top anchor`);
     if(index===2)near(expanded.x+expanded.width,original[index].x+original[index].width,`${family}/${size}: right anchor`);else near(expanded.x,original[index].x,`${family}/${size} col${index+1}: left anchor`);
     assert.ok(expanded.width>original[index].width||expanded.height>original[index].height,`${family}/${size}: genuinely expanded`);
-    assert.equal(await page.locator('[aria-modal="true"]:visible').count(),0,`${family}/${size}: no floating modal`);
+    if(family==='outz')await destination(page);
+    else assert.equal(await page.locator('[aria-modal="true"]:visible').count(),0,`${family}/${size}: no floating modal`);
     assert.ok(after.some((r,i)=>i!==index&&(Math.abs(r.x-original[i].x)>1||Math.abs(r.y-original[i].y)>1)),`${family}/${size}: neighbors moved`);
     after.forEach((r,i)=>{if(i!==index)assert.ok(!overlaps(expanded,r),`${family}/${size} col${index+1}: overlaps neighbor${i+1}`);});
     if(shots&&index===2)await page.screenshot({path:path.join(shots,`${family}-${size}-${layout}-${strict||'normal'}-right-open.png`),fullPage:true});
-    const close=page.locator('.zay-card-expanded button[aria-label*="Close"], .zay-card-expanded button[aria-label*="close"]').first();
+    const close=family==='outz'?(await destination(page)).getByRole('button',{name:'Close card',exact:true}):page.locator('.zay-card-expanded button[aria-label*="Close"], .zay-card-expanded button[aria-label*="close"]').first();
     await close.click();await page.locator('.zay-card-expanded').waitFor({state:'detached'});await settled(page);
     const restored=await snapshot(page);restored.forEach((r,i)=>{near(r.x,original[i].x,'restored x');near(r.y,original[i].y,'restored y');near(r.width,original[i].width,'restored width');near(r.height,original[i].height,'restored height');});
    }
-   if(family==='event'){await page.locator('#qa-grid button[aria-label^="Add "]').first().click();assert.equal(await page.locator('#qa-saved-count').textContent(),'1','save action still works');assert.equal(await page.locator('.zay-card-expanded').count(),0,'save does not expand');}
+   if(family==='event'){
+    await page.locator('#qa-grid button[aria-label^="Mark interest in"]').first().click();
+    const auth=page.getByRole('dialog',{name:'Log in',exact:true});
+    await auth.waitFor();assert.equal(await page.locator('#qa-saved-count').textContent(),'0','guest cannot RSVP by marking interest');
+    assert.equal(await page.locator('.zay-card-expanded,.evz-x').count(),0,'heart never opens details');
+    await auth.getByRole('button',{name:'Close',exact:true}).click();await auth.waitFor({state:'hidden'});
+   }
    console.log(`PASS ${family}/${size}/${layout}/${strict||'normal'}: sizes, ${['place','event'].includes(family)?'centered portal, restored source':'three anchors, reflow without overlap'}, close/reopen`);
   }
   for(const family of ['outz','event']) {
@@ -136,7 +159,7 @@ test('production cards preserve source geometry across viewport and in-flow pres
    if(family==='event'){
     const details=await openEventDetails(page,first);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile event has no horizontal overflow');
-    await details.getByRole('button',{name:'Next page',exact:true}).click();
+    await details.getByRole('button',{name:'Previous page',exact:true}).click();
     const launch=details.getByRole('button',{name:'At the event',exact:true});
     await launch.click();
     const atEvent=page.locator('dialog.at-event-dialog[open]');
@@ -147,6 +170,7 @@ test('production cards preserve source geometry across viewport and in-flow pres
     await page.keyboard.press('Escape');
     await login.waitFor({state:'hidden'});
     assert.ok(await atEvent.isVisible(),'Closing sign-in returns to the at-event screen');
+    assert.ok(await atEvent.getByRole('button',{name:'Sign in to coordinate a ride'}).evaluate(el=>document.activeElement===el),'Closing sign-in restores its ride action');
     await page.keyboard.press('Escape');
     await atEvent.waitFor({state:'hidden'});
     await launch.click();
@@ -157,13 +181,13 @@ test('production cards preserve source geometry across viewport and in-flow pres
     assert.equal(await first.evaluate(el=>document.activeElement===el),true,'Escape restores event opener focus');
     await page.setViewportSize({width:1280,height:1000});continue;
    }
-   await first.click();await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
+   await first.click();if(family==='outz')await destination(page);else await page.locator('.zay-card-expanded').waitFor({state:'visible'});await settled(page);
    const box=await documentBox(page.locator('[data-card-expanded="true"]'));near(box.x,original[0].x,'mobile left anchor');near(box.y,original[0].y,'mobile top anchor');
    const overflow=await page.evaluate(()=>({viewport:innerWidth,page:document.documentElement.scrollWidth,items:[...document.querySelectorAll('body *')].map(el=>({className:typeof el.className==='string'?el.className:el.tagName,right:Math.round(el.getBoundingClientRect().right)})).filter(el=>el.right>innerWidth).slice(0,9)}));
    assert.ok(overflow.page<=overflow.viewport,'mobile no document horizontal overflow '+JSON.stringify(overflow));
    if(shots&&family==='outz')await page.waitForFunction(()=>[...document.querySelectorAll('#qa-grid img')].every(img=>img.complete),undefined,{timeout:10000});
    if(shots)await page.screenshot({path:path.join(shots,`${family}-small-mobile-open.png`),fullPage:true});
-   const close=page.locator('.zay-card-expanded button[aria-label*="Close"]').first();await close.focus();await page.keyboard.press('Escape');
+   const close=(await destination(page)).getByRole('button',{name:'Close card',exact:true});await close.focus();await page.keyboard.press('Escape');
    await page.locator('.zay-card-expanded').waitFor({state:'detached'});assert.equal(await first.evaluate(el=>document.activeElement===el),true,'Escape returns focus to opener');
    await page.setViewportSize({width:1280,height:1000});
    console.log(`PASS ${family}/small mobile: anchored, no overflow, Escape/focus`);
@@ -182,14 +206,17 @@ test('production cards preserve source geometry across viewport and in-flow pres
     continue;
    }
    await openers.first().click();await page.locator('[data-card-expanded="true"]').waitFor();await settled(page);
-   const second=openers.first();const nextName=await second.getAttribute('aria-label');await second.click();await settled(page);
+   const oldDialog=await destination(page);const oldName=await oldDialog.getAttribute('aria-label');
+   await oldDialog.getByRole('button',{name:'Close card',exact:true}).click();await oldDialog.waitFor({state:'hidden'});await settled(page);
+   const second=openers.nth(1);const nextName=await second.getAttribute('aria-label');await second.click();await settled(page);
+   assert.notEqual(await (await destination(page)).getAttribute('aria-label'),oldName,'second destination has distinct identity');
    assert.equal(await page.locator('[data-card-expanded="true"]').count(),1,`${family}: switching keeps one expanded card`);
    assert.equal(await page.locator('.zay-card-expanded').count(),1,`${family}: old details unmounted`);
    const expanded=page.locator('[data-card-expanded="true"]');
    assert.equal(await expanded.locator(`button[aria-label=${JSON.stringify(nextName)}]`).count(),1,`${family}: opened the newly selected source`);
    const box=await documentBox(expanded);const neighbors=await page.locator('#qa-grid').evaluate(grid=>[...grid.children].filter(el=>el.dataset.cardExpanded!=='true').map(el=>{const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height};}));
    neighbors.forEach(r=>assert.ok(!overlaps(box,r),`${family}: switched card does not overlap neighbor`));
-   await page.locator('.zay-card-expanded button[aria-label*="Close"]').first().click();await page.locator('.zay-card-expanded').waitFor({state:'detached'});
+   await (await destination(page)).getByRole('button',{name:'Close card',exact:true}).click();await page.locator('.zay-card-expanded').waitFor({state:'detached'});
    console.log(`PASS ${family}: sequential selection replaces active details without overlap`);
   }
   assert.deepEqual(errors,[],'no uncaught browser errors');

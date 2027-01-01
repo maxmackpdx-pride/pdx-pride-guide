@@ -3,14 +3,14 @@
 .admin-shell {
   --admin-sidebar-w: 236px;
   --admin-edge: #1a1a1a;
-  --admin-ink: #050505;
+  --admin-ink: #050506;
   --admin-panel: #080808;
-  --admin-row: #0d0d0d;
+  --admin-row: #0b0b0b;
   min-height: 100vh;
   display: flex;
   align-items: stretch;
   background: #0a0a0a;
-  color: var(--text-mid, #c8c5bc);
+  color: var(--text-mid, #c8c4bb);
   font-family: var(--font-body), system-ui, sans-serif;
 }
 
@@ -88,7 +88,7 @@
   background: transparent;
   border: none;
   border-left: 3px solid transparent;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   font-family: var(--font-display), sans-serif;
   font-weight: 700;
   font-size: 15px;
@@ -101,12 +101,12 @@
 
 .admin-shell__nav-btn:hover {
   color: #fff;
-  background: #0d0d0d;
+  background: #0b0b0b;
 }
 
 .admin-shell__nav-btn.is-active {
   color: #fff;
-  background: #0f0f0f;
+  background: #111111;
   border-left-color: var(--lime, #D4FF00);
 }
 
@@ -133,7 +133,7 @@
 .admin-shell__sidebar-foot {
   margin-top: auto;
   padding: 14px 16px;
-  border-top: 1px solid #161616;
+  border-top: 1px solid #141414;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -174,7 +174,7 @@
   margin-top: 2px;
   background: none;
   border: 2px solid #2b2b2b;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   font-family: var(--font-display), sans-serif;
   font-weight: 700;
   font-size: 11px;
@@ -197,7 +197,7 @@
 
 .admin-shell__user-row {
   padding: 13px 16px 16px;
-  border-top: 1px solid #161616;
+  border-top: 1px solid #141414;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -251,7 +251,7 @@
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   margin-bottom: 6px;
 }
 
@@ -274,7 +274,7 @@
 .admin-shell__lede {
   margin: 8px 0 0;
   font-size: 13px;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   max-width: 560px;
   line-height: 1.45;
 }
@@ -322,7 +322,7 @@
 
 .admin-shell__queue-clear {
   border: 2px solid #1f2a12;
-  background: #0a1208;
+  background: #111111;
   padding: 28px 18px;
   text-align: center;
 }
@@ -340,7 +340,7 @@
 .admin-shell__queue-clear p {
   margin: 0;
   font-size: 13px;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 
 .admin-attn-list {
@@ -378,7 +378,7 @@
 
 .admin-attn-card__sub {
   font-size: 12px;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   margin: 3px 0 0;
   line-height: 1.4;
 }
@@ -444,7 +444,7 @@
 .admin-owner-desk-banner p {
   margin: 0;
   font-size: 13.5px;
-  color: #c8c5bc;
+  color: #c8c4bb;
   line-height: 1.45;
 }
 
@@ -464,7 +464,7 @@
 .admin-owner-desk__card {
   border: 2px solid #7B00FF;
   border-radius: 8px;
-  background: linear-gradient(180deg, rgba(123, 0, 255, 0.08), #0d0d0d);
+  background: linear-gradient(180deg, rgba(123, 0, 255, 0.08), #0b0b0b);
   padding: 16px 18px;
   box-shadow: 0 0 20px -12px #7B00FF;
 }
@@ -499,7 +499,7 @@
 
 .admin-owner-desk__from {
   font-size: 12.5px;
-  color: #9a9a9a;
+  color: #999999;
   margin-top: 11px;
 }
 
@@ -516,7 +516,7 @@
 
 .admin-owner-desk__sub {
   font-size: 13.5px;
-  color: #c8c5bc;
+  color: #c8c4bb;
   line-height: 1.5;
   margin: 6px 0 0;
 }
@@ -534,14 +534,14 @@
 .admin-owner-desk__body {
   font-family: var(--font-body), system-ui, sans-serif;
   font-size: 13px;
-  color: #c8c5bc;
+  color: #c8c4bb;
   line-height: 1.55;
   white-space: pre-wrap;
   margin: 12px 0 0;
   padding: 12px;
   background: rgba(0, 0, 0, 0.25);
   border-radius: 8px;
-  border: 1px solid #1f1f1f;
+  border: 1px solid #1a1a1a;
   overflow-x: auto;
 }
 
@@ -590,7 +590,7 @@
 
 .admin-owner-desk__clear p {
   font-size: 14px;
-  color: #9a9a9a;
+  color: #999999;
   margin: 6px 0 0;
 }
 
@@ -620,7 +620,7 @@
   right: 0;
   bottom: 0;
   z-index: 40;
-  background: #050505;
+  background: #050506;
   border-top: 2px solid #1a1a1a;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -732,7 +732,7 @@
   font-size: 14px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
   margin: 0 0 12px;
 }
 
@@ -904,7 +904,7 @@
 
 .admin-owner-banner__body {
   margin: 0;
-  color: #c8c5bc;
+  color: #c8c4bb;
   font-size: 0.95rem;
 }
 
@@ -955,7 +955,7 @@
 }
 
 .admin-push-panel__meta {
-  color: #8c8980;
+  color: #999999;
   font-size: 0.85rem;
   margin: 0 0 12px;
 }
@@ -970,7 +970,7 @@
   border-radius: 999px;
   background: #0b0b0b;
   font-size: 0.8rem;
-  color: #c8c4b8;
+  color: #c8c4bb;
 }
 
 .admin-health-chip__dot {
@@ -996,7 +996,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-size: 0.72rem;
-  color: #e8e4d8;
+  color: #e9e5da;
 }
 
 .admin-health-chip__meta {

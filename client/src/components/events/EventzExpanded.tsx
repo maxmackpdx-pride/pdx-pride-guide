@@ -6,7 +6,7 @@ import { EventShare } from "./EventShare";
 import { canSharePublicEvent } from "@shared/publicEventVisibility";
 import { pacificCalendarDate } from "@shared/missedConnections";
 import { eventAge, eventPrice, eventTicketFacts, eventRuntime, listingDjCredit } from "@/lib/eventFacts";
-import { EventGoingButton, EventRemoveAttendance, EventInterestedHeart, EventPrivateSaveButton, EventReadStatus } from "./EventParticipation";
+import { EventGoingButton, EventInterestedHeart, EventPrivateSaveButton, EventReadStatus } from "./EventParticipation";
 import { PosterlessFlyer } from "./PosterlessFlyer";
 import EventPlanning from "./EventPlanning";
 import { EventHostNotice } from "./EventHostNotice";
@@ -22,7 +22,7 @@ import { resolveDirectoryLogo } from "@shared/directoryLogos";
 import { CardStage } from "@/components/cards/CardStage";
 import { eventCardOrigin } from "@/components/cards/CardAPI";
 import { formatCardCountdown } from "@/lib/countdown";
-import { EventActionTiles, EventMapPanel, EventPosterDialog } from "./EventCardActions";
+import { EventActionTiles, EventPosterDialog } from "./EventCardActions";
 import { EventClaimSheet } from "./EventClaimSheet";
 import { memberProfileHref } from "@/lib/avatarLinks";
 import { OpenCardMeta } from "@/components/cards/react19Card";
@@ -30,7 +30,7 @@ import { closeOpenCard } from "@/components/cards/react19CardModel";
 import { useOpenCardClose } from "@/hooks/useOpenCardClose";
 import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/queryClient";
-import { dayAccentToken } from "@/lib/dsColors";
+import { dayAccentToken, weekdayStyle } from "@/lib/dsColors";
 import { listingDay, listingPosterUrl } from "@/lib/dsEvent";
 import { formatPacificDateTime } from "@/lib/countdown";
 import { eventTimeLabel } from "@/lib/eventDisplay";
@@ -107,7 +107,7 @@ type EventDetail = {
   nearby: { restaurants: SlimPlace[]; events: NearbyEvent[] };
 };
 
-const PAGES = ["Feed", "Info", "Maps", "People", "More", "Nearby"] as const;
+const PAGES = ["Feed", "Info", "People", "More", "Nearby"] as const;
 type EventPage = typeof PAGES[number];
 
 type EventzExpandedProps = {
@@ -118,10 +118,11 @@ type EventzExpandedProps = {
   onEventUpdated?: (event: Event) => void;
   originRect?: EventModalOriginRect | null;
   documentMeta?: boolean;
+  suggestions?: ReactNode;
   onOpenEvent?: (event: Event) => void;
 };
 
-export default function EventzExpanded({ event, onClose, onEventUpdated, originRect = null, documentMeta = true, onOpenEvent, openPlanning = false, openChat = false }: EventzExpandedProps) {
+export default function EventzExpanded({ suggestions, event, onClose, onEventUpdated, originRect = null, documentMeta = true, onOpenEvent, openPlanning = false, openChat = false }: EventzExpandedProps) {
   const [origin] = useState(() => originRect ?? eventCardOrigin());
   const [manage, setManage] = useState(openChat);
   if (!event || typeof event.id !== "number") return null;
@@ -131,7 +132,7 @@ export default function EventzExpanded({ event, onClose, onEventUpdated, originR
   return (
     <>
       {documentMeta && canSharePublicEvent(event) ? <OpenCardMeta title={event.title} description={event.venueName || event.description} /> : null}
-      <EventzExpandedInner key={event.id} origin={origin} openPlanning={openPlanning} event={event} onClose={() => closeOpenCard(onClose)} onManage={() => setManage(true)} onOpenEvent={onOpenEvent} />
+      <EventzExpandedInner suggestions={suggestions} key={event.id} origin={origin} openPlanning={openPlanning} event={event} onClose={() => closeOpenCard(onClose)} onManage={() => setManage(true)} onOpenEvent={onOpenEvent} />
     </>
   );
 }
@@ -185,7 +186,8 @@ function dayKeyLabel(key: string): { dow: string; num: number } {
   return { dow, num: d };
 }
 
-function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanning, origin }: {
+function EventzExpandedInner({ suggestions, event, onClose, onManage, onOpenEvent, openPlanning, origin }: {
+  suggestions?: ReactNode;
   origin: EventModalOriginRect | null;
   openPlanning: boolean;
   event: Event;
@@ -209,41 +211,26 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
   const [mizzedOpen, setMizzedOpen] = useState(false);
   const [venueDay, setVenueDay] = useState<string | null>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const pages = pagesRef.current;
-    const pin = pinRef.current;
-    const active = pages?.children[page];
-    if (!pages || !pin || !(active instanceof HTMLElement)) return;
-    const card = pin.closest<HTMLElement>(".evz-x")!;
-    let frame = 0;
-    let pinned = false;
-    function scrub(measureHeight = false) {
-      frame = 0;
-      const height = measureHeight ? pin!.offsetHeight : 0;
-      const progress = Math.min(1, Math.max(0, (active as HTMLElement).scrollTop / 140));
-      if (measureHeight) card.style.setProperty("--pin-height", height + "px");
-      const scale = 1 - progress * .08;
-      card.style.setProperty("--pin-scale", String(scale));
-      card.style.setProperty("--pin-progress", String(progress));
-      if (progress === 1 && !pinned && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        pin!.querySelector(".evz-pin-settle")?.animate(
-          [{ opacity: 0 }, { opacity: 1, offset: .32 }, { opacity: 0 }], { duration: 280 }
-        );
-      }
-      pinned = progress === 1;
-    }
-    const queue = () => { if (!frame) frame = requestAnimationFrame(() => scrub()); };
-    const measure = () => scrub(true);
-    const observer = new ResizeObserver(measure);
-    observer.observe(pin);
-    active.addEventListener("scroll", queue, { passive: true });
-    measure();
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      active.removeEventListener("scroll", queue);
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const compress = () => {
+      const amount = motion.matches ? 0 : Math.min(1, Math.max(0, scroller.scrollTop / 120));
+      scroller.style.setProperty("--pin-progress", String(amount));
     };
+    compress();
+    scroller.addEventListener("scroll", compress, {passive: true});
+    motion.addEventListener("change", compress);
+    return () => {
+      scroller.removeEventListener("scroll", compress);
+      motion.removeEventListener("change", compress);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (scroller && scroller.scrollTop > 302) scroller.scrollTop = 302;
   }, [page]);
   useLayoutEffect(() => {
     const pages = pagesRef.current;
@@ -352,7 +339,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
     <CardStage onClose={requestClose}>
     <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} data-testid="event-modal" data-card-category="eventz" className="evz-x pdx-glass-rebind" style={{ "--c": accent, "--ac": accent, "--piece": accent } as CSSProperties} aria-label={`${event.title} details`}>
     <div className="evz-sheet-layout">
-      <div className="evz-pin" ref={pinRef}>
+      <div className="evz-blend-scroll" ref={scrollRef}>
       <header className="evz-x__heading">
         <div className="evz-x__posterbg" aria-hidden="true">
           {poster
@@ -376,7 +363,8 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
         </div>
         <button type="button" className="evz-x__close evz-x__close--head" onClick={requestClose} aria-label={`Close ${event.title}`}><X size={18}/></button>
       </header>
-      <EventActionTiles event={event} flyerAccent={flyerAccent} website={publicHttpUrl((event as Event & {venueWebsite?: string}).venueWebsite) ?? publicHttpUrl(resolveVenueWebsite(event.venueName))} googleDirections={googleDirections} appleDirections={appleDirections}/>
+      <div className="evz-pin">
+      <EventActionTiles key={page} event={event} flyerAccent={flyerAccent} website={publicHttpUrl((event as Event & {venueWebsite?: string}).venueWebsite) ?? publicHttpUrl(resolveVenueWebsite(event.venueName))} googleDirections={googleDirections} appleDirections={appleDirections}/>
       {posterOpen && poster && <EventPosterDialog src={poster} title={event.title} onClose={() => setPosterOpen(false)}/>}
       <nav className="evz-x__tabs" aria-label="Event pages">
         {PAGES.map((label, index) => (
@@ -385,7 +373,6 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
           </button>
         ))}
       </nav>
-      <span className="evz-pin-settle" aria-hidden="true"/>
       </div>
 
       <div className="evz-x__pageswrap">
@@ -396,6 +383,10 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
 
           <section className="evz-x__page" inert={currentPage !== "Info"} aria-hidden={currentPage !== "Info"} aria-label="Info">
 
+            {!isPastEvent && canSharePublicEvent(event) && <div className="evz-attendance-note">
+              <strong>Going · Public</strong>
+              <span>Choosing “I’m Going” shows your name and follows event updates.</span>
+            </div>}
             <StartsInBox event={event} hostName={hostGroup?.name} />
             <h3 className="evz-x__sech">Night at a glance</h3>
             <dl className="evz-glance">
@@ -436,14 +427,8 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
               {canManage ? <button type="button" className="evz-x__managebtn" onClick={onManage}>Manage event</button> : null}
               <EventReport title={event.title} href={eventPath(event.id, event.title, event.dayOfWeek, pacificCalendarDate(event.dateStart))}/>
             </div>
-            <EventRemoveAttendance eventId={event.id} />
             <EventPrivateSaveButton eventId={event.id} />
             <EventHostNotice className="evz-x__note" />
-          </section>
-
-          <section className="evz-x__page" inert={currentPage !== "Maps"} aria-hidden={currentPage !== "Maps"} aria-label="Maps">
-            {currentPage === "Maps" && <EventMapPanel event={event} flyerAccent={flyerAccent}
-              googleDirections={googleDirections} appleDirections={appleDirections}/>}
           </section>
 
           <section className="evz-x__page" inert={currentPage !== "People"} aria-hidden={currentPage !== "People"} aria-label="People">
@@ -521,7 +506,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
                 <div className="evz-x__sech"><span>More at {event.venueName}</span><span className="evz-x__sech-r">Next 7 days</span></div>
                 <div className="evz-x__days">
                   {stripDays.map((d) => (
-                    <button key={d.key} type="button" className={selectedDay?.key === d.key ? "evz-x__day hot" : "evz-x__day"} onClick={() => setVenueDay(d.key)} aria-pressed={selectedDay?.key === d.key}>
+                    <button key={d.key} type="button" style={weekdayStyle(d.dow) as React.CSSProperties} className={selectedDay?.key === d.key ? "evz-x__day hot" : "evz-x__day"} onClick={() => setVenueDay(d.key)} aria-pressed={selectedDay?.key === d.key}>
                       <span className="evz-x__day-d">{d.dow}</span>
                       <span className="evz-x__day-n">{d.num}</span>
                       <span className="evz-x__day-c">{d.events.length ? `${d.events.length} event${d.events.length === 1 ? "" : "s"}` : "–"}</span>
@@ -549,6 +534,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
                 )}
               </>
             ) : null}
+            {suggestions && <div className="ezb">{suggestions}</div>}
             <EventMizzedBlock event={event} hasNotes={missedCount > 0} onOpen={() => setMizzedOpen(true)}/>
             {currentPage === "More" && <EventPlanning section="gigs" eventId={event.id} occurrenceDate={event.dateStart}/>}
             </>}
@@ -615,6 +601,7 @@ function EventzExpandedInner({ event, onClose, onManage, onOpenEvent, openPlanni
         ) : null}
       </div>
 
+      </div>
       <footer className="evz-x__foot">
         <div className="evz-x__pager">
           <button type="button" className="evz-x__arw" onClick={() => goTo(page - 1)} aria-label="Previous page"><ChevronLeft size={17} aria-hidden="true" /></button>

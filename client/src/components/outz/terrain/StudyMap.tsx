@@ -25,19 +25,33 @@ const scenes = [
   {id:'oregon',name:'Oregon overview',center:[-120.65,44.04],zoom:5.12},
 ] satisfies {id:string;name:string;center:[number,number];zoom:number}[];
 const start = {center:scenes[0].center,zoom:scenes[0].zoom,pitch:55,bearing:-20};
+// Guide (maps/outzide-map): the first visit frames Astoria to Madras, and a
+// valid saved camera restores later visits.
+const firstVisit = {bounds:[[-123.83,44.63],[-121.13,46.19]] as [[number,number],[number,number]],fitBoundsOptions:{padding:40},pitch:0,bearing:0};
+const savedCameraKey = 'zaylist:outzide-camera';
+function validCamera(value:{lng:number;lat:number;zoom:number;pitch:number;bearing:number}) {
+  const {lng,lat,zoom,pitch,bearing}=value;
+  if (![lng,lat,zoom,pitch,bearing].every(Number.isFinite) || Math.abs(lng)>180 || Math.abs(lat)>85) return null;
+  return {center:[lng,lat] as [number,number],zoom,pitch,bearing};
+}
+function readSavedCamera() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(savedCameraKey) ?? 'null');
+    return saved && typeof saved === 'object' ? validCamera({lng:Number(saved.lng),lat:Number(saved.lat),zoom:Number(saved.zoom),pitch:Number(saved.pitch ?? 0),bearing:Number(saved.bearing ?? 0)}) : null;
+  } catch { return null; }
+}
 function readPublicCamera() {
   const params = new URLSearchParams(location.search);
-  if (!["lng", "lat", "zoom"].every(key => params.get(key)?.trim())) return start;
-  const lng = Number(params.get("lng")), lat = Number(params.get("lat")), zoom = Number(params.get("zoom"));
-  const pitch = Number(params.get("pitch") ?? start.pitch), bearing = Number(params.get("bearing") ?? start.bearing);
-  if (![lng,lat,zoom,pitch,bearing].every(Number.isFinite) || Math.abs(lng)>180 || Math.abs(lat)>85) return start;
-  return {center:[lng,lat] as [number,number],zoom,pitch,bearing};
+  if (!["lng", "lat", "zoom"].every(key => params.get(key)?.trim())) return readSavedCamera() ?? firstVisit;
+  const camera = validCamera({lng:Number(params.get("lng")),lat:Number(params.get("lat")),zoom:Number(params.get("zoom")),
+    pitch:Number(params.get("pitch") ?? start.pitch),bearing:Number(params.get("bearing") ?? start.bearing)});
+  return camera ?? readSavedCamera() ?? firstVisit;
 }
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const dem = createContourSource();
 dem.setupMaplibre(maplibre);
 
-export default function OutzideTerrainMap({openDestination,active,drawerOpen,setDrawerOpen,showWorldSwitcher=true}:{openDestination:(id:string)=>void;active:boolean;drawerOpen:boolean;setDrawerOpen:(open:boolean)=>void;showWorldSwitcher?:boolean}) {
+export default function OutzideTerrainMap({openDestination,active,drawerOpen,setDrawerOpen}:{openDestination:(id:string)=>void;active:boolean;drawerOpen:boolean;setDrawerOpen:(open:boolean)=>void}) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LibreMap|null>(null);
   const activeRef=useRef(active);
@@ -80,8 +94,11 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
           url.searchParams.set(key,String(Number(value.toFixed(6))));
         }
         history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+        try { localStorage.setItem(savedCameraKey,JSON.stringify({lng:center.lng,lat:center.lat,zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()})); } catch {}
       });
       map.addControl(new maplibre.NavigationControl({visualizePitch:true}),'top-right');
+      // Guide (maps/outzide-map): locate and zoom remain reachable.
+      map.addControl(new maplibre.GeolocateControl({positionOptions:{enableHighAccuracy:false},trackUserLocation:false}),'top-right');
       // MapLibre initially expands compact credits, even on narrow screens.
       const credits=container.querySelector<HTMLDetailsElement>('details.maplibregl-ctrl-attrib');
       const compactCredits=()=>{
@@ -232,8 +249,16 @@ export default function OutzideTerrainMap({openDestination,active,drawerOpen,set
     mapRef.current?.easeTo({...group.returnView,duration:preference.matches?0:450});
     setGroup(null);
   };
+  // Guide (maps/outzide-map): activity filters with a key that names each
+  // activity rather than relying on color, a result count and a clear action.
+  const keyRow=<div className="outz-map-key" role="group" aria-label="Activities">
+    <span className="outz-map-count" role="status" aria-live="polite">{filtered.length} {filtered.length===1?'spot':'spots'}</span>
+    {activityOptions.map(k=><button key={k} type="button" className="outz-map-chip" aria-pressed={activity===k}
+      onClick={()=>{setGroup(null);setActivity(activity===k?'':k);}}>{outzCategoryLabel(k,k)}</button>)}
+    {activity&&<button type="button" className="outz-map-chip outz-map-clear" onClick={()=>{setGroup(null);setActivity('');}}>Clear</button>}
+  </div>;
   return <main className="outz-new-map" inert={active}>
-    <MapWorldControls showWorldSwitcher={showWorldSwitcher}>
+    <MapWorldControls keyRow={keyRow}>
       <label>Area<select aria-label="National forest or area" value={scene} onChange={e=>move(e.target.value)}>
         {scenes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>

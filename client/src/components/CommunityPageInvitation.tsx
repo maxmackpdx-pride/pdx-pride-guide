@@ -21,7 +21,7 @@ export default function CommunityPageInvitation({ community }: { community: Comm
       })).json();
     },
     onSuccess: async () => {
-      setNotice(mode === "manage" ? "Request received. We’ll review your connection to the group before granting page access." : "Removal request received. ZayList will review it and follow up by email.");
+      setNotice(mode === "manage" ? "Request received. We’ll review your connection to the group before granting page access." : "Removal request received. Zaylist will review it and follow up by email.");
       setMode(null); setReason("");
       await queryClient.invalidateQueries({ queryKey: ["/api/communities"] });
     },
@@ -35,7 +35,7 @@ export default function CommunityPageInvitation({ community }: { community: Comm
       <label htmlFor={`page-request-${community.id}`}>{mode === "manage" ? "Tell us your role with this group" : "Tell us your connection to this group and why this page should be removed"}</label>
       <textarea id={`page-request-${community.id}`} value={reason} onChange={event => setReason(event.target.value)} minLength={10} maxLength={500} required autoFocus disabled={request.isPending}/>
       {mode === "remove" && <label>Contact email<input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={180} required disabled={request.isPending}/></label>}
-      <p>{mode === "manage" ? "Page access is reviewed before approval." : "This sends a request to ZayList for review. It does not immediately remove the page."}</p>
+      <p>{mode === "manage" ? "Page access is reviewed before approval." : "This sends a request to Zaylist for review. It does not immediately remove the page."}</p>
       {request.isError && <p role="alert">{parseApiError(request.error, "Could not send your request. Please try again.")}</p>}
       <div><button type="submit" disabled={request.isPending}>{request.isPending ? "SENDING…" : "SEND REQUEST"}</button><button type="button" disabled={request.isPending} onClick={() => setMode(null)}>CANCEL</button></div>
     </form> : <div className="z-community-page-options">

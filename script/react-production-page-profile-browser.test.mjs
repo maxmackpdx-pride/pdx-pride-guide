@@ -26,7 +26,7 @@ const events=Array.from({length:8},(_,i)=>({
  dateEnd:'2099-07-'+String(15+i).padStart(2,'0')+'T23:00:00',
  dayOfWeek:['WED','THU','FRI','SAT','SUN','MON','TUE','WED'][i],
  eventType:'NIGHTLIFE',admission:'FREE',ageRequirement:'21_PLUS',
- posterUrl:null,imageUrl:null,ticketUrl:null,website:null,lat:null,lng:null,status:'PUBLISHED',isFeatured:false,
+ posterUrl:null,imageUrl:null,ticketUrl:null,website:null,lat:null,lng:null,status:'LIVE',isPublic:true,isPrivate:false,isFeatured:false,
 }));
 const gifts=Array.from({length:8},(_,i)=>({
  id:i+1,userId:1,postType:'GIFT',title:'QA Gift '+(i+1),description:'Useful gift',
@@ -90,7 +90,7 @@ async function measure(browser,url,mode,kind,round){
   await page.goto(url+'?qaRoute='+kind+params,{waitUntil:'networkidle'});
   const settle=async()=>{await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.waitForTimeout(450);};
   await settle();
-  const selector=kind==='events'?'.events-poster-grid [data-card-category="eventz"]':kind==='resources'?'.rd-card[data-card-category="needz"]':kind==='boards'?'.boardz-production-card':'.eb-grid .rd-card[data-card-category="placez"]';
+  const selector=kind==='events'?'.flyer-wall .poster[role="button"][data-event-id]':kind==='resources'?'.rd-card[data-card-category="needz"]':kind==='boards'?'.boardz-production-card':'.eb-grid .rd-card[data-card-category="placez"]';
   const card=page.locator(selector).first();
   await card.waitFor({state:'visible',timeout:30000});
   await card.scrollIntoViewIfNeeded();await settle();
@@ -99,10 +99,14 @@ async function measure(browser,url,mode,kind,round){
   assert.ok(before.length>=1,mode+'/'+kind+'/'+round+': no real production cards');
   const fingerprint=createHash('sha256').update(JSON.stringify(before)).digest('hex').slice(0,16);
   await page.evaluate(()=>{window.__zayWholePageProfiler=[];window.__zayWholePageProfilerEnabled=true;});
-  if(kind==='events')await card.locator('.tonight-card__open').click();
+  if(kind==='events'){
+     const id=await card.getAttribute('data-event-id');
+     await card.focus();await page.keyboard.press('Enter');
+     await page.waitForURL(url=>url.pathname.startsWith('/events/'+id+'/'));
+    }
   else if(kind==='boards')await card.locator('.punk-open-target').click();
   else await card.click({position:{x:kind==='resources'?80:60,y:kind==='resources'?90:75}});
-  const detail=page.locator(kind==='events'?'[data-testid="event-modal"]':'.zay-card-expanded');
+  const detail=page.locator(kind==='events'?'[data-testid="event-modal"]':kind==='directory'?'.placez-native-dialog':'.zay-card-expanded');
   await detail.waitFor({state:'visible',timeout:20000});await settle();
   await page.keyboard.press('Escape');
   await detail.waitFor({state:'hidden',timeout:20000});await settle();

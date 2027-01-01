@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 
 const fieldStyle = {
   width: "100%",
-  background: "#050505",
+  background: "#050506",
   border: "1px solid #222",
   color: "#fff",
   minWidth: 0,
@@ -100,7 +100,7 @@ export function FeedbackModal({ onClose }: { onClose: () => void }) {
       }}
     >
       <div style={{
-        background: "#0e0e12",
+        background: "#101014",
         border: "2px solid #00FFFF",
         maxWidth: 520,
         width: "100%",

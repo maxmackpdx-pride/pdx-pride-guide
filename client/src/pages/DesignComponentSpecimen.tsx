@@ -71,7 +71,7 @@ function Specimen({ id }: { id: string }) {
     case "component:data-display/OutzBoardCard":
       return (
         <div className="zay-specimen__row">
-          {([["HIKE_BUDDY", "Looking for a hike buddy", "Saturday sunrise, moderate pace.", "Garibaldi Lake Trail"], ["CARPOOL", "Carpool from the Eastside", "Leaving 7am, two seats open.", "Silver Falls State Park"]] as const).map(([kind, title, body, placeName], i) => (
+          {([["HIKE_BUDDY", "Looking for a hike buddy", "Saturday sunrise, moderate pace.", "Garibaldi Lake Trail"], ["CARPOOL", "Carpool from the Eastside", "Leaving 7:00 AM, two seats open.", "Silver Falls State Park"]] as const).map(([kind, title, body, placeName], i) => (
             <div key={kind} className="boardz-production-card">
               <PunkBoardCard post={outzWallToBoardPost({ id: i + 1, postKind: kind, title, body, placeName })!} />
               <PunkBoardCard small post={outzWallToBoardPost({ id: i + 11, postKind: kind, title, body, placeName })!} />

@@ -247,7 +247,7 @@ export function ZineCard({r,save,calm=false,Photo}){
       <Headline text={title} className="zine-title"/>
       {value&&<span className="zine-value" aria-label={value}><Ransom text={value} seed={2} faces={VALUE_MIX}/></span>}
       {r.category==='housing'&&<HouzTicket r={r}/>}
-      <img className="zine-logo" src={'/boardz/punk/'+r.logo} alt={r.category==='mizzed'?'Mizzed Connection':r.category==='housing'?'My Hoüz':r.category}/>
+      <img className="zine-logo" src={'/boardz/punk/'+r.logo} alt={r.category==='mizzed'?'Mizzed Connection':r.category==='housing'?'Haüz':r.category}/>
       <Heart save={save}/>
     </div>
   </article>;

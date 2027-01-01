@@ -160,7 +160,7 @@ export default {
     {
       "room": "boardz",
       "category": "housing",
-      "label": "My Hoüz",
+      "label": "Haüz",
       "heroId": "hero-boardz-housing",
       "companionId": "companion-hero-boardz-housing"
     },
@@ -207,7 +207,7 @@ export default {
       "room": "boardz",
       "category": "housing",
       "intent": "forming",
-      "label": "Building a Hoüz",
+      "label": "Building a Haüz",
       "heroId": "hero-boardz-housing-forming",
       "companionId": "companion-hero-boardz-housing"
     },
@@ -215,7 +215,7 @@ export default {
       "room": "boardz",
       "category": "housing",
       "intent": "offering",
-      "label": "Join our Hoüz",
+      "label": "Join our Haüz",
       "heroId": "hero-boardz-housing-offering",
       "companionId": "companion-hero-boardz-housing"
     },
@@ -1238,7 +1238,7 @@ export default {
       "glitch": "One decorative plane only, stable unsynchronized distortion intervals."
     },
     "placement": "Keep current card geometry, controls, logos, typography, margins, photos and decorative anchors. Hero cropped 40–70% visible; companion stays behind content.",
-    "color": "Use current card tokens, pure white and black. Hoüz house uses border cyan. Flags keep 20% original stripe color and exact shape.",
+    "color": "Use current card tokens, pure white and black. Haüz house uses border cyan. Flags keep 20% original stripe color and exact shape.",
     "photos": "Keep required photo validation, full-bleed/inset layering, and multi-photo slideshow. No photos on Mizzed.",
     "portraits": "Profile photo first, optional additional faces/open slots; independent tiny floating and 8% hover scaling. Portrait behavior is separate from networks.",
     "missing": "Unknown categories receive the registered network only; report missing companion instead of inventing one."

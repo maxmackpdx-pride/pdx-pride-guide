@@ -44,7 +44,7 @@ export function applyTerrainComparison(map: LibreMap, relief: boolean) {
     maxzoom: 13, attribution: elevationCredit,
   });
   if (!map.getLayer(SHADE)) map.addLayer({ id: SHADE, type: "hillshade", source: DEM,
-    paint: { "hillshade-shadow-color": "#031009", "hillshade-highlight-color": "#8bab43",
+    paint: { "hillshade-shadow-color": "#0b0b0b", "hillshade-highlight-color": "#8bab43",
       "hillshade-exaggeration": 0.65 } }, USFS);
   if (!map.getSource(CONTOURS)) map.addSource(CONTOURS, {
     type: "vector", maxzoom: 15,

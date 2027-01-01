@@ -1,3 +1,4 @@
+import {InboxSheetProvider} from '@/context/InboxSheetContext';
 /** Browser-only fixture importing production cards. No API writes are sent. */
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -42,5 +43,5 @@ function Fixture(){
   return <ZaylistCard category="placez" key={id} size={size as any} place={item.place}/>;
  })}</div></React.Profiler>{detail&&<CardDetails key={detail} onClose={()=>setDetail(null)}><section style={{minHeight:500,padding:20,boxSizing:'border-box'}}><button aria-label="Close fixture" onClick={()=>setDetail(null)}>Close</button><h2>{detail}</h2><p>Host-only detail fixture. Category internals are tested on their page routes.</p></section></CardDetails>}{selected&&<EventzExpanded event={selected} onClose={()=>setSelected(null)}/>}<output id="qa-saved-count">{saved.length}</output></>;
 }
-const app = (<QueryClientProvider client={queryClient}><AuthProvider><ThemeProvider><Fixture/></ThemeProvider></AuthProvider></QueryClientProvider>);
+const app = (<QueryClientProvider client={queryClient}><AuthProvider><ThemeProvider><InboxSheetProvider><Fixture/></InboxSheetProvider></ThemeProvider></AuthProvider></QueryClientProvider>);
 createRoot(document.getElementById('root')!).render(query.get('strict')==='1'?<React.StrictMode>{app}</React.StrictMode>:app);

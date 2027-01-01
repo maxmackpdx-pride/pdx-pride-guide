@@ -117,7 +117,11 @@ async function sample(browser,mode,round,prepared,evidenceDir){
          const tabs=[...element.querySelectorAll('[role=tab]')],index=tabs.findIndex(tab=>tab.getAttribute('aria-selected')==='true');
          const text=element.innerText.replace(/\s+/g,' ').trim();
          const state={text,selected:tabs[index]?.textContent,scrollLeft:viewport?.scrollLeft,width:viewport?.clientWidth,pageStatus:element.querySelector('.pz-page-status')?.textContent};
-         const valid=state.selected===label&&state.width>0&&Math.abs(state.scrollLeft-index*state.width)<=1;
+         // Selecting Maps precedes both the lazy mount and the style source.
+         // Require rendered credits before comparing the full, unmodified text.
+         const credits=element.querySelector('.place-modal-panel__map .maplibregl-ctrl-attrib-inner')?.innerText || '';
+         const mapReady=label!=='Maps'||(credits.includes('OpenStreetMap')&&credits.includes('CARTO'));
+         const valid=mapReady&&state.selected===label&&state.width>0&&Math.abs(state.scrollLeft-index*state.width)<=1;
          const key=JSON.stringify(state),now=performance.now();
          if(!valid||key!==previous){previous=key;stableSince=now;}
          // Pager has a 90ms scroll-settle callback. Require stable text,

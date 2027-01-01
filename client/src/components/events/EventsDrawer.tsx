@@ -103,7 +103,7 @@ export default function EventsDrawer({
         <button
           type="button"
           className="events-drawer__grip"
-          aria-label={snap === "full" ? "Drag down to shrink or close" : "Drag up to expand, down to close"}
+          aria-label={snap === "full" ? "Pull down to shrink or close" : "Pull up to expand, down to close"}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}

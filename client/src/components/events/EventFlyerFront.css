@@ -50,6 +50,9 @@
   93% { opacity: .5; transform: translateX(.3cqw); filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { .fbx .tape i { animation: none; } }
+/* Flyer tape glitch is named flyer hardware, not the wordmark glitch; calm mode stills it
+   like reduced motion does (treatments/brand-glitch hardware exception; audit C095, Dec 30 2026). */
+:is(html.calm-mode, :root[data-calm="true"]) .fbx .tape i { animation: none; }
 
 /* ---------- posters ---------- */
 .fbx .poster {

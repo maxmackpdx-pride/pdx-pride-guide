@@ -63,7 +63,7 @@ export default function NudeBeachesHero({ activeTab, snapshot, statsKey, tabs }:
     <>
       <div className="nude-beaches-hero-row">
         <div className="nude-beaches-hero-row__brand">
-          <img className="nude-beaches-hero-row__zout" src="/brand/family/outz.svg" alt="OUTZ" />
+          <img className="nude-beaches-hero-row__zout" src="/brand/family/outzide.svg" alt="Outzide" />
         </div>
         <BoardHero
           accent={isRooster ? "orange" : "green"}

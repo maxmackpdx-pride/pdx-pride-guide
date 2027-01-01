@@ -57,13 +57,7 @@
 .mh-stack i:nth-child(2) {color:var(--neon-cyan)}
 .mh-stack i:nth-child(3) {color:var(--neon-orange)}
 .mh-stack img {width:100%;height:100%;object-fit:cover}
-.mh-hero,.mh-inbox {grid-column:1/-1}
+.mh-inbox {grid-column:1/-1}
 .mh-inbox {min-height:96px}
 .mh-inbox small {color:var(--neon-orange)}
 .mh-passes {border:1px dashed var(--neon-cyan);background:transparent}
-.mh-hero {
-  min-height:154px;gap:5px;border-color:transparent;
-  background:radial-gradient(ellipse at right top,color-mix(in srgb,var(--neon-cyan) 22%,transparent),transparent 72%),linear-gradient(var(--zg-2),black) padding-box,linear-gradient(205deg,var(--neon-cyan),transparent 70%) border-box;
-}
-.mh-hero strong {font-size:1.75rem}
-.mh-hero .mh-doors {font-size:2.75rem;background:linear-gradient(white, var(--zg-6));background-clip:text;color:transparent}

@@ -69,7 +69,6 @@
      Kept as aliases so components read naturally. Values are
      the canonical neons above. */
   --lime:    var(--neon-yellow);   /* PRIMARY action */
-  --lime-hot:#D8FF3D;
   --pink:    var(--neon-magenta);
   --pink-hot:#FF33D6;
   --cyan:    var(--neon-cyan);
@@ -82,12 +81,7 @@
   --red:     var(--neon-red);
 
   /* ---- NEON, softened for tints -------------------------- */
-  --lime-soft:  #D4FF0022;
-  --pink-soft:  #FF1FA022;
   --cyan-soft:  #00FFFF22;
-  --green-soft: color-mix(in srgb, var(--green-acid) 13%, transparent);
-  --orange-soft:#FF7B0022;
-  --purple-soft:#7B00FF22;
 
   /* ---- TEXT (exact) -------------------------------------- */
   --text-hi:      #ffffff;  /* headings */
@@ -98,17 +92,12 @@
   --text-inverse: #000000;  /* text on neon fills */
 
   /* ---- PRIDE FLAG NODS ----------------------------------- */
-  --flag-red:    #E40303;
   --flag-orange: #FF8C00;
-  --flag-yellow: #FFED00;
   --flag-green:  #008026;
   --flag-blue:   #004DFF;
   --flag-violet: #750787;
-  --flag-trans-blue: #5BCEFA;
-  --flag-trans-pink: #F5A9B8;
   --flag-white:      #FFFFFF;
   --flag-brown:      #613915;
-  --flag-black:      #000000;
 
   /* ---- SIGNATURE GRADIENTS ------------------------------- */
   /* Rainbow bar (canonical): cyan > yellow > magenta > orange */
@@ -116,12 +105,6 @@
   --grad-flag: var(--rainbow-bar);
   /* Zaylist spectrum wordmark (9-stop full-hue tape, wraps to magenta) */
   --grad-rainbow: linear-gradient(100deg, #FF19D6 0%, #FF196C 12%, #FF5319 24%, #FFD119 34%, #9CFF19 44%, #5BFF19 54%, #19F7FF 66%, #1956FF 76%, #E419FF 90%, #FF19D6 100%);
-  --grad-nightglow: radial-gradient(120% 90% at 12% 0%, #1c0a30 0%, transparent 55%),
-                    radial-gradient(120% 90% at 100% 8%, #04262e 0%, transparent 55%),
-                    var(--ink-900);
-  --grad-hot:      linear-gradient(120deg, var(--neon-magenta) 0%, var(--neon-orange) 100%);
-  --grad-electric: linear-gradient(120deg, var(--neon-cyan) 0%, var(--neon-violet) 100%);
-  --grad-acid:     linear-gradient(115deg, var(--neon-cyan) 0%, var(--neon-yellow) 100%);
 
   /* ============================================================
      DAY COLOR SYSTEM (mirror of shared/eventWeek.ts).
@@ -145,17 +128,6 @@
   /* lighter text-safe versions of the dark day colors */
   --day-mon-text: #9D66FF;
   --day-tue-text: #44AAFF;
-  /* Multi-day pin / legend pie (MON→SUN order) */
-  --day-multi: linear-gradient(
-    90deg,
-    var(--day-mon),
-    var(--day-tue),
-    var(--day-wed),
-    var(--day-thu),
-    var(--day-fri),
-    var(--day-sat),
-    var(--day-sun)
-  );
   /* Reserved - map RSVP pulse + primary CTA only. Never a day color. */
   --rsvp: var(--neon-yellow);
   --day-unknown: #ffffff;
@@ -164,11 +136,8 @@
      SEMANTIC ALIASES
      ============================================================ */
   --bg-app:        var(--ink-900);
-  --bg-stage:      var(--ink-1000);
-  --bg-band:       var(--ink-850);
   --surface-card:  var(--ink-800);
   --surface-card-hover: var(--ink-750);
-  --surface-inset: #111111;
 
   --text-body:     var(--text-mid);
   --text-heading:  var(--text-hi);
@@ -182,17 +151,11 @@
   --paper-ink: #0a0a0a;
 
   --accent:           var(--neon-yellow);   /* PRIMARY action */
-  --accent-ink:       var(--text-inverse);
-  --accent-secondary: var(--neon-magenta);
   --link:             var(--neon-cyan);
 
   /* Admission badges */
-  --tag-free:       var(--neon-yellow);
-  --tag-free-ink:   var(--text-inverse);
   --tag-ticketed:   var(--neon-cyan);
-  --tag-ticketed-ink: var(--text-inverse);
   --tag-donation:   var(--amber);
-  --tag-donation-ink: var(--text-inverse);
 
   /* Place categories (venue directory borders) */
   --cat-bars:    var(--neon-magenta);
@@ -204,10 +167,16 @@
   --cat-hotels:  var(--neon-blue);
 
   --focus-ring:     var(--neon-cyan);
+
+  /* Status colors, site-wide (guide color-utility). Were scoped to .hub-root
+     only, which left error borders invalid outside Hub. */
+  --status-good:    var(--green-acid);
+  --status-warn:    #FFB347;
+  --status-bad:     #FF4D4D;
+  --status-neutral: #19E3FF;
 }
 
 :root{
   --panel-lime: #D4FF00;
-  --tag-free: var(--panel-lime);
   --board-gigs: #7B00FF;
 }

@@ -29,8 +29,6 @@ test('unbranded services share their specific icon across map and drawer', () =>
   assert.equal(serviceWaypointLogo(source), '/mapz-map/icons/services/hair.svg');
   assert.equal(serviceWaypointLogo(source), serviceIdentity(source)?.icon);
   assert.match(host, /const fallback = isPlace \? serviceIdentity\(row as Place\)\?\.icon/);
-  const resourceDrawer = readFileSync('client/src/components/ResourceMapPanel.tsx', 'utf8');
-  assert.match(resourceDrawer, /serviceWaypointLogo\(entry\.org, entry\.org\.logo\)/);
 });
 
 test('resources reach the same loaded artwork channel as place waypoints', () => {

@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import type { CSSProperties, ReactNode } from "react";
 import "./invite-popup.css";
 
@@ -22,7 +23,7 @@ export const INVITE_TAB: Record<InviteVariant, string> = {
   afterz: "Afterz",
   comp: "You're on the list",
   buddy: "Outzide · Buddies",
-  houz: "Hoüz",
+  houz: "Haüz",
 };
 
 export default function InvitePopup(props: {
@@ -37,6 +38,8 @@ export default function InvitePopup(props: {
   onClose?: () => void;
   closeLabel?: string;
   footer?: ReactNode;
+  /** Say on the card that the same decision also waits in Inbox (Tucker, Dec 14). */
+  inInbox?: boolean;
   children?: ReactNode;
 }) {
   const accent = ACCENT[props.variant];
@@ -56,7 +59,7 @@ export default function InvitePopup(props: {
           aria-label={props.closeLabel ?? "Not now"}
           onClick={props.onClose}
         >
-          ✕
+          <ZLineIcon name="close" size={20} />
         </button>
       ) : null}
       <div className="inv-pop-body">
@@ -65,6 +68,7 @@ export default function InvitePopup(props: {
         {props.fromLine ? <p className="inv-pop-from">{props.fromLine}</p> : null}
         {props.hook ? <p className="inv-pop-hook">{props.hook}</p> : null}
         {props.children}
+        {props.inInbox ? <p className="inv-pop-inbox">Also waiting in your Inbox</p> : null}
       </div>
       {props.footer ? <div className="inv-pop-footer">{props.footer}</div> : null}
       <div className="inv-pop-tab">

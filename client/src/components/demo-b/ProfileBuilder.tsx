@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmSheet } from "@/components/ConfirmSheet";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Camera, Check, ChevronDown, Globe, Image, Link2, LockKeyhole, Palette } from "lucide-react";
 import { Link } from "wouter";
@@ -147,7 +148,9 @@ function Editor({user,data,onClose}:Props & {user:AuthUser; data:MemberProfileDa
     gcTime:0, retry:false,
   });
   useBuilderClose(()=>{
-    if (!save.isPending && (!dirty || window.confirm("Discard your unsaved profile changes?"))) onClose();
+    if (save.isPending) return;
+    if (!dirty) { onClose(); return; }
+    void confirmSheet({ kicker: "PROFILE · EDIT", title: "Discard your unsaved profile changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true }).then(ok => { if (ok) onClose(); });
   });
   const change = (next:Partial<typeof draft>)=>{
     save.reset();

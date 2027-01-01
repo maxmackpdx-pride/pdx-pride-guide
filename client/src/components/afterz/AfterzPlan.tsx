@@ -5,9 +5,9 @@ import { DoorSummary } from "./AfterzDoor";
 import type { AfterzPlan, GuestProfile, PrivateGuestCard } from "@shared/afterzPlans";
 
 export const doorLabels = {
-  host: "Manage Zay'list",
-  guest: "Get on the Zay'list",
-  accepted: "You're on Zay'list",
+  host: "Manage Zaylist",
+  guest: "Get on the Zaylist",
+  accepted: "You're on Zaylist",
 } as const;
 
 export function DoorLabel({ role }: { role: keyof typeof doorLabels }) {

@@ -128,15 +128,15 @@ function crossingWindowNoteFromSeries(
   const loTime = new Date(lo.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
   if (latest.ft - lo.ft < 0.15) {
-    return `About as low as it's been today - a good window to cross. Today's range: ${lo.ft.toFixed(2)}–${hi.ft.toFixed(2)} ft.`;
+    return `About as low as it's been today - a good window to cross. Today's range: ${lo.ft.toFixed(2)} to ${hi.ft.toFixed(2)} ft.`;
   }
   if (delta < -0.1) {
-    return `Should keep getting easier over the next few hours. Today's range: ${lo.ft.toFixed(2)}–${hi.ft.toFixed(2)} ft.`;
+    return `Should keep getting easier over the next few hours. Today's range: ${lo.ft.toFixed(2)} to ${hi.ft.toFixed(2)} ft.`;
   }
   if (delta > 0.1) {
-    return `Earlier is better, or wait for the next low (today's was ${lo.ft.toFixed(2)} ft around ${loTime}). Today's range: ${lo.ft.toFixed(2)}–${hi.ft.toFixed(2)} ft.`;
+    return `Earlier is better, or wait for the next low (today's was ${lo.ft.toFixed(2)} ft around ${loTime}). Today's range: ${lo.ft.toFixed(2)} to ${hi.ft.toFixed(2)} ft.`;
   }
-  return `Today the level has ranged ${lo.ft.toFixed(2)}–${hi.ft.toFixed(2)} ft.`;
+  return `Today the level has ranged ${lo.ft.toFixed(2)} to ${hi.ft.toFixed(2)} ft.`;
 }
 
 function levelTrendFromSeries(

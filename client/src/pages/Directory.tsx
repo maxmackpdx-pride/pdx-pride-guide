@@ -229,6 +229,9 @@ export default function Directory({ surface = "directory" }: DirectoryProps) {
   const [activeSubcategory, setActiveSubcategory] = useState(() => new URLSearchParams(window.location.search).get('sub') || 'ALL');
   const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
   const [selectedPlace, setSelectedPlace] = useState<Business | null>(null);
+  // Locking the body can release both classic scrollbar gutters. Preserve
+  // the browse surface's line breaks without constraining the body portal.
+  const [browseWidth, setBrowseWidth] = useState<number>();
   const [placeOriginRect, setPlaceOriginRect] = useState<{
     top: number;
     left: number;
@@ -321,6 +324,8 @@ export default function Directory({ surface = "directory" }: DirectoryProps) {
 
   const openPlace = useCallback(
     (biz: Business, originEl?: HTMLElement | null) => {
+      const surface = originEl?.closest<HTMLElement>(".eb-page--places");
+      setBrowseWidth(surface?.getBoundingClientRect().width);
       if (originEl) {
         const r = originEl.getBoundingClientRect();
         setPlaceOriginRect({
@@ -581,7 +586,8 @@ export default function Directory({ surface = "directory" }: DirectoryProps) {
       href="/directory" label="Browse Placez" missing />;
   }
   return (
-    <div className={isSpaces ? "zine-page directory-page board-page board-page--makeover directory-page--v2 resources-page directory-page--spaces" : "eb-page eb-page--places rd-page"}>
+    <div style={!isSpaces && selectedPlace && browseWidth ? {maxWidth: browseWidth, marginInline: "auto"} : undefined}
+      className={isSpaces ? "zine-page directory-page board-page board-page--makeover directory-page--v2 resources-page directory-page--spaces" : "eb-page eb-page--places rd-page"}>
       {isSpaces && <WebGLShader direction={-1} waveSpeed={0.7} />}
       {isSpaces && <svg className="placez-shader-contours" viewBox="0 0 1000 600" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <path className="placez-shader-contours__cyan" d="M1080 185 C790 350 710 295 500 220 S165 75 -80 310" />
@@ -590,7 +596,7 @@ export default function Directory({ surface = "directory" }: DirectoryProps) {
       </svg>}
       {showAuth && <AuthModal portalTargetSelector=".placez-fullscreen[open]" onClose={() => setShowAuth(false)} defaultTab="register" />}
       {!isSpaces ? <>
-        <BrowseHeader title="Placez" logo="/brand/family/our-placez.svg" kicker="Local discovery / Oregon + Vancouver, WA"
+        <BrowseHeader title="Placez" logo="/brand/family/placez.svg" kicker="Local discovery / Oregon + Vancouver, WA"
           description="Good places. Real connection. A reason to get out.">
           <BoardShareButton title="Placez" path="/directory" />
           <button type="button" className="eb-tool pdx-glass-rebind" aria-label="Add a place" onClick={openAddForm}><Plus size={18} /><span>Add a place</span></button>
@@ -664,7 +670,7 @@ export default function Directory({ surface = "directory" }: DirectoryProps) {
       <motion.header initial={{ opacity: 0, y: calmMode || reducedMotion ? 0 : 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: calmMode || reducedMotion ? 0 : .4 }} className="directory-browser-header">
         <div className="placez-reference-intro rg-intro rg-wrap">
           <div className="rg-intro-top"><span className="rg-eyebrow">{isSpaces ? "MY SQUADZ / FIND YOUR PEOPLE" : "PLACEZ / FIND YOUR PLACE"}</span></div>
-          <h1 className="rg-board-logo-frame placez-reference-logo"><img src={isSpaces ? "/brand/family/my-squadz.svg" : "/brand/family/our-placez.svg"} alt={isSpaces ? "My Squadz" : "Our Placez"} /></h1>
+          <h1 className="rg-board-logo-frame placez-reference-logo"><img src={isSpaces ? "/brand/family/my-squadz.svg" : "/brand/family/placez.svg"} alt={isSpaces ? "My Squadz" : "Placez"} /></h1>
           <div className="rg-intro-actions">
             <BoardShareButton title={isSpaces ? "My Squadz" : "Placez"} path={isSpaces ? "/spaces" : "/directory"} />
             <a className="placez-reference-map" href={mapBrowseHref("places")}>Explore on Mapz ↗</a>

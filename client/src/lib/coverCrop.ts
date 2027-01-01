@@ -110,7 +110,7 @@ export function drawCoverPreviewCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  ctx.fillStyle = "#050505";
+  ctx.fillStyle = "#050506";
   ctx.fillRect(0, 0, width, height);
   drawCroppedCover(ctx, image, crop, width, height);
 

@@ -13,7 +13,6 @@ const read = (rel: string) => readFileSync(join(here, rel), "utf8").replace(/\/\
 
 /** [css file, selector (exact, as written in the rule), expected width, expected height] */
 const FIXED: [string, string, string, string][] = [
-  ["home/TonightPanel.css", ".home-tonight__item .tonight-card.tonight-card--card", "var(--event-card-width)", "var(--event-card-height)"],
   ["home/OutzSmallCard.css", ".outz-small", "136px", "170px"],
   ["home/HomeStageCard.css", ".home-stage-card", "360px", "216px"],
   ["directory/OutzideFeatured.css", ".outz-featured__grid .tonight-card--card.today-location", "var(--outz-featured-w)", "var(--outz-featured-h)"],
@@ -45,9 +44,9 @@ test("card roots declare one fixed width and height (no vw, clamp, min(), %, or 
 
 test("card CSS never applies scale()/scaleX()/scaleY()/zoom to a card", () => {
   const files = [
-    "home/TonightPanel.css", "home/TonightEventCard.css",
+    "home/TonightEventCard.css",
     "home/TodayLocationCard.css", "home/OutzSmallCard.css", "home/HomeStageCard.css", "home/outz-accent-card.css",
-    "directory/OutzideFeatured.css", "directory/PlacezOutzideSection.css", "board/MapBoardCards.css",
+    "directory/OutzideFeatured.css", "directory/PlacezOutzideSection.css",
   ];
   for (const f of files) {
     const css = read(f);

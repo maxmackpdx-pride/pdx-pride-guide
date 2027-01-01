@@ -23,7 +23,7 @@ export function useSavedEvents() {
         client.setQueryData<number[]>(originKey, (previous=[]) => saved ? [...new Set([...previous,id])] : previous.filter(value=>value!==id));
       }
       void client.invalidateQueries({queryKey:originKey});
-      if(viewer.current===actor) toast({title:saved?"Saved to My Schedule":"Removed saved event", description:saved?"Only you can see this save.":undefined});
+      if(viewer.current===actor) toast({title:saved?"Saved":"Removed saved event", description:saved?"Only you can see this save.":undefined});
     },
     onError: (_, {actor}) => {
       if(viewer.current===actor)toast({title:"Could not update your saved event",description:"Please try again.",variant:"destructive"});

@@ -62,7 +62,7 @@ export const CLOSED_PERMANENT_VENUES: ClosedVenueEntry[] = [
     label: "Sissy Bar",
     names: ["sissy bar", "sissybar"],
     closedAt: "2024-10-26",
-    note: "Operated 2022–2024; closed after Halloween 2024.",
+    note: "Operated 2022 to 2024; closed after Halloween 2024.",
     seedDirectory: true,
   },
   {

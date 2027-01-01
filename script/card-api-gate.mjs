@@ -13,9 +13,7 @@ const consumers = {
   "components/events/EventRailCard.tsx": ["EventFrontHeart"],
   "components/home/TonightEventCard.tsx": ["EventFrontHeart"],
   "components/events/EventzExpanded.tsx": ["EventInterestedHeart"],
-  "components/places/PlacezMapDrawer.tsx": ["DrawerTop"],
   "components/outz/OutzideDrawer.tsx": ["DrawerTop"],
-  "components/events/EventsFilterDrawer.tsx": ["DrawerTop"],
   "components/places/PlacezInViewRail.tsx": ["DrawerMiniCard"],
   "components/places/PlacezEventsRails.tsx": ["DrawerMiniCard"],
 };

@@ -1,4 +1,4 @@
-/* Hoüz compositing order, front to back. The pin is a separate sibling component.
+/* Haüz compositing order, front to back. The pin is a separate sibling component.
    1 Foreground: live content, controls, portraits/counter and their paper/shadows.
    2 Collage: torn cyan rim, seeking dashes, scratches, scraps and one accent motif.
    3 Artwork: independent nodes/line planes, wireframes, grain and an optional inset photo.
@@ -62,3 +62,9 @@
   mask-image:url('/boardz/punk/punk-materials.png'),linear-gradient(105deg,transparent,color-mix(in srgb,var(--punk-black) 40.000%,transparent) 30%,var(--punk-black) 65%);
   mask-size:166.6667% 225.3521%,100% 100%;mask-position:0% 7.3034%,center;mask-repeat:no-repeat;mask-composite:intersect;
 }
+
+/* Clean accent edge on closed Haüz cards (Tucker, Dec 21 2026: "I don't like the torn paper on closed cards").
+   Overrides the torn card silhouette and torn cyan rim from houz-punk.css and the seeking tears in
+   boardz-punk.css; !important is limited to those mask/background layers so the newer ruling wins the cascade. */
+.boardz-punk-scope .card[data-category=housing]{mask:none !important;border-radius:10px;overflow:hidden}
+.boardz-punk-scope .card[data-category=housing] .houz-torn-edge{mask:none !important;background:none !important;border:3px solid var(--neon-cyan);border-radius:10px}

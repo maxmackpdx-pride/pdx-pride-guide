@@ -11,16 +11,20 @@
   /* Glitz has one world identity. Each market retains its own metal. */
   --room-glitz: #D4AF37;
   --room-artitz: #E5B5A5;
-  --room-giftz: var(--board-gifting, #FFDA68);
-  --glitz-silver: #D3D9DF;
-  --glitz-sellz-action: #E0E5EC;
+  --room-giftz: var(--board-gifting, #FFDD00);
+  /* Sellz metal is platinum (Tucker, Dec 22 2026: "It's platinum", not silver).
+     Face and shade reuse the two existing Sellz metal hexes; no new hex. */
+  --glitz-platinum: #E0E5EC;
+  --glitz-platinum-shade: #D3D9DF;
+  --glitz-platinum-metal: linear-gradient(115deg, var(--glitz-platinum-shade), var(--glitz-platinum) 40%, var(--glitz-platinum-shade) 66%, var(--glitz-platinum));
+  --glitz-sellz-action: var(--glitz-platinum);
   --room-hub: #FCFCFD;
   --room-gigz: var(--board-gigs, #7b00ff);
   --room-sellz: var(--green-acid, #2BFF00);
   --room-outz: var(--neon-orange, #FF7B00);
   --room-mizzed: var(--board-spotted, #FF1FA0);
-  /* ZayDark scarlet; no palette token carries this hue, so it is defined here. */
-  --room-zaydark: #FF2400;
+  /* ZayDark red is the palette red (guide color-boards: --neon-red #FF0000 on OLED black). */
+  --room-zaydark: var(--neon-red);
   /* Gigz purple is too dark for label ink; text lifts to a tint of it. */
   --room-gigz-ink: #b06bff;
 }
@@ -31,7 +35,8 @@ html.calm-mode {
   --placez-label: var(--world-active);
   --room-glitz: var(--world-active);
   --room-artitz: var(--world-active);
-  --glitz-silver: var(--world-active);
+  --glitz-platinum: var(--world-active);
+  --glitz-platinum-shade: var(--world-active);
   --glitz-sellz-action: var(--world-active);
   --board-gifting: var(--world-active);
   --room-afterz: var(--world-active);

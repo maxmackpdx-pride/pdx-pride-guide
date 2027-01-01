@@ -7,6 +7,12 @@ const quietMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").
   document.documentElement.dataset.calm === "true";
 
 type CardRect = Pick<DOMRect, "left" | "top" | "width" | "height">;
+// Direct children only. Nested controls and standalone pages keep their own motion.
+function mapSheet(panel: HTMLElement) {
+  const stage = panel.parentElement;
+  return stage?.classList.contains("zay-card-stage") &&
+    getComputedStyle(stage).getPropertyValue("--map-detail-sheet").trim() === "1";
+}
 function sourceTransform(panel: HTMLElement, origin?: CardRect | null, measured?: CardRect) {
   if (!origin || !origin.width || !origin.height) return "scale(.86)";
   const end = measured ?? panel.getBoundingClientRect();
@@ -55,8 +61,8 @@ export function useOpenCardClose(onClose: () => void, enabled = true, grow?: { o
       latestClose.current();
       return;
     }
-    if (growEnabled) {
-      const reverse = panel.animate([{ transform, opacity }, { transform: sourceTransform(panel, origin), opacity: 0 }],
+    if (growEnabled || mapSheet(panel)) {
+      const reverse = panel.animate([{ transform, opacity }, { transform: mapSheet(panel) ? "translateY(100%)" : sourceTransform(panel, origin), opacity: 0 }],
         { duration: 260, easing: "cubic-bezier(.4,0,.8,.45)", fill: "forwards" });
       animations.current = [reverse];
       reverse.onfinish = () => latestClose.current();
@@ -93,7 +99,12 @@ export function useOpenCardClose(onClose: () => void, enabled = true, grow?: { o
       delete panel.dataset.cardEntering;
       panel.dispatchEvent(new Event("zaylist:card-settled"));
     }
-    if (growEnabled && !quietMotion() && typeof panel.animate === "function") {
+    if (mapSheet(panel) && !quietMotion() && typeof panel.animate === "function") {
+      panel.dataset.cardEntering = "true";
+      animations.current = [panel.animate([{ transform: "translateY(100%)" }, { transform: "none" }],
+        { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" })];
+      animations.current[0].onfinish = settled;
+    } else if (growEnabled && !quietMotion() && typeof panel.animate === "function") {
       const end = panel.getBoundingClientRect();
       const start = origin?.height ?? end.height * .86;
       const poster = panel.querySelector<HTMLImageElement>(".evz-x__thumb img");

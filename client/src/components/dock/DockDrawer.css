@@ -15,7 +15,7 @@
   background: var(--z-black);
   border: 1px solid var(--c);
   border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; /* sheet radius token (audit C018, Dec 30 2026) */
   box-shadow: 0 0 0 2px var(--z-black), inset 0 1px 0 color-mix(in srgb, var(--c) 60%, transparent);
   color: var(--text-hi);
 }
@@ -120,3 +120,6 @@
 
 /* The map's first-visit world chooser takes focus before discovery begins. */
 .zaylist-unified-map:has(.worlds-dial[aria-modal="true"]) :is(.dock-drawer, .dock-drawer-lip) { display: none; }
+
+/* The rim-lens filter defs never take a flex slot (audit C022). */
+.dock-drawer > .z-filter-defs { position: absolute; width: 0; height: 0; pointer-events: none; }

@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "@/hooks/useModalA11y";
@@ -87,7 +88,7 @@ export default function AttendanceVibeModal({
             onClick={onClose}
             aria-label="Close"
           >
-            ×
+            <ZLineIcon name="close" size={20} />
           </button>
         </div>
         <p className="attendance-vibe-modal__lede">Pick a vibe, then choose how you show up. Event chat stays open for 8 hours.</p>

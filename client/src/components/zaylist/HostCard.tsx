@@ -1,3 +1,4 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import { OrganizerPlanning } from "./OrganizerPlanning";
 import HostSignal from "./HostSignal";
 import RosterChat from "./RosterChat";
@@ -163,12 +164,12 @@ export default function HostCard({
             {typeof going === "number" ? <span className="zl-chip">{going} going</span> : null}
             {counts ? (
               <>
-                <span className="zl-chip">{counts.accepted + counts.arrived} on the Zay'list</span>
+                <span className="zl-chip">{counts.accepted + counts.arrived} on the Zaylist</span>
                 {counts.pending ? <span className="zl-chip">{counts.pending} pending</span> : null}
                 {counts.arrived ? <span className="zl-chip">{counts.arrived} arrived</span> : null}
               </>
             ) : (
-              <span className="zl-chip">Zay'list ready</span>
+              <span className="zl-chip">Zaylist ready</span>
             )}
           </div>
           <div className="zl-wide-actions">
@@ -219,7 +220,7 @@ export default function HostCard({
                   {savedAt ? <p className="zl-ok" role="status">Details saved · {savedAt}</p> : null}
                 </div>
                 <button className="zl-close" type="button" onClick={() => setOpen(false)} aria-label="Close owner view">
-                  ×
+                  <ZLineIcon name="close" size={20} />
                 </button>
               </div>
 
@@ -295,8 +296,8 @@ export default function HostCard({
               {event.canManageList && <Connections kind="events" id={event.id}/>}
               {event.canEditEvent && <EventGig event={event}/>}
               {(event.canEditEvent || event.canManageTeam) && <PushComposer selectedEvent={event} />}
-              <section aria-label="Zay'list" style={{ marginTop: 18 }}>
-                <h3 style={{ fontFamily: "var(--font-display)", margin: "0 0 4px" }}>Zay'list</h3>
+              <section aria-label="Zaylist" style={{ marginTop: 18 }}>
+                <h3 style={{ fontFamily: "var(--font-display)", margin: "0 0 4px" }}>Zaylist</h3>
                 <ZaylistPanel
                   eventId={event.id}
                   preview={previewRole ? {
@@ -327,7 +328,7 @@ export default function HostCard({
                   </p>
                 </div>
                 <button className="zl-close" type="button" onClick={() => setDoorNote(false)} aria-label="Close Event Mode preview note">
-                  ×
+                  <ZLineIcon name="close" size={20} />
                 </button>
               </div>
             </div>

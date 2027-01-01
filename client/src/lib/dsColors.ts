@@ -38,7 +38,7 @@ const HEX_TO_DS_ACCENT: Record<string, string> = {
   "#FF1FA0": "pink",
   "#A855F7": "purple",
   "#750787": "purple",
-  "#FFD700": "amber",
+  "#FFDD00": "amber",
 };
 
 /** Map legacy dashboard hex accents to DS color names (falls back to raw hex). */
@@ -57,4 +57,13 @@ export function dashVarToDsAccent(cssVar: string): string {
   if (v.includes("purple") || v.includes("violet")) return "purple";
   if (v.includes("green")) return "green";
   return "lime";
+}
+/** Shared by recurring labels and dated calendar cells. Dates are formatted by their owner. */
+export function weekdayStyle(label: string) {
+  const code = label.trim().slice(0, 3).toUpperCase();
+  const valid = (EVENT_WEEK_DAYS as readonly string[]).includes(code);
+  return {
+    "--weekday": valid ? dayAccentToken(code) : "var(--day-unknown)",
+    "--weekday-label": valid ? dayTextToken(code) : "var(--day-unknown)",
+  };
 }

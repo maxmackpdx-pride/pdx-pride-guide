@@ -67,9 +67,9 @@
   border-radius: 14px;
   padding: 16px 18px;
   background:
-    radial-gradient(90% 70% at 50% 40%, #000 0%, #000 42%, #030304 78%, color-mix(in srgb, var(--c) 5%, #050408) 100%),
+    radial-gradient(90% 70% at 50% 40%, #000 0%, #000 42%, #030304 78%, color-mix(in srgb, var(--c) 5%, #08080c) 100%),
     radial-gradient(110% 60% at 50% -10%, color-mix(in srgb, var(--c) 12%, transparent), transparent 55%);
-  border: 1px solid color-mix(in srgb, var(--c) 48%, #1a1a14);
+  border: 1px solid color-mix(in srgb, var(--c) 48%, #1a1a1a);
   box-shadow:
     0 0 0 1px #000,
     0 20px 40px -20px rgba(0, 0, 0, 0.9),

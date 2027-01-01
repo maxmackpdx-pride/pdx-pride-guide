@@ -27,7 +27,7 @@
 
 .staff-reading :is(button, input, textarea, select, a) { min-height: 44px; min-width: 44px; }
 .staff-reading :is(button, input, textarea, select, a):focus-visible {
-  outline: 3px solid var(--staff-blue);
+  outline: 2px solid var(--staff-blue);
   outline-offset: 2px;
 }
 .staff-reading :is(button, select, a) { touch-action: manipulation; }

@@ -105,7 +105,7 @@ export function defaultDepartHour(arrivalHour: number): number {
 export function formatRiverBratsWindow(arrivalHour: number, departHour?: number | null): string {
   const start = formatRiverBratsHour(arrivalHour);
   if (departHour == null || !isValidRiverBratsDepartHour(departHour, arrivalHour)) return start;
-  return `${start}–${formatRiverBratsHour(departHour)}`;
+  return `${start} to ${formatRiverBratsHour(departHour)}`;
 }
 
 /** Wall-clock ISO used by calendar export (matches existing -07:00 convention). */

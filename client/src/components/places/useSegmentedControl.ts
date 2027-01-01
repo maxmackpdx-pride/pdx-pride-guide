@@ -51,8 +51,8 @@ export function useSegmentedControl(active: number, count: number, select: (inde
         const current = stops.indexOf(event.target as HTMLElement);
         if (current < 0) return;
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 :
-          event.key === 'ArrowLeft' ? Math.max(0, current - 1) :
-          event.key === 'ArrowRight' ? Math.min(count - 1, current + 1) : null;
+          event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? Math.max(0, current - 1) :
+          event.key === 'ArrowRight' || event.key === 'ArrowDown' ? Math.min(count - 1, current + 1) : null;
         if (next === null) return;
         event.preventDefault();
         stops[next]?.focus();

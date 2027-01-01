@@ -103,14 +103,14 @@
 /* Approved Boardz dimensions: 360 × 300. */
 .boardz-punk-scope .board.large{height:300px}
 
-/* My Hoüz: one cyan family, secondary color identifies the intent. */
+/* Haüz: one cyan family, secondary color identifies the intent. */
 .boardz-punk-scope .card[data-category=housing]{background:var(--punk-print-031012)}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{border-bottom-color:var(--secondary);color:var(--punk-white)}
 .boardz-punk-scope .card[data-category=housing] .rate{color:var(--punk-print-9fffff)}
 .boardz-punk-scope .card[data-category=housing] .detail svg{color:var(--day-thu)}
 .boardz-punk-scope .card[data-category=housing] .board-logo{filter:brightness(0) saturate(100%) invert(91%) sepia(96%) saturate(2907%) hue-rotate(104deg) brightness(105%) contrast(106%)}
 .boardz-punk-scope .card.small[data-category=housing] h2{border-bottom:2px solid var(--secondary);padding-bottom:5px}
-/* Hoüz hierarchy: listing and price lead, intent supports. */
+/* Haüz hierarchy: listing and price lead, intent supports. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .body{left:24px;right:24px;width:auto;top:23px}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{display:inline-block;max-width:none;font-size:12px;line-height:1.1;letter-spacing:.06em;color:var(--secondary);background:color-mix(in srgb,var(--secondary) 15%,var(--punk-print-031012));border:1px solid var(--secondary);border-radius:5px;padding:6px 8px;margin:0 0 12px}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] h2{font-size:29px;line-height:.96;max-width:285px;margin:0 0 10px;color:var(--punk-white)}
@@ -121,9 +121,9 @@
 .boardz-punk-scope .board[data-category=housing]{background:radial-gradient(ellipse at 100% 50%,color-mix(in srgb,var(--secondary) 16%,transparent),transparent 70%),var(--punk-print-031012)}
 .boardz-punk-scope .board.small[data-category=housing] .rate{color:var(--secondary);font-size:19px;max-height:38px;font-weight:900}
 .boardz-punk-scope .board.small[data-category=housing] h2{font-size:15px;border-bottom:2px solid var(--secondary);margin-bottom:6px}
-/* Hoüz post type is a plain label, not a listing tag. */
+/* Haüz post type is a plain label, not a listing tag. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{display:block;background:none;border:0;border-radius:0;padding:0;margin:0 0 12px;color:var(--secondary);font-size:13px;line-height:1.1;letter-spacing:.06em}
-/* Hoüz editorial composition: clear title field, anchored rent, architectural side art. */
+/* Haüz editorial composition: clear title field, anchored rent, architectural side art. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .body{inset:23px 24px 70px;width:auto;display:grid;grid-template-rows:18px 84px 18px 43px 25px;gap:5px}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{font-size:12px;letter-spacing:.12em;margin:0;padding:0;align-self:start}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] h2{font-size:29px;line-height:.96;max-width:286px;margin:0;align-self:start;text-wrap:balance}
@@ -142,12 +142,12 @@
 .boardz-punk-scope .board.small[data-category=housing] .body{bottom:12px;left:13px;right:13px}
 .boardz-punk-scope .board.small[data-category=housing] h2{font-size:15px;line-height:.96;border:0;padding:0;margin:0 0 7px;-webkit-line-clamp:3}
 .boardz-punk-scope .board.small[data-category=housing] .rate{border-top:1px solid var(--secondary);padding-top:5px;font-size:18px;line-height:1.05;max-height:43px}
-/* Softer Hoüz typography; existing primary and secondary tokens stay intact. */
+/* Softer Haüz typography; existing primary and secondary tokens stay intact. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .rate,.boardz-punk-scope .board.small[data-category=housing] .rate{color:var(--punk-print-f8f8f3);text-shadow:none}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{font-size:14px;letter-spacing:.04em;color:var(--secondary);text-shadow:none}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .rate{border-top:0;border-bottom:1px solid var(--secondary);padding-top:0;padding-bottom:7px}
 .boardz-punk-scope .board.small[data-category=housing] .rate{border-top:0;border-bottom:1px solid var(--secondary);padding-top:0;padding-bottom:4px}
-/* Give Hoüz display text more air without changing the locked font or frame. */
+/* Give Haüz display text more air without changing the locked font or frame. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] h2{letter-spacing:.025em;line-height:1.02}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .rate{letter-spacing:.025em}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{letter-spacing:.07em}
@@ -155,7 +155,7 @@
 .boardz-punk-scope .board.small[data-category=housing] .rate{letter-spacing:.025em}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .body{grid-template-rows:18px 90px 18px 43px 25px}
 
-/* Restore the photo/household information carried by the real Hoüz cards. */
+/* Restore the photo/household information carried by the real Haüz cards. */
 .boardz-punk-scope .houz-media{position:absolute;z-index:3;right:24px;top:52px;width:98px;height:109px;border-radius:9px;overflow:hidden;background:var(--punk-print-06191c)}
 .boardz-punk-scope .houz-cover{width:100%;height:100%;object-fit:cover}
 .boardz-punk-scope .houz-faces{position:absolute;bottom:6px;left:6px;display:flex;padding-left:5px}
@@ -170,7 +170,7 @@
 .boardz-punk-scope .board.small[data-category=housing] .houz-counter strong{font-size:23px}.boardz-punk-scope .board.small[data-category=housing] .houz-counter strong span{font-size:10px}.boardz-punk-scope .board.small[data-category=housing] .houz-counter small,.boardz-punk-scope .board.small[data-category=housing] .houz-person{display:none}
 .boardz-punk-scope .board.small[data-category=housing]:has(.houz-media--forming) .rate{max-width:60px}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .discipline{max-width:195px}
-/* Photo-led Hoüz cards: broad artwork with soft transitions into the reading area. */
+/* Photo-led Haüz cards: broad artwork with soft transitions into the reading area. */
 .boardz-punk-scope .board.large[data-category=housing] .houz-media:not(.houz-media--forming){inset:0;width:100%;height:100%;border-radius:inherit;background:transparent;overflow:hidden;z-index:1}
 .boardz-punk-scope .board.large[data-category=housing] .houz-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:65% center;mask-image:linear-gradient(to left,var(--punk-black) 0%,var(--punk-black) 25%,color-mix(in srgb,var(--punk-black) 73.333%,transparent) 52%,transparent 96%)}
 .boardz-punk-scope .board.large[data-category=housing] .houz-media:not(.houz-media--forming):after{content:'';position:absolute;inset:0;background:linear-gradient(to top,var(--punk-print-031012) 0%,color-mix(in srgb,var(--punk-print-031012) 92.941%,transparent) 18%,color-mix(in srgb,var(--punk-print-031012) 20.000%,transparent) 60%,color-mix(in srgb,var(--punk-print-031012) 53.333%,transparent) 100%);pointer-events:none}
@@ -183,9 +183,9 @@
 .boardz-punk-scope .board.small[data-category=housing] .houz-faces img{width:25px;height:25px;margin-left:-6px;border-width:1px}
 .boardz-punk-scope .board.small[data-category=housing]:has(.houz-faces) h2{-webkit-line-clamp:2}
 
-/* Preserve the original My Hoüz wordmark artwork and colors. */
+/* Preserve the original Haüz wordmark artwork and colors. */
 .boardz-punk-scope .card[data-category=housing] .board-logo{filter:none;opacity:1;object-fit:contain}
-/* Hoüz compact layout: protected logo, two-line title, and a dedicated price row. */
+/* Haüz compact layout: protected logo, two-line title, and a dedicated price row. */
 .boardz-punk-scope .board[data-category=housing] .board-logo{z-index:7}
 .boardz-punk-scope .board.small[data-category=housing] .board-logo{left:12px;top:12px;width:70px;height:25px;object-position:left center;filter:none;opacity:1}
 .boardz-punk-scope .board.small[data-category=housing] .save{right:9px;top:9px;width:30px;height:30px}
@@ -196,7 +196,7 @@
 .boardz-punk-scope .board.small[data-category=housing] .houz-media--forming{top:40px;right:12px;bottom:auto;width:40px;height:24px}
 .boardz-punk-scope .board.small[data-category=housing] .houz-counter strong{font-size:20px}
 .boardz-punk-scope .board.large[data-category=housing] .board-logo{z-index:7}
-/* Compact Hoüz priorities: price, intent, household. Full headline lives on the large card. */
+/* Compact Haüz priorities: price, intent, household. Full headline lives on the large card. */
 .boardz-punk-scope .board.small[data-category=housing] .body,.boardz-punk-scope .board.small[data-category=housing][data-seeking=true] .body{top:45px;bottom:12px;left:12px;right:12px;display:flex;flex-direction:column;gap:7px}
 .boardz-punk-scope .board.small[data-category=housing] h2{display:none}
 .boardz-punk-scope .board.small[data-category=housing] .body .rate{order:0;display:block;font-size:23px;line-height:1.05;max-width:112px;max-height:25px;white-space:nowrap;margin:0;padding:0;border:0;color:var(--punk-print-f8f8f3)}
@@ -222,7 +222,7 @@
 @keyframes punk-houz-face-float{0%,16%,56%,100%{transform:translateY(0)}30%,40%{transform:translateY(-3px)}}
 @keyframes punk-houz-count-ring{0%,15%{opacity:0;transform:scale(.9)}35%{opacity:.65}75%,100%{opacity:0;transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){.boardz-punk-scope .board.small[data-category=housing] .houz-faces img,.boardz-punk-scope .board.small[data-category=housing] .houz-counter .houz-person:after{animation:none;transition:none}.boardz-punk-scope .board.small[data-category=housing] .houz-counter .houz-person:after{opacity:.3}}
-/* Hoüz pocket posters: three deliberate zones inside the 136px frame. */
+/* Haüz pocket posters: three deliberate zones inside the 136px frame. */
 .boardz-punk-scope .board.small[data-category=housing] .board-logo{left:11px;top:10px;width:66px;height:23px}
 .boardz-punk-scope .board.small[data-category=housing] .save{top:8px;right:8px;width:29px;height:29px}
 .boardz-punk-scope .board.small[data-category=housing] .body,.boardz-punk-scope .board.small[data-category=housing][data-seeking=true] .body{left:11px;right:11px;top:43px;bottom:9px;gap:0;display:flex}
@@ -240,7 +240,7 @@
 .boardz-punk-scope .board.small[data-category=housing] .houz-counter strong span{font-size:13px}
 .boardz-punk-scope .board.small[data-category=housing] .houz-counter .houz-person{width:25px;height:25px}
 .boardz-punk-scope .board.small[data-category=housing]:not(:has(.houz-faces,.houz-media--forming)) .body .detail{display:block;order:2;font-size:9px;line-height:1.2;color:var(--punk-print-e1f5f5);max-width:105px;margin-top:12px;padding:5px 0 0;border-top:1px solid var(--secondary)}
-/* Large Hoüz shares the compact card's price-led, photo-rich composition. */
+/* Large Haüz shares the compact card's price-led, photo-rich composition. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .body{inset:22px 24px 65px;width:auto;display:flex;flex-direction:column;gap:0}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .rate{order:0;font-size:42px;line-height:1;letter-spacing:.01em;color:var(--punk-print-f8f8f3);max-width:312px;width:auto;border:0;padding:0;margin:0 0 9px;white-space:nowrap}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{order:1;font-size:13px;line-height:1.1;letter-spacing:.08em;border:0;border-left:3px solid var(--secondary);padding:0 0 0 9px;margin:0 0 15px;color:var(--secondary)}
@@ -257,7 +257,7 @@
 .boardz-punk-scope .board.large[data-category=housing] .houz-counter{flex-direction:row;justify-content:center;gap:10px;padding-top:4px}.boardz-punk-scope .board.large[data-category=housing] .houz-counter strong{font-size:32px;color:var(--punk-print-f8f8f3)}.boardz-punk-scope .board.large[data-category=housing] .houz-counter strong span{color:var(--secondary);font-size:13px}.boardz-punk-scope .board.large[data-category=housing] .houz-counter small{display:none}
 .boardz-punk-scope .board.large[data-category=housing] .houz-person{border-color:var(--secondary);position:relative}.boardz-punk-scope .board.large[data-category=housing] .houz-person:after{content:'';position:absolute;inset:-3px;border:1px solid var(--secondary);border-radius:50%;animation:punk-houz-count-ring 3.8s ease-out infinite}
 @media(prefers-reduced-motion:reduce){.boardz-punk-scope .board.large[data-category=housing] .houz-faces img,.boardz-punk-scope .board.large[data-category=housing] .houz-person:after{animation:none}}
-/* Hoüz rent casing and more readable post-type labels. */
+/* Haüz rent casing and more readable post-type labels. */
 .boardz-punk-scope .card[data-category=housing] .rate{text-transform:uppercase}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .kicker{font-size:15px;line-height:1.15}
 .boardz-punk-scope .board.small[data-category=housing] .body .kicker{font-size:11px;line-height:1.15;letter-spacing:.04em}
@@ -271,7 +271,7 @@
 .boardz-punk-scope[data-direction=editorial] .board.large[data-category=housing] h2,.boardz-punk-scope[data-direction=editorial] .board.large[data-category=housing]:has(.houz-cover) h2{font-size:24px;letter-spacing:.03em;line-height:1.08}
 .boardz-punk-scope[data-direction=editorial] .board.large[data-category=housing] .houz-cover{filter:saturate(.9)}
 .boardz-punk-scope[data-direction=editorial] .board.small[data-category=housing] .body .kicker{border-left:0;padding-left:0}
-/* Split hierarchy with an editorial Hoüz structure, in non-condensed Barlow. */
+/* Split hierarchy with an editorial Haüz structure, in non-condensed Barlow. */
 @font-face{font-family:BoardzHouzText;src:url('/boardz/punk/body.woff2');font-weight:400;font-style:normal}
 @font-face{font-family:BoardzHouzText;src:url('/boardz/punk/barlow-bold.woff2');font-weight:700;font-style:normal}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .rate{font:700 34px/1.08 BoardzHouzText,Arial,sans-serif;letter-spacing:-.015em;margin:0 0 13px;padding:0;border:0;color:var(--punk-print-f8f8f3);text-transform:uppercase;max-width:312px}
@@ -334,22 +334,22 @@
 .boardz-punk-scope .board.large[data-category=housing] footer{bottom:12px}
 .boardz-punk-scope .board.large[data-category=housing] .houz-faces{bottom:12px;height:35px}.boardz-punk-scope .board.large[data-category=housing] .houz-faces img{width:35px;height:35px}
 .boardz-punk-scope .board.large[data-category=housing] .houz-media--forming{bottom:11px;height:34px}.boardz-punk-scope .board.large[data-category=housing] .houz-counter strong{font-size:25px}
-/* Hoüz uses one uninterrupted full-height gradient beneath all content. */
+/* Haüz uses one uninterrupted full-height gradient beneath all content. */
 .boardz-punk-scope .board.large[data-category=housing] .houz-media:not(.houz-media--forming):after{background:linear-gradient(90deg,color-mix(in srgb,var(--punk-print-031012) 90.980%,transparent) 0%,color-mix(in srgb,var(--punk-print-031012) 61.176%,transparent) 65%,color-mix(in srgb,var(--punk-print-031012) 20.000%,transparent) 100%),linear-gradient(to top,color-mix(in srgb,var(--punk-print-031012) 85.098%,transparent) 0%,color-mix(in srgb,var(--punk-print-031012) 33.333%,transparent) 26%,transparent 65%);z-index:2}
 .boardz-punk-scope .board.large[data-category=housing] .body:before{display:none}
 .boardz-punk-scope .board.large[data-category=housing] .houz-faces{z-index:8}
 .boardz-punk-scope .board.large[data-category=housing] .body{z-index:4}
 .boardz-punk-scope .board.large[data-category=housing] .board-logo,.boardz-punk-scope .board.large[data-category=housing] footer,.boardz-punk-scope .board.large[data-category=housing] .houz-media--forming{z-index:9}
-/* Larger Hoüz wordmark aligned with the large-card content and footer. */
+/* Larger Haüz wordmark aligned with the large-card content and footer. */
 .boardz-punk-scope .board.large[data-category=housing] .board-logo{left:22px;bottom:12px;width:104px;height:34px;object-fit:contain;object-position:left bottom}
-/* Large Hoüz neighborhood aligns to the top-right content margins. */
+/* Large Haüz neighborhood aligns to the top-right content margins. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .detail{position:absolute;top:0;right:0;left:auto;width:120px;max-width:120px;text-align:right;justify-content:flex-end;align-items:flex-start;margin:0;font-size:10px;line-height:1.25}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .detail svg{flex-shrink:0;margin-top:1px}
 /* Reserve a full top line for location; start the main hierarchy beneath it. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .body{top:46px}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .detail{top:-29px;left:0;right:0;width:auto;max-width:none;white-space:nowrap;font-size:10px;line-height:1.25}
 
-/* Fixed pin and bounded location ticker on large Hoüz cards. */
+/* Fixed pin and bounded location ticker on large Haüz cards. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .detail{left:auto;right:0;width:97px;max-width:97px;justify-content:flex-start;gap:5px}
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .detail svg{width:15px;min-width:15px;flex:0 0 15px;margin-top:0}
 .boardz-punk-scope .houz-location-window{display:block;overflow:hidden;min-width:0;width:77px;text-align:right;line-height:15px;white-space:nowrap}
@@ -373,9 +373,9 @@
 .boardz-punk-scope .board.small .houz-occupancy{left:11px;right:11px;bottom:10px;border-top:1px solid var(--secondary);padding-top:7px;justify-content:flex-start}.boardz-punk-scope .board.small .occupancy-count strong{font-size:24px}.boardz-punk-scope .board.small .occupancy-count span{font-size:12px}.boardz-punk-scope .board.small .occupancy-count em{font-size:15px}
 @media(prefers-reduced-motion:reduce){.boardz-punk-scope .occupancy-faces img{animation:none}}
 
-/* Join our Hoüz compact card: no interior divider lines. */
+/* Join our Haüz compact card: no interior divider lines. */
 .boardz-punk-scope[data-direction] .board.small[data-category=housing][data-intent=offering] .houz-occupancy,.boardz-punk-scope[data-direction] .board.small[data-category=housing][data-intent=offering] .body :is(.kicker,.rate){border:0}
-/* One intentional divider above the compact Join our Hoüz occupancy count. */
+/* One intentional divider above the compact Join our Haüz occupancy count. */
 .boardz-punk-scope[data-direction] .board.small[data-category=housing][data-intent=offering] .houz-occupancy{border:0;border-top:1px solid var(--secondary)}
 /* Occupancy replaces location on compact household cards. */
 .boardz-punk-scope[data-direction] .board.small[data-category=housing][data-intent=offering] .body .detail,
@@ -383,7 +383,7 @@
 /* Emphasize compact occupancy labels. */
 .boardz-punk-scope .board.small .occupancy-count>span{font-weight:700}
 .boardz-punk-scope .board.small .occupancy-count>span em{font-weight:400}
-/* Center the large Hoüz household group on the common bottom margin. */
+/* Center the large Haüz household group on the common bottom margin. */
 .boardz-punk-scope .board.large[data-category=housing] .houz-occupancy{left:50%;right:auto;bottom:12px;transform:translateX(-50%);gap:8px}
 .boardz-punk-scope .board.large[data-category=housing] .occupancy-faces img{width:29px;height:29px;margin-left:-9px}
 .boardz-punk-scope .board.large[data-category=housing] .occupancy-count strong{font-size:25px}
@@ -412,10 +412,10 @@
 .boardz-punk-scope .card[data-category=housing]:before{display:none}
 .boardz-punk-scope .card[data-category=housing] .seeking-rail,.boardz-punk-scope .card[data-category=housing] .houz-inner-frame{display:none}
 .boardz-punk-scope .card svg.houz-unified-frame{position:absolute;inset:0;width:100%;height:100%;z-index:22;pointer-events:none;overflow:visible}
-/* Inward-only depth beneath the crisp cyan-led Hoüz frame. */
+/* Inward-only depth beneath the crisp cyan-led Haüz frame. */
 .boardz-punk-scope .card[data-category=housing]:after{content:'';position:absolute;inset:0;border-radius:inherit;z-index:21;pointer-events:none;background:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--punk-black) 0.000%,transparent),inset 0 0 5px 2px color-mix(in srgb,var(--secondary) 24%,transparent),inset 0 0 12px 5px color-mix(in srgb,var(--punk-black) 46.667%,transparent)}
 .boardz-punk-scope .card.small[data-category=housing]:after{box-shadow:inset 0 0 4px 1px color-mix(in srgb,var(--secondary) 20%,transparent),inset 0 0 9px 3px color-mix(in srgb,var(--punk-black) 40.000%,transparent)}
-/* Hoüz save buttons echo the card's inward secondary bloom and shadow. */
+/* Haüz save buttons echo the card's inward secondary bloom and shadow. */
 .boardz-punk-scope .card[data-category=housing] .save{box-shadow:inset 0 0 4px 1px color-mix(in srgb,var(--secondary) 24%,transparent),inset 0 0 8px 3px color-mix(in srgb,var(--punk-black) 46.667%,transparent)}
 /* Heart buttons lift outward; card frames retain their inward depth. */
 .boardz-punk-scope .card[data-category=housing] .save{box-shadow:0 0 5px 1px color-mix(in srgb,var(--secondary) 24%,transparent),0 2px 7px 1px color-mix(in srgb,var(--punk-black) 46.667%,transparent)}
@@ -487,7 +487,7 @@
 .boardz-punk-scope .card[data-category=housing] .occupancy-count strong{color:var(--secondary)}
 .boardz-punk-scope .card[data-category=housing] .occupancy-count>span{color:var(--punk-print-f8f8f3);font-weight:700}
 
-/* Hoüz punk-zine collage: flat ink and cut paper within the locked layout. */
+/* Haüz punk-zine collage: flat ink and cut paper within the locked layout. */
 .boardz-punk-scope[data-direction] .board.large[data-category=housing] .rate{
   color:var(--punk-print-071113);text-shadow:none;letter-spacing:.015em;isolation:isolate;
 }

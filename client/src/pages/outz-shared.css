@@ -79,7 +79,7 @@
   color: var(--text-hi, #fff); font-family: var(--font-display, sans-serif); font-size: 1.4rem;
   font-weight: 900; line-height: 1; margin: 6px 0 0; text-transform: uppercase;
 }
-.outz-card__detail { color: var(--text-body, #b7b7bf); font-size: 14px; line-height: 1.45; margin: 0; }
+.outz-card__detail { color: var(--text-body, #aeb8c3); font-size: 14px; line-height: 1.45; margin: 0; }
 .outz-card__source { color: var(--text-faint, #666); font-size: 11px; line-height: 1.45; margin: 0; }
 .outz-card__actions { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; margin-top: auto; padding-top: 6px; }
 .outz-card__actions > a { text-decoration: none; }
@@ -107,10 +107,10 @@
 /* ---------- map surface (both the region map and the place locator) ---------- */
 .outz-map__canvas { height: clamp(320px, 48vw, 550px); position: relative; }
 .outz-map-popup {
-  background: #09090c; border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--cyan, #19e3ff);
+  background: #08080c; border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--cyan, #19e3ff);
   color: #fff; display: grid; gap: 6px; max-width: 220px; padding: 14px;
 }
-.outz-map-popup span { color: #b7b7bf; font-size: 12px; }
+.outz-map-popup span { color: #aeb8c3; font-size: 12px; }
 .outz-map-popup a { color: var(--cyan, #19e3ff); font-size: 12px; font-weight: 800; text-decoration: none; }
 
 /* ---------- form controls shared by check-in, chat, and wall ---------- */

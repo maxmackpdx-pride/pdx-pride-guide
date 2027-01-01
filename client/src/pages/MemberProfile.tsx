@@ -1,8 +1,10 @@
+import { DrawerCard, InDrawer } from "@/components/cards/CardStage";
+import { closeDrawerDestination } from "@/lib/drawerRoutes";
 import PageRecovery from "@/components/PageRecovery";
 import { DEFAULT_PROFILE_ACCENT } from "@shared/profileConstants";
 import { profileShareImagePath } from "@shared/profileShare";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useRoute, useSearch } from "wouter";
+import { Suspense, useContext, useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useRoute, useSearch } from "wouter";
 import MemberCard from "@/components/profile/MemberCard";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, parseApiError, queryClient } from "@/lib/queryClient";
@@ -11,6 +13,7 @@ import { usePageSeo } from "@/hooks/usePageSeo";
 import { useEventRsvp } from "@/hooks/useEventRsvp";
 import BoardLoadingState from "@/components/BoardLoadingState";
 import { lazyWithReload } from "@/lib/lazyWithReload";
+const StagedEvent = lazyWithReload(() => import("@/components/events/EventzExpanded"));
 const EventModal = lazyWithReload(() => import("@/components/EventModal"));
 import type { PlaceModalOriginRect } from "@/components/PlaceModal";
 const PlaceModal = lazyWithReload(() => import("@/components/PlaceModal"));
@@ -56,8 +59,10 @@ import ProfileContent, { type ProfileChapter } from "@/components/profile/Profil
 import {parseSocialLinks, socialCardsFor} from "./profile/helpers";
 
 export default function MemberProfile() {
+  const [, navigate] = useLocation();
   const [routeMatch, routeParams] = useRoute("/u/:username");
   const username = routeParams?.username || "";
+  const inDrawer = useContext(InDrawer);
   const expanded = new URLSearchParams(useSearch()).get("view") === "full";
   const { toast } = useToast();
   const { user: viewer } = useAuth();
@@ -193,6 +198,7 @@ export default function MemberProfile() {
     },
   });
 
+  const ProfileEvent = inDrawer && !expanded && selectedEvent && selectedEvent.id > 0 ? StagedEvent : EventModal;
   const openEvent = useCallback(async (eventId: number) => {
     try {
       const res = await apiRequest("GET", `/api/events/${eventId}`);
@@ -313,12 +319,17 @@ export default function MemberProfile() {
       className={`pp-page pp-page--reimagined profile-page pp-foundation pdx-glass-rebind${apiData.profileWallEnabled ? " profile-wall-enabled" : ""}`}
       style={{ ...profileCssVars(accent), "--c": accent } as React.CSSProperties}
     >
-      {!expanded ? <MemberCard key={username+":"+viewer?.id}
+      {!expanded ? <DrawerCard profile suspended={editOpen || msgOpen || showAuth || top8Open || !!selectedEvent || !!selectedPlace} label={`@${username}`}
+        onClose={() => closeDrawerDestination(navigate, "/b?drawer=hub")}
+        className="pp-page--reimagined profile-page pp-foundation pdx-glass-rebind"
+        style={{ ...profileCssVars(accent), "--c": accent } as React.CSSProperties}>
+        <MemberCard key={username+":"+viewer?.id}
         profile={apiData} viewerId={viewer?.id} owner={isOwner}
         onEdit={()=>setEditOpen(true)} onMessage={()=>setMsgOpen(true)}
         onLogin={()=>setShowAuth(true)} onFollow={()=>followMutation.mutate()}
         pending={followMutation.isPending} openEvent={openEvent}
-      /> : <div className="pp-shell">
+      />
+      </DrawerCard> : <div className="pp-shell">
         <ProfileHero
           data={data}
           accent={accent}
@@ -435,7 +446,7 @@ export default function MemberProfile() {
       )}
 
       {selectedEvent && (
-        <EventModal
+        <ProfileEvent
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onEventUpdated={(updated) => setSelectedEvent(updated)}

@@ -188,8 +188,8 @@ const EVENT_SORT_OPTIONS: Array<{ key: EventSort; label: string }> = [
   { key: "day_time", label: "Day · start time" },
   { key: "start_asc", label: "Start soonest" },
   { key: "start_desc", label: "Start latest" },
-  { key: "title_az", label: "Title A–Z" },
-  { key: "venue_az", label: "Venue A–Z" },
+  { key: "title_az", label: "Title A to Z" },
+  { key: "venue_az", label: "Venue A to Z" },
   { key: "unclaimed_first", label: "Unclaimed first" },
   { key: "missing_flyer_first", label: "Missing flyer first" },
   { key: "id_desc", label: "Newest id first" },
@@ -1536,7 +1536,7 @@ function AdminWorkspace() {
     if (user) {
       return (
         <div className="dash-page" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", padding: 24 }}>
-          <div className="w-full max-w-sm" style={{ background: "#0d0d0d", border: "2px solid rgba(255,255,255,0.15)", borderRadius: 16, padding: 32, textAlign: "center" }}>
+          <div className="w-full max-w-sm" style={{ background: "#0b0b0b", border: "2px solid rgba(255,255,255,0.15)", borderRadius: 16, padding: 32, textAlign: "center" }}>
             <h1 className="dash-anton dash-admin-title">Admin access needed</h1>
             <p className="dash-mono" style={{ fontSize: 11, color: "var(--dash-muted)", marginTop: 12, textTransform: "none", letterSpacing: "0.04em" }}>
               You&apos;re signed in as @{user.username}, but this account doesn&apos;t have admin access.
@@ -1548,7 +1548,7 @@ function AdminWorkspace() {
 
     return (
       <div className="dash-page" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", padding: 24 }}>
-        <div className="w-full max-w-sm" style={{ background: "#0d0d0d", border: "2px solid #D4FF00", borderRadius: 16, padding: 32 }}>
+        <div className="w-full max-w-sm" style={{ background: "#0b0b0b", border: "2px solid #D4FF00", borderRadius: 16, padding: 32 }}>
           <div style={{ textAlign: "center", marginBottom: 32 }}>
             <Lock size={28} style={{ color: "#D4FF00", margin: "0 auto 16px" }} />
             <h1 className="dash-anton dash-admin-title">Admin</h1>
@@ -1862,7 +1862,7 @@ function AdminWorkspace() {
               </button>
             </div>
             {adminGlobalSearchResults && (
-              <div className="mt-3 p-3 border border-white/10 space-y-2" style={{ background: "#0a0a0c" }}>
+              <div className="mt-3 p-3 border border-white/10 space-y-2" style={{ background: "#0a0a0a" }}>
                 {(adminGlobalSearchResults.users || []).slice(0, 6).map((u: any) => (
                   <div key={`u-${u.id}`} className="flex flex-wrap items-center justify-between gap-2 text-sm text-white/80">
                     <span>@{u.username}{u.displayName ? ` · ${u.displayName}` : ""}</span>
@@ -2299,7 +2299,7 @@ function AdminWorkspace() {
 
                     {/* Inline edit form */}
                     {editingId === ev.id && (
-                      <form onSubmit={handleEditSave} className="border-t border-white/10 p-5 space-y-4" style={{ background: "#0d0d0d" }}>
+                      <form onSubmit={handleEditSave} className="border-t border-white/10 p-5 space-y-4" style={{ background: "#0b0b0b" }}>
                         {editDuplicateMatches.length > 0 && (
                           <div
                             className="p-4 border space-y-2"
@@ -2322,7 +2322,7 @@ function AdminWorkspace() {
                                   <li
                                     key={m.eventId}
                                     className="flex flex-wrap items-center justify-between gap-2 text-sm border border-white/10 px-3 py-2"
-                                    style={{ background: "#0a0a0c" }}
+                                    style={{ background: "#0a0a0a" }}
                                   >
                                     <div className="min-w-0">
                                       <div className="text-white font-medium truncate">{m.title}</div>
@@ -2639,7 +2639,7 @@ function AdminWorkspace() {
                     )}
 
                     {editingGigId === gig.id && (
-                      <form onSubmit={handleGigEditSave} className="border-t border-white/10 p-5 space-y-4" style={{ background: "#0d0d0d" }}>
+                      <form onSubmit={handleGigEditSave} className="border-t border-white/10 p-5 space-y-4" style={{ background: "#0b0b0b" }}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
                             <label className="display text-xs text-white/40 block mb-1">POST TYPE</label>
@@ -2971,7 +2971,7 @@ function AdminWorkspace() {
                         <div
                           key={uid}
                           className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap"
-                          style={{ background: "#0d0d0d" }}
+                          style={{ background: "#0b0b0b" }}
                         >
                           <div className="min-w-0 flex-1">
                             <AdminUserIdentity profile={u} showEmail size={40} />
@@ -3030,7 +3030,7 @@ function AdminWorkspace() {
               ) : (
                 <div className="space-y-2">
                   {businessClaims.map((claim: any) => (
-                    <div key={claim.id} className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap" style={{ background: "#0d0d0d" }}>
+                    <div key={claim.id} className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap" style={{ background: "#0b0b0b" }}>
                       <div className="min-w-0 flex-1">
                         <p className="text-white text-sm font-semibold">{claim.businessName}</p>
                         <p className="text-white/50 text-xs mt-1">@{claim.username || claim.email}: {claim.claimReason}</p>
@@ -3075,7 +3075,7 @@ function AdminWorkspace() {
               ) : (
                 <div className="space-y-2">
                   {businessSubmissions.map((sub: any) => (
-                    <div key={sub.id} className="p-4 border border-white/10" style={{ background: "#0d0d0d" }}>
+                    <div key={sub.id} className="p-4 border border-white/10" style={{ background: "#0b0b0b" }}>
                       <div className="flex items-center justify-between gap-4 flex-wrap">
                         <div className="min-w-0 flex-1">
                           <p className="text-white text-sm font-semibold">{sub.name} <span className="text-white/40 font-normal">· {sub.type}</span></p>
@@ -3117,7 +3117,7 @@ function AdminWorkspace() {
               ) : (
                 <div className="space-y-2">
                   {businessLogoRequests.map((req: any) => (
-                    <div key={req.id} className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap" style={{ background: "#0d0d0d" }}>
+                    <div key={req.id} className="p-4 border border-white/10 flex items-center justify-between gap-4 flex-wrap" style={{ background: "#0b0b0b" }}>
                       <div className="min-w-0 flex-1 flex items-center gap-3">
                         <img src={req.imageUrl} alt="Candidate logo" style={{ height: 56, width: 56, objectFit: "contain", borderRadius: 4, border: "1px solid #333", background: "#000" }} />
                         <p className="text-white text-sm font-semibold">{req.businessName}</p>
@@ -3630,7 +3630,7 @@ function AdminWorkspace() {
         >
           <div
             className="w-full max-w-md border border-white/15 p-5"
-            style={{ background: "#0d0d0d" }}
+            style={{ background: "#0b0b0b" }}
             onClick={e => e.stopPropagation()}
           >
             <p

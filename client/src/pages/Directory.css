@@ -10,8 +10,8 @@
      Calm zeros explicitly so we do not fight glass.css root zeroing. */
   --dir-gm: 60;
   --dir-recent-gm: 30;
-  --dir-glass-fill: color-mix(in srgb, #0c0c12 74%, transparent);
-  --dir-glass-fill-hot: color-mix(in srgb, #14141c 80%, transparent);
+  --dir-glass-fill: color-mix(in srgb, #0a0a0e 74%, transparent);
+  --dir-glass-fill-hot: color-mix(in srgb, #17171d 80%, transparent);
   --dir-glass-edge: rgba(255, 255, 255, 0.10);
   --dir-glass-edge-hi: rgba(255, 255, 255, 0.16);
   --dir-glass-blur: 14px;
@@ -62,7 +62,7 @@
   background:
     radial-gradient(circle at 12% 18%, rgba(123, 0, 255, 0.16), transparent 28%),
     radial-gradient(circle at 78% 12%, rgba(25, 227, 255, 0.12), transparent 30%),
-    linear-gradient(180deg, var(--z-black) 0%, #09090c 100%);
+    linear-gradient(180deg, var(--z-black) 0%, #08080c 100%);
   border-bottom: 1px solid var(--panel-border);
 }
 
@@ -138,10 +138,10 @@
   width: 100%;
   min-height: 48px;
   padding: 0 36px 0 12px;
-  border: 1px solid #303039;
+  border: 1px solid #2c2c35;
   border-radius: 10px;
-  background: #0b0b0f;
-  color: #f5f2eb;
+  background: #0a0a0e;
+  color: #f4f1ea;
   font: 700 .84rem/1 var(--font-body, sans-serif);
   cursor: pointer;
 }
@@ -164,7 +164,7 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-width: thin;
-  scrollbar-color: #34343d transparent;
+  scrollbar-color: #303036 transparent;
 }
 
 .directory-browser-category {
@@ -175,10 +175,10 @@
   gap: 9px;
   min-height: 44px;
   padding: 0 13px;
-  border: 1px solid #2b2b32;
+  border: 1px solid #2c2c35;
   border-radius: 999px;
-  background: #09090c;
-  color: #b7b3aa;
+  background: #08080c;
+  color: #bdbab2;
   font: 800 .76rem/1 var(--font-display, sans-serif);
   letter-spacing: .055em;
   text-transform: uppercase;
@@ -193,7 +193,7 @@
   height: 22px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #17171c;
+  background: #17171d;
   color: var(--text-lo, #999);
   font: 700 12px/1 var(--font-mono, monospace);
 }
@@ -202,7 +202,7 @@
 .directory-browser-category--active {
   border-color: var(--_c);
   color: #fff;
-  background: color-mix(in srgb, var(--_c) 8%, #09090c);
+  background: color-mix(in srgb, var(--_c) 8%, #08080c);
 }
 
 .directory-browser-category--active strong {
@@ -211,7 +211,7 @@
 }
 
 .directory-browser-category:focus-visible {
-  outline: 3px solid var(--_c);
+  outline: 2px solid var(--_c);
   outline-offset: 2px;
 }
 
@@ -261,10 +261,10 @@
 .directory-browser-results__status button {
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid #303039;
+  border: 1px solid #2c2c35;
   border-radius: 999px;
-  background: #0b0b0f;
-  color: #c4c0b6;
+  background: #0a0a0e;
+  color: #c8c4bb;
   font: inherit;
   letter-spacing: .08em;
   cursor: pointer;
@@ -490,7 +490,7 @@
   align-items: end;
   padding: clamp(16px, 2.2vw, 24px);
   border-radius: 18px;
-  background: color-mix(in srgb, #09090d 94%, transparent);
+  background: color-mix(in srgb, #08080c 94%, transparent);
   box-shadow: var(--glass-card-shadow), var(--neon-bloom), 0 24px 60px -30px #000;
   backdrop-filter: blur(18px) saturate(1.12);
   -webkit-backdrop-filter: blur(18px) saturate(1.12);
@@ -504,7 +504,7 @@
 
 .directory-discovery__field > span {
   padding-left: 3px;
-  color: #b9b6ae;
+  color: #bdbab2;
   font: 700 10px/1 var(--font-mono, monospace);
   letter-spacing: .15em;
   text-transform: uppercase;
@@ -514,10 +514,10 @@
   width: 100%;
   min-height: 48px;
   padding: 0 38px 0 14px;
-  border: 1px solid #303039;
+  border: 1px solid #2c2c35;
   border-radius: 10px;
-  background: #0b0b0f;
-  color: #f5f2eb;
+  background: #0a0a0e;
+  color: #f4f1ea;
   font: 700 .9rem/1 var(--font-body, sans-serif);
   cursor: pointer;
 }
@@ -544,7 +544,7 @@
 }
 
 .directory-discovery__submit:hover { filter: brightness(1.08); transform: translateY(-1px); }
-.directory-discovery__submit:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.directory-discovery__submit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 .directory-discovery__quick {
   display: flex;
@@ -563,11 +563,11 @@
   padding: 6px 2px;
   border: 0;
   background: none;
-  color: #c9c5bc;
+  color: #c8c4bb;
   font: inherit;
   cursor: pointer;
   text-decoration: underline;
-  text-decoration-color: #3b3b42;
+  text-decoration-color: #3a3a44;
   text-underline-offset: 4px;
 }
 
@@ -624,11 +624,11 @@
 .directory-stats-band__item:last-child { padding-right: var(--dir-pad-x); }
 
 .directory-stats-band__item--rule {
-  border-right: 1px solid #16161b;
+  border-right: 1px solid #17171d;
 }
 
 .directory-stats-band__num {
-  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-family: var(--font-hero, "Barlow Condensed", sans-serif);
   font-weight: 900;
   font-size: clamp(2.6rem, 7vw, 4.4rem);
   line-height: 0.82;
@@ -719,7 +719,7 @@
   width: 42px;
   height: 42px;
   margin: 0 0 14px;
-  border: 10px solid color-mix(in srgb, var(--_c) 16%, #09090d);
+  border: 10px solid color-mix(in srgb, var(--_c) 16%, #08080c);
   border-radius: 50%;
   background: var(--_c);
   opacity: .72;
@@ -738,7 +738,7 @@
   font-size: clamp(1.6rem, 3.2vw, 2.4rem);
   line-height: 0.84;
   font-variant-numeric: tabular-nums;
-  color: #c4c0b6;
+  color: #c8c4bb;
 }
 
 .directory-band--active .directory-band__count {
@@ -808,7 +808,7 @@
   pointer-events: none;
   background: var(
     --refract-seam-gradient,
-    linear-gradient(90deg, #ff2d5e, #ff9500, #FFDD00, #2BFF00, #00ffff, #3a6bff, #7B00FF, #FF1FA0, #ff2d5e)
+    linear-gradient(90deg, #ff2d5e, #ff8c00, #FFDD00, #2BFF00, #00ffff, #0066ff, #7B00FF, #FF1FA0, #ff2d5e)
   );
   background-size: 200% 100%;
   opacity: 0.5;
@@ -916,9 +916,9 @@
 .directory-filters__more {
   min-height: 44px;
   padding: 9px 15px;
-  border: 1px solid color-mix(in srgb, var(--panel-lime, #D4FF00) 42%, #24242a);
+  border: 1px solid color-mix(in srgb, var(--panel-lime, #D4FF00) 42%, #24242c);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--panel-lime, #D4FF00) 7%, #09090c);
+  background: color-mix(in srgb, var(--panel-lime, #D4FF00) 7%, #08080c);
   color: var(--panel-lime, #D4FF00);
   font-family: var(--font-display, "Barlow Condensed", sans-serif);
   font-weight: 800;
@@ -930,11 +930,11 @@
 }
 
 .directory-filters__more:hover {
-  background: color-mix(in srgb, var(--panel-lime, #D4FF00) 13%, #09090c);
+  background: color-mix(in srgb, var(--panel-lime, #D4FF00) 13%, #08080c);
 }
 
 .directory-filters__more:focus-visible {
-  outline: 3px solid var(--neon-cyan, #19e3ff);
+  outline: 2px solid var(--neon-cyan, #19e3ff);
   outline-offset: 3px;
 }
 
@@ -1306,14 +1306,14 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .directory-page .pdxPlace__body {
     background:
-      radial-gradient(90% 70% at 50% 46%, #000 0%, #000 34%, #030304 70%, color-mix(in srgb, var(--c, var(--_c, var(--pink))) 6%, #050408) 100%) padding-box,
+      radial-gradient(90% 70% at 50% 46%, #000 0%, #000 34%, #030304 70%, color-mix(in srgb, var(--c, var(--_c, var(--pink))) 6%, #08080c) 100%) padding-box,
       radial-gradient(120% 78% at 50% 122%, color-mix(in srgb, var(--c, var(--_c, var(--pink))) 18%, transparent), transparent 56%) padding-box,
       var(--_edge, linear-gradient(var(--c, var(--_c, var(--pink))), var(--c, var(--_c, var(--pink))))) border-box;
   }
 
   .directory-page .directory-form-panel,
   .directory-page .board-empty {
-    background: #121218;
+    background: #101014;
   }
 }
 
@@ -1348,13 +1348,13 @@ html.calm-mode .directory-stage__map-seam,
 :root[data-calm="true"] .directory-stage__map-seam {
   animation: none;
   opacity: 0.85;
-  background: color-mix(in srgb, var(--panel-cyan) 40%, #2a2a32);
+  background: color-mix(in srgb, var(--panel-cyan) 40%, #2b2b2b);
 }
 
 html.calm-mode .directory-page .pdxPlace:not(.pdxPlace--edge) .pdxPlace__body,
 :root[data-calm="true"] .directory-page .pdxPlace:not(.pdxPlace--edge) .pdxPlace__body {
   background:
-    radial-gradient(90% 70% at 50% 46%, #000 0%, #000 34%, #030304 70%, color-mix(in srgb, var(--c, var(--_c, var(--pink))) 6%, #050408) 100%),
+    radial-gradient(90% 70% at 50% 46%, #000 0%, #000 34%, #030304 70%, color-mix(in srgb, var(--c, var(--_c, var(--pink))) 6%, #08080c) 100%),
     radial-gradient(120% 78% at 50% 122%, color-mix(in srgb, var(--c, var(--_c, var(--pink))) 18%, transparent), transparent 56%);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -1366,7 +1366,7 @@ html.calm-mode .directory-page .board-empty,
 :root[data-calm="true"] .directory-page .board-empty {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background: #121218;
+  background: #101014;
 }
 
 @media (prefers-reduced-motion: reduce) {

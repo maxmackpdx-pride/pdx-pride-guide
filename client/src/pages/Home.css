@@ -63,7 +63,7 @@
   min-height: 780px;
   display: flex;
   align-items: flex-start; /* kicker sits at top of panel */
-  background: #050505;
+  background: #050506;
 }
 
 /* Mobile-only site share - top right of hero panel */
@@ -389,15 +389,6 @@
 }
 
 /* z-2 letter orbs — above grain, under logo (additive glow only) */
-.home-hero__aurora {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: hidden;
-  transform: none;
-  /* Do NOT isolate — orbs need screen-blend against BG */
-}
 
 /* z-3 wrap — near layer: more scroll travel than BG (3D parallax) */
 .home-hero__wordmark-wrap {
@@ -451,8 +442,7 @@
 }
 
 /* Wordmark — crisp neon; color-faithful main + guide glitch ghosts */
-.home-hero__wordmark,
-.home-hero__wordmark-glitch.glitch-logo {
+.home-hero__wordmark {
   display: block;
   width: 100%;
   height: auto;
@@ -462,23 +452,6 @@
 }
 
 /* Main establishes the box; ghosts fill it (inset 0 from glitch-logo CSS) */
-.home-hero__wordmark-glitch .glitch-logo__main {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: auto;
-  max-height: 75vh;
-  object-fit: contain;
-  object-position: center center;
-  opacity: 1;
-  /* Hero mark is already neon art — do not re-tint like the nav lockup */
-  mix-blend-mode: normal;
-  filter: none;
-}
-
-.home-hero__wordmark-glitch .glitch-logo__ghost {
-  object-position: center center;
-}
 
 /* Hero-only red flash: rare, harder glitch on the wordmark itself. */
 .home-hero__wordmark-flash {
@@ -572,10 +545,6 @@
   z-index: 1;
 }
 
-.home-hero--cutouts .home-hero__aurora {
-  z-index: 2;
-}
-
 .home-hero--cutouts .home-hero__wordmark-wrap {
   z-index: 3;
 }
@@ -596,67 +565,9 @@
   z-index: 6;
 }
 
-.home-hero__orb {
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0.31;
-  /* Additive under type only — never on the wordmark layer (z2 < z3) */
-  mix-blend-mode: screen;
-  filter: blur(60px) saturate(1.7);
-  pointer-events: none;
-  will-change: transform, opacity, filter;
-  width: 22vw;
-  height: 22vw;
-  max-width: 360px;
-  max-height: 360px;
-  /* Center on left/top so letter positions are true centers */
-  transform: translate(-50%, -50%);
-  /*
-   * Atmosphere (idle): slow path drift + heat-haze scale/blur/opacity.
-   * Not pointer-driven — keeps life when the cursor is still.
-   * Stagger via animation-delay on each letter in HomeHero.
-   */
-  animation:
-    homeLetterOrb 11s ease-in-out infinite,
-    homeOrbHaze 4.5s ease-in-out infinite;
-}
-
 /* Drift ~12% of starting center — livelier, faster travel */
-@keyframes homeLetterOrb {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) translate(0%, 0%) scale(1);
-  }
-  20% {
-    transform: translate(-50%, -50%) translate(16%, -10%) scale(1.13);
-  }
-  45% {
-    transform: translate(-50%, -50%) translate(-7%, 16%) scale(0.85);
-  }
-  70% {
-    transform: translate(-50%, -50%) translate(-16%, -12.5%) scale(1.16);
-  }
-  85% {
-    transform: translate(-50%, -50%) translate(10%, 7%) scale(0.92);
-  }
-}
 
 /* Heat-haze: brighter opacity + tighter blur breathe (more vivid color) */
-@keyframes homeOrbHaze {
-  0%,
-  100% {
-    opacity: 0.29;
-    filter: blur(60px) saturate(1.7);
-  }
-  40% {
-    opacity: 0.47;
-    filter: blur(48px) saturate(1.9);
-  }
-  70% {
-    opacity: 0.36;
-    filter: blur(68px) saturate(1.7);
-  }
-}
 
 /* film grain — z1 only (behind orbs + wordmark); never overlay/multiply */
 .home-hero__grain {
@@ -718,7 +629,7 @@
 
 .home-hero__title {
   margin: 0;
-  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-family: var(--font-hero, "Barlow Condensed", sans-serif);
   font-weight: 900;
   text-transform: uppercase;
   line-height: 0.86;
@@ -754,7 +665,7 @@
 .home-hero__tagline {
   margin: 22px 0 30px;
   max-width: 540px;
-  font-family: var(--font-body, Inter, system-ui, sans-serif);
+  font-family: var(--font-body);
   font-size: 19px;
   line-height: 1.5;
   color: #e6e2d9;
@@ -786,7 +697,7 @@
 }
 
 .home-hero__stat-num {
-  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-family: var(--font-hero, "Barlow Condensed", sans-serif);
   font-weight: 900;
   font-size: clamp(4.5rem, 12vw, 7.5rem);
   line-height: 0.8;
@@ -909,7 +820,6 @@
 }
 
 html.calm-mode .home-hero__dot,
-html.calm-mode .home-hero__orb,
 html.calm-mode .home-hero__grain {
   animation: none !important;
 }
@@ -917,7 +827,6 @@ html.calm-mode .home-hero__grain {
 html.calm-mode .home-hero--parallax,
 html.calm-mode .home-hero--parallax .home-hero__bg-wrap,
 html.calm-mode .home-hero--parallax .home-hero__bg,
-html.calm-mode .home-hero--parallax .home-hero__aurora,
 html.calm-mode .home-hero--parallax .home-hero__wordmark-wrap,
 html.calm-mode .home-hero--parallax .home-hero__grain,
 html.calm-mode .home-hero--parallax .home-hero__inner {
@@ -932,9 +841,7 @@ html.calm-mode .home-hero--parallax .home-hero__wordmark-wrap {
 
 html.calm-mode .home-hero__wordmark-sign,
 html.calm-mode .home-hero__wordmark,
-html.calm-mode .home-hero__wordmark-glitch,
 html.calm-mode .home-hero__wordmark-flash,
-html.calm-mode .home-hero__wordmark-glitch .glitch-logo__main,
 html.calm-mode .home-hero__bg {
   animation: none !important;
   transform: none !important;
@@ -951,11 +858,6 @@ html.calm-mode .home-hero__bg {
 
 html.calm-mode .home-hero__grain {
   opacity: 0;
-}
-
-html.calm-mode .home-hero__orb {
-  opacity: 0.12;
-  filter: blur(80px);
 }
 
 html.calm-mode .home-hero__constellation {
@@ -1032,9 +934,7 @@ html.calm-mode .home-hero__constellation {
 
   /* Render the mark ~30% smaller than its box: at a smaller display size the
      4:3 art reads crisper, and it sits cleanly on the video's mandala center. */
-  .home-hero__wordmark,
-  .home-hero__wordmark-glitch.glitch-logo,
-  .home-hero__wordmark-glitch .glitch-logo__main {
+  .home-hero__wordmark {
     max-height: 40vh;
   }
 
@@ -1051,7 +951,6 @@ html.calm-mode .home-hero__constellation {
 
   .home-hero--parallax .home-hero__bg-wrap,
   .home-hero--parallax .home-hero__bg,
-  .home-hero--parallax .home-hero__aurora,
   .home-hero--parallax .home-hero__wordmark-wrap,
   .home-hero--parallax .home-hero__grain,
   .home-hero--parallax .home-hero__inner {
@@ -1064,7 +963,6 @@ html.calm-mode .home-hero__constellation {
 
   .home-hero__wordmark-sign,
   .home-hero__wordmark,
-  .home-hero__wordmark-glitch,
   .home-hero__wordmark-flash,
   .home-hero__bg {
     animation: none !important;
@@ -1074,16 +972,10 @@ html.calm-mode .home-hero__constellation {
     transform: translateX(-50%) !important;
   }
 
-  .home-hero__orb,
   .home-hero__grain,
   .home-hero__dot,
   .home-hero__word--pride {
     animation: none !important;
-  }
-
-  .home-hero__orb {
-    filter: blur(80px);
-    opacity: 0.1;
   }
 
   .home-hero__grain {
@@ -1475,9 +1367,9 @@ html.calm-mode .home-main-stage .pg-note--spot {
   position: relative;
   width: 100%;
   /* Framed panel (design 1a) - solid ink, no beach/wallpaper wash behind tiles */
-  background: #08080a;
+  background: #070708;
   overflow: hidden;
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
 }
 
 .home-boards__seam {
@@ -1575,7 +1467,7 @@ html.calm-mode .home-main-stage .pg-note--spot {
 
 .home-boards__title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-hero);
   font-weight: 900;
   text-transform: uppercase;
   line-height: 0.9;
@@ -1620,7 +1512,7 @@ html.calm-mode .home-main-stage .pg-note--spot {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.55;
-  color: var(--text-mid, #b9b6ae);
+  color: var(--text-mid, #bdbab2);
 }
 
 .home-boards__grid {
@@ -1668,8 +1560,8 @@ html.calm-mode .home-main-stage .pg-note--spot {
 }
 
 .home-boards__card--gifting {
-  --acc: var(--neon-yellow);
-  --acc-text: var(--neon-yellow);
+  --acc: var(--room-giftz);
+  --acc-text: var(--room-giftz);
   animation-duration: 5.2s;
 }
 
@@ -1821,7 +1713,7 @@ html.calm-mode .home-main-stage .pg-note--spot {
 .home-boards__foot-note {
   font-family: var(--font-body);
   font-size: 13.5px;
-  color: var(--text-lo, #8c8980);
+  color: var(--text-lo, #999999);
 }
 
 @keyframes homeBoardsBlink {
@@ -2086,7 +1978,7 @@ html.calm-mode .home-main-stage .home-front__grid-group--duplicate,
 .home-up-next__card.pdx-glass-rebind {
   position: relative;
   --c: var(--up-day, var(--neon-cyan));
-  background: var(--glass-card-bg, #0b0b0f);
+  background: var(--glass-card-bg, #0a0a0e);
   border: 1px solid color-mix(in srgb, var(--c) 45%, var(--ink-border-faint));
   border-left: 4px solid var(--c);
   border-radius: var(--radius-md, 14px);
@@ -2232,9 +2124,9 @@ html.calm-mode .home-up-next__card::before {
  * Does not touch hero rainbow animation.
  */
 .home-main-stage {
-  --home-glass-fill: color-mix(in srgb, #0c0c12 74%, transparent);
-  --home-glass-fill-hot: color-mix(in srgb, #14141c 80%, transparent);
-  --home-glass-frame: color-mix(in srgb, #08080a 86%, transparent);
+  --home-glass-fill: color-mix(in srgb, #0a0a0e 74%, transparent);
+  --home-glass-fill-hot: color-mix(in srgb, #17171d 80%, transparent);
+  --home-glass-frame: color-mix(in srgb, #070708 86%, transparent);
   --home-glass-edge: rgba(255, 255, 255, 0.10);
   --home-glass-edge-hi: rgba(255, 255, 255, 0.16);
   --home-glass-blur: 14px;
@@ -2382,7 +2274,7 @@ a.home-boards__utility:focus .home-boards__utility-desc {
 
 a.home-boards__utility:hover .home-boards__utility-mantra,
 a.home-boards__utility:focus .home-boards__utility-mantra {
-  color: var(--text-lo, #8a8a8a) !important;
+  color: var(--text-lo, #8a8a94) !important;
 }
 
 .home-boards__utility:hover {
@@ -2453,7 +2345,7 @@ a.home-boards__utility:focus .home-boards__utility-mantra {
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-lo, #8a8a8a);
+  color: var(--text-lo, #8a8a94);
 }
 
 /* Dark glass: solid fallback when blur unsupported or calm mode */
@@ -2469,9 +2361,8 @@ a.home-boards__utility:focus .home-boards__utility-mantra {
     background: var(--z-black);
   }
 
-  .home-directory-teaser,
-  .home-beach-widget {
-    background: #121218;
+  .home-directory-teaser {
+    background: #101014;
   }
 }
 
@@ -2487,10 +2378,8 @@ html.calm-mode .home-main-stage .home-boards,
 
 html.calm-mode .home-boards__utility,
 html.calm-mode .home-directory-teaser,
-html.calm-mode .home-beach-widget,
 :root[data-calm="true"] .home-boards__utility,
-:root[data-calm="true"] .home-directory-teaser,
-:root[data-calm="true"] .home-beach-widget {
+:root[data-calm="true"] .home-directory-teaser {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -2502,10 +2391,8 @@ html.calm-mode .home-boards__utility,
 }
 
 html.calm-mode .home-directory-teaser,
-html.calm-mode .home-beach-widget,
-:root[data-calm="true"] .home-directory-teaser,
-:root[data-calm="true"] .home-beach-widget {
-  background: #121218;
+:root[data-calm="true"] .home-directory-teaser {
+  background: #101014;
 }
 
 /* Directory + beaches row */
@@ -2590,186 +2477,8 @@ html.calm-mode .home-beach-widget,
   border-radius: 3px;
   text-decoration: none;
 }
-
-.home-beach-widget {
-  flex: 1;
-  background:
-    var(--home-glass-specular),
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 123, 0, 0.06), transparent 52%),
-    var(--home-glass-fill);
-  border: 1px solid var(--home-glass-edge);
-  border-radius: 10px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--home-glass-shadow);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-}
-
-.home-beach-widget__stale {
-  color: var(--text-lo);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-.home-beach-widget__live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--status-good, #2BFF00);
-  padding: 16px 24px 0;
-}
-
-.home-beach-widget--rooster .home-beach-widget__live {
-  color: var(--neon-orange, #FF7B00);
-}
-
-.home-beach-widget__live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--status-good, #2BFF00);
-  box-shadow: 0 0 8px var(--status-good, #2BFF00);
-  animation: homeHeroBlink 1.8s ease-in-out infinite;
-}
-
-.home-beach-widget--rooster .home-beach-widget__live-dot {
-  background: var(--neon-orange, #FF7B00);
-  box-shadow: 0 0 10px var(--neon-orange, #FF7B00);
-}
-
-.home-beach-widget--rooster {
-  border-color: color-mix(in srgb, var(--neon-orange, #FF7B00) 28%, var(--home-glass-edge));
-  box-shadow:
-    var(--home-glass-shadow),
-    0 0 24px rgba(255, 123, 0, 0.12);
-}
-
-.home-beach-widget__tabs {
-  display: flex;
-  margin-top: 12px;
-  border-bottom: 1px solid var(--panel-border, rgba(255, 255, 255, 0.12));
-}
-
-.home-beach-widget__tab {
-  flex: 1;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 14px 10px;
-  background: transparent;
-  border: none;
-  border-bottom: 4px solid transparent;
-  color: var(--board-muted, var(--text-lo));
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-}
-
-.home-beach-widget__tab--active {
-  color: #fff;
-}
-
-.home-beach-widget__tab--cyan.home-beach-widget__tab--active {
-  border-bottom-color: var(--panel-cyan, var(--neon-cyan));
-}
-
-.home-beach-widget__tab--orange.home-beach-widget__tab--active {
-  border-bottom-color: var(--neon-orange, #FF7B00);
-}
-
-.home-beach-widget__panel {
-  padding: 22px 24px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.home-beach-widget__name {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 26px;
-  line-height: 1;
-  text-transform: uppercase;
-  color: #fff;
-  margin: 0 0 16px;
-}
-
-.home-beach-widget__sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-lo);
-  margin: -10px 0 13px;
-}
-
-.home-beach-widget__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.home-beach-widget__stat {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 28px;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-
-.home-beach-widget__stat--good { color: var(--status-good, #2BFF00); }
 /* Sauvie Island: green heading + a thin divider separating it from the
    Rooster Rock block above (works in the home card and the standalone widget). */
-.home-beach-widget__name--sauvie {
-  color: var(--status-good, #2BFF00);
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--status-good, #2BFF00) 32%, transparent);
-}
-.home-beach-widget__stat--orange { color: var(--neon-orange, #FF7B00); }
-.home-beach-widget__stat--water {
-  color: var(--neon-cyan, #19e3ff);
-  text-shadow: 0 0 14px rgba(25, 227, 255, 0.28);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.home-beach-widget__stat--warn { color: var(--status-warn, #ffb347); }
-.home-beach-widget__stat--bad { color: var(--status-bad, #ff4d4d); }
-.home-beach-widget__stat--neutral { color: var(--status-neutral, #19e3ff); }
-
-.home-beach-widget__stat-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-lo);
-  margin-top: 5px;
-}
-
-.home-beach-widget__link {
-  margin-top: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.home-beach-widget__link--cyan { color: var(--panel-cyan, var(--neon-cyan)); }
-.home-beach-widget__link--orange { color: var(--neon-orange, #FF7B00); }
-
-.home-beach-widget__loading {
-  font-size: 14px;
-  color: var(--text-lo);
-}
 
 @media (max-width: 1100px) {
   .home-up-next__grid {
@@ -2798,12 +2507,10 @@ html.calm-mode .home-beach-widget,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-main-stage .home-hero__aurora,
   .home-main-stage .home-hero__word--pride,
   .home-boards__title-grad,
   .home-body__seam,
-  .home-up-next__dot,
-  .home-beach-widget__live-dot {
+  .home-up-next__dot {
     animation: none !important;
   }
 
@@ -2813,12 +2520,10 @@ html.calm-mode .home-beach-widget,
   }
 }
 
-html.calm-mode .home-main-stage .home-hero__aurora,
 html.calm-mode .home-main-stage .home-hero__grain,
 html.calm-mode .home-main-stage .home-hero__word--pride,
 html.calm-mode .home-body__seam,
-html.calm-mode .home-up-next__dot,
-html.calm-mode .home-beach-widget__live-dot {
+html.calm-mode .home-up-next__dot {
   animation: none !important;
 }
 
@@ -2865,7 +2570,7 @@ html.calm-mode .home-main-stage .home-hero__grain {
   max-width: 1040px;
   margin: 0;
   color: #fff;
-  font-family: var(--font-display, "Barlow Condensed", sans-serif);
+  font-family: var(--font-hero, "Barlow Condensed", sans-serif);
   font-weight: 900;
   font-size: clamp(2.6rem, 5.85vw, 4.55rem);
   line-height: var(--lh-display, .95);
@@ -2880,7 +2585,7 @@ html.calm-mode .home-main-stage .home-hero__grain {
   max-width: 62ch;
   margin: 20px 0 0;
   color: var(--text-mid, #c8c4bb);
-  font-family: var(--font-body, Inter, sans-serif);
+  font-family: var(--font-body);
   font-size: clamp(1.05rem, 1.8vw, 1.3rem);
   font-weight: 400;
   letter-spacing: 0;
@@ -2897,7 +2602,7 @@ html.calm-mode .home-main-stage .home-hero__grain {
  */
 #home-worlds-title > span:not(.home-front__content-word) {
   color:transparent;
-  background:linear-gradient(90deg,#ff2bd6 0%,#ff5a1f 16.666%,#ffe600 33.333%,#9dff00 50%,#00f0ff 66.666%,#7f5cff 83.333%,#ff2bd6 100%);
+  background:linear-gradient(90deg,#ff33d6 0%,#ff5a1f 16.666%,#ffe600 33.333%,#9dff00 50%,#00f0ff 66.666%,#8f5cff 83.333%,#ff33d6 100%);
   background-size:200% 100%;
   background-repeat:repeat-x;
   background-clip:text;
@@ -3143,7 +2848,7 @@ html.calm-mode .home-next-preview__orb,
   border-radius: 14px;
   background:
     linear-gradient(145deg, rgba(255,255,255,.008), transparent 24%),
-    #020204;
+    #050506;
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.052),
     0 0 0 2px #000,

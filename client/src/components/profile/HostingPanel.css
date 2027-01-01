@@ -42,9 +42,9 @@
   box-sizing: border-box;
   padding: 14px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--hp-day, var(--day-sat)) 55%, #292930);
+  border: 1px solid color-mix(in srgb, var(--hp-day, var(--day-sat)) 55%, #2c2c35);
   border-radius: 12px;
-  background: #0a0a0d;
+  background: #0a0a0e;
   color: inherit;
   box-shadow:
     0 0 0 2px #000,
@@ -84,10 +84,10 @@
   align-items: center;
   box-sizing: border-box;
   padding: 5px 9px 4px;
-  border: 1px solid #303038;
+  border: 1px solid #303036;
   border-radius: 8px;
-  background: #111116;
-  color: #efedf4;
+  background: #101014;
+  color: #edf2f5;
   font-family: var(--font-mono, ui-monospace, Menlo, Monaco, Consolas, monospace);
   font-size: 9px;
   font-weight: 800;
@@ -98,8 +98,8 @@
 }
 
 .hp-card__tag--day { border-color: var(--hp-day, var(--day-sat)); background: var(--hp-day, var(--day-sat)); color: var(--hp-day-ink, #050506); }
-.hp-card__tag--detail { border-color: color-mix(in srgb, var(--hp-day, var(--day-sat)) 72%, #202027); background: color-mix(in srgb, var(--hp-day, var(--day-sat)) 14%, #0d0d11); color: #fff; }
-.hp-card__tag--complementary { border-color: color-mix(in srgb,var(--hp-opposite) 72%,#202027); background: color-mix(in srgb,var(--hp-opposite) 14%,#0d0d11); color: var(--hp-opposite); }
+.hp-card__tag--detail { border-color: color-mix(in srgb, var(--hp-day, var(--day-sat)) 72%, #24242c); background: color-mix(in srgb, var(--hp-day, var(--day-sat)) 14%, #0d0d10); color: #fff; }
+.hp-card__tag--complementary { border-color: color-mix(in srgb,var(--hp-opposite) 72%,#24242c); background: color-mix(in srgb,var(--hp-opposite) 14%,#0d0d10); color: var(--hp-opposite); }
 .hp-card__title {
   display: -webkit-box;
   margin: 0;

@@ -1,6 +1,7 @@
 import { DestinationCardRenderer, type DestinationSection } from '@/components/outz/MapDestinationCommunity';
 import { useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import './UnifiedOutzideCard.css';
+import { InDrawer } from '@/components/cards/CardStage';
 import { isValidBeachId } from '@shared/riverBrats';
 import { MapPlacePreview } from '@/components/MapCardPresentation';
 import {useMapPlacezRenderer} from '@/components/placez/MapPlacezBridge';
@@ -8,14 +9,12 @@ import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import type {Event} from '@shared/schema';
 import type {Business} from '@/pages/Directory';
 import {outzDestinationSelection,outzDestinationClosedUrl} from '@/lib/mapBookmarks';
-const AfterzMapDrawer = lazy(() => import("@/components/afterz/NightDrawer").then(module => ({default: module.AfterzMapDrawer})));
 const MapDrawers = lazy(() => import("@/components/map-drawers/MapDrawers"));
 import "./MapControls2.css";
 import type { CSSProperties } from "react";
-import { MAP_DRAWER_ROOMS, ROOM_BY_MODE, MAP_DRAWERS_V2_ENABLED, MAP_STRIP_VEIL } from "@/components/map-drawers/config";
+import { MAP_DRAWER_ROOMS, ROOM_BY_MODE, MAP_STRIP_VEIL } from "@/components/map-drawers/config";
 const OutzideTerrain = lazy(() => import("@/components/outz/terrain/StudyMap"));
 const MobileBottomNav = lazy(() => import("@/components/MobileBottomNav"));
-const PlacezMapDrawer = lazy(() => import("@/components/places/PlacezMapDrawer"));
 const EventCard=lazy(()=>import('@/components/events/EventzExpanded'));
 const PlaceModal=lazy(()=>import('@/components/PlaceModal'));
 import {useLocation,useSearch,type RouteComponentProps} from 'wouter';
@@ -68,19 +67,43 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  const hostDrawer=!!mapRoom;
  const isNeedz=entry.room==='needz';
  const isRidez=entry.room==='ridez';
+ // Read through a ref so a room or mode change never remounts the engine.
+ const listingRoom=useRef({inlineRoom,mapRoom,mode});
+ useLayoutEffect(()=>{ listingRoom.current={inlineRoom,mapRoom,mode}; },[inlineRoom,mapRoom,mode]);
  const goToListing=useCallback((href:string) => {
    const url=new URL(href,window.location.origin);
+   const {inlineRoom,mapRoom,mode}=listingRoom.current;
+   // Guide (maps/main-map) and Tucker's drawer ruling: opening a place or an event
+   // from a drawer map opens its card over the map and updates the address bar,
+   // instead of leaving for a separate page. Other listings keep the drill-in.
+   const listing=url.origin===window.location.origin && !inlineRoom && mapRoom && mode==='mapz'
+     ? url.pathname.match(/^\/(directory|events)\/(\d+)(?:\/|$)/) : null;
+   if (listing && mapRoom) {
+     const next=new URLSearchParams(window.location.search);
+     next.delete(listing[1]==='directory'?'event':'place');
+     next.set(listing[1]==='directory'?'place':'event',listing[2]);
+     next.set('mapRoom',mapRoom);
+     navigate(window.location.pathname+'?'+next.toString(),{state:{...window.history.state,fromDrawer:true,mapListing:true}});
+     return;
+   }
    if (url.origin===window.location.origin && /^\/(?:directory|events|scenez|z|needz|boardz)(?:\/|$)/.test(url.pathname)) {
      navigate(url.pathname+url.search+url.hash,{state:{fromDrawer:true}});
    } else if (url.protocol==='https:' || url.protocol==='http:') window.location.assign(url.href);
  },[navigate]);
  const [attempt,setAttempt]=useState(0),[error,setError]=useState('');
+ // A real failure (not a slow load) retries quietly twice before the
+ // Retry map button shows. The engine keeps its last camera in the URL or
+ // the world store, so each retry reopens the same view.
+ const quietRetries=useRef(0);
+ const retryMap=useCallback(()=>{quietRetries.current=0;setAttempt(v=>v+1);},[]);
  const [phase,setPhase]=useState<WorldMapPhase>('opening');
  const [pinOpen,setPinOpen]=useState(false);
  // DrawerHistory retains the previous map during a drill-in. A covering
  // detail does not need another WebGL root underneath it.
  const [revealed,setRevealed]=useState(false);
- const waitForStrip=!!inlineRoom && !revealed &&
+ // Directory overlays retain this engine in the same visit. Only a new
+ // handoff should defer engine creation while the previous visit is retained.
+ const waitForStrip=!!inlineRoom && !revealed && !window.history.state?.placeSearch &&
    (path.startsWith('/directory/') || path.startsWith('/events/')) &&
    !!(window.history.state?.fromDrawer || window.history.state?.eventFromBrowse);
  const revealStrip=useCallback(()=>setRevealed(true),[]);
@@ -88,7 +111,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  const [expandedPlace,setExpandedPlace]=useState(false);
  const [legacyError,setLegacyError]=useState('');
  const [authOpen,setAuthOpen]=useState(()=>['login','register'].includes(params.get('auth')||''));
- usePageSeo(`${({mapz:'PlaceZ',outzide:'OutZide',boardz:entry.room==='boardz'?'Glitz':'My Hoüz',afterz:'Afterz',zaydark:'ZayDark'})[mode]} · Zaylist`,'Events, places, outdoor destinations, community boards, Afterz and adult-gated ZayDark.');
+ usePageSeo(`${({mapz:'PlaceZ',outzide:'OutZide',boardz:entry.room==='boardz'?'Glitz':'Haüz',afterz:'Afterz',zaydark:'ZayDark'})[mode]} · Zaylist`,'Events, places, outdoor destinations, community boards, Afterz and adult-gated ZayDark.');
  useEffect(()=>{if(['login','register'].includes(new URLSearchParams(search).get('auth')||''))setAuthOpen(true);},[search]);
  const veilRoom=MAP_DRAWER_ROOMS[ROOM_BY_MODE[mode]];
  const destinationId=outzDestinationSelection(path,params,mode);
@@ -234,7 +257,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
      }
    };
  }, [controlAccent, mapRoom]);
- const closeLegacy=()=>{setLegacyDetail(null);setLegacyError('');const url=new URL(window.location.href);url.searchParams.delete('event');url.searchParams.delete('place');if(mapRoom)url.searchParams.set('mapRoom',mapRoom);window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);};
+ const closeLegacy=()=>{if(window.history.state?.mapListing){window.history.back();return;}setLegacyDetail(null);setLegacyError('');const url=new URL(window.location.href);url.searchParams.delete('event');url.searchParams.delete('place');if(mapRoom)url.searchParams.set('mapRoom',mapRoom);window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);};
  useEffect(()=>{
   let disposed=false;let cleanup:(()=>void)|undefined;let releaseStyles:(()=>void)|undefined;
   setError('');
@@ -266,7 +289,9 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
    cleanup=()=>result.unmount();
    window.dispatchEvent(new CustomEvent('zaylist:map-ready',{detail:{map:'unified',release:release.tag}}));
   };
-  void load().catch(reason=>{if(disposed)return;window.clearTimeout(timer);console.warn('[map] engine failed to start',reason);setError(reason instanceof Error?reason.message:'Map could not load.');});
+  void load().then(()=>{if(!disposed)quietRetries.current=0;}).catch(reason=>{if(disposed)return;window.clearTimeout(timer);console.warn('[map] engine failed to start',reason);
+   if(quietRetries.current<2){quietRetries.current+=1;window.setTimeout(()=>{if(!disposed)setAttempt(v=>v+1);},1200*quietRetries.current);return;}
+   setError(reason instanceof Error?reason.message:'Map could not load.');});
   return()=>{disposed=true;window.clearTimeout(timer);queueMicrotask(()=>{cleanup?.();releaseStyles?.();});};
  // Navigation within an engine is handled by the mounted map. Changes
  // to camera coordinates or a selected marker must not replace it.
@@ -279,9 +304,10 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  const drawerWorld=mode==='afterz'||mode==='zaydark'||isNeedz;
  // When the map can't start, raise the drawer so the world's controls are right there.
  useEffect(()=>{if(error&&drawerWorld)setDrawerOpen(true);},[error,drawerWorld]);
- return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-inline-room={inlineRoom} data-drawer-open={drawerOpen && !nativeDetail && !legacyDetail} data-host-discovery={!mapRoom && !nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
+ return <section className="zaylist-unified-map" aria-label="Zaylist five-mode map" data-live-mode={mode} data-inline-room={inlineRoom} data-drawer-open={drawerOpen} data-detail-open={detailOpen || undefined} data-host-discovery={!mapRoom && !nativeDetail && ['mapz','outzide','afterz','zaydark'].includes(mode) ? mode : undefined} data-outz-destination={DestinationCard ? destinationId : undefined} data-outdoor-drawer={outdoor&&drawerOpen?'open':undefined} data-map-release={outdoor?'outzide-terrain':release.tag} data-map-commit={outdoor?undefined:release.commit} style={{position:'fixed',inset:0,zIndex:45,background:'var(--z-black,#050506)','--world-control':controlAccent} as CSSProperties}>
   {outdoor ? <Suspense fallback={<p role="status" className="unified-outz-card-loading">Opening Outzide map…</p>}>
-    <OutzideTerrain openDestination={openDestination} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} showWorldSwitcher={!mapRoom}/>
+    {/* Guide (maps/map-family, owner direction Dec 29 2026): OutZide guests see the map; opening waypoint details requests signup. */}
+    <OutzideTerrain openDestination={user ? openDestination : ()=>setAuthOpen(true)} active={!!destinationId} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen}/>
     {!mapRoom && <MobileBottomNav/>}
   </Suspense> : <div ref={node} data-map-covered={inlineRoom && veiled || undefined} onClickCapture={event=>{
     if(!mapRoom || !(event.target instanceof Element) || event.defaultPrevented || event.button!==0 ||
@@ -292,8 +318,7 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
     event.preventDefault();
     event.stopPropagation();
     goToListing(link.href);
-  }} style={{width:'100%',height:'100%',position:'relative',isolation:'isolate'}}/>}
-  {mode==='zaydark'&&!MAP_DRAWERS_V2_ENABLED&&<div role="status" style={{position:'absolute',inset:0,zIndex:10,display:'grid',placeItems:'center',padding:24,background:'var(--z-black,#050506)',color:'var(--room-zaydark)',fontFamily:'var(--font-display)',fontWeight:800,textTransform:'uppercase',letterSpacing:'.14em',lineHeight:.86,textAlign:'center',fontSize:'clamp(2.5rem,10vw,5.5rem)',textShadow:'0 0 34px color-mix(in srgb, var(--room-zaydark) 45%, transparent)'}}>CUMING SOON</div>}
+  }} style={{width:'100%',height:'100%',position:'relative',isolation:nativeDetail ? 'auto' : 'isolate'}}/>}
   {current && placezPortals}
   {current && destinationId && DestinationCard && <Suspense fallback={<p className="unified-outz-card-loading" role="status">Opening destination…</p>}>
     <DestinationCard key={JSON.stringify([destinationId,initialSection,params.get('wallPost')])} placeId={destinationId} onClose={closeDestination}
@@ -303,26 +328,27 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
   <PlacezMapFilter.Provider value={entry.room==='placez' && hostDrawer ? setVenueFilter : null}>
   <EventzMapFilter.Provider value={entry.room==='eventz' ? setEventFilter : null}>
   <RidezMapSelection.Provider value={selectedRide ? {selection:selectedRide,onClose:closeSelectedRide} : null}><Suspense fallback={null}>
-    {mapRoom ? <div hidden={detailOpen} inert={detailOpen}>
+    {/* Keep controls, dock measurements and scroll positions live under a pin.
+        Isolate the inactive sheet so its fixed descendants stay below the pin. */}
+    <div inert={detailOpen} style={detailOpen ? {isolation:'isolate'} : undefined}>
+    {mapRoom ? <>
       {veilRoom && <MapStripVeil room={veilRoom}/>}
       <MainMap.Provider value={inlineRoom}>
         <DiscoveryDrawer mapRoom={mapRoom} inlineMap={!!inlineRoom} mapDrawerOpen={drawerOpen}
           onMapDrawerOpenChange={setDrawerOpen} onMapReveal={waitForStrip ? revealStrip : undefined}/>
       </MainMap.Provider>
-    </div> : !legacyDetail && (!nativeDetail || (outdoor && destinationId)) && ((outdoor || MAP_DRAWERS_V2_ENABLED)
-      ? <div hidden={nativeDetail} inert={nativeDetail}><MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination} needz={isNeedz}/></div>
-      : <>
-        {mode === "afterz" && <AfterzMapDrawer/>}
-        {mode === "mapz" && <PlacezMapDrawer/>}
-      </>)}
+    </> : <MapDrawers open={drawerOpen} onOpenChange={setDrawerOpen} mode={mode} onOpenDestination={openDestination} needz={isNeedz}/>}
+    </div>
   </Suspense></RidezMapSelection.Provider></EventzMapFilter.Provider></PlacezMapFilter.Provider></NeedzMapFilter.Provider>}
   {/* Kinder map fallback (Dec 14). Afterz and ZayDark keep their drawers (invites, requests, host tools) with a small
       note on top. Other worlds get a plain full-screen note. The engine's technical reason goes to the console only. */}
-  {inlineRoom && !waitForStrip && !outdoor && !veiled && !detailOpen && <WorldMapStatus phase={error?'failed':phase} retry={()=>setAttempt(v=>v+1)}/>}
-  {!inlineRoom&&error&&drawerWorld&&<div role="alert" className="unified-map-resting">Map's resting. Everything still works below. <button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry</button></div>}
-  {!inlineRoom&&error&&!drawerWorld&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map's resting</h1><p>The map didn't load on this device. Everything else still works.</p><button type="button" onClick={()=>setAttempt(v=>v+1)}>Retry map</button><a href="/b?drawer=eventz">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
+  {inlineRoom && !waitForStrip && !outdoor && !veiled && !detailOpen && <WorldMapStatus phase={error?'failed':phase} retry={retryMap}/>}
+  {!inlineRoom&&error&&drawerWorld&&<div role="alert" className="unified-map-resting">Map's resting. Everything still works below. <button type="button" onClick={retryMap}>Retry</button></div>}
+  {!inlineRoom&&error&&!drawerWorld&&<div role="alert" style={{position:'absolute',inset:0,display:'grid',placeContent:'center',padding:24,background:'var(--z-black,#050506)',color:'white',gap:16}}><h1>Map's resting</h1><p>The map didn't load on this device. Everything else still works.</p><button type="button" onClick={retryMap}>Retry map</button><a href="/b?drawer=eventz">Browse events without the map</a><a href="/">Back to Zaylist</a></div>}
   {legacyError&&<div role="alert" style={{position:'absolute',top:80,left:16,right:16,padding:16,background:'var(--z-black)',color:'white',zIndex:300}}>{legacyError} <button onClick={closeLegacy}>Dismiss</button></div>}
+  <InDrawer.Provider value>
   {current&&legacyDetail&&<Suspense fallback={<p role="status">Loading bookmarked details…</p>}>{legacyDetail.kind==='event'?<EventCard event={legacyDetail.record} onClose={closeLegacy} openPlanning={isRidez}/>:!expandedPlace?<MapPlacePreview place={legacyDetail.record} onExpand={()=>setExpandedPlace(true)} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>:<PlaceModal place={legacyDetail.record} onClose={closeLegacy} onRequireAuth={()=>setAuthOpen(true)}/>}</Suspense>}
+  </InDrawer.Provider>
   {current&&authOpen&&!user&&<AuthModal defaultTab={params.get("auth")==="register"?"register":"login"} onClose={()=>{setAuthOpen(false);const url=new URL(window.location.href);url.searchParams.delete('auth');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);}}/>}
  </section>;
 }

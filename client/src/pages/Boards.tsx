@@ -108,7 +108,7 @@ export default function Boards() {
   useBoardGridMotion(cardGridRef);
   usePageSeo(
     "Our BoardZ | Zaylist",
-    "My Hoüz, Gigz, Giftz, Sellz, and Mizzed Connections. Find your people and your next thing.",
+    "Haüz, Gigz, Giftz, Sellz, and Mizzed Connections. Find your people and your next thing.",
   );
   const { user } = useAuth();
   const { toast } = useToast();
@@ -344,8 +344,8 @@ export default function Boards() {
                   <label>Neighborhood<input value={featureFilters.neighborhood} onChange={e=>update({neighborhood:e.target.value || null},true)} /></label>
                   <label>Sort<select value={featureFilters.sort} onChange={e=>update({sort:e.target.value},true)}><option value="newest">Newest</option><option value="oldest">Oldest</option>{selection === "sellz" && <><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></>}</select></label>
                   {(selection === "giftz" || selection === "sellz") && <label>Category<select value={featureFilters.itemCategory} onChange={e=>update({category:e.target.value || null},true)}><option value="">All categories</option>{Array.from(new Set(categoryPosts.map(p=>p.itemCategory).filter(Boolean))).map(c=><option key={c} value={c}>{c}</option>)}</select></label>}
-                  {selection === "sellz" && <><label>Condition<select value={featureFilters.condition} onChange={e=>update({condition:e.target.value || null},true)}><option value="">All conditions</option>{Array.from(new Set(categoryPosts.map(p=>p.condition).filter(Boolean))).map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Price<select value={featureFilters.price} onChange={e=>update({price:e.target.value || null},true)}><option value="">Any price</option><option value="under25">Under $25</option><option value="25to100">$25–$100</option><option value="over100">Over $100</option></select></label></>}
-                  {selection === "housing" && <details className="ab-more-preferences"><summary>More housing preferences</summary><fieldset><legend className="sr-only">My Hoüz tags</legend>{housingFilterGroups().map(group=><details key={group.category.id}><summary>{group.category.label}</summary>{group.tags.map(tag=><label key={tag.id}><input type="checkbox" checked={featureFilters.tags.includes(tag.id)} onChange={e=>update({tags:(e.target.checked?[...featureFilters.tags,tag.id]:featureFilters.tags.filter(id=>id!==tag.id)).join(",") || null},true)} />{housingTagLabel(tag.id)}</label>)}</details>)}</fieldset></details>}
+                  {selection === "sellz" && <><label>Condition<select value={featureFilters.condition} onChange={e=>update({condition:e.target.value || null},true)}><option value="">All conditions</option>{Array.from(new Set(categoryPosts.map(p=>p.condition).filter(Boolean))).map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Price<select value={featureFilters.price} onChange={e=>update({price:e.target.value || null},true)}><option value="">Any price</option><option value="under25">Under $25</option><option value="25to100">$25 to $100</option><option value="over100">Over $100</option></select></label></>}
+                  {selection === "housing" && <details className="ab-more-preferences"><summary>More housing preferences</summary><fieldset><legend className="sr-only">Haüz tags</legend>{housingFilterGroups().map(group=><details key={group.category.id}><summary>{group.category.label}</summary>{group.tags.map(tag=><label key={tag.id}><input type="checkbox" checked={featureFilters.tags.includes(tag.id)} onChange={e=>update({tags:(e.target.checked?[...featureFilters.tags,tag.id]:featureFilters.tags.filter(id=>id!==tag.id)).join(",") || null},true)} />{housingTagLabel(tag.id)}</label>)}</details>)}</fieldset></details>}
                   {selection === "gigz" && <label><input type="checkbox" checked={featureFilters.remote} onChange={e=>update({remote:e.target.checked?"1":null},true)} />Remote opportunities</label>}
                   {selection === "mizzed" && <label>Where you connected<select value={featureFilters.source} onChange={e=>update({source:e.target.value || null},true)}><option value="">All connections</option><option value="events">Events</option><option value="placez">Placez</option><option value="outzide">OutZide</option><option value="spot">That one spot by the…</option></select></label>}
                 </BrowseFilters>
@@ -437,7 +437,7 @@ export default function Boards() {
                         <Plus size={16} />
                         Post in{" "}
                         {selectedCategory.id === "housing"
-                          ? "My Hoüz"
+                          ? "Haüz"
                           : selectedCategory.id === "mizzed"
                             ? "Mizzed"
                             : selectedCategory.label}
@@ -547,7 +547,7 @@ export default function Boards() {
           </p>
         }
       >
-        {compose === "housing" && <RoomComposer id="boards-housing-composer" room="hauz" kicker="New post" title="Post to My Hoüz" onClose={()=>{setCompose(null);update({compose:null},true);}}><div className="ab-housing-composer"><HousingComposer initialType={params.get("type")?.toUpperCase() === "PM" ? "PM" : ({offering:"OFFERING",looking:"LOOKING",forming:"FORMING",managed:"MANAGED"} as const)[intent as "offering"|"looking"|"forming"|"managed"] || null} isPropertyManager={!!pm.data?.approved} managerName={pm.data?.manager?.company || pm.data?.manager?.name || null} publicVenue={pm.data?.publicVenue} viewerDisplayName={user?.displayName ?? null} onClose={()=>{setCompose(null);update({compose:null},true);}} onPosted={posted} /></div></RoomComposer>}
+        {compose === "housing" && <RoomComposer id="boards-housing-composer" room="hauz" kicker="New post" title="Post to Haüz" onClose={()=>{setCompose(null);update({compose:null},true);}}><div className="ab-housing-composer"><HousingComposer initialType={params.get("type")?.toUpperCase() === "PM" ? "PM" : ({offering:"OFFERING",looking:"LOOKING",forming:"FORMING",managed:"MANAGED"} as const)[intent as "offering"|"looking"|"forming"|"managed"] || null} isPropertyManager={!!pm.data?.approved} managerName={pm.data?.manager?.company || pm.data?.manager?.name || null} publicVenue={pm.data?.publicVenue} viewerDisplayName={user?.displayName ?? null} onClose={()=>{setCompose(null);update({compose:null},true);}} onPosted={posted} /></div></RoomComposer>}
         {compose === "mizzed" && <RoomComposer id="boards-mizzed-composer" room="mizzed" kicker="New connection" title="Post a connection" intro="Anonymous posts. Private replies. Reveal when you’re both ready." onClose={()=>{setCompose(null);update({compose:null},true);}}>{postableEvents.isError ? <BrowseStatus error title="Event choices could not load" description="Try again to link your connection to an event." actionLabel="Try again" onAction={()=>void postableEvents.refetch()} /> : <MizzedComposer linkableEvents={postableEvents.data || []} initialSource={{eventId:params.get("event") || undefined,placeId:params.get("place") || undefined,beachId:params.get("beach") || undefined}} onPosted={()=>{setCompose(null);update({compose:null},true);void queryClient.invalidateQueries({queryKey:["/api/missed-connections"]});}} />}</RoomComposer>}
         {compose === "gigz" && (
           <GigComposer initialType={intent === "available" ? "LOOKING_FOR_WORK" : "POSTING_GIG"} onClose={() => {setCompose(null);update({compose:null},true);}} onPosted={posted} />

@@ -1,5 +1,6 @@
 /** Isolated, offline Vite fixtures for incidental-map release regression checks. */
 import path from 'node:path';
+import {prepareMapRelease} from './prepare-map-release.mjs';
 import {fileURLToPath} from 'node:url';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -20,6 +21,13 @@ export async function mapFixture(fixture,{webgl=false,mobile=false,style='',pref
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:webgl?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-webgl']});
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:500,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'reduce'});
   await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();if(url.pathname.endsWith('/style.json'))return route.fulfill({json:minimalStyle,headers:{'access-control-allow-origin':'*'}});if(url.pathname.endsWith('.png'))return route.fulfill({contentType:'image/png',body:blankTile});return route.abort();});
+  // The application explicitly selects the classic worker in mapReleaseLock.
+  // Exercise those same verified bytes without writing into client/public.
+  const releaseDir=path.join(cacheDir,'pinned-release');
+  const lock=prepareMapRelease(releaseDir);
+  const workerUrl=lock.base+'maplibre-worker-'+lock.stack['maplibre-gl']+'.cjs';
+  await context.route(new URL(workerUrl,server.resolvedUrls.local[0]).href,
+    route=>route.fulfill({path:path.join(releaseDir,workerUrl),contentType:'text/javascript'}));
   const page=await context.newPage();page.setDefaultTimeout(20000);const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('console',message=>{if(message.type()==='error'&&/worker failed to load/i.test(message.text()))errors.push(message.text());});
   page.on('request',r=>requests.push(r.url()));

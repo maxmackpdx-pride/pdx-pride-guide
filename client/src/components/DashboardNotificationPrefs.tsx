@@ -165,7 +165,7 @@ export default function DashboardNotificationPrefs({
           Notifications
         </div>
       )}
-      <p className={ledeClass} style={embedded ? undefined : { margin: "0 0 14px", fontSize: "0.78rem", color: "#8c8980", lineHeight: 1.45 }}>
+      <p className={ledeClass} style={embedded ? undefined : { margin: "0 0 14px", fontSize: "0.78rem", color: "#999999", lineHeight: 1.45 }}>
         {!supported
           ? "Push is unavailable on this browser or device. These choices still save for your push-enabled devices. Your inbox and email delivery are unchanged."
           : pushActive
@@ -223,7 +223,7 @@ export default function DashboardNotificationPrefs({
                     background: "none",
                     border: "none",
                     padding: 0,
-                    color: "#8c8980",
+                    color: "#999999",
                     textDecoration: "underline",
                     cursor: "pointer",
                     font: "inherit",
@@ -256,7 +256,7 @@ export default function DashboardNotificationPrefs({
                         alignItems: "flex-start",
                         cursor: "pointer",
                         padding: "10px 0",
-                        borderTop: "1px solid #151515",
+                        borderTop: "1px solid #141414",
                       }
                 }
               >
@@ -276,7 +276,7 @@ export default function DashboardNotificationPrefs({
                   </span>
                   <span
                     className={embedded ? "hub-settings-prefs__item-body" : undefined}
-                    style={embedded ? undefined : { fontSize: "0.72rem", color: "#8c8980" }}
+                    style={embedded ? undefined : { fontSize: "0.72rem", color: "#999999" }}
                   >
                     {LABELS[key].body}
                   </span>

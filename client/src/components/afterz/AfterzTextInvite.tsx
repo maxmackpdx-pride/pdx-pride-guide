@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Copy, MessageCircle, Share2 } from "lucide-react";
+import { Copy, MessageCircle } from "lucide-react";
+import { ShareIcon } from "@/components/icons/ShareIcon";
 
 // This is an opaque invitation link, never an address, guest list or map pin.
 // AuthModal preserves the same /map query across both registration and OAuth.
@@ -47,7 +48,7 @@ export default function AfterzTextInvite({id, title, sharePath}: {id:string; tit
     <div className="az-actions">
       <button type="button" className="az-action" onClick={()=>void copy()}><Copy aria-hidden="true" size={17}/>Copy link</button>
       {typeof navigator.share === "function" && <button type="button" className="az-action" onClick={()=>void share()}>
-        <Share2 aria-hidden="true" size={17}/>Share
+        <ShareIcon aria-hidden="true" size={17}/>Share
       </button>}
     </div>
     {status && <p role="status">{status}</p>}

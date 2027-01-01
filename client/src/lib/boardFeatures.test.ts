@@ -38,7 +38,7 @@ test("old category, saved and tools links retain post IDs in unified Boards",()=
 });
 
 test("housing owner inventory uses the actual author userId and retains every subsection demo",()=>{
- const post={id:18,createdAt:"2020-01-01",type:"FORMING",author:{userId:7},isDemo:true,headline:"Build together",displayName:"Our Hoüz",body:"",areas:[],photos:[],household:[],status:"FILLED",tags:["pets"],openSlots:2};
+ const post={id:18,createdAt:"2020-01-01",type:"FORMING",author:{userId:7},isDemo:true,headline:"Build together",displayName:"Our Haüz",body:"",areas:[],photos:[],household:[],status:"FILLED",tags:["pets"],openSlots:2};
  const payload={posts:[post]} as unknown as BoardPayload;
  const rows=boardFeaturePosts("housing",payload,7,true);
  assert.equal(rows.length,1);assert.equal(rows[0].isMine,true);assert.equal(rows[0].isDemo,true);assert.equal(rows[0].intent,"forming");assert.equal(filterBoardFeatures(rows,{tags:["pets"]}).length,1);
@@ -69,7 +69,7 @@ test("category deep links ignore another room's hidden controls and invalid opti
  assert.equal(readBoardFeatureFilters(new URLSearchParams('price=bad&sort=bad'),'sellz').price,'');
  assert.equal(readBoardFeatureFilters(new URLSearchParams('source=bad'),'mizzed').source,'');
 });
-test("the selected room retains its own real filters and My Hoüz tags deduplicate", async()=>{
+test("the selected room retains its own real filters and Haüz tags deduplicate", async()=>{
  const {readBoardFeatureFilters}=await import('./boardFeatures');
  const sell=readBoardFeatureFilters(new URLSearchParams('category=Furniture&condition=Good&price=25to100&sort=price-high'),'sellz');
  assert.equal(sell.itemCategory,'Furniture');assert.equal(sell.condition,'Good');assert.equal(sell.price,'25to100');assert.equal(sell.sort,'price-high');

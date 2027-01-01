@@ -60,3 +60,179 @@ html body .z-community-detail .z-community-post__body { font:17px/1.7 var(--font
 html body .z-community-detail .z-community-reply .z-community-post__title { font-size:20px; }
 html body .z-community-detail .z-community-reply .z-community-post__body { font-size:15px; }
 html body .z-community-detail :is(input,textarea,select) { font-family:var(--font-body); font-size:16px; line-height:1.5; }
+
+/* Drawer and site interiors share a rhythm. The host owns the stage, dock and safe area. */
+:root {
+  --interior-panel: var(--fbx-chip-bg);
+  --interior-rule: var(--evz-line-2c2c35);
+  --interior-radius: 14px;
+  --interior-gap: clamp(8px, 2.5vw, 12px);
+  --interior-inset: clamp(12px, 4vw, 18px);
+  --interior-label: 600 11px/1.35 var(--font-mono);
+  --interior-title: 800 clamp(18px, 5vw, 22px)/1.1 var(--font-display);
+  --interior-copy: 500 15px/1.4 var(--font-body);
+  --interior-action: 800 clamp(14px, 4vw, 16px)/1.15 var(--font-display);
+}
+html body :is(.ez-home.ezb .ez-day-links, .ride-times, .nz-tools, .nz-doors) {
+  gap: var(--interior-gap);
+}
+html body :is(.ez-home.ezb .ez-day-links, .ride-times) > :is(a,button),
+html body .b-night .bn-btn:not(.bn-primary) {
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--interior-panel);
+  border: 1px solid var(--interior-rule);
+  border-radius: 999px;
+  font: var(--interior-action);
+  letter-spacing: .045em;
+  text-wrap: balance;
+}
+html body .ride-times button[aria-pressed=true] {
+  border-color: var(--neon-orange);
+  color: var(--neon-orange);
+}
+html body :is(.b-night .bn-primary,.catalog-row,.mbm-cta,.mbm-add,.mbm-metal,
+  .nz-tools select,.nz-tools button,.nz-action,.il-back,.il-primary,.il-tabs [role=tab],
+  .hub-settings-prefs__enable-btn,.hub-settings-prefs__item,.ez-pair,.ez-date-pick) {
+  min-height: 44px;
+}
+html body :is(.catalog-row,.mbm-cta,.mbm-metal,.b-night .bn-btn,.nz-action,.il-primary) {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+html body :is(.nz-view,.ez-home,.b-night,.inbox-lanes,.v9-delivery,.hub-settings-prefs)
+  :is(button,a,select,input):focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 1px;
+}
+
+/* Weekday hue is the edge. Small text has dedicated Monday and Tuesday inks. */
+html body :is(.ez-brief header>span[style],.ez-brief[style] header>span,.ez-choose small>span,.ez-shows time,.ez-home .ez-days button,.ez-home .ez-open .ez-date,
+  .evz-x__day .evz-x__day-d,.drawer-top .pz-calendar-day[aria-selected]>span,
+  .ride-route>.ride-label,.ride-leave strong,.ride-window) {
+  color: var(--weekday-label, currentColor);
+}
+html body .evz-x .evz-x__days {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+}
+html body .evz-x .evz-x__day {
+  min-height: 44px;
+  flex: 1 0 60px;
+  background: var(--evz-ink-0a0a0e);
+  border-block-start: 2px solid var(--weekday);
+}
+html body .evz-x .evz-x__day.hot {
+  border-color: var(--weekday);
+  box-shadow: inset 0 0 0 1px var(--weekday);
+  color: var(--text-hi);
+}
+html body .evz-blend-scroll .evz-x__close--head {
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--text-hi) 32%, transparent);
+  box-shadow: none;
+}
+html body .evz-blend-scroll .evz-x__close--head:focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 1px;
+}
+html body .ez-home.ezb .ez-brief { padding-block: var(--interior-inset); }
+html body .ez-home.ezb .ez-brief header { margin-bottom: var(--interior-gap); }
+html body .ez-home.ezb .ez-brief header h2 { font: var(--interior-title); text-wrap: balance; }
+html body .ez-home.ezb .ez-day-cards .ez-show-copy strong { font: var(--interior-title); }
+html body .ez-home.ezb .ez-day-cards .ez-show-copy>span { font: var(--interior-copy); }
+html body .ez-home.ezb .ez-day-links a[href*="mizzed"] { color: var(--room-mizzed); }
+html body .ez-home.ezb .ez-day-links { margin-top: var(--interior-inset); }
+
+/* Preserve the flowers and keep each caption under its full tap surface. */
+html body .bdis[data-bdis=needz] .nz-doors > :is(button,a) {
+  grid-template-columns: clamp(32px, 10vw, 42px) minmax(0,1fr) 14px;
+  min-height: 96px;
+  gap: 4px;
+  padding: var(--interior-gap);
+  border: 1px solid var(--interior-rule);
+  border-radius: var(--interior-radius);
+  background: var(--interior-panel);
+}
+html body .bdis[data-bdis=needz] .nz-doors .nz-flower { width: 100%; height: 46px; }
+html body .bdis[data-bdis=needz] .nz-doors strong { font: var(--interior-title); }
+html body .bdis[data-bdis=needz] .nz-doors small { font: var(--interior-copy); color: var(--text-body); }
+html body .bdis[data-bdis=needz] .nz-primary[href*="houz"] { background: var(--room-hauz); color: var(--z-black); }
+@media(max-width: 360px) {
+  html body .bdis[data-bdis=needz] .nz-doors > :is(button,a) { grid-template-columns: 32px minmax(0,1fr); }
+  html body .bdis[data-bdis=needz] .nz-doors strong { font-size: 17px; }
+  html body .bdis[data-bdis=needz] .nz-doors svg { display: none; }
+}
+html body .b-night[data-night=ridez] .ride-route button.ride-option {
+  background: var(--interior-panel);
+  border: 1px solid var(--interior-rule);
+  border-radius: var(--interior-radius);
+  padding: var(--interior-gap);
+  min-height: 72px;
+}
+html body .ride-option :is(.ride-person,.ride-leave) strong { font: var(--interior-title); }
+html body .ride-option .ride-label { font: var(--interior-label); }
+
+/* Keep the three real Inbox lanes and role-filtered delivery options. */
+html body .inbox-lanes .il-tabs {
+  border: 1px solid var(--interior-rule);
+  background: var(--interior-panel);
+  padding: 4px;
+}
+html body .inbox-lanes .il-tabs [role=tab] { font: var(--interior-action); text-wrap: balance; }
+html body :is(.inbox-lanes .il-row,.b-inbox .wi-row) {
+  padding-block: var(--interior-inset);
+  border-bottom: 1px solid var(--interior-rule);
+  min-height: 72px;
+}
+html body :is(.inbox-lanes .il-kicker,.b-inbox .wi-world) {
+  font: var(--interior-label);
+  letter-spacing: .065em;
+  color: var(--text-body);
+}
+html body .inbox-lanes .il-row strong { font: var(--interior-title); }
+html body .inbox-lanes .il-row b { color: var(--neon-cyan); font: var(--interior-action); }
+html body .b-inbox .wi-preview { font: var(--interior-copy); }
+html body .v9-manage.v9-delivery,
+html body .hub-settings-prefs__grid {
+  background: var(--interior-panel);
+  border: 1px solid var(--interior-rule);
+  border-radius: var(--interior-radius);
+  padding: var(--interior-inset);
+}
+html body .v9-manage.v9-delivery label {
+  display: grid;
+  gap: 6px;
+  padding-block: var(--interior-gap);
+  border-block-start: 1px solid var(--interior-rule);
+  font: var(--interior-title);
+}
+html body .v9-manage.v9-delivery select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font: var(--interior-copy);
+  color: var(--neon-cyan);
+  background: var(--evz-ink-0a0a0e);
+}
+html body :is(.v9-manage.v9-delivery p,.hub-settings-prefs__item-body) {
+  font: var(--interior-copy);
+  color: var(--text-body);
+}
+html body .hub-settings-prefs__item-title { font: var(--interior-title); }
+
+html body .inbox-lanes .il-row[data-destination=gigz] b { color: var(--room-gigz-ink); }
+html body .inbox-lanes .il-row[data-destination=ridez] b { color: var(--neon-orange); }
+html body .inbox-lanes .il-row[data-destination=afterz] b { color: var(--room-afterz); }
+html body .inbox-lanes .il-row[data-destination=houz] b { color: var(--room-hauz); }
+html body .evz-x__day .evz-x__day-d { font-size: 12px; }
+html body .evz-x__day .evz-x__day-c { font-size: 11px; }
+html body .v9-manage.v9-delivery label { grid-template-columns: minmax(0,1fr); }
+@media (max-width: 360px) {
+  html body .v9-manage.v9-delivery { padding-inline: var(--interior-gap); }
+  html body .v9-manage.v9-delivery select { padding-inline: 6px; font-size: 14px; }
+}

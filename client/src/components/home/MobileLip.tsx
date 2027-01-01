@@ -1,12 +1,13 @@
+import ZLineIcon from "@/components/ZLineIcon";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useWorkItems } from "../hub/WorkActivity";
 import { createPortal } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { useInboxSheet } from "@/context/InboxSheetContext";
-import { useUnreadCount } from "@/hooks/useUnreadCount";
+import { useInboxAttentionCount } from "@/hooks/useInboxAttentionCount";
 import { DonateMenuItem, ProfileMenuPanel, SiteSearch, useSiteSearchHotkey } from "../Nav";
 import AuthModal from "../AuthModal";
 import StankTicketGate from "../StankTicketGate";
@@ -43,7 +44,8 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
   const [location] = useLocation();
   const { user, loading, logout } = useAuth();
   const { openSheet } = useInboxSheet();
-  const unread = useUnreadCount();
+  // Badge carries unread plus admin queue plus owner desk (guide floating-inbox).
+  const { unread, actionQueue, total: attention } = useInboxAttentionCount();
   const work=useWorkItems();
   const pending=work.isError ? 0 : work.data?.filter(item=>!item.read).length??0;
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -90,17 +92,17 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
       <div className="mobile-lip__side">
         {user && <button type="button" className="mobile-lip__control" aria-label={pending?"Notifications, "+pending+" unread work updates":"Notifications"}
           onClick={e=>openSheet({view:"alerts",account:"personal"},e.currentTarget)}>
-          <Bell size={23} aria-hidden/>
+          <ZLineIcon name="alerts" size={23}/>
           {pending>0 && <span className="mobile-lip__badge" aria-hidden>{pending>99?"99+":pending}</span>}
         </button>}
         <button type="button" className="mobile-lip__control"
-          aria-label={user ? (unread ? `Inbox, ${unread} unread` : "Inbox") : "Sign in to open inbox"}
+          aria-label={user ? (attention ? `Inbox, ${unread} unread${actionQueue ? `, ${actionQueue} to review` : ""}` : "Inbox") : "Sign in to open inbox"}
           disabled={loading && !user}
           onClick={event => openSheet({ view: "inbox", account: "personal", showGuestPanel: true }, event.currentTarget)}>
           <svg viewBox="0 0 24 24" width="29" height="29" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" />
           </svg>
-          {user && unread > 0 && <span aria-hidden="true" className="mobile-lip__badge">{unread > 99 ? "99+" : unread}</span>}
+          {user && attention > 0 && <span aria-hidden="true" className="mobile-lip__badge">{attention > 99 ? "99+" : attention}</span>}
         </button>
         <Dialog.Root open={!!user && overlay === "account"} onOpenChange={open => setOverlay(open ? "account" : null)}>
           <Dialog.Trigger type="button" className="mobile-lip__control" disabled={loading && !user}
@@ -116,7 +118,7 @@ export default function MobileLip({ children, onDeck, onHub, joinRequest }: LipP
               {user ? <ProfileMenuPanel user={user} profilePath={`/u/${encodeURIComponent(user.username)}`}
                 location={location} onClose={close} logout={logout} home={{ onHub, onDeck }} />
                 : null}
-              <Dialog.Close className="mobile-lip-account__close" aria-label="Close account menu">×</Dialog.Close>
+              <Dialog.Close className="mobile-lip-account__close" aria-label="Close account menu"><ZLineIcon name="close" size={20} /></Dialog.Close>
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

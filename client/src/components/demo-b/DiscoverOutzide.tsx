@@ -3,6 +3,7 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState, type MouseEvent } fr
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Map as MapIcon, Mountain } from "lucide-react";
 import { Link } from "wouter";
+import { useHistoryState } from "wouter/use-browser-location";
 import { outzPlacesWithCatalog, type OutzBrowseCatalogRow, type OutzSnapshot } from "@shared/outz";
 import { builderHref } from "./builders";
 import AuthModal from "@/components/AuthModal";
@@ -94,8 +95,28 @@ export default function DiscoverOutzide({ params }: RoomProps) {
   const { user } = useAuth();
   const cache = useQueryClient();
   const [auth, setAuth] = useState(false);
-  const [card,setCard] = useState<{id:string; tab:DestinationSection} | null>(null);
+  const state = useHistoryState<{outzOverlay?:string} | null>();
+  const [overlay,setOverlay] = useState<{id:string; tab:DestinationSection; token:string} | null>(null);
+  const card = overlay && state?.outzOverlay === overlay.token ? overlay : null;
   const trigger = useRef<HTMLElement | null>(null);
+  const listTop = useRef(0);
+  // Preserve the destination list across lazy mount and modal focus changes.
+  useLayoutEffect(() => {
+    const list = trigger.current?.closest<HTMLElement>(".mobile-home__body");
+    if (!card || !list) return;
+    const top = listTop.current;
+    const previous = list.style.overflowAnchor;
+    list.style.overflowAnchor = "none";
+    const restore = () => {
+      if (list.isConnected && list.scrollTop !== top) list.scrollTop = top;
+    };
+    list.addEventListener("scroll",restore,{passive:true});
+    return () => {
+      list.removeEventListener("scroll",restore);
+      list.style.overflowAnchor = previous;
+      restore();
+    };
+  },[card]);
   useLayoutEffect(() => {
     if (!card && trigger.current) {
       if (trigger.current.isConnected) trigger.current.focus({preventScroll:true});
@@ -103,8 +124,11 @@ export default function DiscoverOutzide({ params }: RoomProps) {
     }
   },[card]);
   function open(id:string, node:HTMLElement, tab:DestinationSection = "Conditions") {
+    listTop.current = node.closest<HTMLElement>(".mobile-home__body")?.scrollTop ?? 0;
     trigger.current = node;
-    setCard({id,tab});
+    const token = crypto.randomUUID();
+    window.history.pushState({...window.history.state, outzOverlay:token}, "", window.location.href);
+    setOverlay({id,tab,token});
   }
   function selectCard(event:MouseEvent<HTMLAnchorElement>, id:string, tab:DestinationSection) {
     if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.button !== 0) return;
@@ -175,7 +199,7 @@ export default function DiscoverOutzide({ params }: RoomProps) {
         </select>
         <select aria-label="Sort destinations" value={sort} onChange={event => {setSort(event.target.value);setLimit(12);}}>
           <option value="catalog">{tab === "mates" && counts.isSuccess ? "Trail Mate posts" : "Featured"}</option>
-          {(counts.isSuccess || sort === "active") && <option value="active">Most posts</option>}<option value="az">Name A–Z</option>
+          {(counts.isSuccess || sort === "active") && <option value="active">Most posts</option>}<option value="az">Name A to Z</option>
         </select>
       </div>
       {tab === "mates" && <BuddyPreferenceSelect filter value={buddyFilter} onChange={value => {
@@ -223,8 +247,8 @@ export default function DiscoverOutzide({ params }: RoomProps) {
       {rows.length > limit && <button type="button" className="bdis-more" onClick={() => setLimit(n => n+12)}>More destinations</button>}
       <Credits rows={visible}/>
     </>}
-    {card && <Suspense fallback={<p role="status">Opening destination…</p>}>
-      <DestinationCard placeId={card.id} initial={card.tab} initialBuddyFilter={card.tab === "Buddy Finder" ? preference : null} onClose={() => setCard(null)} />
+    {card && <Suspense fallback={<p className="sr-only" role="status">Opening destination…</p>}>
+      <DestinationCard placeId={card.id} initial={card.tab} initialBuddyFilter={card.tab === "Buddy Finder" ? preference : null} onClose={() => { if (window.history.state?.outzOverlay === card.token) window.history.back(); }} />
     </Suspense>}
     {auth && <AuthModal onClose={() => setAuth(false)} />}
   </>;

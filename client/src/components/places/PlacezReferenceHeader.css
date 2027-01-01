@@ -23,7 +23,7 @@
 .pl-production .pl-filters button>span{border-left:2px solid var(--ink);padding-left:12px;min-height:42px;display:flex;align-items:center}
 .pl-production .pl-filters button b{font-style:italic;font-size:clamp(19px,3.6vw,34px)}
 .pl-production .pl-filters button[aria-pressed=true]{transform:translateY(-2px);filter:drop-shadow(0 3px 5px var(--category))}
-.pl-production .pl-filters button:focus-visible{outline:3px solid var(--category);outline-offset:3px}
+.pl-production .pl-filters button:focus-visible{outline:2px solid var(--category);outline-offset:3px}
 @media(max-width:600px){
  .pl-production .pl-filters{gap:10px}
  .pl-production .pl-filters button{padding:15px 10px 22px;gap:5px;min-height:86px}

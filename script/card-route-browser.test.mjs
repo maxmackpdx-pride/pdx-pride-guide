@@ -81,7 +81,7 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
   dayOfWeek:['WED','THU','FRI','SAT','SUN','MON','TUE','WED'][i],
   eventType:'NIGHTLIFE',admission:'FREE',ageRequirement:'21_PLUS',
   posterUrl:null,imageUrl:null,ticketUrl:null,website:null,lat:null,lng:null,
-  status:'PUBLISHED',isFeatured:false,
+  status:'LIVE',isPublic:true,isPrivate:false,isFeatured:false,
  }));
  const mockApi=route=>{const p=new URL(route.request().url()).pathname;if(route.request().method()!=='GET')return route.abort('blockedbyclient');if(p==='/api/auth/session')return route.fulfill({contentType:'application/json',body:'null'});if(p==='/api/directory')return route.fulfill({json:businesses});if(p==='/api/ads/serve')return route.fulfill({json:{ads:[]}});if(p==='/api/events')return route.fulfill({json:events});if(/^\/api\/events\/\d+$/.test(p)){const event=events.find(item=>item.id===Number(p.split('/').pop()));return route.fulfill({status:event?200:404,json:event??{error:'Not found'}});}if(/^\/api\/directory\/\d+$/.test(p)){const business=businesses.find(item=>item.id===Number(p.split('/').pop()));return route.fulfill({status:business?200:404,json:business?{...business,description:`Fresh detail for ${business.name}`}:{error:'Not found'}});}if(p==='/api/housing')return route.fulfill({json:{posts:[]}});if(p.startsWith('/api/gifting'))return route.fulfill({json:p==='/api/gifting'?gifts:gifts[0]});return route.fulfill({json:[]});};
  await context.route('**/api/**',mockApi);
@@ -99,7 +99,7 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
   const rounds=roundEnv===undefined?[1,2,3,4]:[Number(roundEnv)];
   assert.ok(rounds.every(round=>Number.isInteger(round)&&round>=1&&round<=4),'Profile round must be 1, 2, 3, or 4');
   for(const kind of ['events','resources','boards','directory']){
-   const selector=kind==='events'?'.events-poster-grid [data-card-category="eventz"]':kind==='resources'?'.rd-card[data-card-category="needz"]':kind==='boards'?'.boardz-production-card':'.eb-grid .rd-card[data-card-category="placez"]';
+   const selector=kind==='events'?'.flyer-wall .poster[role="button"][data-event-id]':kind==='resources'?'.rd-card[data-card-category="needz"]':kind==='boards'?'.boardz-production-card':'.eb-grid .rd-card[data-card-category="placez"]';
    for(const round of rounds){
     page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
     const search=kind==='events'?'?window=ALL':kind==='directory'?'?type=ALL&layout=grid':'?layout=grid';
@@ -112,7 +112,11 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
     assert.ok(before.length>=1,kind+': expected production cards');
     const fingerprint=createHash('sha256').update(JSON.stringify(before)).digest('hex').slice(0,16);
     await page.evaluate(()=>{window.__zayWholePageProfiler=[];window.__zayWholePageProfilerEnabled=true;});
-    if(kind==='events')await card.locator('.tonight-card__open').click();
+    if(kind==='events'){
+     const id=await card.getAttribute('data-event-id');
+     await card.focus();await page.keyboard.press('Enter');
+     await page.waitForURL(url=>url.pathname.startsWith('/events/'+id+'/'));
+    }
     else if(kind==='boards')await card.locator('.punk-open-target').click();
     else await card.click({position:{x:kind==='resources'?80:60,y:kind==='resources'?90:75}});
     const expanded=page.locator(kind==='events'?'[data-testid="event-modal"]':kind==='directory'?'.placez-native-dialog':'.zay-card-expanded');
@@ -176,9 +180,9 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
  await page.close();
  }
  // Directory uses its actual responsive grid, not a fixture-sized collection.
- for(const width of focus?[]:[1280,390]){
+ for(const width of focus?[]:[1280,390,320,402]){
  page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.setViewportSize({width,height:1000});
+ await page.setViewportSize({width,height:width===320?640:width===402?874:1000});
  await page.goto(`${base}__route-qa/directory?type=ALL&layout=grid`,{waitUntil:'networkidle'});await settled(page);
  const cards=page.locator('.eb-grid .rd-card[data-card-category="placez"]');
  if(!(await cards.count()))console.log('CARD_ROUTE_DIRECTORY_PROBE',JSON.stringify(await page.evaluate(()=>({url:location.href,results:document.querySelector('[data-testid=directory-result-count]')?.textContent,gridCount:document.querySelectorAll('.eb-grid').length,cardCount:document.querySelectorAll('[data-card-size]').length,visibleText:document.body.innerText.slice(0,950)}))),errors.slice(-5));
@@ -189,16 +193,69 @@ test('actual NEEDZ, BoardZ and Directory routes expand within their own card lay
  await cards.first().scrollIntoViewIfNeeded();await settled(page);
  const title=cards.first().locator('.rd-card-copy h3');assert.ok(await title.isVisible(),'Directory title visible');
  const face=await cards.first().boundingBox();const scrollBeforeOpen=await page.evaluate(()=>scrollY);const titleBox=await title.boundingBox();assert.ok(titleBox.y>=face.y&&titleBox.y+titleBox.height<=face.y+face.height,'Directory title stays within face');
+ const metrics=()=>cards.first().evaluate(el=>{
+  const intro=el.closest('.eb-page--places').querySelector('.rd-intro--placez');
+  return {scrollY,viewport:document.documentElement.clientWidth,source:el.getBoundingClientRect().width,
+    introHeight:intro.getBoundingClientRect().height,focus:document.activeElement?.tagName};
+ });
+ const initial=await metrics();
  await cards.first().click({position:{x:60,y:75}});await settled(page);
  const dialog=await checkPlaceStage(page);
  await dialog.getByText('Fresh detail for QA Cafe 1',{exact:true}).waitFor();
+ const locked=await metrics();
  await page.screenshot({path:`/tmp/directory-${width}-expanded.png`});
  await page.keyboard.press('Escape');await placeDialog(page).waitFor({state:'hidden'});await settled(page);
  const returned=await cards.first().boundingBox();
+ const restored=await metrics();
+ console.log('DIRECTORY_RETURN',JSON.stringify({width,initial,locked,restored,documentY:[face.y+scrollBeforeOpen,returned.y+restored.scrollY]}));
+ near(locked.source,initial.source,'Directory keeps card width while open');
+ near(locked.introHeight,initial.introHeight,'Directory keeps intro wrapping while open');
+ near(restored.scrollY,initial.scrollY,'Directory restores scroll offset');
+ near(restored.introHeight,initial.introHeight,'Directory restores intro height');
  near(returned.x,face.x,'Directory grid restores source x');
  near(returned.y+await page.evaluate(()=>scrollY),face.y+scrollBeforeOpen,'Directory grid restores document y');
  await page.close();
  }
+ // Keep the real map host, discovery drawer and gel rim mounted. No live
+ // map assets or private records are needed to assert their layout.
+ if(!focus)for(const width of [320,402]){
+  const tab=await context.newPage();
+  tab.on('pageerror',e=>errors.push(e.message));
+  await tab.route('**/map-assets/**',route=>route.abort('blockedbyclient'));
+  await tab.setViewportSize({width,height:width===320?640:874});
+  await tab.goto(base+'__route-qa/placez-shell?entry='+(width===320?'room':'directory'),{waitUntil:'networkidle'});
+  const button=tab.locator('#pzr .pzr-card-open').first();
+  await button.waitFor();
+  const shell=tab.locator('.zaylist-unified-map');
+  await shell.locator('.mobile-home__sheet[data-stop="half"] canvas[data-rim]').waitFor();
+  await button.scrollIntoViewIfNeeded();
+  await settled(tab);
+  const host=await shell.elementHandle();
+  const geometry=()=>host.evaluate(node=>{
+   if(!node.isConnected)throw Error('Placez host remounted');
+   const bounds=el=>{const {x,y,width,height}=el.getBoundingClientRect();return [x,y,width,height]};
+   return {map:bounds(node),sheet:bounds(node.querySelector('.mobile-home__sheet')),
+    wheel:bounds(node.querySelector('canvas[data-rim]')),dock:bounds(node.querySelector('nav.mobile-world-dock')),
+    scroll:[node.querySelector('#home-drawer').scrollTop,scrollY]};
+  });
+  const before=await geometry(),url=tab.url();
+  console.log('PLACEZ_SHELL',width,'before',JSON.stringify(before));
+  near(before.wheel[1]+before.wheel[3]/2,before.sheet[1],'gel rim aligned');
+  const check=async phase=>{
+   const actual=await geometry();
+   console.log('PLACEZ_SHELL',width,phase,JSON.stringify(actual));
+   for(const key of Object.keys(before))before[key].forEach((value,index)=>near(actual[key][index],value,phase+' '+key+' '+index));
+  };
+  await button.click();const detail=tab.locator('#pzrDetail[open]');
+  await detail.waitFor();await settled(tab);await check('detail');
+  await detail.locator('.pzr-more').click();
+  await placeDialog(tab).waitFor();await settled(tab);await checkPlaceStage(tab);await check('expanded');
+  await tab.keyboard.press('Escape');await placeDialog(tab).waitFor({state:'hidden'});
+  await tab.waitForURL(url);await settled(tab);await check('closed');
+  assert.equal(await button.evaluate(el=>document.activeElement===el),true,'Placez restores original discovery action');
+  await tab.close();
+ }
+
  // Default BrowseLane is a distinct production layout, including nested wrappers.
  // Multiple native category lanes exercise the two-track desktop composition;
  // varied metadata preserves the actual baseline/margin geometry of the faces.

@@ -1,7 +1,7 @@
 import { boardCategories, type BoardCategory } from './allBoards';
 import type { FollowableRoom } from '@/components/BoardFollowButton';
 
-/** Public category names use the existing follow keys; My Hoüz keeps its compatible houz key. Outzide uses the existing outz key. */
+/** Public category names use the existing follow keys; Haüz keeps its compatible houz key. Outzide uses the existing outz key. */
 const followRoomByCategory:Record<BoardCategory,FollowableRoom>={
   housing:'houz',
   gigz:'gigz',

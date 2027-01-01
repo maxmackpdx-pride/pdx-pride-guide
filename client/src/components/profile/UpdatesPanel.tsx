@@ -15,7 +15,7 @@ import "./UpdatesPanel.css";
 
 const BOARD_GLOW: Record<string, string> = {
   GIG: "var(--panel-purple, #b06bff)",
-  GIFTING: "var(--panel-lime, #D4FF00)",
+  GIFTING: "var(--room-giftz, #FFDD00)",
   HUB: "var(--panel-cyan, #00ffff)",
 };
 
@@ -354,7 +354,7 @@ export default function UpdatesPanel({
                   aria-label={`Like this post (${likes})`}
                 >
                   <span className="pp-updates__engage-ico" aria-hidden="true">
-                    <ZLineIcon name="favorite" size={18} filled />
+                    <ZLineIcon name="favorite" size={20} filled />
                   </span>
                   <span className="pp-updates__engage-n">{likes}</span>
                   <span className="pp-updates__engage-lbl">LIKE</span>
@@ -362,7 +362,7 @@ export default function UpdatesPanel({
               ) : (
                 <span className="pp-updates__engage pp-updates__engage--like is-static">
                   <span className="pp-updates__engage-ico" aria-hidden="true">
-                    <ZLineIcon name="favorite" size={18} filled />
+                    <ZLineIcon name="favorite" size={20} filled />
                   </span>
                   <span className="pp-updates__engage-n">{likes}</span>
                 </span>
@@ -385,7 +385,7 @@ export default function UpdatesPanel({
                   }
                 >
                   <span className="pp-updates__engage-ico" aria-hidden="true">
-                    <ZLineIcon name="message" size={18} />
+                    <ZLineIcon name="message" size={20} />
                   </span>
                   <span className="pp-updates__engage-n">{replies}</span>
                   <span className="pp-updates__engage-lbl">
@@ -395,7 +395,7 @@ export default function UpdatesPanel({
               ) : (
                 <span className="pp-updates__engage pp-updates__engage--reply is-static">
                   <span className="pp-updates__engage-ico" aria-hidden="true">
-                    <ZLineIcon name="message" size={18} />
+                    <ZLineIcon name="message" size={20} />
                   </span>
                   <span className="pp-updates__engage-n">{replies}</span>
                 </span>

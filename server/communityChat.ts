@@ -80,7 +80,7 @@ export function registerCommunityChatRoutes(app:Express,requireAuth:RequestHandl
   app.post('/api/communities/:slug/chat',requireAuth,(req:any,res)=>{
     const c=community(req.params.slug);if(!c)return res.sendStatus(404);
     if(!communityChatState(c.id,req.session.userId).canPost)return res.status(403).json({error:'This feed is read-only or membership is required'});
-    const body=String(req.body?.body||'').trim();if(!body||body.length>500)return res.status(400).json({error:'Write a message of 1–500 characters'});
+    const body=String(req.body?.body||'').trim();if(!body||body.length>500)return res.status(400).json({error:'Write a message of 1 to 500 characters'});
     const verdict=moderateFields({body});if(verdict.verdict!=='ALLOW')return res.status(400).json({error:moderationMessage(verdict.reasons[0]?.category||"OTHER")});
     const recent=sqlite.prepare("SELECT COUNT(*) n FROM community_chat_messages WHERE user_id=? AND julianday(created_at)>julianday('now','-1 minute')").get(req.session.userId) as any;
     if(recent.n>=20)return res.status(429).json({error:'Please wait before sending more messages'});

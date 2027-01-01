@@ -1201,7 +1201,7 @@ export function convertHousingPostType(db: Database, postId: number, to: "LOOKIN
   if (to === "FORMING") {
     const archived = db.prepare(`SELECT archived_workspace FROM housing_posts WHERE id = ?`).get(postId) as any;
     // A Looking post has no house name, so a straight conversion would render as
-    // a bare "HAÜS". Seed one from the poster's first name; they can rename it.
+    // a bare "HAÜZ". Seed one from the poster's first name; they can rename it.
     const current = db.prepare(`SELECT name FROM housing_posts WHERE id = ?`).get(postId) as any;
     if (!String(current?.name || "").trim()) {
       const author = db.prepare(`SELECT username, display_name FROM users WHERE id = ?`).get(userId) as any;
@@ -1210,7 +1210,7 @@ export function convertHousingPostType(db: Database, postId: number, to: "LOOKIN
     }
     db.prepare(
       `UPDATE housing_posts SET type = 'FORMING', flavor = COALESCE(flavor, 'FIND_TOGETHER'),
-        updated_at = ?, last_change_label = 'Now forming a HAÜS', archived_workspace = NULL WHERE id = ?`,
+        updated_at = ?, last_change_label = 'Now forming a HAÜZ', archived_workspace = NULL WHERE id = ?`,
     ).run(now, postId);
     const lead = db
       .prepare(`SELECT id FROM housing_members WHERE post_id = ? AND user_id = ?`)

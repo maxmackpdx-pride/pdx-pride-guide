@@ -1,6 +1,6 @@
 /* Identity peek travels with the component, so it looks the same outside the Hub
    (Inbox, profiles). Same values as hub-v2.css. */
-:where(.identity-peek).pdx-glass-rebind{--c:var(--panel-cyan);background:var(--glass-card-bg,#09090b)!important;border:1px solid #050505!important;border-radius:14px!important;box-shadow:var(--glass-card-shadow)!important;padding:15px!important;width:min(310px,calc(100vw - 24px))!important;z-index:1200!important}
+:where(.identity-peek).pdx-glass-rebind{--c:var(--panel-cyan);background:var(--glass-card-bg,#070708)!important;border:1px solid #050506!important;border-radius:14px!important;box-shadow:var(--glass-card-shadow)!important;padding:15px!important;width:min(310px,calc(100vw - 24px))!important;z-index:1200!important}
 .identity-peek__head{align-items:center;display:flex;gap:12px}
 .identity-peek__head>div{display:grid;min-width:0}
 .identity-peek__head strong{color:var(--text-hi);font-family:var(--font-display);font-size:18px;line-height:1;text-transform:uppercase}
@@ -11,5 +11,5 @@
 .identity-peek__action{align-items:center;background:var(--btn-glow-bg);border:1px solid color-mix(in srgb,var(--panel-cyan) 42%,#111);border-radius:8px;box-shadow:var(--btn-glow-shadow);color:var(--panel-cyan);cursor:pointer;display:inline-flex;font-family:var(--font-display);font-size:12px;font-weight:700;gap:6px;justify-content:center;min-height:44px;padding:0 10px;text-decoration:none}
 .identity-peek__action--message{appearance:none}
 .identity-peek__action:hover{filter:brightness(1.1);text-decoration:none}
-.identity-peek__action:focus-visible{outline:3px solid var(--chrome-focus);outline-offset:3px}
+.identity-peek__action:focus-visible{outline:2px solid var(--chrome-focus);outline-offset:3px}
 .thread-avatar-peek{display:inline-flex}

@@ -1,3 +1,11 @@
+:root {
+  --home-dock-height: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-height: 700px) {
+  :root {
+    --home-dock-height: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
 #root:has(.app-shell--mobile-home), .app-shell.app-shell--mobile-home {
   min-height: 0;
   height: 100dvh;
@@ -8,7 +16,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --rim-clearance: 44px;
   --rim-gap: 22px;
-  --dock: calc(58px + env(safe-area-inset-bottom, 0px));
+  --dock: var(--home-dock-height);
   --peek: calc(var(--dock) + 70px + var(--rim-gap));
   --room-height: 290px;
   --half-top: clamp(var(--rim-clearance), 50%, calc(100% - var(--peek) - var(--room-height)));
@@ -46,9 +54,18 @@
 .mobile-home__globe h1 {
   margin: 0;
   background: radial-gradient(ellipse, var(--z-oled), transparent 72%);
-  filter: drop-shadow(0 3px 6px var(--z-oled));
 }
 .mobile-home__globe img { display: block; width: 100%; height: auto; }
+/* Guide bloom on the black halo: inner 70%, outer 34%, atmosphere 12%, all
+   blurred copies of the mark (local stop color), screen blend. No drop
+   shadows (brand guide v2 §03; audit C001, Dec 30 2026). */
+.mobile-home__mark { position: relative; display: block; container-type: inline-size; }
+.mobile-home__mark img { mix-blend-mode: screen; }
+.mobile-home__globe .mobile-home__mark-bloom { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+.mobile-home__mark-bloom--inner { filter: blur(0.29cqw); opacity: 0.7; }
+.mobile-home__mark-bloom--outer { filter: blur(1.17cqw); opacity: 0.34; }
+.mobile-home__mark-bloom--atmos { filter: blur(3.34cqw); opacity: 0.12; }
+:is(html.calm-mode, :root[data-calm="true"]) .mobile-home__mark-bloom { display: none; }
 .mobile-home__globe p {
   position: absolute;
   inset: auto 0 14%;
@@ -85,10 +102,7 @@
   transition: top .3s cubic-bezier(.23,.85,.25,1), transform .3s cubic-bezier(.23,.85,.25,1);
 }
 .mobile-home[data-room=needz] { --rim-clearance: 62px; }
-/* Taller phones give the world ribbon room for its dial curve. */
-@media (min-height: 700px) {
-  .mobile-home { --dock: calc(72px + env(safe-area-inset-bottom, 0px)); }
-}
+
 .mobile-home__sheet > .mobile-lip { margin-top: var(--rim-gap); }
 /* Keep the top half of the mark clear of the counters at full extension. */
 .mobile-home__sheet[data-stop=full]:not([data-dragging])::before {
@@ -242,6 +256,13 @@
   border-radius: 4px;
   box-shadow: 0 7px var(--text-hi);
 }
+/* Pull bars float gently (Tucker, Dec 20). Off for reduced motion, Calm mode and mid-pull. */
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-home__grip span { animation: mobile-home-grip-float 2.4s ease-in-out infinite; }
+}
+.calm-mode .mobile-home__grip span,
+.mobile-home__sheet[data-dragging] .mobile-home__grip span { animation: none; }
+@keyframes mobile-home-grip-float { 50% { transform: translateY(-3px); } }
 .mobile-home__body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .mobile-home > .mobile-world-dock { position: absolute; bottom: 0; width: 100%; height: var(--dock); padding-bottom: env(safe-area-inset-bottom,0px); background: var(--z-oled); }
 @media (max-height: 660px) {
@@ -266,3 +287,10 @@
   .mobile-home { --half-top: var(--rim-clearance); }
 }
 @media (prefers-reduced-motion: reduce) { .mobile-home__sheet { transition: none; } }
+
+/* Only a mounted drawer owns vertical overscroll at the viewport boundary.
+   Keep native scroll, pinch zoom and ordinary reload available. */
+html:has(.mobile-home[data-no-pull-to-refresh]),
+body:has(.mobile-home[data-no-pull-to-refresh]) {
+  overscroll-behavior-y: contain;
+}

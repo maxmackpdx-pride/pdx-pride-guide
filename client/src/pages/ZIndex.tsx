@@ -12,7 +12,7 @@ import { communityLogo } from "@shared/communityLogos";
 import type { CommunitySummary } from "@shared/community";
 import "./ZIndex.css";
 import { roomTitle } from "@/lib/rooms";
-import { Search, X } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 
 export default function ZIndex() {
   usePageSeo(roomTitle("zlists"), "Find your people in queer Portland. Join communities, share conversations, and make plans together on Zaylist.");
@@ -68,11 +68,11 @@ export default function ZIndex() {
       {visibleCommunities.map(community => { const logo = communityLogo(community, true); return <article key={community.id} className="z-community-card pdx-glass-rebind pdx-glass-card">
         <span className="pdx-refract-seam" aria-hidden="true" />
         <Link href={`/z/${community.slug}`} className="z-community-card__link">
-        <div className="z-community-card__image" style={logo ? { backgroundImage: `url(${logo})`, backgroundSize: community.slug === "yes-coach-productions" && (!community.imageUrl || community.imageUrl === "/directory-logos/Yes_Coach_Productions.png") ? "75% auto" : !community.imageUrl || logo === "/community-logos/pink-ponies.jpeg" ? "contain" : undefined, backgroundColor: !community.imageUrl && community.slug === "lesbian-culture-club" ? "#f5f1e9" : undefined } : undefined}>{!logo ? <span aria-hidden="true">Z/</span> : null}</div>
+        <div className="z-community-card__image" style={logo ? { backgroundImage: `url(${logo})`, backgroundSize: community.slug === "yes-coach-productions" && (!community.imageUrl || community.imageUrl === "/directory-logos/Yes_Coach_Productions.png") ? "75% auto" : !community.imageUrl || logo === "/community-logos/pink-ponies.jpeg" ? "contain" : undefined, backgroundColor: !community.imageUrl && community.slug === "lesbian-culture-club" ? "#f4f1ea" : undefined } : undefined}>{!logo ? <span aria-hidden="true">Z/</span> : null}</div>
         <div className="z-community-card__body">
           <p className="z-community-card__address">z/{community.slug}</p><h2>{community.name}</h2><p>{community.description}</p>
           <div className="z-community-card__meta"><span>{community.memberCount} {community.memberCount === 1 ? "member" : "members"}</span>{community.neighborhood ? <span>{community.neighborhood}</span> : null}</div>
-        <span className="z-community-card__open">Explore community <span aria-hidden="true">↗</span></span>
+        <span className="z-community-card__open">Explore community <ArrowUpRight size={16} strokeWidth={2.2} aria-hidden="true" className="zl-inline-icon" /></span>
         </div>
         </Link>
         {community.sourcePlaceId && !community.canManage ? <details className="z-community-card__options"><summary>Page options</summary><CommunityPageInvitation community={community}/></details> : null}

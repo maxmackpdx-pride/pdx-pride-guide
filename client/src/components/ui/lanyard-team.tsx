@@ -826,7 +826,7 @@ export function LanyardTeam({
         </div>
       </div>
       <span id={`${uid}-hint`} className="sr-only">
-        {renderCard ? "Browse the rail and select a destination." : "Drag a badge to swing it, or use the flip button to read the back."}
+        {renderCard ? "Browse the rail and select a destination." : "Pull a badge to swing it, or use the flip button to read the back."}
       </span>
     </section>
   );

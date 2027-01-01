@@ -34,8 +34,8 @@
   background:
     radial-gradient(120% 80% at 50% -10%, rgba(25, 227, 255, 0.12), transparent 55%),
     radial-gradient(90% 60% at 100% 100%, rgba(255, 123, 0, 0.1), transparent 50%),
-    #0b0b0e;
-  border: 1px solid #2a2a34;
+    #0c0c0f;
+  border: 1px solid #2c2c35;
   border-radius: 20px;
   box-shadow:
     0 28px 64px rgba(0, 0, 0, 0.78),
@@ -88,7 +88,7 @@
   border: none;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
-  color: #9a9aa2;
+  color: #999999;
   font-size: 13px;
   cursor: pointer;
   transition:
@@ -124,7 +124,7 @@
   margin: 0 0 16px;
   font-size: 0.92rem;
   line-height: 1.45;
-  color: #c4c4cc;
+  color: #c6c6cf;
 }
 
 .rbi-lede strong {
@@ -174,7 +174,7 @@
   display: block;
   font-size: 0.8rem;
   line-height: 1.4;
-  color: #a8a8b2;
+  color: #9aa7b0;
 }
 
 .rbi-note {
