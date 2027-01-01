@@ -1,0 +1,11 @@
+/* Selected hologram only. No edits to beam, poster, waypoint or full-card CSS. */
+.z-mini-hologram{position:absolute;z-index:50;isolation:isolate;box-sizing:border-box;border-radius:16px;background:var(--z-black);overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--holo-origin) 80%,transparent),inset 0 0 26px color-mix(in srgb,var(--holo-origin) 42%,transparent);color:var(--text-hi);pointer-events:auto}
+.z-mini-hologram-open{display:block;position:relative;isolation:isolate;width:100%;min-height:144px;padding:54px 12px 13px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;box-sizing:border-box;overflow:hidden;border-radius:inherit}
+.z-mini-hologram-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.57;z-index:-2}
+.z-mini-hologram-open::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,color-mix(in srgb,var(--z-black) 15%,transparent),color-mix(in srgb,var(--z-black) 54%,transparent) 37%,color-mix(in srgb,var(--z-black) 97%,transparent) 90%);box-shadow:inset 0 0 20px color-mix(in srgb,var(--holo-origin) 55%,transparent)}
+.z-mini-hologram-copy{display:flex;flex-direction:column;gap:4px}
+.z-mini-hologram-title{font-size:16px;font-weight:750;line-height:1.16;letter-spacing:.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.z-mini-hologram-meta{font-size:12px;font-weight:600;line-height:1.3;color:var(--text-hi);overflow-wrap:anywhere}
+.z-mini-hologram-close{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text-hi);font-size:24px;line-height:44px;cursor:pointer;isolation:isolate}
+.z-mini-hologram-close::before{content:"";position:absolute;inset:8px;border-radius:50%;z-index:-1;background:color-mix(in srgb,var(--z-black) 76%,transparent)}
+.z-mini-hologram-open:focus-visible,.z-mini-hologram-close:focus-visible{outline:1px solid var(--holo-origin);outline-offset:-3px}

@@ -24,6 +24,7 @@ import AuthModal from '@/components/AuthModal';
 import {usePageSeo} from '@/hooks/usePageSeo';
 import release from '@shared/mapReleaseLock.json';
 import {acquirePinnedMapModule} from '@/lib/pinnedMapModule';
+import {installSelectedHologramMini} from '@/lib/selectedHologramMini';
 import { MainMap, WorldMapStatus, type WorldMapPhase } from '@/components/demo-b/WorldMap';
 import "@/components/ui/mobile-dock-shell.css";
 
@@ -270,6 +271,10 @@ export default function UnifiedMap({inlineRoom}: Partial<RouteComponentProps> & 
  // Navigation within an engine is handled by the mounted map. Changes
  // to camera coordinates or a selected marker must not replace it.
  },[attempt,user?.id,placezRenderer,outdoor,worldStore,goToListing,waitForStrip]);
+ useEffect(()=>{
+  if(mode!=='mapz'||waitForStrip||!node.current)return;
+  return installSelectedHologramMini(node.current);
+ },[mode,entry.room,path,selectedBookmark.selectedId,waitForStrip,attempt]);
  const detailOpen=nativeDetail || !!legacyDetail;
  const drawerWorld=mode==='afterz'||mode==='zaydark'||isNeedz;
  // When the map can't start, raise the drawer so the world's controls are right there.
